@@ -1,0 +1,54 @@
+#pragma once
+
+#ifndef SCHEDULER_H
+#define SCHEDULER_H
+
+#include <stdint.h>
+#include <array>
+
+#include "../nocopy.h"
+#include "synclock.h"
+#include "divider.h"
+#include "deck.h"
+
+namespace spotykach {
+
+class Driver {
+public:
+    Driver(Deck* deck_a, Deck* deck_b);
+    ~Driver() {};
+
+    void init(const float sample_rate, const float buffer_size);
+
+    void toggle_play(const Deck::Ref deck);
+    
+    float tempo() { return _clock.Tempo(); }
+    void set_norm_tempo(const float norm_tempo) { _clock.SetTempo(norm_tempo); }
+
+    void toggle_armed(Deck::Ref);
+    void set_armed(const bool, Deck::Ref);
+
+    void set_mutex(const bool value) { _mutex = value; }
+    void tick(const bool external_tick);
+    void reset();
+
+private:
+    NOCOPY(Driver)
+
+    void _on_clock_tick(const bool external_tick);
+    void _toggle_clock();
+
+    SynClock    _clock;
+    Divider     _divider;
+
+    std::array<Deck*, Deck::Count> _deck;
+
+    int8_t _reset_count;
+
+    bool _mutex;
+    bool _mutex_flip;
+};
+
+};
+
+#endif

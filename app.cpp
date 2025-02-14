@@ -1,0 +1,156 @@
+#include "app.h"
+
+#include <cstring>
+#include <bitset>
+
+#include "common.h"
+#include "hw/hardware.h"
+#include "ui/core.ui.h"
+#include "core/core.h"
+#include "expose.h"
+
+using namespace daisy;
+using namespace infrasonic;
+
+namespace spotykach {
+
+class AppImpl {
+  public:
+    AppImpl():
+    _ui { CoreUI(_hw, _core) }
+    {}
+
+    ~AppImpl() = default;
+
+    void Init();
+    void Loop();
+    void tick(const bool);
+    bool read_clock() const;
+
+    void ProcessAudio(AudioHandle::InputBuffer  in,
+                      AudioHandle::OutputBuffer out,
+                      size_t                    size);
+
+  private:
+    NOCOPY(AppImpl)
+
+    #if DEBUG
+    StopwatchTimer _log_timer;
+    void logDebugInfo();
+    #endif
+
+    Core        _core;
+    CoreUI      _ui;
+    Hardware    _hw;
+};
+};
+
+using namespace spotykach;
+
+static AppImpl impl;
+
+bool state = false;
+void TickCallback(void* data) {
+	impl.tick(false);
+	auto newState = impl.read_clock();
+	if (newState && !state) impl.tick(true);
+	state = newState;
+};
+
+//According to GetPClk2Freq docs, timers run at the frequency twice faster
+//as their peripheral frequency. So call_freq_hz should be twise smaller 
+//then synclock period.
+TimerHandle tim5_handle;
+void StartTickCallback(TimerHandle::PeriodElapsedCallback cb, uint32_t call_freq_hz) {
+    TimerHandle::Config timcfg;
+    timcfg.periph = TimerHandle::Config::Peripheral::TIM_5;
+    timcfg.dir = TimerHandle::Config::CounterDir::UP;
+    timcfg.period = System::GetPClk2Freq() / call_freq_hz;
+    timcfg.enable_irq = true;
+    tim5_handle.Init(timcfg);
+    tim5_handle.SetCallback(cb);
+    tim5_handle.Start();
+};
+
+static void AudioCallback(AudioHandle::InputBuffer  in,
+                          AudioHandle::OutputBuffer out,
+                          size_t                    size)
+{
+    impl.ProcessAudio(in, out, size);
+}
+
+void AppImpl::Init() 
+{
+    auto sample_rate = 48000;
+    auto block_size = 4;
+    _hw.Init(sample_rate, 16);
+    _core.init(sample_rate, block_size);
+    _ui.init();
+
+    Log::StartLog(false);
+#if DEBUG
+    _log_timer.Init();
+#endif
+
+    StartTickCallback(TickCallback, 100);
+
+    auto& audio = _hw.seed.audio_handle;
+    audio.SetSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
+    audio.SetBlockSize(16);
+    audio.Start(AudioCallback);
+}
+
+void AppImpl::Loop()
+{
+    while(true) {
+        _ui.process();
+        _core.prepare();
+        #if DEBUG
+        if(_log_timer.HasPassedMs(150))
+        {
+            logDebugInfo();
+            _log_timer.Restart();
+        }
+        #endif
+    }
+}
+
+void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
+                           AudioHandle::OutputBuffer out,
+                           size_t                    size)
+{
+    _hw.ProcessAnalogControls();
+    _core.process(in, out, size);
+}
+
+void AppImpl::tick(const bool external) {
+    _core.tick(external);
+}
+
+bool AppImpl::read_clock() const {
+    return false;
+}
+
+#if DEBUG
+void AppImpl::logDebugInfo()
+{
+    auto& v = Expose::values();
+
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.out));
+
+    // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
+    // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
+    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, val));
+    // uint16_t touch = hw.GetMpr121TouchStates();
+}
+#endif
+
+void Application::Init() 
+{
+    impl.Init();
+}
+
+void Application::Loop() 
+{
+    impl.Loop();
+}

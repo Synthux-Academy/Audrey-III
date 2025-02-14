@@ -1,0 +1,73 @@
+#pragma once
+
+#include <daisy_seed.h>
+#include <functional>
+#include <cstring>
+#include <bitset>
+
+#include "color.h"
+
+#include "../common.h"
+#include "../hw/hardware.h"
+#include "../core/core.h"
+#include "../config.h"
+#include "../nocopy.h"
+#include "mvalue.h"
+
+namespace spotykach { 
+
+class CoreUI {
+public:
+    CoreUI(Hardware& hw, Core& core);
+    ~CoreUI() = default;
+
+    void init();
+    void process();
+    bool read_clock() { return false; }
+
+private:
+    NOCOPY(CoreUI)
+
+    void _process_ui_queue();
+    void _process_midi();
+    void _process_switches();
+
+    void _on_pad_touch(Hardware::Pad pad);
+    void _on_pad_release(Hardware::Pad pad);
+    
+    void _set_body(const Deck::Ref);
+
+    void __draw_test_state__();
+
+    void _inverse_or_toggle(const Deck::Ref deck, const bool reverse);
+
+    Hardware& _hw;
+    Core& _core;
+
+    daisy::UiEventQueue _ui_queue;
+    daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
+
+    daisy::StopwatchTimer _led_timer;
+    daisy::StopwatchTimer _midi_timer;
+    uint16_t _last_pot_moved_a;
+    uint16_t _last_pot_moved_b;
+    bool    _test_note_on;
+    bool    _midi_in_note_on;
+    uint8_t _midi_in_nn;
+    
+    std::array<float, Deck::Count> _size;
+    std::array<float, Deck::Count> _shape;
+
+    std::bitset<4> _touched;
+    enum Touched: uint8_t {
+        ModA,
+        ModB,
+        ModSrcA,
+        ModSrcB
+    };
+
+    bool _is_shift_touched;
+    bool _is_alt_touched;
+};
+
+};

@@ -1,0 +1,116 @@
+#pragma once
+
+#ifndef WINDOW_H
+#define WINDOW_H
+
+#include <algorithm>
+#include "hann.h"
+#include "slope.h"
+#include "../nocopy.h"
+#include "../expose.h"
+
+namespace spotykach {
+
+class Window {
+public:
+    Window():
+    _start        { 0 },
+    _playhead     { 0 },
+    _increment    { 0 },
+    _loop_start   { 0 },
+    _loop_length  { 0 },
+    _iterator     { 0 },
+    _is_active    { false }
+    {}
+
+    void activate(float start, float increment, size_t loop_start, size_t loop_length) {
+        _start = start;
+        _playhead = start;
+        _loop_start = loop_start;
+        _loop_length = loop_length;
+        _increment = increment;
+        _iterator = 0;
+        _is_active = true;
+    }
+
+    bool is_active() { 
+      return _is_active; 
+    }
+
+    void deactivate() {
+      _is_active = false;
+      _iterator = 0;
+    }
+
+    bool is_done() {  
+      return _iterator == kSlopeOutStart;  
+    }
+
+    float play_head() { 
+      return _playhead; 
+    }
+    float steady_playhead() {
+      if (_increment > 0) {
+        return _start + static_cast<float>(_iterator);
+      }
+      else {
+        return _start - static_cast<float>(_iterator);
+      }
+    }
+
+    void process(Buffer* buf, float& out0, float& out1) {
+        // Take integer part of the playhead
+        auto int_ph = static_cast<size_t>(_playhead);
+        // Take fractional part
+        auto frac_ph = _playhead - int_ph;
+        // Take next integer playhead
+        auto next_ph = _increment > 0 ? int_ph + 1 : int_ph - 1;
+
+        // Read the buffer
+        auto a0 = 0.f;
+        auto a1 = 0.f;
+        auto b0 = 0.f;
+        auto b1 = 0.f;
+        buf->read(int_ph + _loop_start, a0, a1, false);
+        buf->read(next_ph + _loop_start, b0, b1, false);
+
+        // Apply window envelope
+        auto att = _attenuation();
+
+        // Interpolate
+        out0 = (a0 + frac_ph * (b0 - a0)) * att;
+        out1 = (a1 + frac_ph * (b1 - a1)) * att;
+
+        _playhead += _increment;
+        while (_playhead < 0) _playhead += _loop_length;
+        while (_playhead >= _loop_length) _playhead -= _loop_length;
+        if (++_iterator == kWindowSize) _is_active = false;
+    }
+  
+private:
+    NOCOPY(Window)
+
+    float _attenuation() {
+      auto curve = Hann<kWindowSlope>::curve;
+      if (_iterator < kWindowSlope) {
+        return curve[_iterator];
+      }
+      if (_iterator > kSlopeOutStart) {
+        return curve[kWindowSize - _iterator - 1];
+      }
+      return 1.f;
+    }
+    
+    static constexpr size_t kSlopeOutStart { kWindowSize - kWindowSlope };
+
+    float _start;
+    float _playhead;
+    float _increment;
+    size_t _loop_start;
+    size_t _loop_length;
+    size_t _iterator;
+    bool _is_active;
+};
+};
+
+#endif

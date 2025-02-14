@@ -1,0 +1,69 @@
+// SYNTHUX ACADEMY /////////////////////////////////////////
+// SPOTYKACH ///////////////////////////////////////////////
+#pragma once
+
+#ifndef SPOTYKACH_H
+#define SPOTYKACH_H
+
+#include <array>
+#include <random>
+
+#include "../nocopy.h"
+#include "../config.h"
+
+#include "driver.h"
+#include "deck.h"
+
+#include "lfo.h"
+
+#include "xfade.h"
+
+namespace spotykach {
+
+class Core {
+public:
+  Core();
+  ~Core() {}
+  
+  void init(const float sample_rate, const float buffer_size);
+
+  Driver& driver() { return _driver; }
+  Deck& deck(const Deck::Ref ref) { return _decks[ref]; }
+
+  void set_source(const Deck::Source source, const Deck::Ref deck) { _source[deck] = source; }
+  void set_lfo_1_freq_norm(const float norm_val) { _lfo_1_norm_freq = norm_val; }
+
+  void set_mix(const float value) { _xfade.SetStage(value); }
+
+  void tick(const bool external_tick) { _driver.tick(external_tick); }
+  void prepare();
+  void process(const float* const* in, float** out, size_t size);
+
+private:
+  NOCOPY(Core)
+  
+  static constexpr uint8_t kNotesCount = 7;
+  static constexpr uint8_t kVoxCount = 4;
+
+  std::array<Deck, Deck::Count> _decks;
+  Driver                _driver;
+  LFO                   _lfo;
+  XFade                 _xfade;
+
+  std::array<float, Deck::Count> _pos_mod_amnt;
+
+  std::default_random_engine _rand_engine;
+  std::uniform_int_distribution<uint8_t> _dice;
+
+  std::array<Deck::Source, Deck::Count> _source;
+
+  std::array<float, 2> _reverb_in;
+  std::array<float, 2> _reverb_out;
+  std::array<float, 2> _bus;
+
+  float _lfo_1_norm_freq;
+};
+
+};
+
+#endif

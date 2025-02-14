@@ -1,0 +1,73 @@
+#include "core.h"
+#include <functional>
+#include "../hw/buffer.sdram.h"
+
+using namespace spotykach;
+
+Core::Core():
+_driver  { Driver(&(_decks[Deck::A]), &(_decks[Deck::B])) },     
+_dice    { std::uniform_int_distribution<uint8_t>(0, 100) }
+{
+    _source.fill(Deck::Source::external);
+    _reverb_in.fill(0);
+    _reverb_out.fill(0);
+    _bus.fill(0);
+    _xfade.SetStage(.5f);
+};
+  
+void Core::init(const float sample_rate, const float callback_buffer_size) {
+    _driver.init(sample_rate, callback_buffer_size);
+
+    deck(Deck::A).ref = 1;
+    deck(Deck::B).ref = 2;
+
+    _lfo.init(sample_rate);
+    _lfo.set_freq(3.f);
+
+    auto& pool = SDRAMBuffer::pool();
+    auto buff_size = pool.sourceBufferSize();
+    auto dly_buff_size = pool.dlyBufferSize();
+
+    static float* buff_a[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
+    static float* dly_buff_a[2] = { pool.dlyBuffer(), pool.dlyBuffer() };
+    deck(Deck::A).init(buff_a, buff_size, dly_buff_a, dly_buff_size);
+
+    static float* buff_b[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
+    static float* dly_buff_b[2] = { pool.dlyBuffer(), pool.dlyBuffer() };
+    deck(Deck::B).init(buff_b, buff_size, dly_buff_b, dly_buff_size);
+};
+
+void Core::prepare() {
+    auto lfo_1_freq = _driver.tempo() * 0.001041666667f * round(_lfo_1_norm_freq * 100.f);
+    _lfo.set_freq(lfo_1_freq); // tempo / 240
+}
+
+void Core::process(const float* const* in, float** out, size_t size) {
+    float out_a[2] = { 0, 0 };
+    float out_b[2] = { 0, 0 };
+    auto& deck_a = deck(Deck::A);
+    auto& deck_b = deck(Deck::B);
+    for (size_t i = 0; i < size; i++) {
+        auto lfo_val = _lfo.process();
+        deck_a.mod_in(lfo_val);
+        deck_b.mod_in(lfo_val);
+
+        if (_source[Deck::A] == Deck::Source::internal) {
+            deck_b.process(in[0][i], in[1][i], out_b[0], out_b[1]);
+            //deck_a.process(out_b[0], out_b[1], out_a[0], out_a[1]);
+        }
+        else if (_source[Deck::B] == Deck::Source::internal) {
+            // deck_a.process(in[0][i], in[1][i], out_a[0], out_a[1]);
+            deck_b.process(out_a[0], out_a[1], out_b[0], out_b[1]);
+        }
+        else {
+            // deck_a.process(in[0][i], in[1][i], out_a[0], out_a[1]);
+            deck_b.process(in[0][i], in[1][i], out_b[0], out_b[1]);
+        }
+
+        _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
+
+        out[0][i] = _bus[0];
+        out[1][i] = _bus[1];
+    }
+};

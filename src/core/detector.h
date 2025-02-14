@@ -1,0 +1,41 @@
+#pragma once
+
+#ifndef DETECTOR_H
+#define DETECTOR_H
+
+#include <array>
+
+namespace spotykach {
+
+class Detector {
+public:
+  Detector();
+
+  bool is_armed() { return _is_armed; }
+  void set_armed(const bool armed);
+
+  void set_treshold(const float value);
+
+  bool is_open() { return _is_open && !_will_close; }
+
+  void process(const float in0, const float in1, float& out0, float& out1);
+
+private:
+  static constexpr size_t kWindow = 480; //10ms @48k
+  static constexpr float kKofRise = 0.1;
+  static constexpr float kKofFall = 0.99;
+
+  std::array<float, kWindow> _buffer_0;
+  std::array<float, kWindow> _buffer_1;
+  
+  float   _average;
+  float   _db_threshold;
+  size_t  _write_head;
+  size_t  _read_head;
+  bool    _is_armed;
+  bool    _is_open;
+  bool    _will_close;
+};
+};
+
+#endif

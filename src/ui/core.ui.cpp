@@ -1,0 +1,554 @@
+#include "core.ui.h"
+#include "../config.h"
+
+#include "expose.h"
+
+using namespace spotykach;
+using namespace infrasonic;
+using namespace daisy;
+
+int16_t _flip(const uint16_t value) { 
+    return std::clamp(255 - value / 248, 0, 255); 
+}
+
+CoreUI::CoreUI(Hardware& hw, Core& core):
+_hw     { hw },
+_core   { core }
+{};
+
+void CoreUI::init() {
+    _hw.StartAdcs();
+
+    _led_timer.Init();
+    _midi_timer.Init();
+
+    _test_note_on = false;
+
+    _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
+    _last_pot_moved_a = 0;
+    _last_pot_moved_b = 0;
+
+    using namespace std::placeholders;
+    auto on_touch = std::bind(&CoreUI::_on_pad_touch, this, _1);
+    auto on_release = std::bind(&CoreUI::_on_pad_release, this, _1);
+    _hw.SetOnTouch(on_touch);
+    _hw.SetOnRelease(on_release);
+};
+
+void CoreUI::process() 
+{
+    _hw.ProcessDigitalControls();
+    _pot_monitor.Process();
+    _hw.ProcessPads();
+    _process_ui_queue();
+    _process_midi();
+    _process_switches();
+    
+    // Every 500ms toggle MIDI note out and gate outs
+    if(_midi_timer.HasPassedMs(500))
+    {
+        _midi_timer.Restart();
+        _test_note_on = !_test_note_on;
+        if(_test_note_on)
+        {
+            _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOn(0, 60, 127));
+        }
+        else
+        {
+            _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOff(0, 60, 64));
+        }
+        _hw.SetGateOutA(_test_note_on);
+        _hw.SetGateOutB(_test_note_on);
+    }
+
+    // Modified libDaisy MIDI handlers require explicit call to transmit
+    // enqueued messages instead of blocking every time a message is sent
+    _hw.midi_uart.TransmitEnqueuedMessages();
+
+    // The LED refresh should run at least 200Hz for temporal dithering,
+    // but faster is better
+    if(_led_timer.HasPassedMs(2))
+    {
+        _led_timer.Restart();
+        _hw.leds.Clear();
+
+        // uncomment this and comment out drawTestState()
+        // for rainbow cycle on all LEDs
+        // drawRainbowRoad();
+        __draw_test_state__();
+
+        _hw.leds.Show();
+    }
+};
+
+void CoreUI::_process_ui_queue()
+{
+    auto& deck_a = _core.deck(Deck::A); 
+    auto& deck_b = _core.deck(Deck::B);
+
+    while(!_ui_queue.IsQueueEmpty())
+    {
+        auto event = _ui_queue.GetAndRemoveNextEvent();
+        if (event.type == UiEventQueue::Event::EventType::potMoved) {
+            auto val = event.asPotMoved.newPosition;
+            switch (event.asPotMoved.id) {
+                // DECK A //////////////////////////////////////
+                case Hardware::CTRL_SOS_A: 
+                    deck_a.set_inout_mix(val); 
+                    break;
+
+                case Hardware::CTRL_SIZE_A: 
+                    _size[Deck::A] = val;
+                    _set_body(Deck::A);
+                    break;
+
+                case Hardware::CTRL_ENV_A: 
+                    _shape[Deck::A] = val;
+                    _set_body(Deck::A);
+                    break;
+
+                case Hardware::CTRL_PITCH_A:
+                    if (deck_a.is_clocked()) deck_a.slices().set_pitch(val);
+                    else deck_a.slices().set_speed(val);
+                    break;
+
+                case Hardware::CTRL_POS_A: 
+                    if (deck_a.mode() == Mode::Delay) deck_a.set_feedback(val);
+                    else deck_a.slices().set_position(val);
+                    break;
+
+                case Hardware::CTRL_MODFREQ_A: break;
+                case Hardware::CTRL_MOD_AMT_A: break;
+                // DECK B //////////////////////////////////////
+                case Hardware::CTRL_SOS_B: 
+                    deck_b.set_inout_mix(val); 
+                    break;
+
+                case Hardware::CTRL_POS_B: 
+                    _size[Deck::B] = val;
+                    _set_body(Deck::B);
+                break;
+
+                case Hardware::CTRL_SIZE_B: 
+                    if (deck_b.mode() == Mode::Delay) deck_b.set_feedback(val);
+                    else deck_b.slices().set_position(val);
+                break;
+
+                case Hardware::CTRL_ENV_B: 
+                    _shape[Deck::B] = val;
+                    _set_body(Deck::B);
+                    break;
+                
+                case Hardware::CTRL_PITCH_B:
+                    if (deck_b.is_clocked()) deck_b.slices().set_pitch(val);
+                    else deck_b.slices().set_speed(val);
+                break;
+
+                case Hardware::CTRL_MODFREQ_B: break;
+                case Hardware::CTRL_MOD_AMT_B: break;
+            }
+
+            //LEDs
+            if (event.asPotMoved.id <= Hardware::CTRL_ENV_A)
+                _last_pot_moved_a = event.asPotMoved.id;
+            else if (event.asPotMoved.id <= Hardware::CTRL_ENV_B)
+                _last_pot_moved_b = event.asPotMoved.id;
+        }
+    }
+}
+
+void CoreUI::_process_midi()
+{
+    _hw.midi_uart.Listen();
+    while(_hw.midi_uart.HasEvents())
+    {
+        auto event = _hw.midi_uart.PopEvent();
+        switch(event.type)
+        {
+            case MidiMessageType::NoteOn:
+                _midi_in_note_on = true;
+                _midi_in_nn      = event.AsNoteOn().note;
+                break;
+
+            case MidiMessageType::NoteOff:
+                if(event.AsNoteOff().note == _midi_in_nn) {
+                    _midi_in_note_on = false;
+                }
+                break;
+
+            default: break;
+        }
+    }
+}
+
+void CoreUI::_process_switches() 
+{
+    auto& deck_a = _core.deck(Deck::A);
+    auto& deck_b = _core.deck(Deck::B);
+
+
+    // construct into 8-bit set from inverted bitmask state
+    // (all inputs are inverted due to pullups)
+    std::bitset<8> sr1 = ~_hw.GetShiftRegState(0);
+    std::bitset<8> sr2 = ~_hw.GetShiftRegState(1);
+
+    // Mode A/B/C switch (mutex)
+    // if(sr1.test(2))
+    // else if(sr1.test(3))
+    // else
+
+    // Mod A Type switch
+    // if(sr1.test(0)) //square 
+    // else if(sr1.test(1)) //follow
+    // else
+
+    // Mode A switch
+    if(sr1.test(6))         deck_a.set_mode(Mode::Delay);
+    else if(sr1.test(7))    deck_a.set_mode(Mode::Loop);
+    else                    deck_a.set_mode(Mode::Slice);
+
+    // Size/Pos A switch
+    // if(sr1.test(4))
+    // else if(sr1.test(5))
+    // else
+
+    // Mod B Type switch
+    if(sr2.test(4)) //saw
+    {   
+    }
+    else if(sr2.test(5)) //follow
+    {   
+    }
+    else //sine
+    {
+    }
+
+    // Mode B switch
+    if(sr2.test(2))         deck_b.set_mode(Mode::Delay);
+    else if(sr2.test(3))    deck_b.set_mode(Mode::Loop);
+    else                    deck_b.set_mode(Mode::Slice);
+
+    // Size/Pos B switch
+    // if(sr2.test(0))
+    // else if(sr2.test(1))
+    // else
+
+    // Manual tempo tap switch
+    // if(sr2.test(6))
+}
+
+void CoreUI::__draw_test_state__() 
+{
+    // --- Gate I/O ---
+    if(_hw.GetClockInputState())
+    {
+        _hw.leds.Set(Hardware::LED_CLOCK_IN, 0xff0000, 1.0f);
+    }
+    if(_hw.GetGateInputAState())
+    {
+        _hw.leds.Set(Hardware::LED_GATE_OUT_A, 0xff0000, 1.0f);
+    }
+    if(_hw.GetGateInputBState())
+    {
+        _hw.leds.Set(Hardware::LED_GATE_OUT_B, 0xff0000, 1.0f);
+    }
+
+    // --- Switches (Shift registers) ---
+
+    // construct into 8-bit set from inverted bitmask state
+    // (all inputs are inverted due to pullups)
+    std::bitset<8> sr1 = ~_hw.GetShiftRegState(0);
+    std::bitset<8> sr2 = ~_hw.GetShiftRegState(1);
+
+    // Mode A/B/C switch (mutex)
+    if(sr1.test(2))
+    {
+        _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xff0000, 1.0f);
+    }
+    else if(sr1.test(3))
+    {
+        _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xff0000, 1.0f);
+    }
+    else
+    {
+        _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xff0000, 1.0f);
+    }
+
+    // Mod A Type switch
+    if(sr1.test(0))
+    {
+        _hw.leds.Set(Hardware::LED_CYCLE_A, 0x00ff00, 1.0f); //square
+    }
+    else if(sr1.test(1))
+    {
+        _hw.leds.Set(Hardware::LED_CYCLE_A, 0x0000ff, 1.0f); //follow
+    }
+    else
+    {
+        _hw.leds.Set(Hardware::LED_CYCLE_A, 0xff0000, 1.0f); //S&H
+    }
+
+    // Mode A switch
+    if(sr1.test(6))
+    {
+        _hw.leds.Set(Hardware::LED_ORBIT_A, 0x00ff00, 1.0f); //delay
+    }
+    else if(sr1.test(7))
+    {
+        _hw.leds.Set(Hardware::LED_ORBIT_A, 0x0000ff, 1.0f); //loop
+    }
+    else
+    {
+        _hw.leds.Set(Hardware::LED_ORBIT_A, 0xff0000, 1.0f); //slice
+    }
+
+    // Size/Pos A switch
+    if(sr1.test(4))
+    {
+        _hw.leds.Set(Hardware::LED_MOD_A, 0x00ff00, 1.0f);
+    }
+    else if(sr1.test(5))
+    {
+        _hw.leds.Set(Hardware::LED_MOD_A, 0x0000ff, 1.0f);
+    }
+    else
+    {
+        _hw.leds.Set(Hardware::LED_MOD_A, 0xff0000, 1.0f);
+    }
+
+    // Mod B Type switch
+    if(sr2.test(4))
+    {
+        _hw.leds.Set(Hardware::LED_CYCLE_B, 0x00ff00, 1.0f); //saw
+    }
+    else if(sr2.test(5))
+    {
+        _hw.leds.Set(Hardware::LED_CYCLE_B, 0x0000ff, 1.0f); //follow
+    }
+    else
+    {
+        _hw.leds.Set(Hardware::LED_CYCLE_B, 0xff0000, 1.0f); //sine
+    }
+
+    // Mode B switch
+    if(sr2.test(2))
+    {
+        _hw.leds.Set(Hardware::LED_ORBIT_B, 0x00ff00, 1.0f); //delay
+    }
+    else if(sr2.test(3))
+    {
+        _hw.leds.Set(Hardware::LED_ORBIT_B, 0x0000ff, 1.0f); //slice
+    }
+    else
+    {
+        _hw.leds.Set(Hardware::LED_ORBIT_B, 0xff0000, 1.0f); //loop
+    }
+
+    // Size/Pos B switch
+    if(sr2.test(0))
+    {
+        _hw.leds.Set(Hardware::LED_MOD_B, 0x00ff00, 1.0f);
+    }
+    else if(sr2.test(1))
+    {
+        _hw.leds.Set(Hardware::LED_MOD_B, 0x0000ff, 1.0f);
+    }
+    else
+    {
+        _hw.leds.Set(Hardware::LED_MOD_B, 0xff0000, 1.0f);
+    }
+
+    // Manual tempo tap switch
+    if(sr2.test(6))
+    {
+        _hw.leds.Set(Hardware::LED_CLOCK_IN, 0xffffff, 1.0f);
+    }
+
+    // LED RINGS / POTS
+    const uint16_t ring_val_a
+        = _hw.GetAnalogControlValue((Hardware::AnalogControlId)_last_pot_moved_a)
+          * Hardware::kNumLedsPerRing;
+    const uint16_t ring_val_b
+        = _hw.GetAnalogControlValue((Hardware::AnalogControlId)_last_pot_moved_b)
+          * Hardware::kNumLedsPerRing;
+    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
+    {
+        // start at bottom, wrap clockwise
+        uint16_t ledidx_a = Hardware::LED_RING_A;
+        uint16_t ledidx_b = Hardware::LED_RING_B;
+        // = is_on_left ? Hardware::LED_RING_A : Hardware::LED_RING_B;
+        if(i <= 16)
+        {
+            ledidx_a += (Hardware::kNumLedsPerRing / 2) - i;
+            ledidx_b += (Hardware::kNumLedsPerRing / 2) - i;
+        }
+        else
+        {
+            ledidx_a += Hardware::kNumLedsPerRing - 1;
+            ledidx_a -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
+
+            ledidx_b += Hardware::kNumLedsPerRing - 1;
+            ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
+        }
+        if(ring_val_a > i)
+        {
+            _hw.leds.Set(ledidx_a, 0x00ff00, 0.5f);
+        }
+        if(ring_val_b > i)
+        {
+            _hw.leds.Set(ledidx_b, 0x00ff00, 0.5f);
+        }
+    }
+
+    // Spotykach Slider
+    float skval = _hw.GetAnalogControlValue(Hardware::CTRL_SPOTYKACH)
+                  + _hw.GetControlVoltageValue(Hardware::CV_SPOTYKACH);
+    _hw.leds.Set(Hardware::LED_SPOTYKACH,
+                skval >= 0.0f ? 0xff0000 : 0x0000ff,
+                fabsf(skval));
+
+    // --- CV INPUTS ---
+
+    // For these we just add together the 3 CVs on each side and
+    // render to drift LEDs
+    float cv_a = _hw.GetControlVoltageValue(Hardware::CV_ENV_IN_A);
+    cv_a += _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
+    cv_a += _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
+    _hw.leds.Set(
+        Hardware::LED_DRIFT_A, cv_a >= 0.0f ? 0xff0000 : 0x0000ff, fabsf(cv_a));
+
+    float cv_b = _hw.GetControlVoltageValue(Hardware::CV_ENV_IN_B);
+    cv_b += _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
+    cv_b += _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
+    _hw.leds.Set(
+        Hardware::LED_DRIFT_B, cv_b >= 0.0f ? 0xff0000 : 0x0000ff, fabsf(cv_b));
+
+
+    // --- MIDI INPUT ---
+    if(_midi_in_note_on)
+        _hw.leds.Set(Hardware::LED_SHIFT, 0xff0000);
+
+    // --- TOUCH PADS ---
+
+    // These will override the corresponding LED of the touchpad with WHITE if the pad
+    // is being pressed, otherwise default behavior from above
+    std::bitset<16> touch = _hw.GetMpr121TouchStates();
+
+    // Mapping from pad bit position (electrode) to LED
+    // for illuminating on touch for test purposes
+    // Bit position acts as index into array
+    constexpr Hardware::LedId kPadMapping[12] = {
+        Hardware::LED_PLAY_A,
+        Hardware::LED_MOD_A,
+        Hardware::LED_ORBIT_A,
+        Hardware::LED_DRIFT_A,
+        Hardware::LED_CYCLE_A,
+        Hardware::LED_CYCLE_B,
+        Hardware::LED_DRIFT_B,
+        Hardware::LED_ORBIT_B,
+        Hardware::LED_MOD_B,
+        Hardware::LED_PLAY_B,
+        Hardware::LED_SHIFT,
+        Hardware::LED_ALT_A
+    };
+    
+    for(uint16_t i = 0; i < 12; i++)
+    {
+        if(touch.test(i))
+        {
+            _hw.leds.Set(kPadMapping[i], 0xffffff);
+            if(i == 11)
+            {
+                // Alt pads share the same touch electrode
+                _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
+            }
+        }
+    }
+}
+
+void CoreUI::_on_pad_touch(Hardware::Pad pad) 
+{
+    auto& driver = _core.driver();
+    auto& deck_a = _core.deck(Deck::A);
+    auto& deck_b = _core.deck(Deck::B);
+    using P = Hardware::Pad;
+    switch (pad) {
+        case P::PlayA:
+            if (_is_shift_touched) { 
+                _core.set_source(Deck::Source::external, Deck::A);
+                driver.toggle_armed(Deck::A); 
+            }
+            else {
+                driver.set_armed(false, Deck::A);
+                _inverse_or_toggle(Deck::A, _touched.test(ModA));
+            }
+            break;
+            
+        case P::DriftA:
+            if (_is_shift_touched) deck_a.plus_retrigger();
+            else deck_a.toggle_euclid();
+            break;
+
+        case P::OrbitA:
+            if (_is_shift_touched) deck_a.minus_retrigger();
+            else deck_a.toggle_straight();
+            break;
+        
+        case P::PlayB:
+            if (_is_shift_touched) {
+                _core.set_source(Deck::Source::external, Deck::B);
+                driver.toggle_armed(Deck::B);
+            }
+            else {
+                driver.set_armed(false, Deck::B);
+                _inverse_or_toggle(Deck::B, _touched.test(ModB));
+            }
+            break;
+
+        
+        case P::DriftB: 
+            if (_is_shift_touched) deck_b.plus_retrigger();
+            else deck_b.toggle_straight();
+            break;
+
+        case P::OrbitB: 
+            if (_is_shift_touched) deck_b.minus_retrigger();
+            else deck_b.toggle_euclid();
+            break;
+
+        case P::ModA: _touched.set(ModA); break;
+        case P::ModB: _touched.set(ModB); break;
+        case P::ModSrcA: _touched.set(ModSrcA); break;
+        case P::ModSrcB: _touched.set(ModSrcB); break;
+        case P::Shift: _is_shift_touched = true; break;
+        case P::Alt: _is_alt_touched = true; break;
+    }
+};
+void CoreUI::_on_pad_release(Hardware::Pad pad) 
+{   
+    using P = Hardware::Pad;
+    switch (pad) {
+        case P::ModA: _touched.reset(ModA); break;
+        case P::ModB: _touched.reset(ModB); break;
+        case P::ModSrcA: _touched.reset(ModSrcA); break;
+        case P::ModSrcB: _touched.reset(ModSrcB); break;
+        case P::Shift: _is_shift_touched = false; break;
+        case P::Alt: _is_alt_touched = false; break;
+        default: break;
+    }
+};
+
+void CoreUI::_inverse_or_toggle(const Deck::Ref deck, const bool reverse) 
+{
+    auto& slices = deck == Deck::A ? _core.deck(Deck::A).slices() : _core.deck(Deck::B).slices();
+    if (reverse == slices.is_reverse()) {
+        _core.driver().toggle_play(deck);
+        return;
+    }
+    slices.set_reverse(reverse);
+}
+
+void CoreUI::_set_body(const Deck::Ref ref) 
+{
+    _core.deck(ref).slices().set_body(_size[ref], _shape[ref]);
+}
