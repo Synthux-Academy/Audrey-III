@@ -91,14 +91,16 @@ private:
     NOCOPY(Window)
 
     float _attenuation() {
-      auto curve = Hann<kWindowSlope>::curve;
+      //auto curve = Hann<kWindowSlope>::curve;
       if (_iterator < kWindowSlope) {
-        return curve[_iterator];
+        return static_cast<float>(_iterator) / static_cast<float>(kWindowSlope - 1);
+        // return curve[_iterator];
       }
-      if (_iterator > kSlopeOutStart) {
-        return curve[kWindowSize - _iterator - 1];
+      else if (_iterator > kSlopeOutStart) {
+        return static_cast<float>(kWindowSize - _iterator - 1) / static_cast<float>(kWindowSlope - 1);
+        // return curve[kWindowSize - _iterator - 1];
       }
-      return 1.f;
+      else return 1.f;
     }
     
     static constexpr size_t kSlopeOutStart { kWindowSize - kWindowSlope };
