@@ -140,7 +140,11 @@ void Deck::set_clocked(const bool on) {
 
 void Deck::_set_recording(const bool value) {
     if (_mode == Mode::Delay) return;
+    auto was_recording = _buffer.is_recording();
     _buffer.set_recording(value);
+    if (was_recording && !value) {
+        _generator.process_body();
+    }
  }
 
 void Deck::clock_recording() {

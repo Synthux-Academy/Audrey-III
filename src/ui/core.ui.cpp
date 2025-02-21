@@ -485,7 +485,12 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             }
             else {
                 driver.set_armed(false, Deck::A);
-                _inverse_or_toggle(Deck::A, _touched.test(ModA));
+                if (_touched.test(ModA)) {
+                    deck_a.slices().set_reverse(!deck_a.slices().is_reverse());
+                }
+                else {
+                    _core.driver().toggle_play(Deck::A);
+                }
             }
             break;
             
@@ -506,7 +511,12 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             }
             else {
                 driver.set_armed(false, Deck::B);
-                _inverse_or_toggle(Deck::B, _touched.test(ModB));
+                if (_touched.test(ModB)) {
+                    deck_b.slices().set_reverse(!deck_b.slices().is_reverse());
+                }
+                else {
+                    _core.driver().toggle_play(Deck::B);
+                }
             }
             break;
 
@@ -543,12 +553,12 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     }
 };
 
-void CoreUI::_inverse_or_toggle(const Deck::Ref deck, const bool reverse) 
+void CoreUI::_inverse_or_toggle(const Deck::Ref ref, const bool reverse) 
 {
-    auto& slices = deck == Deck::A ? _core.deck(Deck::A).slices() : _core.deck(Deck::B).slices();
-    if (reverse == slices.is_reverse()) {
-        _core.driver().toggle_play(deck);
-        return;
+    auto& deck = _core.deck(ref);
+    auto& slices = deck.slices();
+    if (!deck.is_playing() || reverse == slices.is_reverse()) {
+        _core.driver().toggle_play(ref);
     }
     slices.set_reverse(reverse);
 }

@@ -31,6 +31,8 @@ public:
 
   void set_body(const float length, const float shape);
 
+  void process_body();
+
   void set_pitch(const float);
 
   void set_speed(const float);
@@ -63,6 +65,8 @@ private:
   size_t _position;
   int32_t _retrig_offset;
   int32_t _pos_offset;
+  float _norm_length;
+  float _norm_shape;
   float _pos_mod_amnt;
   float _speed;
   float _speed_mod_amnt;

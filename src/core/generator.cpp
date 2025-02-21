@@ -31,11 +31,17 @@ void Generator::set_on_slice_will_stop(std::function<void()>&& on_slice_stop) {
 }
 
 void Generator::set_body(const float length, const float shape) {
+  _norm_length = length;
+  _norm_shape = shape;
+  process_body();
+}
+
+void Generator::process_body() {
   auto base = _fixed_length ? Slice::kMaxFixedLength : _buffer->length();
-  _length = static_cast<size_t>(length * base);
+  _length = static_cast<size_t>(_norm_length * base);
   _length = std::max(_length, Slice::kMinLength);
 
-  for (auto& s: _slices) s.set_body(_length, shape);
+  for (auto& s: _slices) s.set_body(_length, _norm_shape);
 }
 
 void Generator::set_position(const float value) { 
@@ -83,7 +89,7 @@ void Generator::set_speed(const float speed) {
       for (auto& s: _slices) {
         auto increment = mapped_value(speed);
         s.set_playhead_increment(increment);
-        s.set_envelope_increment(increment);
+        s.set_envelope_increment(_fixed_length ? 0.f : increment);
         s.set_playhead_shift(0.f);
       }
       break;

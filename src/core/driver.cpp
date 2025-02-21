@@ -19,7 +19,7 @@ void Driver::init(const float sample_rate, const float buffer_size) {
     using namespace std::placeholders;
 
     auto on_clock = std::bind(&Driver::_on_clock_tick, this, _1);
-    _clock.SetTempo(.45f);
+    _clock.SetTempo(.43f);
     _clock.SetOnTick(on_clock);
 };
 

@@ -104,7 +104,9 @@ class Slice {
             out0 += w_out0;
             out1 += w_out1;
         }
-        // att *= _env.process(_envelope_increment);
+        if (_envelope_increment != 0) {
+          att *= _env.process(_envelope_increment);
+        }
         out0 *= att;
         out1 *= att;
       }
