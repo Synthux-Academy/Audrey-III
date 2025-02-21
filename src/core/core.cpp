@@ -54,20 +54,22 @@ void Core::process(const float* const* in, float** out, size_t size) {
         deck_a.mod_in(lfo_val);
         deck_b.mod_in(lfo_val);
 
+        //TODO: Hardcoded to split mono
         if (_source[Deck::A] == Deck::Source::internal) {
-            deck_b.process(in[0][i], in[1][i], out_b[0], out_b[1]);
-            //deck_a.process(out_b[0], out_b[1], out_a[0], out_a[1]);
+            deck_b.process(in[1][i], in[1][i], out_b[0], out_b[1]);
+            deck_a.process(out_b[0], out_b[1], out_a[0], out_a[1]);
         }
         else if (_source[Deck::B] == Deck::Source::internal) {
-            // deck_a.process(in[0][i], in[1][i], out_a[0], out_a[1]);
+            // deck_a.process(in[0][i], in[0][i], out_a[0], out_a[1]);
             deck_b.process(out_a[0], out_a[1], out_b[0], out_b[1]);
         }
         else {
-            // deck_a.process(in[0][i], in[1][i], out_a[0], out_a[1]);
-            deck_b.process(in[0][i], in[1][i], out_b[0], out_b[1]);
+            // deck_a.process(in[0][i], in[0][i], out_a[0], out_a[1]);
+            deck_b.process(in[1][i], in[1][i], out_b[0], out_b[1]);
         }
 
-        _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
+        _bus[0] = out_a[0];
+        _bus[1] = out_b[0];
 
         out[0][i] = _bus[0];
         out[1][i] = _bus[1];
