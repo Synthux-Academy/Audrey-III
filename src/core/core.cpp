@@ -6,8 +6,9 @@
 using namespace spotykach;
 
 Core::Core():
-_driver  { Driver(&(_decks[Deck::A]), &(_decks[Deck::B])) },     
-_dice    { std::uniform_int_distribution<uint8_t>(0, 100) }
+_driver             { Driver(&(_decks[Deck::A]), &(_decks[Deck::B])) },     
+_dice               { std::uniform_int_distribution<uint8_t>(0, 100) },
+_lfo_1_norm_freq    { .5f }
 {
     _source.fill(Deck::Source::external);
     _reverb_in.fill(0);
@@ -40,8 +41,7 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
 
 void Core::prepare() {
     auto lfo_1_freq = _driver.tempo() * 0.001041666667f * round(_lfo_1_norm_freq * 100.f);
-    Expose::values().freq = lfo_1_freq;
-    // _lfo.set_freq(lfo_1_freq); // tempo / 240
+    _lfo.set_freq(lfo_1_freq); // tempo / 240
 }
 
 void Core::process(const float* const* in, float** out, size_t size) {
