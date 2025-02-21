@@ -144,8 +144,13 @@ void CoreUI::_process_ui_queue()
                     else deck_b.slices().set_speed(val);
                 break;
 
-                case Hardware::CTRL_MODFREQ_B: break;
-                case Hardware::CTRL_MOD_AMT_B: break;
+                case Hardware::CTRL_MODFREQ_B: 
+                    deck_b.slices().set_pos_mod_amnt(val);
+                break;
+
+                case Hardware::CTRL_MOD_AMT_B: 
+                    deck_b.slices().set_speed_mod_amnt(val);    
+                break;
             }
 
             //LEDs

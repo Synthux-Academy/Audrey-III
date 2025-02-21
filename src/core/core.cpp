@@ -1,6 +1,7 @@
 #include "core.h"
 #include <functional>
 #include "../hw/buffer.sdram.h"
+#include "../expose.h"
 
 using namespace spotykach;
 
@@ -39,7 +40,8 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
 
 void Core::prepare() {
     auto lfo_1_freq = _driver.tempo() * 0.001041666667f * round(_lfo_1_norm_freq * 100.f);
-    _lfo.set_freq(lfo_1_freq); // tempo / 240
+    Expose::values().freq = lfo_1_freq;
+    // _lfo.set_freq(lfo_1_freq); // tempo / 240
 }
 
 void Core::process(const float* const* in, float** out, size_t size) {

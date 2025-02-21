@@ -8,9 +8,8 @@ public:
         return instance;
     }
 
-    bool play = false;
-    bool read = false;
-    float out = 0;
+    float freq = 0;
+    float amnt = 0;
 
 private:
 Expose() = default;

@@ -60,7 +60,7 @@ void Deck::set_mode(const Mode new_mode) {
         _generator.set_pos_mod_amnt(0);
         _generator.set_fixed_length(true);
         
-        // _is_playing = true;
+        _is_playing = true;
     }
     else if (_mode == Mode::Delay) {
         _buffer.set_is_flex_length(false);
@@ -244,7 +244,6 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1) {
             _buffer.write(in0 + proc_out0 * _feedback, in1 + proc_out1 * _feedback);
         }
         else {       
-            Expose::values().out = src0;
             _buffer.write(src0, src1);
         }
     }
@@ -290,9 +289,6 @@ void Deck::_trigger_free_loop() {
 
 void Deck::trigger() { 
     if (_generator.activate()) {
-        if (ref == 2) {
-            Expose::values().play = true;
-        }
         _active_slices_count++;
     }
 }

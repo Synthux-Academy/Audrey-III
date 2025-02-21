@@ -67,8 +67,6 @@ void BufferWindow::read(size_t frame, float& out0, float& out1) {
         out1 = 0;
         return;
     }
-    
-    Expose::values().read = true;
 
     auto offset_frame = frame + _offset;
     while (offset_frame > _buffer_length) offset_frame -= _buffer_length;
