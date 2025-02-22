@@ -133,6 +133,7 @@ class Slice {
 
     void set_reverse(const bool value) { 
       _direction = value ? Direction::rev : Direction::fwd; 
+      _env.adjust_phase();
     }
 
     void set_start(const size_t value) { _loop_start = value; }

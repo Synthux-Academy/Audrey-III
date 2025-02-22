@@ -39,8 +39,6 @@ private:
 
     void __draw_test_state__();
 
-    void _inverse_or_toggle(const Deck::Ref deck, const bool reverse);
-
     Hardware& _hw;
     Core& _core;
 

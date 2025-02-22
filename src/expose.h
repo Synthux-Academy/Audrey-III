@@ -10,6 +10,7 @@ public:
 
     float freq = 0;
     float amnt = 0;
+    int mode = -1;
 
 private:
 Expose() = default;

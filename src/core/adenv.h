@@ -14,6 +14,8 @@ public:
   
   void trigger();
 
+  void adjust_phase() { _phase = _length - _phase; }
+
   float process(const float increment);
 
   void reset();
@@ -54,6 +56,7 @@ private:
   float _t_sustain;
   float _t_decay;
   float _phase;
+  size_t _length;
   Stage _stage;
 };
 

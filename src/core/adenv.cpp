@@ -32,6 +32,7 @@ void ADEnvelope::set_shape(float shape, const size_t length) {
     }
     _t_attack_kof = 1.f / _t_attack;
     _t_decay_kof = 1.f / _t_decay;
+    _length = length;
 }
 
 void ADEnvelope::trigger() {

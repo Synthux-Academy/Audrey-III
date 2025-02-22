@@ -97,9 +97,14 @@ void CoreUI::_process_ui_queue()
                     deck_a.set_inout_mix(val); 
                     break;
 
-                case Hardware::CTRL_SIZE_A: 
+                case Hardware::CTRL_POS_A: 
                     _size[Deck::A] = val;
                     _set_body(Deck::A);
+                    break;
+
+                case Hardware::CTRL_SIZE_A: 
+                    if (deck_a.mode() == Mode::Delay) deck_a.set_feedback(val);
+                    else deck_a.slices().set_position(val);
                     break;
 
                 case Hardware::CTRL_ENV_A: 
@@ -112,13 +117,14 @@ void CoreUI::_process_ui_queue()
                     else deck_a.slices().set_speed(val);
                     break;
 
-                case Hardware::CTRL_POS_A: 
-                    if (deck_a.mode() == Mode::Delay) deck_a.set_feedback(val);
-                    else deck_a.slices().set_position(val);
+                case Hardware::CTRL_MODFREQ_A: 
+                    deck_a.slices().set_pos_mod_amnt(val);
                     break;
 
-                case Hardware::CTRL_MODFREQ_A: break;
-                case Hardware::CTRL_MOD_AMT_A: break;
+                case Hardware::CTRL_MOD_AMT_A: 
+                    deck_a.slices().set_speed_mod_amnt(val);   
+                    break;
+
                 // DECK B //////////////////////////////////////
                 case Hardware::CTRL_SOS_B: 
                     deck_b.set_inout_mix(val); 
@@ -495,14 +501,15 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
             
         case P::DriftA:
-            if (_is_shift_touched) deck_a.plus_retrigger();
-            else deck_a.toggle_euclid();
-            break;
-
-        case P::OrbitA:
             if (_is_shift_touched) deck_a.minus_retrigger();
             else deck_a.toggle_straight();
             break;
+
+        case P::OrbitA:
+            if (_is_shift_touched) deck_a.plus_retrigger();
+            else deck_a.toggle_euclid();
+            break;
+            
         
         case P::PlayB:
             if (_is_shift_touched) {
@@ -552,16 +559,6 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         default: break;
     }
 };
-
-void CoreUI::_inverse_or_toggle(const Deck::Ref ref, const bool reverse) 
-{
-    auto& deck = _core.deck(ref);
-    auto& slices = deck.slices();
-    if (!deck.is_playing() || reverse == slices.is_reverse()) {
-        _core.driver().toggle_play(ref);
-    }
-    slices.set_reverse(reverse);
-}
 
 void CoreUI::_set_body(const Deck::Ref ref) 
 {
