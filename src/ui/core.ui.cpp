@@ -75,9 +75,9 @@ void CoreUI::process()
         // uncomment this and comment out drawTestState()
         // for rainbow cycle on all LEDs
         // drawRainbowRoad();
-        __draw_test_state__();
+        // __draw_test_state__();
 
-        _hw.leds.Show();
+        // _hw.leds.Show();
     }
 };
 
