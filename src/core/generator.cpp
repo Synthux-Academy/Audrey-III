@@ -1,5 +1,5 @@
 #include "generator.h"
-#include "slope.h"
+#include "config.h"
 
 using namespace spotykach;
 
@@ -58,7 +58,7 @@ void Generator::mod_in(const float value) {
   else _pos_offset = static_cast<int32_t>(value * _pos_mod_amnt * _buffer->length());
 
   if (_speed_mod_amnt < 0.05) _speed_offset = 0;
-  else _speed_offset = std::clamp(value * _speed_mod_amnt, 0.f, 1.f);
+  else _speed_offset = std::clamp(value * _speed_mod_amnt, -1.f, 1.f);
 }
 
 void Generator::set_speed_mode(const SpeedMode mode) {
@@ -83,16 +83,16 @@ void Generator::set_pitch(const float pitch) {
   }
 }
 
-void Generator::set_speed(const float speed) {
+bool Generator::set_speed(const float speed) {
   switch (_speed_mode) {
     case SpeedMode::tape: {
+      auto increment = mapped_value(speed);
       for (auto& s: _slices) {
-        auto increment = mapped_value(speed);
         s.set_playhead_increment(increment);
         s.set_envelope_increment(_fixed_length ? 0.f : increment);
         s.set_playhead_shift(0.f);
       }
-      break;
+      return std::abs(increment - 1.f) < .005f;
     }
 
     case SpeedMode::digital: {

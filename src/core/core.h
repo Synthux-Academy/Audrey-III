@@ -9,7 +9,7 @@
 #include <random>
 
 #include "../nocopy.h"
-#include "../config.h"
+#include "config.h"
 
 #include "driver.h"
 #include "deck.h"
@@ -31,7 +31,8 @@ public:
   Deck& deck(const Deck::Ref ref) { return _decks[ref]; }
 
   void set_source(const Deck::Source source, const Deck::Ref deck) { _source[deck] = source; }
-  void set_lfo_1_freq_norm(const float norm_val) { _lfo_1_norm_freq = norm_val; }
+  void set_lfo_a_freq_norm(const float norm_val);
+  void set_lfo_b_freq_norm(const float norm_val);
 
   void set_mix(const float value) { _xfade.SetStage(value); }
 
@@ -47,7 +48,8 @@ private:
 
   std::array<Deck, Deck::Count> _decks;
   Driver                _driver;
-  LFO                   _lfo;
+  LFO                   _lfo_a;
+  LFO                   _lfo_b;
   XFade                 _xfade;
 
   std::array<float, Deck::Count> _pos_mod_amnt;

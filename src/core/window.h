@@ -5,7 +5,7 @@
 
 #include <algorithm>
 #include "hann.h"
-#include "slope.h"
+#include "config.h"
 #include "../nocopy.h"
 #include "../expose.h"
 

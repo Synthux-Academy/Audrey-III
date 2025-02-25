@@ -10,7 +10,6 @@
 #include "../common.h"
 #include "../hw/hardware.h"
 #include "../core/core.h"
-#include "../config.h"
 #include "../nocopy.h"
 #include "mvalue.h"
 
@@ -44,6 +43,15 @@ private:
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
+
+    daisy::StopwatchTimer _blink_timer;
+    daisy::StopwatchTimer _rotate_play_timer;
+    int _play_inc_a;
+    int _play_inc_b;
+    bool _show_rec_a;
+    bool _show_rec_b;
+    bool _middle_pitch_a;
+    bool _middle_pitch_b;
 
     daisy::StopwatchTimer _led_timer;
     daisy::StopwatchTimer _midi_timer;

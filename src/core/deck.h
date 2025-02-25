@@ -67,6 +67,8 @@ public:
     Mode mode() const { return _mode; }
     void set_mode(const Mode val);
 
+    bool is_free() { return _pattern.onsets() <= 1; }
+
     void set_inout_mix(const float val) { _inout_mix.SetStage(val); }
 
     void set_feedback(const float val) { _feedback = val; }

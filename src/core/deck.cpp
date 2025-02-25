@@ -71,7 +71,7 @@ void Deck::set_mode(const Mode new_mode) {
 
     _mode = new_mode;
     _trigger_free_loop();
-}
+};
 
 void Deck::toggle_straight() {
     auto idx = _straight_index[_mode];
@@ -136,7 +136,7 @@ void Deck::set_clocked(const bool on) {
     _is_clocked = on;
     auto speed_mode = on ? SpeedMode::digital : SpeedMode::tape;
     _generator.set_speed_mode(speed_mode);
-}
+};
 
 void Deck::_set_recording(const bool value) {
     if (_mode == Mode::Delay) return;
@@ -145,7 +145,7 @@ void Deck::_set_recording(const bool value) {
     if (was_recording && !value) {
         _generator.process_body();
     }
- }
+};
 
 void Deck::clock_recording() {
     if (is_recording()) {
@@ -198,7 +198,7 @@ bool Deck::should_trigger(const bool common_tick) {
             return pattern_tick;
 
         case Mode::Loop: {
-            if (_pattern.onsets() > 1 && pattern_tick) {
+            if (!is_free() && pattern_tick) {
                 stop(true);
                 return _is_clocked;
             }
@@ -228,7 +228,7 @@ bool Deck::should_trigger(const bool common_tick) {
             //TODO: handle delay
             return false;
     };
-}
+};
 
 void Deck::process(const float in0, const float in1, float& out0, float& out1) {
     float proc_out0 = 0;
@@ -257,7 +257,7 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1) {
 
 void Deck::stop(const bool one) {
     _generator.stop(one);   
-}
+};
 
 uint16_t Deck::_ticks_per_buffer() {
     auto tick_kof = _tempo / 720000.f; // (bpm * 4 ticks per quarter) / (48000 sample rate * 60sec)
@@ -289,10 +289,10 @@ void Deck::_trigger_free_loop() {
         
         default: break; 
     }
-}
+};
 
 void Deck::trigger() { 
     if (_generator.activate()) {
         _active_slices_count++;
     }
-}
+};

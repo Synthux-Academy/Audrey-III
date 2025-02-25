@@ -1,7 +1,7 @@
 #include "buffer.window.h"
 
 #include "hann.h"
-#include "slope.h"
+#include "config.h"
 
 #include "../expose.h"
 

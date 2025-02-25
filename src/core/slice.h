@@ -7,7 +7,7 @@
 #include "window.h"
 #include "buffer.h"
 #include "adenv.h"
-#include "slope.h"
+#include "config.h"
 #include "../nocopy.h"
 #include "../expose.h"
 

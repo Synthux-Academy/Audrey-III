@@ -35,7 +35,7 @@ public:
 
   void set_pitch(const float);
 
-  void set_speed(const float);
+  bool set_speed(const float);
 
   bool is_speed_mode(const SpeedMode mode) const { return _speed_mode == mode; }
   void set_speed_mode(const SpeedMode);
