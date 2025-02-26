@@ -64,15 +64,12 @@ private:
     std::array<float, Deck::Count> _size;
     std::array<float, Deck::Count> _shape;
 
-    std::bitset<4> _touched;
+    std::bitset<2> _touched;
     enum Touched: uint8_t {
-        ModA,
-        ModB,
         ModSrcA,
         ModSrcB
     };
 
-    bool _is_shift_touched;
     bool _is_alt_touched;
 };
 

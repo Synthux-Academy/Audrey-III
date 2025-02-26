@@ -506,25 +506,24 @@ void CoreUI::__draw_test_state__()
 
     // These will override the corresponding LED of the touchpad with WHITE if the pad
     // is being pressed, otherwise default behavior from above
-    std::bitset<16> touch = _hw.GetMpr121TouchStates();
+    // std::bitset<16> touch = _hw.GetMpr121TouchStates();
 
     // Mapping from pad bit position (electrode) to LED
     // for illuminating on touch for test purposes
     // Bit position acts as index into array
-    constexpr Hardware::LedId kPadMapping[12] = {
-        Hardware::LED_PLAY_A,
-        Hardware::LED_MOD_A,
-        Hardware::LED_ORBIT_A,
-        Hardware::LED_DRIFT_A,
-        Hardware::LED_CYCLE_A,
-        Hardware::LED_CYCLE_B,
-        Hardware::LED_DRIFT_B,
-        Hardware::LED_ORBIT_B,
-        Hardware::LED_MOD_B,
-        Hardware::LED_PLAY_B,
-        Hardware::LED_SHIFT,
-        Hardware::LED_ALT_A
-    };
+    // constexpr Hardware::LedId kPadMapping[11] = {
+    //     Hardware::LED_PLAY_A,
+    //     Hardware::LED_MOD_A,
+    //     Hardware::LED_ORBIT_A,
+    //     Hardware::LED_DRIFT_A,
+    //     Hardware::LED_CYCLE_A,
+    //     Hardware::LED_CYCLE_B,
+    //     Hardware::LED_DRIFT_B,
+    //     Hardware::LED_ORBIT_B,
+    //     Hardware::LED_MOD_B,
+    //     Hardware::LED_PLAY_B,
+    //     Hardware::LED_ALT_A
+    // };
     
     if (_blink_timer.HasPassedMs(200)) {
         _show_rec_a = !_show_rec_a;
@@ -581,76 +580,82 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
     using P = Hardware::Pad;
     switch (pad) {
         case P::PlayA:
-            if (_is_shift_touched) { 
+            if (_is_alt_touched) { 
                 _core.set_source(Deck::Source::external, Deck::A);
                 driver.toggle_armed(Deck::A); 
             }
             else {
                 driver.set_armed(false, Deck::A);
-                if (_touched.test(ModA)) {
-                    deck_a.slices().set_reverse(!deck_a.slices().is_reverse());
-                }
-                else {
+                if (!deck_a.is_playing() || !deck_a.slices().is_reverse()) {
                     _core.driver().toggle_play(Deck::A);
                 }
+                deck_a.slices().set_reverse(false);
             }
             break;
             
+        case P::ModA:  
+            driver.set_armed(false, Deck::A);
+            if (!deck_a.is_playing() || deck_a.slices().is_reverse()) {
+                _core.driver().toggle_play(Deck::A);
+            }
+            deck_a.slices().set_reverse(true);
+            break;
+
         case P::DriftA:
-            if (_is_shift_touched) deck_a.plus_retrigger();
+            if (_is_alt_touched) deck_a.plus_retrigger();
             else deck_a.toggle_euclid();
             break;
 
         case P::OrbitA:
-            if (_is_shift_touched) deck_a.minus_retrigger();
+            if (_is_alt_touched) deck_a.minus_retrigger();
             else deck_a.toggle_straight();
             break;
             
         
         case P::PlayB:
-            if (_is_shift_touched) {
+            if (_is_alt_touched) {
                 _core.set_source(Deck::Source::external, Deck::B);
                 driver.toggle_armed(Deck::B);
             }
             else {
                 driver.set_armed(false, Deck::B);
-                if (_touched.test(ModB)) {
-                    deck_b.slices().set_reverse(!deck_b.slices().is_reverse());
-                }
-                else {
+                if (!deck_b.is_playing() || !deck_b.slices().is_reverse()) {
                     _core.driver().toggle_play(Deck::B);
                 }
+                deck_b.slices().set_reverse(false);
             }
             break;
 
+        case P::ModB: 
+            driver.set_armed(false, Deck::B);
+            if (!deck_b.is_playing() || deck_b.slices().is_reverse()) {
+                _core.driver().toggle_play(Deck::B);
+            }
+            deck_b.slices().set_reverse(true);
+            break;
         
         case P::DriftB: 
-            if (_is_shift_touched) deck_b.minus_retrigger();
+            if (_is_alt_touched) deck_b.minus_retrigger();
             else deck_b.toggle_euclid();
             break;
 
         case P::OrbitB: 
-            if (_is_shift_touched) deck_b.plus_retrigger();
+            if (_is_alt_touched) deck_b.plus_retrigger();
             else deck_b.toggle_straight();
             break;
 
-        case P::ModA: _touched.set(ModA); break;
-        case P::ModB: _touched.set(ModB); break;
         case P::ModSrcA: _touched.set(ModSrcA); break;
         case P::ModSrcB: _touched.set(ModSrcB); break;
-        case P::Shift: _is_shift_touched = true; break;
         case P::Alt: _is_alt_touched = true; break;
+        default: break;
     }
 };
 void CoreUI::_on_pad_release(Hardware::Pad pad) 
 {   
     using P = Hardware::Pad;
     switch (pad) {
-        case P::ModA: _touched.reset(ModA); break;
-        case P::ModB: _touched.reset(ModB); break;
         case P::ModSrcA: _touched.reset(ModSrcA); break;
         case P::ModSrcB: _touched.reset(ModSrcB); break;
-        case P::Shift: _is_shift_touched = false; break;
         case P::Alt: _is_alt_touched = false; break;
         default: break;
     }
