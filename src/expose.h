@@ -8,9 +8,7 @@ public:
         return instance;
     }
 
-    float freq = 0;
-    float amnt = 0;
-    int mode = -1;
+    float value = 0;
 
 private:
 Expose() = default;

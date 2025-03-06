@@ -28,10 +28,18 @@ _mode                { Mode::Loop }
     _pattern.set_onsets(_straight_onsets[_straight_index[Mode::Loop]]);
 };
 
-void Deck::init(float **buf, size_t size, float **dly_buf, size_t dly_size) {
-    _buffer.init(buf, size, dly_buf, dly_size);
+void Deck::init(float **buf_a, float **buf_b, const size_t size) {
+    _buffer.init(buf_a, buf_b, size);
     _generator.init(&_buffer);
     _generator.ref = ref;
+
+    for (auto& f: _fltr) {
+        f.Init(48000);
+        f.SetDrive(0.3f);
+        f.SetFreq(12000.f);
+        f.SetRes(0.f);
+    }
+    
 
     using namespace std::placeholders;
 
@@ -54,7 +62,7 @@ void Deck::set_mode(const Mode new_mode) {
 
     if (new_mode == Mode::Delay) {
         _buffer.set_is_flex_length(true);
-        _buffer.set_recording(true, true);
+        _buffer.set_recording(true);
         
         _generator.set_position(0);
         _generator.set_pos_mod_amnt(0);
@@ -231,28 +239,29 @@ bool Deck::should_trigger(const bool common_tick) {
 };
 
 void Deck::process(const float in0, const float in1, float& out0, float& out1) {
-    float proc_out0 = 0;
-    float proc_out1 = 0;
-    _generator.process(proc_out0, proc_out1);
+    float bus[2] = { 0.f, 0.f};
+    _generator.process(bus[0], bus[1]);
+    if (_mode == Mode::Loop) {
+        for (size_t i = 0; i < _fltr.size(); i++) {
+            _fltr[i].Process(bus[i]);
+            bus[i] = _fltr[i].Low();
+        }
+    }
+    _inout_mix.Process(in0, in1, bus[0], bus[1], bus[0], bus[1]);
 
-    float src0 = in0;
-    float src1 = in1;
-    
-    if (_mode != Mode::Delay && !_is_clocked) {
-        _detector.process(in1, in1, src0, src1);
+    auto src0 = bus[0];
+    auto src1 = bus[1];
+    if (!_is_clocked) {
+        _detector.process(bus[0], bus[1], src0, src1);
         _set_recording(_detector.is_open());
     }
 
     if (_buffer.is_recording()) {
-        if (_mode == Mode::Delay) {
-            _buffer.write(in0 + proc_out0 * _feedback, in1 + proc_out1 * _feedback);
-        }
-        else {       
-            _buffer.write(src0, src1);
-        }
+        _buffer.write(src0, src1);
     }
 
-    _inout_mix.Process(in0, in1, proc_out0, proc_out1, out0, out1);
+    out0 = bus[0];
+    out1 = bus[1];
 };
 
 void Deck::stop(const bool one) {

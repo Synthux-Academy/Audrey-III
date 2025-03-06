@@ -71,8 +71,8 @@ public:
         auto a1 = 0.f;
         auto b0 = 0.f;
         auto b1 = 0.f;
-        buf->read(int_ph + _loop_start, a0, a1, false);
-        buf->read(next_ph + _loop_start, b0, b1, false);
+        buf->read(int_ph + _loop_start, a0, a1);
+        buf->read(next_ph + _loop_start, b0, b1);
 
         // Apply window envelope
         auto att = _attenuation();

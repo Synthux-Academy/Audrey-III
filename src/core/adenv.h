@@ -14,7 +14,7 @@ public:
   
   void trigger();
 
-  void adjust_phase() { _phase = _length - _phase; }
+  void inverse_phase();
 
   float process(const float increment);
 
@@ -25,13 +25,6 @@ private:
 
   static constexpr float kCurve = .15f;
   static constexpr float kCurveCof = 128.f * kCurve * kCurve;
-
-  enum class Stage {
-    idle,
-    attack,
-    sustain,
-    decay
-  };
 
   // Derived from Stages by Emilie Gillet ///////
   float _amp_attack(const float ph) {
@@ -48,16 +41,15 @@ private:
   }
   ////////////////////////////////////////////////
   
-  float _out;
-  float _t_attack_kof;
-  float _t_decay_kof;
-  float _t_sustain_kof;
-  float _t_attack;
-  float _t_sustain;
-  float _t_decay;
-  float _phase;
-  size_t _length;
-  Stage _stage;
+  float   _out;
+  float   _t_attack_kof;
+  float   _t_decay_kof;
+  float   _t_attack;
+  float   _t_decay;
+  float   _decay_phase;
+  float   _phase;
+  size_t  _length;
+  bool    _is_active;
 };
 
 };

@@ -134,7 +134,7 @@ bool AppImpl::read_clock() const {
 #if DEBUG
 void AppImpl::logDebugInfo()
 {
-    auto& v = Expose::values();
+    //auto& v = Expose::values();
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);

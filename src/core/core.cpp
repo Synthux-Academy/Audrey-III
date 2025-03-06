@@ -30,16 +30,15 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _lfo_b.set_freq(3.f);
 
     auto& pool = SDRAMBuffer::pool();
-    auto buff_size = pool.sourceBufferSize();
-    auto dly_buff_size = pool.dlyBufferSize();
+    auto size = pool.sourceBufferSize();
 
-    static float* buff_a[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
-    static float* dly_buff_a[2] = { pool.dlyBuffer(), pool.dlyBuffer() };
-    deck(Deck::A).init(buff_a, buff_size, dly_buff_a, dly_buff_size);
+    static float* buf_a_1[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
+    static float* buf_a_2[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
+    deck(Deck::A).init(buf_a_1, buf_a_2, size);
 
-    static float* buff_b[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
-    static float* dly_buff_b[2] = { pool.dlyBuffer(), pool.dlyBuffer() };
-    deck(Deck::B).init(buff_b, buff_size, dly_buff_b, dly_buff_size);
+    static float* buf_b_1[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
+    static float* buf_b_2[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
+    deck(Deck::B).init(buf_b_1, buf_b_2, size);
 };
 
 void Core::set_lfo_a_freq_norm(const float norm_val) {

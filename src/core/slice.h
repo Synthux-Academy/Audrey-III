@@ -20,7 +20,7 @@ enum class SpeedMode: uint8_t {
 
 class Slice {
   public:
-    int ref;
+    int ref; //for conditional logging
 
     static constexpr size_t kMaxFixedLength = 96000; //2.0s @ 48K
     static constexpr size_t kMinLength = 2 * kWindowSize;
@@ -31,8 +31,8 @@ class Slice {
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
     _margin             { 2 * kWindowSlope },
-    _loop_start         { 0 },
-    _loop_length        { kMinLength },
+    _start              { 0 },
+    _length             { kMinLength },
     _stop_counter       { 0 },
     _direction          { Direction::fwd },
     _speed_mode         { SpeedMode::tape },
@@ -46,7 +46,7 @@ class Slice {
     void trigger() {
       if (_state == State::idle) {
         _state = State::playing;
-        auto start = _direction == Direction::fwd ? 0 : _loop_length - 1;
+        auto start = _direction == Direction::fwd ? 0 : _length - 1;
         _activate(start);
         _env.trigger();
       }
@@ -68,29 +68,33 @@ class Slice {
       switch (_state) {
         case State::idle: return;
         case State::stopping:
-          att = Hann<kWindowSlope>::curve[_stop_counter];
+          //att = Hann<kWindowSlope>::curve[_stop_counter];
           if (--_stop_counter == 0) {
             _hard_stop();
             return;
           }
           break;
         default:
+          auto stop_position = _length - _margin;
           for (auto& w: _wins) {
             if (!w.is_active()) continue;
-            bool should_stop = false;
-            auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
-            switch (_direction) {
-              case Direction::fwd: should_stop = play_head > _loop_length - _margin; break;
-              case Direction::rev: should_stop = play_head < _margin; break;
-              default: break;
-            }
-            if (should_stop) { 
-              stop(); 
-            }
             if (w.is_done()) {
-              _activate(play_head); 
+              bool should_stop = false;
+              auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
+              switch (_direction) {
+                case Direction::fwd: should_stop = play_head >= stop_position; break;
+                case Direction::rev: should_stop = play_head <= _margin; break;
+                default: break;
+              }
+              if (should_stop) { 
+                stop();
+              }
+              else {
+                _activate(play_head);
+              }
+              break;
             }
-          }   
+          }
       }
 
       auto w_out0 = 0.f;
@@ -104,9 +108,7 @@ class Slice {
             out0 += w_out0;
             out1 += w_out1;
         }
-        if (_envelope_increment != 0) {
-          att *= _env.process(_envelope_increment);
-        }
+        att *= _env.process(_envelope_increment);
         out0 *= att;
         out1 *= att;
       }
@@ -124,7 +126,7 @@ class Slice {
 
     void set_playhead_increment(const float value) { 
       _playhead_increment = value; 
-      _margin = static_cast<size_t>(2 * kWindowSlope * _playhead_increment);
+      _margin = static_cast<size_t>((kWindowSize + 1) * _playhead_increment);
     }
 
     void set_playhead_shift(const float shift) { _playhead_shift = shift; }
@@ -132,16 +134,22 @@ class Slice {
     void set_envelope_increment(const float value) { _envelope_increment = value; }
 
     void set_reverse(const bool value) { 
-      _direction = value ? Direction::rev : Direction::fwd; 
-      _env.adjust_phase();
+      auto direction = value ? Direction::rev : Direction::fwd; 
+      if (direction != _direction) {
+        _direction = direction;
+        _env.inverse_phase();
+        if (!value && _state == State::stopping) {
+          _state = State::playing;
+        }
+      }
     }
 
-    void set_start(const size_t value) { _loop_start = value; }
+    void set_start(const size_t value) { _start = value; }
 
     void set_start_offset(const int32_t value) { _start_offset = value; }
 
     void set_body(const size_t length, const float shape) {
-      _loop_length = length;
+      _length = length;
       _env.set_shape(shape, length);
     }
 
@@ -164,7 +172,7 @@ private:
               
               increment *= _playhead_increment + _playhead_increment_offset;
 
-              w.activate(playhead, increment, _loop_start + _start_offset, _loop_length);
+              w.activate(playhead, increment, _start + _start_offset, _length);
               return true;
           }
       }
@@ -199,9 +207,9 @@ private:
     float _playhead_increment_offset;
     float _envelope_increment;
     size_t _margin;
-    size_t _loop_start;
+    size_t _start;
     int32_t _start_offset;
-    size_t _loop_length;
+    size_t _length;
     size_t _stop_counter;
     Direction _direction;
     SpeedMode _speed_mode;

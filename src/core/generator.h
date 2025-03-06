@@ -60,11 +60,15 @@ private:
   NOCOPY(Generator)
 
   Buffer* _buffer;
-  std::array<Slice, 2> _slices;
+  std::array<Slice, 4> _slices;
   size_t _length;
   size_t _position;
   int32_t _retrig_offset;
   int32_t _pos_offset;
+
+  float _increment;
+  float _target_increment;
+
   float _norm_length;
   float _norm_shape;
   float _pos_mod_amnt;

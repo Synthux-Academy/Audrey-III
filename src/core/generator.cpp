@@ -31,7 +31,7 @@ void Generator::set_on_slice_will_stop(std::function<void()>&& on_slice_stop) {
 }
 
 void Generator::set_body(const float length, const float shape) {
-  _norm_length = length;
+  _norm_length = length * length;
   _norm_shape = shape;
   process_body();
 }
@@ -87,9 +87,8 @@ bool Generator::set_speed(const float speed) {
   switch (_speed_mode) {
     case SpeedMode::tape: {
       auto increment = mapped_value(speed);
+      _target_increment = increment;
       for (auto& s: _slices) {
-        s.set_playhead_increment(increment);
-        s.set_envelope_increment(_fixed_length ? 0.f : increment);
         s.set_playhead_shift(0.f);
       }
       return std::abs(increment - 1.f) < .005f;
@@ -102,8 +101,11 @@ bool Generator::set_speed(const float speed) {
           s.set_playhead_shift(shift);
           s.set_envelope_increment(envelope_increment);
         }
-        break;
+        return 1.f;
     }
+
+    default: 
+        return 1.f;
   }
 };
 
@@ -113,7 +115,9 @@ void Generator::set_speed_mod_amnt(const float value) {
 
 void Generator::set_reverse(const bool value) {
   _reverse = value;
-  for (auto& s: _slices) s.set_reverse(value);
+  for (auto& s: _slices) {
+    s.set_reverse(value);
+  }
 };
 
 void Generator::set_retrigger(uint8_t value) {
@@ -162,11 +166,15 @@ void Generator::process(float& out0, float& out1) {
   out0 = 0;
   out1 = 0;
 
+  _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
+
   if (!_fixed_length && _buffer->length() == 0) return;
   
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
   for (auto& s: _slices) {
+    s.set_playhead_increment(_increment);
+    s.set_envelope_increment(_increment);
     if (s.is_playing()) {
       s.process(s_out0, s_out1);
       out0 += s_out0;

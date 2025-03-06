@@ -11,6 +11,7 @@
 #include "mode.h"
 #include "divider.h"
 #include "xfade.h"
+#include "daisysp.h"
 
 namespace spotykach  {
 
@@ -32,7 +33,7 @@ public:
 
     uint8_t ref;
 
-    void init(float **buf, size_t size, float **dly_buf, size_t dly_size);
+    void init(float **buf_a, float **buf_b, const size_t size);
     void process(const float in0, const float in1, float& out0, float& out1);
 
     void toggle_straight();
@@ -89,12 +90,13 @@ private:
     static constexpr std::array<uint8_t, 5> _straight_onsets = { 1, 2, 4, 8, 16 };
     static constexpr std::array<uint8_t, 5> _euclid_onsets = { 3, 5, 7, 9, 11 };
 
-    Detector    _detector;
-    Buffer      _buffer;
-    Generator   _generator;
-    Divider     _pattern_divider;
-    CPattern    _pattern;
-    XFade       _inout_mix;
+    std::array<daisysp::Svf, 2> _fltr;
+    Detector        _detector;
+    Buffer          _buffer;
+    Generator       _generator;
+    Divider         _pattern_divider;
+    CPattern        _pattern;
+    XFade           _inout_mix;
 
     std::array<uint8_t, Mode::Count> _straight_index;
     std::array<uint8_t, Mode::Count> _euclid_index;
