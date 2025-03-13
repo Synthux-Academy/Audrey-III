@@ -5,7 +5,7 @@ using namespace spotykach;
 
 Generator::Generator():
 _length        { Slice::kMinLength }, //100ms @48K
-_position      { 0 },
+_start         { 0 },
 _retrig_offset { 0 },
 _pos_offset    { 0 },
 _pos_mod_amnt  { 0.f },
@@ -14,11 +14,12 @@ _speed_mode    { SpeedMode::tape },
 _reverse       { false },
 _retrig        { _retrig },
 _retrig_cnt    { _retrig_cnt }
-{}
+{};
 
 void Generator::init(Buffer* buffer) {
   _buffer = buffer;
   auto cnt = 0;
+
   for (auto& s: _slices) {
     s.init(buffer);
     s.ref = cnt+1;
@@ -45,8 +46,8 @@ void Generator::process_body() {
 }
 
 void Generator::set_position(const float value) { 
-    _position = static_cast<size_t>(value * _buffer->length());
-    for (auto& s: _slices) s.set_start(_position);
+  _start = static_cast<size_t>(value * _buffer->length());
+  for (auto& s: _slices) s.set_start(_start);
 };
 
 void Generator::set_pos_mod_amnt(const float value) { 
@@ -128,39 +129,62 @@ void Generator::set_retrigger(uint8_t value) {
   }
 }
 
-bool Generator::activate() {
-  auto max_length = static_cast<int32_t>(_buffer->length());
-  auto start = static_cast<int32_t>(_position);
-  for (auto& s: _slices) {
-    if (s.is_playing()) continue;
-      //Retrigger
-    if (_retrig > 0) {
-      if (++_retrig_cnt == _retrig) {
-        _retrig_cnt = 0;
-        _retrig_offset += _length;
-      }
-      //Wrap offset start
-      auto retrig_start = start + _retrig_offset;
-      while (retrig_start > max_length) retrig_start -= max_length;
-      //Trim offset preventing overflow
-      if (retrig_start > start) _retrig_offset = retrig_start - start;
-      start = retrig_start;
-    }
-
-    //Start offset
-    auto offset_start = start + _pos_offset;
-    while (offset_start > max_length) offset_start -= max_length;
-    while (offset_start < 0) offset_start += max_length;
-    auto pos_offset = offset_start - start;
-
-    s.set_start(_position);
-    s.set_start_offset(pos_offset + _retrig_offset);
-    s.set_speed_offset(_speed_offset);
-    s.trigger();
-    return true;
+void Generator::trigger(const uint8_t slice_idx, const Event* event) {
+  auto start = _start;
+  int32_t offset = 0;
+  if (event->start_on) {
+    start = static_cast<size_t>(event->start);
   }
-  return false;
+  else {
+    offset = _start_offset();
+  }
+
+  auto& s = _slices[slice_idx];
+  s.set_start(start);
+  s.set_start_offset(offset);
+
+  if (event->p1_on) {
+    s.set_playhead_increment(event->p1);
+    s.set_envelope_increment(event->p1);
+  }
+  else {
+    s.set_playhead_increment(_increment);
+    s.set_envelope_increment(_increment);
+  }
+  
+  s.set_speed_offset(_speed_offset);
+  s.trigger(event->one_shot);
 };
+
+int32_t Generator::_start_offset() {
+  auto max_length = static_cast<int32_t>(_buffer->length());
+  auto start = static_cast<int32_t>(_start);
+  //Retrigger
+  if (_retrig > 0) {
+    if (++_retrig_cnt == _retrig) {
+      _retrig_cnt = 0;
+      _retrig_offset += _length;
+    }
+    //Wrap offset start
+    auto retrig_start = start + _retrig_offset;
+    while (retrig_start > max_length) retrig_start -= max_length;
+    //Trim offset preventing overflow
+    if (retrig_start > start) _retrig_offset = retrig_start - start;
+    start = retrig_start;
+  }
+
+  //Start offset
+  auto offset_start = start + _pos_offset;
+  while (offset_start > max_length) offset_start -= max_length;
+  while (offset_start < 0) offset_start += max_length;
+  auto pos_offset = offset_start - start;
+  return pos_offset + _retrig_offset;
+}
+
+void Generator::stop(uint8_t slice_idx) {
+  auto& s = _slices[slice_idx];
+  if (s.is_playing()) s.stop();
+}
 
 void Generator::process(float& out0, float& out1) {
   out0 = 0;
@@ -173,21 +197,10 @@ void Generator::process(float& out0, float& out1) {
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
   for (auto& s: _slices) {
-    s.set_playhead_increment(_increment);
-    s.set_envelope_increment(_increment);
     if (s.is_playing()) {
       s.process(s_out0, s_out1);
       out0 += s_out0;
       out1 += s_out1;
-    }
-  }
-};
-
-void Generator::stop(const bool one) {
-  for (auto& s: _slices) {
-    if (s.is_playing()) {
-      s.stop();
-      break;
     }
   }
 };

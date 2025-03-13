@@ -26,6 +26,7 @@ class AppImpl {
     void Loop();
     void tick(const bool);
     bool read_clock() const;
+    CoreUI& ui() { return _ui; }
 
     void ProcessAudio(AudioHandle::InputBuffer  in,
                       AudioHandle::OutputBuffer out,
@@ -55,6 +56,8 @@ void TickCallback(void* data) {
 	auto newState = impl.read_clock();
 	if (newState && !state) impl.tick(true);
 	state = newState;
+
+    impl.ui().show_rec();
 };
 
 //According to GetPClk2Freq docs, timers run at the frequency twice faster
@@ -134,7 +137,11 @@ bool AppImpl::read_clock() const {
 #if DEBUG
 void AppImpl::logDebugInfo()
 {
-    //auto& v = Expose::values();
+    auto& v = Expose::values();
+    if (v.event) {
+        Log::PrintLine("T");
+        v.event = false; 
+    }
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);

@@ -52,6 +52,7 @@ void BufferWindow::reset(const bool shift) {
 
 void BufferWindow::read(size_t frame, float& out0, float& out1) {
     while (frame >= _length) frame -= _length;
+    while (frame < 0) frame += _length;
 
     auto offset_frame = frame + _offset;
     while (offset_frame > _buffer_length) offset_frame -= _buffer_length;

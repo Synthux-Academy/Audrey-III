@@ -5,6 +5,6 @@
 enum Mode: uint8_t {
     Loop,
     Slice, 
-    Delay,
+    Drift,
     Count
 };

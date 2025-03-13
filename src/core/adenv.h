@@ -14,8 +14,6 @@ public:
   
   void trigger();
 
-  void inverse_phase();
-
   float process(const float increment);
 
   void reset();
@@ -25,6 +23,8 @@ private:
 
   static constexpr float kCurve = .15f;
   static constexpr float kCurveCof = 128.f * kCurve * kCurve;
+
+  void _make_shape();
 
   // Derived from Stages by Emilie Gillet ///////
   float _amp_attack(const float ph) {
@@ -41,15 +41,18 @@ private:
   }
   ////////////////////////////////////////////////
   
-  float   _out;
-  float   _t_attack_kof;
-  float   _t_decay_kof;
-  float   _t_attack;
-  float   _t_decay;
-  float   _decay_phase;
-  float   _phase;
-  size_t  _length;
-  bool    _is_active;
+  float _out;
+  float _shape;
+  float _target_shape;
+  float _t_attack_kof;
+  float _t_decay_kof;
+  float _t_attack;
+  float _t_decay;
+  float _decay_phase;
+  float _phase;
+  float _length;
+  float _target_length;
+  bool  _is_active;
 };
 
 };

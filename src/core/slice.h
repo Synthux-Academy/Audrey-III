@@ -34,29 +34,33 @@ class Slice {
     _start              { 0 },
     _length             { kMinLength },
     _stop_counter       { 0 },
-    _direction          { Direction::fwd },
     _speed_mode         { SpeedMode::tape },
-    _state              { State::idle }
-    {}
+    _state              { State::idle },
+    _is_reverse         { false },
+    _is_one_shot        { false }
+    {};
 
     void init(Buffer* buffer) {
         _buffer = buffer;
     }
 
-    void trigger() {
+    void trigger(const bool one_shot = false) {
+      _is_one_shot = one_shot;
+      
       if (_state == State::idle) {
-        _state = State::playing;
-        auto start = _direction == Direction::fwd ? 0 : _length - 1;
-        _activate(start);
-        _env.trigger();
+        _do_trigger();
+      }
+      else {
+        _is_pending = true;
+        stop();
       }
     }
 
     void stop() {
       if (_state == State::playing) {
         _state = State::stopping;
-        _stop_counter = kWindowSlope - 1;
-        if (_on_will_stop != nullptr) _on_will_stop();
+        _stop_counter = 192; //4ms
+        if (!_is_one_shot && _on_will_stop != nullptr) _on_will_stop();
       }
     }
 
@@ -64,11 +68,10 @@ class Slice {
       out0 = 0.f;
       out1 = 0.f;
       auto att = 1.f;
-
       switch (_state) {
         case State::idle: return;
         case State::stopping:
-          //att = Hann<kWindowSlope>::curve[_stop_counter];
+          att = static_cast<float>(_stop_counter) * 0.005208333333f; // 1/192 
           if (--_stop_counter == 0) {
             _hard_stop();
             return;
@@ -79,14 +82,8 @@ class Slice {
           for (auto& w: _wins) {
             if (!w.is_active()) continue;
             if (w.is_done()) {
-              bool should_stop = false;
               auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
-              switch (_direction) {
-                case Direction::fwd: should_stop = play_head >= stop_position; break;
-                case Direction::rev: should_stop = play_head <= _margin; break;
-                default: break;
-              }
-              if (should_stop) { 
+              if (play_head >= stop_position) { 
                 stop();
               }
               else {
@@ -134,10 +131,8 @@ class Slice {
     void set_envelope_increment(const float value) { _envelope_increment = value; }
 
     void set_reverse(const bool value) { 
-      auto direction = value ? Direction::rev : Direction::fwd; 
-      if (direction != _direction) {
-        _direction = direction;
-        _env.inverse_phase();
+      if (value != _is_reverse) {
+        _is_reverse = value;
         if (!value && _state == State::stopping) {
           _state = State::playing;
         }
@@ -160,29 +155,37 @@ private:
       for (auto& w: _wins) {
           if (!w.is_active()) {
               //Initially incrementing one sample at a time in either deirection
-              auto increment = _direction == Direction::rev ? -1.f : 1.f;
-              
               if (_playhead_shift != 0) {
                 // Upon start the first window starts with zero...
                 if (playhead != 0) {
                   //... afterwards every window gets shifted by delta
-                  playhead += _playhead_shift * increment;
+                  playhead += _playhead_shift * (_is_reverse ? -1.f : 1.f);
                 }
               }
               
-              increment *= _playhead_increment + _playhead_increment_offset;
+              auto increment = _playhead_increment + _playhead_increment_offset;
 
-              w.activate(playhead, increment, _start + _start_offset, _length);
+              w.activate(playhead, increment, _start + _start_offset, _length, _is_reverse);
               return true;
           }
       }
       return false;
     }
 
+    void _do_trigger() {
+      _state = State::playing;
+      _activate(0);
+      _env.trigger();
+    }
+
     void _hard_stop() {
       _state = State::idle;
       _env.reset();
       for (auto& w: _wins) w.deactivate();
+      if (_is_pending) {
+        _do_trigger();
+        _is_pending = false;
+      }
     }
 
     enum class State {
@@ -211,9 +214,11 @@ private:
     int32_t _start_offset;
     size_t _length;
     size_t _stop_counter;
-    Direction _direction;
     SpeedMode _speed_mode;
     State _state;
+    bool _is_reverse;
+    bool _is_one_shot;
+    bool _is_pending;
 };
 
 };

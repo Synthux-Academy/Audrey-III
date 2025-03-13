@@ -23,6 +23,7 @@ public:
     void init();
     void process();
     bool read_clock() { return false; }
+    void show_rec();
 
 private:
     NOCOPY(CoreUI)
@@ -35,6 +36,8 @@ private:
     void _on_pad_release(Hardware::Pad pad);
     
     void _set_body(const Deck::Ref);
+
+    void _on_tick();
 
     void __draw_test_state__();
 
@@ -71,6 +74,7 @@ private:
     };
 
     bool _is_alt_touched;
+    bool _led_on;
 };
 
 };

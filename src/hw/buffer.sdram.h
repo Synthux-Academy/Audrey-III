@@ -4,6 +4,7 @@
 #include "dev/sdram.h"
 #include "daisy_seed.h"
 #include "../nocopy.h"
+#include "../core/track.h"
 
 namespace spotykach {
 
@@ -27,6 +28,9 @@ static float DSY_SDRAM_BSS _srcBuf3R[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf4L[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf4R[kSourceBufferLength];
 
+static Event DSY_SDRAM_BSS _trackBufA[Track::kLength];
+static Event DSY_SDRAM_BSS _trackBufB[Track::kLength];
+
 class SDRAMBuffer {
 public:
     static SDRAMBuffer& pool() {
@@ -42,6 +46,9 @@ public:
     size_t sourceBufferSize() {
         return kSourceBufferLength;
     }
+
+    Event* track_buffer_a() const { return _trackBufA; }
+    Event* track_buffer_b() const { return _trackBufB; }
 
 private:
     NOCOPY(SDRAMBuffer)

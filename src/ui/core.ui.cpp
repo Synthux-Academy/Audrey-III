@@ -36,6 +36,9 @@ void CoreUI::init() {
     auto on_release = std::bind(&CoreUI::_on_pad_release, this, _1);
     _hw.SetOnTouch(on_touch);
     _hw.SetOnRelease(on_release);
+
+    auto on_tick = std::bind(&CoreUI::_on_tick, this);
+    _core.driver().set_on_tick(on_tick);
 };
 
 void CoreUI::process() 
@@ -106,8 +109,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_A: 
-                    if (deck_a.mode() == Mode::Delay) deck_a.set_feedback(val);
-                    else deck_a.slices().set_position(val);
+                    deck_a.slices().set_position(val);
                     break;
 
                 case Hardware::CTRL_ENV_A: 
@@ -139,8 +141,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_B: 
-                    if (deck_b.mode() == Mode::Delay) deck_b.set_feedback(val);
-                    else deck_b.slices().set_position(val);
+                    deck_b.slices().set_position(val);
                     break;
 
                 case Hardware::CTRL_ENV_B: 
@@ -221,7 +222,7 @@ void CoreUI::_process_switches()
     // else
 
     // Mode A switch
-    if(sr1.test(6))         deck_a.set_mode(Mode::Delay);
+    if(sr1.test(6))         deck_a.set_mode(Mode::Drift);
     else if(sr1.test(7))    deck_a.set_mode(Mode::Loop);
     else                    deck_a.set_mode(Mode::Slice);
 
@@ -242,7 +243,7 @@ void CoreUI::_process_switches()
     }
 
     // Mode B switch
-    if(sr2.test(2))         deck_b.set_mode(Mode::Delay);
+    if(sr2.test(2))         deck_b.set_mode(Mode::Drift);
     else if(sr2.test(3))    deck_b.set_mode(Mode::Loop);
     else                    deck_b.set_mode(Mode::Slice);
 
@@ -253,6 +254,17 @@ void CoreUI::_process_switches()
 
     // Manual tempo tap switch
     // if(sr2.test(6))
+}
+
+void CoreUI::show_rec() {
+    static auto led_count = 0;
+    if (_led_on) {
+        led_count ++;
+        if (led_count == 10) {
+            _led_on = false;
+            led_count = 0;
+        }
+    }
 }
 
 void CoreUI::__draw_test_state__() 
@@ -377,10 +389,9 @@ void CoreUI::__draw_test_state__()
     // }
 
     // Manual tempo tap switch
-    // if(sr2.test(6))
-    // {
-    //     _hw.leds.Set(Hardware::LED_CLOCK_IN, 0xffffff, 1.0f);
-    // }
+    if(_led_on) {
+        _hw.leds.Set(Hardware::LED_CLOCK_IN, 0xffffff, 1.0f);
+    }
 
     // LED RINGS / POTS
     // const uint16_t ring_val_a
@@ -466,13 +477,13 @@ void CoreUI::__draw_test_state__()
         }
     }
 
-    if (_core.deck(Deck::A).is_free()) {
-        _hw.leds.Set(Hardware::LED_ORBIT_A, 0xffffff, 1.f);
-    }
+    // if (_core.deck(Deck::A).is_free()) {
+    //     _hw.leds.Set(Hardware::LED_ORBIT_A, 0xffffff, 1.f);
+    // }
 
-    if (_core.deck(Deck::B).is_free()) {
-        _hw.leds.Set(Hardware::LED_ORBIT_B, 0xffffff, 1.f);
-    }
+    // if (_core.deck(Deck::B).is_free()) {
+    //     _hw.leds.Set(Hardware::LED_ORBIT_B, 0xffffff, 1.f);
+    // }
 
     // Spotykach Slider
     // float skval = _hw.GetAnalogControlValue(Hardware::CTRL_SPOTYKACH)
@@ -602,13 +613,13 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
 
         case P::DriftA:
-            if (_is_alt_touched) deck_a.plus_retrigger();
-            else deck_a.toggle_euclid();
+            // if (_is_alt_touched) deck_a.plus_retrigger();
+            // else deck_a.toggle_euclid();
             break;
 
         case P::OrbitA:
-            if (_is_alt_touched) deck_a.minus_retrigger();
-            else deck_a.toggle_straight();
+            // if (_is_alt_touched) deck_a.minus_retrigger();
+            // else deck_a.toggle_straight();
             break;
             
         
@@ -635,18 +646,37 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         
         case P::DriftB: 
-            if (_is_alt_touched) deck_b.minus_retrigger();
-            else deck_b.toggle_euclid();
+            // if (_is_alt_touched) deck_b.minus_retrigger();
+            // else deck_b.toggle_euclid();
             break;
 
         case P::OrbitB: 
-            if (_is_alt_touched) deck_b.plus_retrigger();
-            else deck_b.toggle_straight();
+            // if (_is_alt_touched) deck_b.plus_retrigger();
+            // else deck_b.toggle_straight();
             break;
 
-        case P::ModSrcA: _touched.set(ModSrcA); break;
-        case P::ModSrcB: _touched.set(ModSrcB); break;
-        case P::Alt: _is_alt_touched = true; break;
+        case P::ModSrcA: {
+            Event e;
+            e.on = true;
+            e.one_shot = true;
+            deck_a.trigger(&e);
+            _touched.set(ModSrcA); 
+            break;
+        }
+        case P::ModSrcB: {
+            Event e;
+            e.on = true;
+            e.one_shot = true;
+            deck_b.trigger(&e);
+            _touched.set(ModSrcB); 
+            break;
+        }
+        case P::Alt: 
+            _is_alt_touched = true; 
+            deck_a.set_is_recording_pattern(true);
+            deck_b.set_is_recording_pattern(true);
+            break;
+
         default: break;
     }
 };
@@ -656,7 +686,12 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     switch (pad) {
         case P::ModSrcA: _touched.reset(ModSrcA); break;
         case P::ModSrcB: _touched.reset(ModSrcB); break;
-        case P::Alt: _is_alt_touched = false; break;
+        case P::Alt: 
+            _is_alt_touched = false; 
+            _core.deck(Deck::A).set_is_recording_pattern(false);
+            _core.deck(Deck::B).set_is_recording_pattern(false);
+            break;
+        
         default: break;
     }
 };
@@ -664,4 +699,8 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 void CoreUI::_set_body(const Deck::Ref ref) 
 {
     _core.deck(ref).slices().set_body(_size[ref], _shape[ref]);
+}
+
+void CoreUI::_on_tick() {
+    _led_on = true;
 }

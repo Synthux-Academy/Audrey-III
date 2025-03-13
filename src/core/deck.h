@@ -7,10 +7,12 @@
 #include "detector.h"
 #include "buffer.h"
 #include "generator.h"
-#include "cpattern.h"
+#include "track.h"
 #include "mode.h"
 #include "divider.h"
+#include "dispatcher.h"
 #include "xfade.h"
+
 #include "daisysp.h"
 
 namespace spotykach  {
@@ -33,11 +35,8 @@ public:
 
     uint8_t ref;
 
-    void init(float **buf_a, float **buf_b, const size_t size);
+    void init(const float sample_rate, float **buf_a, float **buf_b, const size_t size);
     void process(const float in0, const float in1, float& out0, float& out1);
-
-    void toggle_straight();
-    void toggle_euclid();
 
     void plus_retrigger();
     void minus_retrigger();
@@ -47,7 +46,6 @@ public:
     void toggle_play(const bool is_clock_running);
     bool is_playing() { return _is_playing; }
     void play_if_pending();
-    void stop(const bool one);
 
     bool is_armed() const { return _is_armed; }
     void set_armed(const bool val);
@@ -57,10 +55,8 @@ public:
     void set_clocked(const bool on);
     void set_clocked_length(const float);
     void clock_recording();
-    void on_clock_tick(const bool common_tick);
-
-    bool should_trigger(const bool common_tick);
-    void trigger();
+    void tick(const bool common_tick);
+    void trigger(Event *);
 
     void set_tempo(const float);
     void set_record_tempo(const float value) { _record_tempo = value; }
@@ -68,39 +64,38 @@ public:
     Mode mode() const { return _mode; }
     void set_mode(const Mode val);
 
-    bool is_free() { return _pattern.onsets() <= 1; }
-
     void set_inout_mix(const float val) { _inout_mix.SetStage(val); }
 
     void set_feedback(const float val) { _feedback = val; }
 
     void mod_in(const float lfo) { _generator.mod_in(lfo); }
 
+    void set_is_recording_pattern(const bool value) { _track.set_recording(value); }
+
+    Track& track() { return _track; }
     Buffer& buffer() { return _buffer; }
     Generator& slices() { return _generator; }
 
 private:
     NOCOPY(Deck)
 
-    uint16_t _ticks_per_buffer();
-    void _on_slice_will_stop();
-    void _trigger_free_loop();
     void _set_recording(const bool value);
-
-    static constexpr std::array<uint8_t, 5> _straight_onsets = { 1, 2, 4, 8, 16 };
-    static constexpr std::array<uint8_t, 5> _euclid_onsets = { 3, 5, 7, 9, 11 };
+    uint16_t _ticks_per_buffer();
+    
+    const Event* _internal_event(const bool common_tick);
+    void _on_dispatcher_event_on(const uint8_t slice_idx, const Event* event);
+    void _on_dispatcher_event_off(const uint8_t slice_idx);
+    
+    void _on_slice_will_stop();
 
     std::array<daisysp::Svf, 2> _fltr;
     Detector        _detector;
     Buffer          _buffer;
+    XFade           _inout_mix;
     Generator       _generator;
     Divider         _pattern_divider;
-    CPattern        _pattern;
-    XFade           _inout_mix;
-
-    std::array<uint8_t, Mode::Count> _straight_index;
-    std::array<uint8_t, Mode::Count> _euclid_index;
-    std::array<bool, Mode::Count> _last_euclid;
+    Track           _track;
+    Dispatcher<Generator::kSlicesCount> _dispatcher;
 
     float _tempo;
     float _record_tempo;

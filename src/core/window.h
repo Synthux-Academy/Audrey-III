@@ -23,13 +23,14 @@ public:
     _is_active    { false }
     {}
 
-    void activate(float start, float increment, size_t loop_start, size_t loop_length) {
+    void activate(float start, float increment, size_t loop_start, size_t loop_length, bool reverse) {
         _start = start;
         _playhead = start;
         _loop_start = loop_start;
         _loop_length = loop_length;
         _increment = increment;
         _iterator = 0;
+        _is_reverse = reverse;
         _is_active = true;
     }
 
@@ -59,12 +60,15 @@ public:
     }
 
     void process(Buffer* buf, float& out0, float& out1) {
+        //Reverse playhead if needed
+        auto playhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
+
         // Take integer part of the playhead
-        auto int_ph = static_cast<size_t>(_playhead);
+        auto int_ph = static_cast<size_t>(playhead);
         // Take fractional part
-        auto frac_ph = _playhead - int_ph;
+        auto frac_ph = playhead - int_ph;
         // Take next integer playhead
-        auto next_ph = _increment > 0 ? int_ph + 1 : int_ph - 1;
+        auto next_ph = _is_reverse ? int_ph - 1 : int_ph + 1;
 
         // Read the buffer
         auto a0 = 0.f;
@@ -82,8 +86,6 @@ public:
         out1 = (a1 + frac_ph * (b1 - a1)) * att;
 
         _playhead += _increment;
-        while (_playhead < 0) _playhead += _loop_length;
-        while (_playhead >= _loop_length) _playhead -= _loop_length;
         if (++_iterator == kWindowSize) _is_active = false;
     }
   
@@ -112,6 +114,7 @@ private:
     size_t _loop_length;
     size_t _iterator;
     bool _is_active;
+    bool _is_reverse;
 };
 };
 

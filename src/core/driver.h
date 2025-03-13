@@ -32,6 +32,8 @@ public:
     void tick(const bool external_tick);
     void reset();
 
+    void set_on_tick(std::function<void()> on_tick) { _on_tick = on_tick; }
+
 private:
     NOCOPY(Driver)
 
@@ -41,6 +43,7 @@ private:
     SynClock    _clock;
     Divider     _divider;
 
+    std::function<void()> _on_tick;
     std::array<Deck*, Deck::Count> _deck;
 
     int8_t _reset_count;

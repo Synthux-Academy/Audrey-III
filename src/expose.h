@@ -8,7 +8,7 @@ public:
         return instance;
     }
 
-    float value = 0;
+    bool event = false;
 
 private:
 Expose() = default;

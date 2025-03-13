@@ -7,20 +7,24 @@
 #include <functional>
 #include "buffer.h"
 #include "slice.h"
+#include "event.h"
 #include "../nocopy.h"
 
 namespace spotykach {
 
 class Generator {
 public:
+  static constexpr uint8_t kSlicesCount = 4;
+
   Generator();
-  ~Generator() {};
+  ~Generator() = default;
 
   uint8_t ref;
 
   void init(Buffer*);
 
   void set_position(const float);
+  float start() { return static_cast<float>(_start); }
 
   void set_pos_mod_amnt(const float);
   
@@ -36,6 +40,8 @@ public:
   void set_pitch(const float);
 
   bool set_speed(const float);
+  
+  float increment() { return _target_increment; }
 
   bool is_speed_mode(const SpeedMode mode) const { return _speed_mode == mode; }
   void set_speed_mode(const SpeedMode);
@@ -48,9 +54,9 @@ public:
 
   void set_fixed_length(const bool val) { _fixed_length = val; }
 
-  bool activate();
+  void trigger(const uint8_t slice_idx, const Event* event);
 
-  void stop(const bool one);
+  void stop(uint8_t slice_idx);
 
   void set_on_slice_will_stop(std::function<void()>&&);
 
@@ -59,10 +65,12 @@ public:
 private:
   NOCOPY(Generator)
 
+  int32_t _start_offset();
+
   Buffer* _buffer;
-  std::array<Slice, 4> _slices;
+  std::array<Slice, kSlicesCount> _slices;
   size_t _length;
-  size_t _position;
+  size_t _start;
   int32_t _retrig_offset;
   int32_t _pos_offset;
 

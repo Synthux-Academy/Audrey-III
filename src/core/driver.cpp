@@ -60,31 +60,17 @@ void Driver::_on_clock_tick(const bool external_tick) {
     auto deck_b = _deck[Deck::B];
 
     auto tick = _divider.tick();
-    if (tick) {
-        if (deck_a->is_clocked()) deck_a->clock_recording();
-        if (deck_b->is_clocked()) deck_b->clock_recording();
-        deck_a->play_if_pending();
-        deck_b->play_if_pending();
+    static auto tick_count = 0;
+    if (tick && _on_tick && tick_count-- == 0) {
+        _on_tick();
+        tick_count = 3;
     }
 
-    auto trig_a = deck_a->should_trigger(tick);
-    auto trig_b = deck_b->should_trigger(tick);
-    
     deck_a->set_tempo(_clock.Tempo());
     deck_b->set_tempo(_clock.Tempo());
 
-    if (_mutex 
-    && trig_a 
-    && trig_b 
-    && deck_a->mode() == Mode::Slice 
-    && deck_b->mode() == Mode::Slice) {
-        trig_a = _mutex_flip;
-        trig_b = !_mutex_flip;
-        _mutex_flip = !_mutex_flip;
-    }
-
-    if (trig_a) deck_a->trigger();
-    if (trig_b) deck_b->trigger();
+    deck_a->tick(tick);
+    deck_b->tick(tick);
 };
 
 void Driver::_toggle_clock() {
