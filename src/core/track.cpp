@@ -115,16 +115,6 @@ void Track::add_event(const Event *event) {
     }
 };
 
-void Track::add_start(const float value) {
-    if (!is_recording()) return;
-    // auto contignuous_slot = _current_slot;
-    // auto e = (_buffer + contignuous_slot);
-    auto e = _slice[_slot];
-    e->start = value;
-    e->start_on = true;
-}
-
-
 void Track::add_p1(const float value) {
     if (!is_recording()) return;
     // auto contignuous_slot = _current_slot;
@@ -141,6 +131,24 @@ void Track::add_p2(const float value) {
     auto e = _slice[_slot];
     e->p2 = value;
     e->p2_on = true;
+}
+
+void Track::add_p3(const float value) {
+    if (!is_recording()) return;
+    // auto contignuous_slot = _current_slot;
+    // auto e = (_buffer + contignuous_slot);
+    auto e = _slice[_slot];
+    e->p3 = value;
+    e->p3_on = true;
+}
+
+void Track::add_p3(const float value) {
+    if (!is_recording()) return;
+    // auto contignuous_slot = _current_slot;
+    // auto e = (_buffer + contignuous_slot);
+    auto e = _slice[_slot];
+    e->p4 = value;
+    e->p4_on = true;
 }
 
 void Track::rewind() {

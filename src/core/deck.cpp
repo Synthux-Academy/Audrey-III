@@ -38,8 +38,14 @@ void Deck::set_mode(const Mode new_mode)
     if (new_mode == _mode) return;
     _mode = new_mode;
     
-    if (_mode == Mode::Loop && _is_playing && !_is_clocked) {
+    switch (_mode) {
+        case Mode::Loop: _dispatcher.set_mono(); break;
+        default: _dispatcher.set_poly();
+    }
+
+    if (_is_playing && !_is_clocked) {
         Event e;
+        e.one_shot = true;
         _dispatcher.event_on(&e);
     }
 };
@@ -122,8 +128,8 @@ void Deck::tick(const bool common_tick)
     auto e = _internal_event(common_tick);
     if (e != nullptr && e->on) {
         _dispatcher.event_on(e);
-        _track.add_start(_generator.start());
-        _track.add_p1(_generator.increment());
+        _track.add_p1(_generator.start());
+        _track.add_p2(_generator.increment());
     }
 }
 
@@ -146,16 +152,17 @@ void Deck::clock_recording()
 
 void Deck::toggle_play(const bool is_clock_running) 
 {
-    if ((_mode == Mode::Slice || _is_clocked) && !_is_playing && is_clock_running) {
+    if ((_mode == Mode::Slice && !_track.is_empty() || _is_clocked) && !_is_playing && is_clock_running) {
         _is_about_to_play = true;
         return;
     }
 
     _is_playing = !_is_playing;
     if (_is_playing) {
-        if (_mode == Mode::Loop) {
+        if (_mode == Mode::Loop || _mode == Mode::Slice && _track.is_empty()) {
             Event e;
-            e.one_shot = _is_clocked; //if it's clocked the next pass will be triggered by the clock
+            e.on = true;
+            e.one_shot = true;
             _dispatcher.event_on(&e);
         }
     }
@@ -262,6 +269,7 @@ void Deck::_on_slice_will_stop()
     if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
         Event e;
         e.on = true;
+        e.one_shot = true;
         _dispatcher.event_on(&e);
     }
 };

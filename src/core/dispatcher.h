@@ -21,13 +21,7 @@ public:
     }
 
     void event_on(const Event* event) {
-        if (_vox_count == 1) {
-            _events[0] = event;
-            _queue[0] = 0;
-            _note_on_count = 1;
-            _on_event_on(0, event);
-            return;
-        }
+        if (_vox_count == 1) all_off();    
         auto vox = _vox_for_event(event);
         _events[vox.index] = event;
         _active[vox.index] = true;

@@ -20,12 +20,16 @@ public:
 
     void tick();
     Event* event() const { return _current_event; }
+    
     void add_event(const Event*);
-    void add_start(const float);
     void add_p1(const float);
     void add_p2(const float);
+    void add_p3(const float);
+    void add_p4(const float);
+    
     void set_recording(const bool value);
     bool is_recording() const { return _is_recording || _is_pending; };
+    
     void set_clearing(const bool value) { _is_clearing = value; }
     bool is_empty() const { return _is_empty; }
     void clear();

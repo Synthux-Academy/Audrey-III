@@ -132,8 +132,8 @@ void Generator::set_retrigger(uint8_t value) {
 void Generator::trigger(const uint8_t slice_idx, const Event* event) {
   auto start = _start;
   int32_t offset = 0;
-  if (event->start_on) {
-    start = static_cast<size_t>(event->start);
+  if (event->p1_on) {
+    start = static_cast<size_t>(event->p1);
   }
   else {
     offset = _start_offset();
@@ -143,9 +143,9 @@ void Generator::trigger(const uint8_t slice_idx, const Event* event) {
   s.set_start(start);
   s.set_start_offset(offset);
 
-  if (event->p1_on) {
-    s.set_playhead_increment(event->p1);
-    s.set_envelope_increment(event->p1);
+  if (event->p2_on) {
+    s.set_playhead_increment(event->p2);
+    s.set_envelope_increment(event->p2);
   }
   else {
     s.set_playhead_increment(_increment);
