@@ -18,13 +18,14 @@ _rec_end         { kNone },
 _buffer_read_pos { 0 }, 
 _is_pending      { false },
 _is_recording    { false },
-_is_clearing     { false }
+_is_clearing     { false },
+_is_empty        { true }
 {};
 
 
 void Track::init(Event* buf) {
     _buffer = buf;
-    std::memset(_buffer, 0, sizeof(Event) * kLength);
+    clear();
 };
 
 void Track::tick() {
@@ -110,6 +111,7 @@ void Track::add_event(const Event *event) {
         e->on = event->on;
         e->one_shot = event->one_shot;
         _last_hit_slot = _slot;
+        _is_empty = false;
     }
 };
 
@@ -141,10 +143,18 @@ void Track::add_p2(const float value) {
     e->p2_on = true;
 }
 
-void Track::reset() {
+void Track::rewind() {
   _slot = 0;
   _tick_counter = 0;
+  _slice_counter = 0;
+  _current_event = nullptr;
 };
+
+void Track::clear() {
+    rewind();
+    std::memset(_buffer, 0, sizeof(Event) * kLength);
+    _is_empty = true;
+}
 
 void Track::_make_slice() {
     for (uint16_t i = 0; i < kSliceLength; i++) {

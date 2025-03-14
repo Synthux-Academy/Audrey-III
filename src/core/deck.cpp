@@ -160,7 +160,7 @@ void Deck::toggle_play(const bool is_clock_running)
         }
     }
     else {
-        _track.reset();
+        _track.rewind();
         _loop_tick_count = 0;
         _through_loop_ticks = 0;
     }
@@ -258,8 +258,10 @@ uint16_t Deck::_ticks_per_buffer()
 
 void Deck::_on_slice_will_stop() 
 {
-    if (_mode == Mode::Loop && _is_playing && !_is_clocked) {
+    if (!_is_playing || _is_clocked) return;
+    if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
         Event e;
+        e.on = true;
         _dispatcher.event_on(&e);
     }
 };

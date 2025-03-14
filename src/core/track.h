@@ -27,8 +27,9 @@ public:
     void set_recording(const bool value);
     bool is_recording() const { return _is_recording || _is_pending; };
     void set_clearing(const bool value) { _is_clearing = value; }
-
-    void reset();
+    bool is_empty() const { return _is_empty; }
+    void clear();
+    void rewind();
 
 private:
     void _clear(uint16_t slot) { _slice[slot]->on = false; }
@@ -60,6 +61,7 @@ private:
     bool _is_pending;
     bool _is_recording;
     bool _is_clearing;
+    bool _is_empty;
 };
 
 };

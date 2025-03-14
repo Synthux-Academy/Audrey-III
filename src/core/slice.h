@@ -60,7 +60,7 @@ class Slice {
       if (_state == State::playing) {
         _state = State::stopping;
         _stop_counter = 192; //4ms
-        if (!_is_one_shot && _on_will_stop != nullptr) _on_will_stop();
+        if (_on_will_stop != nullptr) _on_will_stop();
       }
     }
 
