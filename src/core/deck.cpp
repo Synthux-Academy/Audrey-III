@@ -152,14 +152,14 @@ void Deck::clock_recording()
 
 void Deck::toggle_play(const bool is_clock_running) 
 {
-    if ((_mode == Mode::Slice && !_track.is_empty() || _is_clocked) && !_is_playing && is_clock_running) {
+    if (((_mode == Mode::Slice && !_track.is_empty()) || _is_clocked) && !_is_playing && is_clock_running) {
         _is_about_to_play = true;
         return;
     }
 
     _is_playing = !_is_playing;
     if (_is_playing) {
-        if (_mode == Mode::Loop || _mode == Mode::Slice && _track.is_empty()) {
+        if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
             Event e;
             e.on = true;
             e.one_shot = true;

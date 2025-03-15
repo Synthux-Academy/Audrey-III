@@ -8,20 +8,18 @@ Track::Track():
 _buffer          { nullptr },
 _current_event   { nullptr },
 _tick_counter    { 0 },
-_slot            { 0 },
-_current_slot    { 0 },
+_write_slot      { 0 },
+_read_slot       { 0 },
+_slice_slot      { 0 },
 _last_hit_slot   { kNone },
-_slice_counter   { 0 },
 _rec_counter     { 0 },
 _rec_start       { kNone },
 _rec_end         { kNone },
-_buffer_read_pos { 0 }, 
 _is_pending      { false },
 _is_recording    { false },
 _is_clearing     { false },
 _is_empty        { true }
 {};
-
 
 void Track::init(Event* buf) {
     _buffer = buf;
@@ -30,20 +28,19 @@ void Track::init(Event* buf) {
 
 void Track::tick() {
     // Remember current slot
-    auto slot = _slot;
+    auto slot = _slice_slot;
     // The slot is advanced every two ticks,
     // and one tick before actual onset position.
     if (++_tick_counter == 2) {
         _tick_counter = 0;
         // Advance and wrap the current slot.
-        if (++_slot == _slice.size()) {
+        if (++_slice_slot == _slice.size()) {
             if (!_is_recording) _make_slice();
-            if (++_slice_counter == kSlicesCount) _slice_counter = 0;
-            _slot = 0;
+            _slice_slot = 0;
         }
-        _advance_current_slot();
+        _advance_write_slot();
         // Clear slot if in clearing mode.
-        if (_is_clearing) _clear(_current_slot);
+        if (_is_clearing) _clear(_write_slot);
     }
 
     if (_is_recording) _rec_counter++;
@@ -54,8 +51,11 @@ void Track::tick() {
     // in the slice array - the drum should be triggered.
     // A check against _last_hit_slot is
     // to prevent double triggering during recording.Whts
-    if (slot == _slot && _slice[_slot]->on && _slot != _last_hit_slot) {
-        _current_event = _slice[_slot];
+    if (slot == _slice_slot
+        && _slice[_slice_slot] != nullptr
+        && _slice[_slice_slot]->on
+        && _slice_slot != _last_hit_slot) {
+        _current_event = _slice[_slice_slot];
     }
     else {
         _current_event = nullptr;
@@ -66,27 +66,26 @@ void Track::tick() {
 
 void Track::set_recording(const bool value) {
     if (_is_recording && !value) {
-        auto contignuous_slot = _current_slot;
+        auto contignuous_slot = _write_slot;
         if (_rec_end == kNone) {
             _rec_end = contignuous_slot;
             if (_rec_counter > kLength) _rec_start = contignuous_slot - 1;
         }
+        _write_slot = _rec_start;
         //Fill the remainder of the slice
-        auto remainder = kSliceLength - _slot;
+        auto remainder = kSliceLength - _slice_slot;
         if (remainder > 0) {
             uint16_t s = 0;
-            _buffer_read_pos = _rec_start;
+            _read_slot = _rec_start;
             while (s < remainder) {
-                _slice[_slot + s] = (_buffer + _buffer_read_pos);
-                _advance_read_pos();
+                _slice[_slice_slot + s] = _buffer + _read_slot;
+                _advance_read_slot();
                 s++;
             }
         }
-
         _is_recording = false;
     }
-
-    if (!_is_recording && value) {
+    else if (!_is_recording && value) {
         _is_pending = true;
         _rec_counter = 0;
     }
@@ -96,7 +95,7 @@ void Track::set_recording(const bool value) {
 };
 
 void Track::add_event(const Event *event) {
-    auto contignuous_slot = _current_slot;
+    auto contignuous_slot = _write_slot;
     
     if (_is_pending) {
         if (_rec_start == kNone) {
@@ -110,51 +109,42 @@ void Track::add_event(const Event *event) {
         auto e = (_buffer + contignuous_slot);
         e->on = event->on;
         e->one_shot = event->one_shot;
-        _last_hit_slot = _slot;
+        _last_hit_slot = _slice_slot;
         _is_empty = false;
     }
 };
 
 void Track::add_p1(const float value) {
     if (!is_recording()) return;
-    // auto contignuous_slot = _current_slot;
-    // auto e = (_buffer + contignuous_slot);
-    auto e = _slice[_slot];
+    auto e = _buffer + _write_slot;
     e->p1 = value;
     e->p1_on = true;
 }
 
 void Track::add_p2(const float value) {
     if (!is_recording()) return;
-    // auto contignuous_slot = _current_slot;
-    // auto e = (_buffer + contignuous_slot);
-    auto e = _slice[_slot];
+    auto e = _buffer + _write_slot;
     e->p2 = value;
     e->p2_on = true;
 }
 
 void Track::add_p3(const float value) {
     if (!is_recording()) return;
-    // auto contignuous_slot = _current_slot;
-    // auto e = (_buffer + contignuous_slot);
-    auto e = _slice[_slot];
+    auto e = _buffer + _write_slot;
     e->p3 = value;
     e->p3_on = true;
 }
 
-void Track::add_p3(const float value) {
+void Track::add_p4(const float value) {
     if (!is_recording()) return;
-    // auto contignuous_slot = _current_slot;
-    // auto e = (_buffer + contignuous_slot);
-    auto e = _slice[_slot];
+    auto e = _buffer + _write_slot;
     e->p4 = value;
     e->p4_on = true;
 }
 
 void Track::rewind() {
-  _slot = 0;
+  _slice_slot = 0;
   _tick_counter = 0;
-  _slice_counter = 0;
   _current_event = nullptr;
 };
 
@@ -166,20 +156,19 @@ void Track::clear() {
 
 void Track::_make_slice() {
     for (uint16_t i = 0; i < kSliceLength; i++) {
-        _slice[i] = (_buffer + _buffer_read_pos);
-        _advance_read_pos();
+        _slice[i] = (_buffer + _read_slot);
+        _advance_read_slot();
     }
 };
 
-void Track::_advance_read_pos() {
-    _buffer_read_pos ++;
-    if (_buffer_read_pos == kLength) _buffer_read_pos = 0;
-    else if (_buffer_read_pos == _rec_end) _buffer_read_pos = _rec_start;
+void Track::_advance_read_slot() {
+    _read_slot ++;
+    if (_read_slot == kLength) _read_slot = 0;
+    else if (_read_slot == _rec_end) _read_slot = _rec_start;
 };
 
-
-void Track::_advance_current_slot() {
-    if (_current_slot == kLength) _current_slot = 0;
-    else if (_current_slot == _rec_end) _current_slot = _rec_start;
-    else _current_slot ++;
+void Track::_advance_write_slot() {
+    if (_write_slot == kLength) _write_slot = 0;
+    else if (_write_slot == _rec_end) _write_slot = _rec_start;
+    else _write_slot ++;
 }

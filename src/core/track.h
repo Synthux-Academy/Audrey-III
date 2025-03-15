@@ -38,8 +38,8 @@ public:
 private:
     void _clear(uint16_t slot) { _slice[slot]->on = false; }
     void _make_slice();
-    void _advance_read_pos();
-    void _advance_current_slot();
+    void _advance_write_slot();
+    void _advance_read_slot();
 
     static constexpr uint16_t kTicksPerSlot = 2;
     static constexpr uint16_t kNone = 0xffff;
@@ -50,17 +50,15 @@ private:
     Event* _current_event;
 
     uint16_t _tick_counter;
-    
-    uint16_t _slot;
-    uint16_t _current_slot;
-    uint16_t _last_hit_slot;
 
-    uint16_t _slice_counter;
+    uint16_t _write_slot;
+    uint16_t _read_slot;
+    uint16_t _slice_slot;
+    uint16_t _last_hit_slot;
 
     uint16_t _rec_counter;
     uint16_t _rec_start;
     uint16_t _rec_end;
-    uint16_t _buffer_read_pos;
 
     bool _is_pending;
     bool _is_recording;
