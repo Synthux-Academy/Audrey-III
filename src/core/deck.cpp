@@ -6,9 +6,17 @@
 
 using namespace spotykach;
 
+Event make_event(const bool one_shot = true) {
+    Event e;
+    std::memset(&e, 0, sizeof(Event));
+    e.on = true;
+    e.one_shot = one_shot;
+    return e;
+}
+
 Deck::Deck():
-_pattern_divider     { Divider(kPPQN, Every::_32th) },
-_mode                { Mode::Loop }
+_pattern_divider { Divider(kPPQN, Every::_32th) },
+_mode            { Mode::Loop }
 {};
 
 void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const size_t size) 
@@ -44,8 +52,7 @@ void Deck::set_mode(const Mode new_mode)
     }
 
     if (_is_playing && !_is_clocked) {
-        Event e;
-        e.one_shot = true;
+        auto e = make_event();
         _dispatcher.event_on(&e);
     }
 };
@@ -216,8 +223,7 @@ const Event* Deck::_internal_event(const bool common_tick)
             }
             if (_loop_tick_count >= _loop_ticks || kickstart) {
                 _loop_tick_count = 0;
-                static Event event;
-                event.one_shot = true;
+                static Event event = make_event();
                 return &event;
             }
 
@@ -267,9 +273,7 @@ void Deck::_on_slice_will_stop()
 {
     if (!_is_playing || _is_clocked) return;
     if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
-        Event e;
-        e.on = true;
-        e.one_shot = true;
+        auto e = make_event();
         _dispatcher.event_on(&e);
     }
 };
@@ -281,5 +285,5 @@ void Deck::_on_dispatcher_event_on(const uint8_t slice_idx, const Event* event)
 
 void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 
 {
-
+    _generator.stop(slice_idx);
 };

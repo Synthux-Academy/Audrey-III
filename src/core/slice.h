@@ -52,15 +52,19 @@ class Slice {
       }
       else {
         _is_pending = true;
-        stop();
+        _int_stop(false);
       }
     }
 
     void stop() {
+      _int_stop(false);
+    }
+
+    void _int_stop(const bool callback) {
       if (_state == State::playing) {
         _state = State::stopping;
         _stop_counter = 192; //4ms
-        if (_on_will_stop != nullptr) _on_will_stop();
+        if (callback &&  _on_will_stop != nullptr) _on_will_stop();
       }
     }
 
@@ -84,7 +88,7 @@ class Slice {
             if (w.is_done()) {
               auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
               if (play_head >= stop_position) { 
-                stop();
+                _int_stop(true);
               }
               else {
                 _activate(play_head);
