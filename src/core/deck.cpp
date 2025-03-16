@@ -17,7 +17,9 @@ Event make_event(const bool one_shot = true) {
 Deck::Deck():
 _pattern_divider { Divider(kPPQN, Every::_32th) },
 _mode            { Mode::Loop }
-{};
+{
+    _dispatcher.set_mono(); //Because mode is Loop
+};
 
 void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const size_t size) 
 {
@@ -34,11 +36,14 @@ void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const siz
 
     using namespace std::placeholders;
 
-    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this);
+    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this, _1);
     _generator.set_on_slice_will_stop(on_slice_will_stop);
 
     auto on_event_on = std::bind(&Deck::_on_dispatcher_event_on, this, _1, _2);
     _dispatcher.set_on_event_on(on_event_on);
+
+    auto on_event_off = std::bind(&Deck::_on_dispatcher_event_off, this, _1);
+    _dispatcher.set_on_event_off(on_event_off);
 };
 
 void Deck::set_mode(const Mode new_mode) 
@@ -52,7 +57,7 @@ void Deck::set_mode(const Mode new_mode)
     }
 
     if (_is_playing && !_is_clocked) {
-        auto e = make_event();
+        auto e = make_event(false);
         _dispatcher.event_on(&e);
     }
 };
@@ -167,9 +172,7 @@ void Deck::toggle_play(const bool is_clock_running)
     _is_playing = !_is_playing;
     if (_is_playing) {
         if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
-            Event e;
-            e.on = true;
-            e.one_shot = true;
+            Event e = make_event(false);
             _dispatcher.event_on(&e);
         }
     }
@@ -269,21 +272,24 @@ uint16_t Deck::_ticks_per_buffer()
     return static_cast<uint16_t>(_buffer.length() * tick_kof);
 };
 
-void Deck::_on_slice_will_stop() 
+void Deck::_on_slice_will_stop(const bool one_shot) 
 {
+    if (one_shot) return;
     if (!_is_playing || _is_clocked) return;
     if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
-        auto e = make_event();
+        auto e = make_event(false);
         _dispatcher.event_on(&e);
     }
 };
 
 void Deck::_on_dispatcher_event_on(const uint8_t slice_idx, const Event* event) 
 {
+    Expose::values().on_index = slice_idx;
     _generator.trigger(slice_idx, event);
 };
 
 void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 
 {
+    Expose::values().off_index = slice_idx;
     _generator.stop(slice_idx);
 };

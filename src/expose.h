@@ -8,7 +8,9 @@ public:
         return instance;
     }
 
-    bool event = false;
+    uint8_t on_index = 0xff;
+    uint8_t off_index = 0xff;
+    bool is_mono = false;
 
 private:
 Expose() = default;

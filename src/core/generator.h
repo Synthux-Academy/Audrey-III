@@ -58,7 +58,7 @@ public:
 
   void stop(uint8_t slice_idx);
 
-  void set_on_slice_will_stop(std::function<void()>&&);
+  void set_on_slice_will_stop(std::function<void(const bool)>&&);
 
   void process(float& out0, float& out1);
 

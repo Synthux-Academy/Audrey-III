@@ -658,7 +658,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::ModSrcA: {
             Event e;
             e.on = true;
-            e.one_shot = true;
+            e.one_shot = deck_a.mode() == Mode::Slice;
             deck_a.trigger(&e);
             _touched.set(ModSrcA); 
             break;
@@ -666,7 +666,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::ModSrcB: {
             Event e;
             e.on = true;
-            e.one_shot = true;
+            e.one_shot = deck_b.mode() == Mode::Slice;
             deck_b.trigger(&e);
             _touched.set(ModSrcB); 
             break;

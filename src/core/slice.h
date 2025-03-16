@@ -64,7 +64,7 @@ class Slice {
       if (_state == State::playing) {
         _state = State::stopping;
         _stop_counter = 192; //4ms
-        if (callback &&  _on_will_stop != nullptr) _on_will_stop();
+        if (callback && _on_will_stop != nullptr) _on_will_stop(_is_one_shot);
       }
     }
 
@@ -119,7 +119,7 @@ class Slice {
       return _state != State::idle;
     }
 
-    void set_on_will_stop(std::function<void()>&& on_will_stop) { _on_will_stop = on_will_stop; }
+    void set_on_will_stop(std::function<void(const bool)>&& on_will_stop) { _on_will_stop = on_will_stop; }
 
     void set_speed_mode(const SpeedMode mode) { _speed_mode = mode; }
 
@@ -207,7 +207,7 @@ private:
     ADEnvelope _env;
     Buffer* _buffer;
     std::array<Window, 3> _wins;
-    std::function<void()> _on_will_stop;
+    std::function<void(const bool)> _on_will_stop;
 
     float _playhead_shift;
     float _playhead_increment;

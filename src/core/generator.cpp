@@ -27,7 +27,7 @@ void Generator::init(Buffer* buffer) {
   }
 };
 
-void Generator::set_on_slice_will_stop(std::function<void()>&& on_slice_stop) {
+void Generator::set_on_slice_will_stop(std::function<void(const bool)>&& on_slice_stop) {
   for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
 }
 
