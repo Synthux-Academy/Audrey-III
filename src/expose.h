@@ -8,9 +8,8 @@ public:
         return instance;
     }
 
-    uint8_t on_index = 0xff;
-    uint8_t off_index = 0xff;
-    bool is_mono = false;
+    void* buffer = nullptr;
+    void* del_buffer = nullptr;
 
 private:
 Expose() = default;

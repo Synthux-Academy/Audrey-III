@@ -12,6 +12,7 @@
 #include "../core/core.h"
 #include "../nocopy.h"
 #include "mvalue.h"
+#include "hold.h"
 
 namespace spotykach { 
 
@@ -46,6 +47,9 @@ private:
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
+
+    Hold _hold_clear_a;
+    Hold _hold_clear_b;
 
     daisy::StopwatchTimer _blink_timer;
     daisy::StopwatchTimer _rotate_play_timer;

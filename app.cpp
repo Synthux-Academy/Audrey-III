@@ -138,19 +138,13 @@ bool AppImpl::read_clock() const {
 void AppImpl::logDebugInfo()
 {
     auto& v = Expose::values();
-    if (v.on_index != 0xff) {
-        Log::PrintLine("On %d", v.on_index);
-        v.on_index = 0xff; 
+    if (v.buffer != 0) {
+        Log::PrintLine("Buffer %p", v.buffer);
+        v.buffer = 0;
     }
-
-    if (v.off_index != 0xff) {
-        Log::PrintLine("Off %d", v.off_index);
-        v.off_index = 0xff; 
-    }
-
-    if (v.is_mono) {
-        Log::PrintLine("Mono");
-        v.is_mono = false;
+    if (v.del_buffer != 0) {
+        Log::PrintLine("Del Buffer %p", v.del_buffer);
+        v.del_buffer = 0;
     }
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);

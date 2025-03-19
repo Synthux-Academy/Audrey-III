@@ -4,6 +4,7 @@
 #include <array>
 #include <functional>
 #include "event.h"
+#include "../nocopy.h"
 
 namespace spotykach {
 
@@ -36,6 +37,8 @@ public:
     void rewind();
 
 private:
+    NOCOPY(Track)
+
     void _clear(uint16_t slot) { _slice[slot]->on = false; }
     void _make_slice();
     void _advance_write_slot();

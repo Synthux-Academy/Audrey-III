@@ -56,7 +56,7 @@ void Deck::set_mode(const Mode new_mode)
         default: _dispatcher.set_poly();
     }
 
-    if (_is_playing && !_is_clocked) {
+    if (_is_playing && !_is_clocked && _mode != Mode::Slice) {
         auto e = make_event(false);
         _dispatcher.event_on(&e);
     }
@@ -64,8 +64,13 @@ void Deck::set_mode(const Mode new_mode)
 
 void Deck::trigger(Event* event) 
 {
-    _dispatcher.event_on(event);
-    if (_track.is_recording()) _track.add_event(event);
+    if (_track.is_recording()) {
+        if (_mode == Mode::Slice && _track.is_empty()) {
+            _dispatcher.all_off();
+        }
+        _track.add_event(event);
+    }
+    _dispatcher.event_on(event); 
 };
 
 void Deck::plus_retrigger() 
@@ -199,6 +204,7 @@ const Event* Deck::_internal_event(const bool common_tick)
     if (_pattern_divider.tick()) {
         _track.tick();
         event = _track.event();
+        event->one_shot = _mode == Mode::Slice;
     }
     switch (_mode) {
         case Mode::Slice:
@@ -284,12 +290,10 @@ void Deck::_on_slice_will_stop(const bool one_shot)
 
 void Deck::_on_dispatcher_event_on(const uint8_t slice_idx, const Event* event) 
 {
-    Expose::values().on_index = slice_idx;
     _generator.trigger(slice_idx, event);
 };
 
 void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 
 {
-    Expose::values().off_index = slice_idx;
     _generator.stop(slice_idx);
 };

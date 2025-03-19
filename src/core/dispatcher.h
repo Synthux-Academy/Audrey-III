@@ -38,13 +38,11 @@ public:
     }
 
     void set_mono() {
-        all_off();
         _is_mono = true;
     }
 
     void set_poly() {
-        all_off();
-        _is_mono = false;
+        _is_mono = false; 
     }
 
     bool is_note_on(const uint8_t note) {

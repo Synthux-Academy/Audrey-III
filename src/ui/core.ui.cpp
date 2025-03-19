@@ -25,6 +25,9 @@ void CoreUI::init() {
     _play_inc_a = 15;
     _play_inc_b = 15;
 
+    _hold_clear_a.init();
+    _hold_clear_b.init();
+
     _test_note_on = false;
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
@@ -70,6 +73,28 @@ void CoreUI::process()
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
     _hw.midi_uart.TransmitEnqueuedMessages();
+
+    if (_hold_clear_a.passed_threshold()) {
+        auto& deck_a = _core.deck(Deck::A);
+        deck_a.track().clear();
+        if (deck_a.mode() == Mode::Slice && deck_a.is_playing()) {
+            Event e;
+            e.on = true;
+            e.one_shot = false;
+            deck_a.trigger(&e);
+        }
+    }
+
+    if (_hold_clear_b.passed_threshold()) {
+        auto& deck_b = _core.deck(Deck::A);
+        deck_b.track().clear();
+        if (deck_b.mode() == Mode::Slice && deck_b.is_playing()) {
+            Event e;
+            e.on = true;
+            e.one_shot = false;
+            deck_b.trigger(&e);
+        }
+    }
 
     // The LED refresh should run at least 200Hz for temporal dithering,
     // but faster is better
@@ -542,7 +567,10 @@ void CoreUI::__draw_test_state__()
         _blink_timer.Restart();
     }
 
-    if (_core.deck(Deck::A).is_armed()) {
+    if (_hold_clear_a.is_holding()) {
+        _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _hold_clear_a.inidcate() ? 1.f : 0.f);
+    }
+    else if (_core.deck(Deck::A).is_armed()) {
         if (_core.deck(Deck::A).is_recording()) {
             _show_rec_a = true;
         }
@@ -552,11 +580,13 @@ void CoreUI::__draw_test_state__()
         }
     }
     else if (_core.deck(Deck::A).is_playing()) {
-
         _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff);
     }
 
-    if (_core.deck(Deck::B).is_armed()) {
+    if (_hold_clear_b.is_holding()) {
+        _hw.leds.Set(Hardware::LED_PLAY_B, 0xffffff, _hold_clear_b.inidcate() ? 1.f : 0.f);
+    }
+    else if (_core.deck(Deck::B).is_armed()) {
         if (_core.deck(Deck::B).is_recording()) {
             _show_rec_b = true;
         }
@@ -660,7 +690,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             e.on = true;
             e.one_shot = deck_a.mode() == Mode::Slice;
             deck_a.trigger(&e);
-            _touched.set(ModSrcA); 
+            _touched.set(ModSrcA);
+            if (_is_alt_touched) {
+                _hold_clear_a.begin();
+            }
             break;
         }
         case P::ModSrcB: {
@@ -669,6 +702,9 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             e.one_shot = deck_b.mode() == Mode::Slice;
             deck_b.trigger(&e);
             _touched.set(ModSrcB); 
+            if (_is_alt_touched) {
+                _hold_clear_b.begin();
+            }
             break;
         }
         case P::Alt: 
@@ -684,8 +720,16 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 {   
     using P = Hardware::Pad;
     switch (pad) {
-        case P::ModSrcA: _touched.reset(ModSrcA); break;
-        case P::ModSrcB: _touched.reset(ModSrcB); break;
+        case P::ModSrcA: 
+            _touched.reset(ModSrcA); 
+            _hold_clear_a.end();
+            break;
+
+        case P::ModSrcB:
+            _touched.reset(ModSrcB); 
+            _hold_clear_b.end();
+            break;
+
         case P::Alt: 
             _is_alt_touched = false; 
             _core.deck(Deck::A).set_is_recording_pattern(false);
