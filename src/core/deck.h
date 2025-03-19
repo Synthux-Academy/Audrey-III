@@ -56,7 +56,7 @@ public:
     void set_clocked_length(const float);
     void clock_recording();
     void tick(const bool common_tick);
-    void trigger(Event *);
+    void trigger(Event *, bool ephemeral = false);
 
     void set_tempo(const float);
     void set_record_tempo(const float value) { _record_tempo = value; }
@@ -65,8 +65,6 @@ public:
     void set_mode(const Mode val);
 
     void set_inout_mix(const float val) { _inout_mix.SetStage(val); }
-
-    void set_feedback(const float val) { _feedback = val; }
 
     void mod_in(const float lfo) { _generator.mod_in(lfo); }
 
@@ -99,7 +97,6 @@ private:
 
     float _tempo;
     float _record_tempo;
-    float _feedback;
 
     int16_t _loop_tick_count;
     int16_t _max_loop_ticks;

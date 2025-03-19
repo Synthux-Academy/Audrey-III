@@ -81,18 +81,18 @@ void CoreUI::process()
             Event e;
             e.on = true;
             e.one_shot = false;
-            deck_a.trigger(&e);
+            deck_a.trigger(&e, true);
         }
     }
 
     if (_hold_clear_b.passed_threshold()) {
-        auto& deck_b = _core.deck(Deck::A);
+        auto& deck_b = _core.deck(Deck::B);
         deck_b.track().clear();
         if (deck_b.mode() == Mode::Slice && deck_b.is_playing()) {
             Event e;
             e.on = true;
             e.one_shot = false;
-            deck_b.trigger(&e);
+            deck_b.trigger(&e, true);
         }
     }
 
@@ -597,6 +597,11 @@ void CoreUI::__draw_test_state__()
     }
     else if (_core.deck(Deck::B).is_playing()) {
         _hw.leds.Set(Hardware::LED_PLAY_B, 0xffffff);
+    }
+
+    if (_is_alt_touched) {
+        _hw.leds.Set(Hardware::LED_ALT_A, 0x0000ff);
+        _hw.leds.Set(Hardware::LED_ALT_B, 0x0000ff);
     }
 
     // for(uint16_t i = 0; i < 12; i++)

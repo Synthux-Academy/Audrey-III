@@ -15,8 +15,20 @@ Event make_event(const bool one_shot = true) {
 }
 
 Deck::Deck():
-_pattern_divider { Divider(kPPQN, Every::_32th) },
-_mode            { Mode::Loop }
+_pattern_divider     { Divider(kPPQN, Every::_32th) },
+_tempo               { 0.43f },
+_record_tempo        { 0.f },
+_loop_tick_count     { 0 },
+_max_loop_ticks      { 0 },
+_loop_ticks          { 0 },
+_through_loop_ticks  { 0 },
+_active_slices_count { 0 },
+_mode                { Mode::Loop },
+_is_armed            { false },
+_is_clocked          { false },
+_is_about_to_play    { false },
+_is_playing          { false },
+_adjust_count        { false }
 {
     _dispatcher.set_mono(); //Because mode is Loop
 };
@@ -62,9 +74,9 @@ void Deck::set_mode(const Mode new_mode)
     }
 };
 
-void Deck::trigger(Event* event) 
+void Deck::trigger(Event* event, bool ephemeral) 
 {
-    if (_track.is_recording()) {
+    if (_track.is_recording() && !ephemeral) {
         if (_mode == Mode::Slice && _track.is_empty()) {
             _dispatcher.all_off();
         }
