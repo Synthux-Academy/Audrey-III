@@ -142,19 +142,19 @@ void Track::add_p4(const float value) {
 void Track::rewind() {
     _slice_slot = 0;
     _tick_counter = 0;
-    _write_slot = 0;
-    _read_slot = 0;
+    _write_slot = _rec_start == kNone ? 0 : _rec_start;
+    _read_slot = _rec_start == kNone ? 0 : _rec_start;
     _rec_counter = 0;
 };
 
 void Track::clear() {
-    rewind();
     _slice.fill(nullptr);
     std::memset(_buffer, 0, sizeof(Event) * kLength);
     _is_empty = true;
     _rec_start = kNone;
     _rec_end = kNone;
     _current_event = nullptr;
+    rewind();
 }
 
 void Track::_make_slice() {

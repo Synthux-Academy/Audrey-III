@@ -194,9 +194,9 @@ void Deck::toggle_play(const bool is_clock_running)
             Event e = make_event(false);
             _dispatcher.event_on(&e);
         }
+        _track.rewind();
     }
     else {
-        _track.rewind();
         _loop_tick_count = 0;
         _through_loop_ticks = 0;
     }
