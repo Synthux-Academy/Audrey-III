@@ -13,7 +13,7 @@ public:
         if (_count == 0) {
             _timer.Restart();
         }
-        _count++;
+        _count = 1;
     }
     bool passed_threshold() {
         if (_count == 0) return false;

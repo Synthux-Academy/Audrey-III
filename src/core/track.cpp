@@ -35,7 +35,7 @@ void Track::tick() {
         _tick_counter = 0;
         // Advance and wrap the current slot.
         if (++_slice_slot == _slice.size()) {
-            if (!_is_recording) _make_slice();
+            if (!_is_recording) { _make_slice(); }
             _slice_slot = 0;
         }
         _advance_write_slot();
@@ -66,10 +66,9 @@ void Track::tick() {
 
 void Track::set_recording(const bool value) {
     if (_is_recording && !value) {
-        auto contignuous_slot = _write_slot;
         if (_rec_end == kNone) {
-            _rec_end = contignuous_slot;
-            if (_rec_counter > kLength) _rec_start = contignuous_slot - 1;
+            _rec_end = _write_slot;
+            if (_rec_counter > kLength) _rec_start = _write_slot - 1;
         }
         _write_slot = _rec_start;
         //Fill the remainder of the slice
@@ -95,18 +94,16 @@ void Track::set_recording(const bool value) {
 };
 
 void Track::add_event(const Event *event) {
-    auto contignuous_slot = _write_slot;
-    
     if (_is_pending) {
         if (_rec_start == kNone) {
-            _rec_start = contignuous_slot;
+            _rec_start = _write_slot;
         }
         _is_recording = true;
         _is_pending = false;
     }
 
     if (_is_recording) {
-        auto e = (_buffer + contignuous_slot);
+        auto e = _buffer + _write_slot;
         e->on = event->on;
         e->one_shot = event->one_shot;
         _last_hit_slot = _slice_slot;
@@ -143,9 +140,12 @@ void Track::add_p4(const float value) {
 }
 
 void Track::rewind() {
-  _slice_slot = 0;
-  _tick_counter = 0;
-  _current_event = nullptr;
+    _slice_slot = 0;
+    _tick_counter = 0;
+    _write_slot = 0;
+    _read_slot = 0;
+    _rec_counter = 0;
+    _current_event = nullptr;
 };
 
 void Track::clear() {
@@ -153,11 +153,13 @@ void Track::clear() {
     _slice.fill(nullptr);
     std::memset(_buffer, 0, sizeof(Event) * kLength);
     _is_empty = true;
+    _rec_start = kNone;
+    _rec_end = kNone;
 }
 
 void Track::_make_slice() {
     for (uint16_t i = 0; i < kSliceLength; i++) {
-        _slice[i] = (_buffer + _read_slot);
+        _slice[i] = _buffer + _read_slot;
         _advance_read_slot();
     }
 };

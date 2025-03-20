@@ -10,6 +10,7 @@ public:
 
     bool speed_changed = false;
     bool position_changed = false;
+    bool event = false;
 
 private:
 Expose() = default;
