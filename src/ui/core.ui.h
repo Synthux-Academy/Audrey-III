@@ -71,12 +71,6 @@ private:
     std::array<float, Deck::Count> _size;
     std::array<float, Deck::Count> _shape;
 
-    std::bitset<2> _touched;
-    enum Touched: uint8_t {
-        ModSrcA,
-        ModSrcB
-    };
-
     bool _is_alt_touched;
     bool _led_on;
 };

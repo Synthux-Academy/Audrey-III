@@ -145,7 +145,6 @@ void Track::rewind() {
     _write_slot = 0;
     _read_slot = 0;
     _rec_counter = 0;
-    _current_event = nullptr;
 };
 
 void Track::clear() {
@@ -155,6 +154,7 @@ void Track::clear() {
     _is_empty = true;
     _rec_start = kNone;
     _rec_end = kNone;
+    _current_event = nullptr;
 }
 
 void Track::_make_slice() {

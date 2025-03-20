@@ -695,21 +695,15 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             e.on = true;
             e.one_shot = deck_a.mode() == Mode::Slice;
             deck_a.trigger(&e);
-            _touched.set(ModSrcA);
-            if (_is_alt_touched) {
-                _hold_clear_a.begin();
-            }
+            _hold_clear_a.begin();
             break;
         }
         case P::ModSrcB: {
             Event e;
             e.on = true;
             e.one_shot = deck_b.mode() == Mode::Slice;
-            deck_b.trigger(&e);
-            _touched.set(ModSrcB); 
-            if (_is_alt_touched) {
-                _hold_clear_b.begin();
-            }
+            deck_b.trigger(&e); 
+            _hold_clear_b.begin();
             break;
         }
         case P::Alt: 
@@ -726,12 +720,10 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     using P = Hardware::Pad;
     switch (pad) {
         case P::ModSrcA: 
-            _touched.reset(ModSrcA); 
             _hold_clear_a.end();
             break;
 
         case P::ModSrcB:
-            _touched.reset(ModSrcB); 
             _hold_clear_b.end();
             break;
 
