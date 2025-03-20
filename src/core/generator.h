@@ -4,6 +4,7 @@
 #define GENERATOR_H
 
 #include <array>
+#include <bitset>
 #include <functional>
 #include "buffer.h"
 #include "slice.h"
@@ -14,6 +15,12 @@ namespace spotykach {
 
 class Generator {
 public:
+  enum Param {
+    Start,
+    Speed,
+    Count
+  };
+
   static constexpr uint8_t kSlicesCount = 4;
 
   Generator();
@@ -41,7 +48,7 @@ public:
 
   bool set_speed(const float);
   
-  float increment() { return _target_increment; }
+  float increment() { return _increment; }
 
   bool is_speed_mode(const SpeedMode mode) const { return _speed_mode == mode; }
   void set_speed_mode(const SpeedMode);
@@ -53,6 +60,8 @@ public:
   void set_reverse(bool);
 
   void set_fixed_length(const bool val) { _fixed_length = val; }
+
+  bool test_and_drop(const Param);
 
   void trigger(const uint8_t slice_idx, const Event* event);
 
@@ -73,6 +82,8 @@ private:
   size_t _start;
   int32_t _retrig_offset;
   int32_t _pos_offset;
+
+  std::bitset<Param::Count> _change;
 
   float _increment;
   float _target_increment;

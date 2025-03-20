@@ -8,8 +8,8 @@ public:
         return instance;
     }
 
-    void* buffer = nullptr;
-    void* del_buffer = nullptr;
+    bool speed_changed = false;
+    bool position_changed = false;
 
 private:
 Expose() = default;

@@ -151,14 +151,12 @@ void Track::rewind() {
 void Track::clear() {
     rewind();
     _slice.fill(nullptr);
-    Expose::values().del_buffer = _buffer;
     std::memset(_buffer, 0, sizeof(Event) * kLength);
     _is_empty = true;
 }
 
 void Track::_make_slice() {
     for (uint16_t i = 0; i < kSliceLength; i++) {
-        Expose::values().buffer = _buffer;
         _slice[i] = (_buffer + _read_slot);
         _advance_read_slot();
     }

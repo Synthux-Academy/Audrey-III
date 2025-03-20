@@ -81,6 +81,8 @@ void Deck::trigger(Event* event, bool ephemeral)
             _dispatcher.all_off();
         }
         _track.add_event(event);
+        if (_generator.test_and_drop(Generator::Param::Start)) _track.add_p1(_generator.start());
+        if (_generator.test_and_drop(Generator::Param::Speed)) _track.add_p2(_generator.increment());
     }
     _dispatcher.event_on(event); 
 };
@@ -157,8 +159,8 @@ void Deck::tick(const bool common_tick)
     auto e = _internal_event(common_tick);
     if (e != nullptr && e->on) {
         _dispatcher.event_on(e);
-        _track.add_p1(_generator.start());
-        _track.add_p2(_generator.increment());
+        if (_generator.test_and_drop(Generator::Param::Start)) _track.add_p1(_generator.start());
+        if (_generator.test_and_drop(Generator::Param::Speed)) _track.add_p2(_generator.increment());
     }
 }
 

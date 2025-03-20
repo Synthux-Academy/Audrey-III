@@ -45,7 +45,8 @@ void Generator::process_body() {
   for (auto& s: _slices) s.set_body(_length, _norm_shape);
 }
 
-void Generator::set_position(const float value) { 
+void Generator::set_position(const float value) {
+  _change.set(Param::Start);
   _start = static_cast<size_t>(value * _buffer->length());
   for (auto& s: _slices) s.set_start(_start);
 };
@@ -77,6 +78,7 @@ float mapped_value(const float val) {
     return 1.f;
 }
 
+// Only for digital mode, when speed and pitch are detached
 void Generator::set_pitch(const float pitch) {
   if (_speed_mode == SpeedMode::digital) {
     auto increment = mapped_value(pitch);
@@ -84,15 +86,19 @@ void Generator::set_pitch(const float pitch) {
   }
 }
 
+// For tape mode it's both speed and pitch,
+// for digital -> time stretching
 bool Generator::set_speed(const float speed) {
+  _change.set(Param::Speed);
   switch (_speed_mode) {
     case SpeedMode::tape: {
-      auto increment = mapped_value(speed);
-      _target_increment = increment;
+      _increment = mapped_value(speed);
+      // _target_increment = increment;
       for (auto& s: _slices) {
         s.set_playhead_shift(0.f);
+        s.set_playhead_increment(_increment);
       }
-      return std::abs(increment - 1.f) < .005f;
+      return std::abs(_increment - 1.f) < .005f;
     }
 
     case SpeedMode::digital: {
@@ -190,13 +196,14 @@ void Generator::process(float& out0, float& out1) {
   out0 = 0;
   out1 = 0;
 
-  _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
-
+  // _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
+  
   if (!_fixed_length && _buffer->length() == 0) return;
   
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
   for (auto& s: _slices) {
+    
     if (s.is_playing()) {
       s.process(s_out0, s_out1);
       out0 += s_out0;
@@ -204,3 +211,9 @@ void Generator::process(float& out0, float& out1) {
     }
   }
 };
+
+bool Generator::test_and_drop(const Param p) { 
+  bool r = _change.test(p);
+  _change.reset(p); 
+  return r;
+}

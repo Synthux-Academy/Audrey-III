@@ -138,13 +138,13 @@ bool AppImpl::read_clock() const {
 void AppImpl::logDebugInfo()
 {
     auto& v = Expose::values();
-    if (v.buffer != 0) {
-        Log::PrintLine("Buffer %p", v.buffer);
-        v.buffer = 0;
+    if (v.speed_changed) {
+        Log::PrintLine("Speed");
+        v.speed_changed = false;
     }
-    if (v.del_buffer != 0) {
-        Log::PrintLine("Del Buffer %p", v.del_buffer);
-        v.del_buffer = 0;
+    if (v.position_changed) {
+        Log::PrintLine("Position");
+        v.position_changed = false;
     }
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
