@@ -68,8 +68,6 @@ public:
 
     void mod_in(const float lfo) { _generator.mod_in(lfo); }
 
-    void set_is_recording_pattern(const bool value) { _track.set_recording(value); }
-
     Track& track() { return _track; }
     Buffer& buffer() { return _buffer; }
     Generator& slices() { return _generator; }

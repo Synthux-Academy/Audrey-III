@@ -715,9 +715,9 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
         case P::Alt: 
-            _is_alt_touched = true; 
-            deck_a.set_is_recording_pattern(true);
-            deck_b.set_is_recording_pattern(true);
+            _is_alt_touched = true;
+            deck_a.track().set_recording(true);
+            deck_b.track().set_recording(true);
             break;
 
         default: break;
@@ -739,8 +739,8 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 
         case P::Alt: 
             _is_alt_touched = false; 
-            _core.deck(Deck::A).set_is_recording_pattern(false);
-            _core.deck(Deck::B).set_is_recording_pattern(false);
+            _core.deck(Deck::A).track().set_recording(false);
+            _core.deck(Deck::B).track().set_recording(false);
             break;
         
         default: break;
