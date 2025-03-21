@@ -76,6 +76,7 @@ void CoreUI::process()
 
     if (_hold_clear_a.passed_threshold()) {
         auto& deck_a = _core.deck(Deck::A);
+        deck_a.track().set_recording(false);
         deck_a.track().clear();
         if (deck_a.mode() == Mode::Slice && deck_a.is_playing()) {
             Event e;
@@ -87,6 +88,7 @@ void CoreUI::process()
 
     if (_hold_clear_b.passed_threshold()) {
         auto& deck_b = _core.deck(Deck::B);
+        deck_b.track().set_recording(false);
         deck_b.track().clear();
         if (deck_b.mode() == Mode::Slice && deck_b.is_playing()) {
             Event e;
@@ -695,15 +697,21 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             e.on = true;
             e.one_shot = deck_a.mode() == Mode::Slice;
             deck_a.trigger(&e);
-            _hold_clear_a.begin();
+            _touched.set(ModSrcA);
+            if (_is_alt_touched) {
+                _hold_clear_a.begin();
+            }
             break;
         }
         case P::ModSrcB: {
             Event e;
             e.on = true;
             e.one_shot = deck_b.mode() == Mode::Slice;
-            deck_b.trigger(&e); 
-            _hold_clear_b.begin();
+            deck_b.trigger(&e);
+            _touched.set(ModSrcB); 
+            if (_is_alt_touched) {
+                _hold_clear_b.begin();
+            }
             break;
         }
         case P::Alt: 
@@ -720,10 +728,12 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     using P = Hardware::Pad;
     switch (pad) {
         case P::ModSrcA: 
+            _touched.reset(ModSrcA); 
             _hold_clear_a.end();
             break;
 
         case P::ModSrcB:
+            _touched.reset(ModSrcB); 
             _hold_clear_b.end();
             break;
 
