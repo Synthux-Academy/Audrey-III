@@ -99,10 +99,10 @@ public:
         auto c3_0 = .5f * (a0_p2 - a0_m1) + 1.5f * (a0 - a0_p1);
         auto c3_1 = .5f * (a1_p2 - a1_m1) + 1.5f * (a1 - a1_p1);
 
-        // Apply window envelope
+        // Window envelope
         auto att = _attenuation();
 
-        // Interpolate
+        // Interpolate and apply window envelope
         out0 = (((c3_0 * frac_ph + c2_0) * frac_ph + c1_0) * frac_ph + c0_0) * att;
         out1 = (((c3_1 * frac_ph + c2_1) * frac_ph + c1_1) * frac_ph + c0_1) * att;
 
@@ -116,11 +116,9 @@ private:
     float _attenuation() {
       auto curve = Hann<kWindowSlope>::curve;
       if (_iterator < kWindowSlope) {
-        // return static_cast<float>(_iterator) / static_cast<float>(kWindowSlope - 1);
         return curve[_iterator];
       }
       else if (_iterator > kSlopeOutStart) {
-        // return static_cast<float>(kWindowSize - _iterator - 1) / static_cast<float>(kWindowSlope - 1);
         return curve[kWindowSize - _iterator - 1];
       }
       else return 1.f;

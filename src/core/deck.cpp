@@ -202,6 +202,7 @@ void Deck::toggle_play(const bool is_clock_running)
     else {
         _loop_tick_count = 0;
         _through_loop_ticks = 0;
+        _dispatcher.all_off();
     }
 };
 
@@ -273,8 +274,8 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
         }
     }
     auto s = _test_osc.process();
-
     _inout_mix.Process(s, s, bus[0], bus[1], bus[0], bus[1]);
+    // _inout_mix.Process(in0, in1, bus[0], bus[1], bus[0], bus[1]);
 
     auto src0 = bus[0];
     auto src1 = bus[1];
