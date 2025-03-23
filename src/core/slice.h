@@ -63,7 +63,7 @@ class Slice {
     void _int_stop(const bool callback) {
       if (_state == State::playing) {
         _state = State::stopping;
-        _stop_counter = 192; //4ms
+        _stop_counter = kWindowSlope - 1;
         if (callback && _on_will_stop != nullptr) _on_will_stop(_is_one_shot);
       }
     }
@@ -75,7 +75,7 @@ class Slice {
       switch (_state) {
         case State::idle: return;
         case State::stopping:
-          att = static_cast<float>(_stop_counter) * 0.005208333333f; // 1/192 
+          att = Hann<kWindowSlope>::curve[_stop_counter];
           if (--_stop_counter == 0) {
             _hard_stop();
             return;

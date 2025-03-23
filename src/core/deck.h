@@ -12,6 +12,7 @@
 #include "divider.h"
 #include "dispatcher.h"
 #include "xfade.h"
+#include "lutsinosc.h"
 
 #include "daisysp.h"
 
@@ -92,6 +93,7 @@ private:
     Divider         _pattern_divider;
     Track           _track;
     Dispatcher<Generator::kSlicesCount> _dispatcher;
+    LUTSinOsc _test_osc;
 
     float _tempo;
     float _record_tempo;

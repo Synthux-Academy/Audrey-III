@@ -10,7 +10,8 @@ struct LUTSin {
   constexpr LUTSin(): table() {
     auto pi = 3.14159265358979323846264338327950288;
     for (size_t i = 0; i < size; i++) {
-        table[i] = std::clamp(sinf(2.f * pi * static_cast<float>(i) / static_cast<float>(size)), -1.f, 1.f); 
+      auto s = static_cast<float>(std::sin(2.f * pi * static_cast<float>(i) / static_cast<float>(size)));
+      table[i] = std::clamp(s, -1.f, 1.f); 
     }
   }
 };

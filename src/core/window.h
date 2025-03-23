@@ -64,26 +64,47 @@ public:
         auto playhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
 
         // Take integer part of the playhead
-        auto int_ph = static_cast<size_t>(playhead);
+        auto int_ph = static_cast<int32_t>(playhead);
         // Take fractional part
         auto frac_ph = playhead - int_ph;
-        // Take next integer playhead
-        auto next_ph = _is_reverse ? int_ph - 1 : int_ph + 1;
+        
+        // Take interpolation points
+        auto ph_m1 = int_ph - 1;
+        if (ph_m1 < 0) ph_m1 += _loop_length;
+        auto ph_p1 = int_ph + 1;
+        auto ph_p2 = int_ph + 2;
+
+        // auto next_ph = _is_reverse ? int_ph - 1 : int_ph + 1;
 
         // Read the buffer
+        auto a0_m1 = 0.f;
+        auto a1_m1 = 0.f;
         auto a0 = 0.f;
         auto a1 = 0.f;
-        auto b0 = 0.f;
-        auto b1 = 0.f;
+        auto a0_p1 = 0.f;
+        auto a1_p1 = 0.f;
+        auto a0_p2 = 0.f;
+        auto a1_p2 = 0.f;
+        buf->read(ph_m1 + _loop_start, a0_m1, a1_m1);
         buf->read(int_ph + _loop_start, a0, a1);
-        buf->read(next_ph + _loop_start, b0, b1);
+        buf->read(ph_p1 + _loop_start, a0_p1, a1_p1);
+        buf->read(ph_p2 + _loop_start, a0_p2, a1_p2);
+        
+        auto c0_0 = a0;
+        auto c0_1 = a1;
+        auto c1_0 = .5f * (a0_p1 - a0_m1);
+        auto c1_1 = .5f * (a1_p1 - a1_m1);
+        auto c2_0 = a0_m1 - 2.5f * a0 + 2.f * a0_p1 - .5f * a0_p2;
+        auto c2_1 = a1_m1 - 2.5f * a1 + 2.f * a1_p1 - .5f * a1_p2;
+        auto c3_0 = .5f * (a0_p2 - a0_m1) + 1.5f * (a0 - a0_p1);
+        auto c3_1 = .5f * (a1_p2 - a1_m1) + 1.5f * (a1 - a1_p1);
 
         // Apply window envelope
         auto att = _attenuation();
 
         // Interpolate
-        out0 = (a0 + frac_ph * (b0 - a0)) * att;
-        out1 = (a1 + frac_ph * (b1 - a1)) * att;
+        out0 = (((c3_0 * frac_ph + c2_0) * frac_ph + c1_0) * frac_ph + c0_0) * att;
+        out1 = (((c3_1 * frac_ph + c2_1) * frac_ph + c1_1) * frac_ph + c0_1) * att;
 
         _playhead += _increment;
         if (++_iterator == kWindowSize) _is_active = false;
@@ -93,14 +114,14 @@ private:
     NOCOPY(Window)
 
     float _attenuation() {
-      //auto curve = Hann<kWindowSlope>::curve;
+      auto curve = Hann<kWindowSlope>::curve;
       if (_iterator < kWindowSlope) {
-        return static_cast<float>(_iterator) / static_cast<float>(kWindowSlope - 1);
-        // return curve[_iterator];
+        // return static_cast<float>(_iterator) / static_cast<float>(kWindowSlope - 1);
+        return curve[_iterator];
       }
       else if (_iterator > kSlopeOutStart) {
-        return static_cast<float>(kWindowSize - _iterator - 1) / static_cast<float>(kWindowSlope - 1);
-        // return curve[kWindowSize - _iterator - 1];
+        // return static_cast<float>(kWindowSize - _iterator - 1) / static_cast<float>(kWindowSlope - 1);
+        return curve[kWindowSize - _iterator - 1];
       }
       else return 1.f;
     }

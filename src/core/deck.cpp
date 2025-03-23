@@ -39,6 +39,9 @@ void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const siz
     _generator.init(&_buffer);
     _generator.ref = ref;
 
+    _test_osc.init(sample_rate);
+    _test_osc.set_freq(440.f);
+
     for (auto& f: _fltr) {
         f.Init(sample_rate);
         f.SetDrive(0.3f);
@@ -269,7 +272,9 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
             bus[i] = _fltr[i].Low();
         }
     }
-    _inout_mix.Process(in0, in1, bus[0], bus[1], bus[0], bus[1]);
+    auto s = _test_osc.process();
+
+    _inout_mix.Process(s, s, bus[0], bus[1], bus[0], bus[1]);
 
     auto src0 = bus[0];
     auto src1 = bus[1];
