@@ -34,10 +34,6 @@ public:
         _is_active = true;
     }
 
-    void set_loop_start(const float value) {
-      _loop_start = value;
-    }
-
     bool is_active() { 
       return _is_active; 
     }

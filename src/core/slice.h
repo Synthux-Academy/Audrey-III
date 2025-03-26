@@ -144,10 +144,7 @@ class Slice {
       }
     }
 
-    void set_start(const float value) { 
-      _start = value; 
-      for (auto& w: _wins) w.set_loop_start(_start);
-    }
+    void set_start(const float value) { _start = value; }
 
     void set_start_offset(const float value) { _start_offset = value; }
 

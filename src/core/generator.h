@@ -84,7 +84,6 @@ private:
   std::bitset<Param::Count> _change;
 
   float _start;
-  float _target_start;
 
   float _increment;
   float _target_increment;

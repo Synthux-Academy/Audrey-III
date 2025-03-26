@@ -6,7 +6,6 @@ using namespace spotykach;
 Generator::Generator():
 
 _start            { 0.f },
-_target_start     { 0.f },
 _increment        { 1.f },
 _target_increment { 1.f },
 _norm_length      { 1.f },
@@ -56,7 +55,10 @@ void Generator::process_body() {
 
 void Generator::set_start(const float value) {
   _change.set(Param::Start);
-  _target_start = value * static_cast<float>(_buffer->length());
+  _start = value * static_cast<float>(_buffer->length());
+  if (!_discrete_param) {
+    for (auto& s: _slices) s.set_start(_start);
+  }
 };
 
 void Generator::set_start_mod_amnt(const float value) { 
@@ -144,7 +146,7 @@ void Generator::trigger(const uint8_t slice_idx, const Event* event) {
   auto& s = _slices[slice_idx];
   
   if (_discrete_param) {
-    s.set_start(_target_start);
+    s.set_start(_start);
     s.set_playhead_increment(_target_increment);
     s.set_envelope_increment(_target_increment);
   }
@@ -189,7 +191,6 @@ void Generator::process(float& out0, float& out1) {
   out0 = 0;
   out1 = 0;
 
-  _start += (_target_start - _start) * 0.0004166666667f; //50ms
   _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
   
   if (!_fixed_length && _buffer->length() == 0) return;
@@ -198,7 +199,6 @@ void Generator::process(float& out0, float& out1) {
   auto s_out1 = 0.f;
   for (auto& s: _slices) {
     if (!_discrete_param) {
-      s.set_start(_start);
       s.set_playhead_increment(_increment);
       s.set_envelope_increment(_increment);
     }
