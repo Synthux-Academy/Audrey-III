@@ -30,10 +30,10 @@ public:
 
   void init(Buffer*);
 
-  void set_position(const float);
+  void set_start(const float);
   float start() { return static_cast<float>(_start); }
 
-  void set_pos_mod_amnt(const float);
+  void set_start_mod_amnt(const float);
   
   void mod_in(const float);
 
@@ -47,7 +47,9 @@ public:
   void set_pitch(const float);
 
   bool set_speed(const float);
-  
+
+  void set_discrete_param(const bool value) { _discrete_param = value; }
+
   float increment() { return _increment; }
 
   bool is_speed_mode(const SpeedMode mode) const { return _speed_mode == mode; }
@@ -74,30 +76,36 @@ public:
 private:
   NOCOPY(Generator)
 
-  int32_t _start_offset();
+  int32_t _get_start_offset();
 
   Buffer* _buffer;
   std::array<Slice, kSlicesCount> _slices;
-  size_t _length;
-  size_t _start;
-  int32_t _retrig_offset;
-  int32_t _pos_offset;
 
   std::bitset<Param::Count> _change;
+
+  float _start;
+  float _target_start;
 
   float _increment;
   float _target_increment;
 
   float _norm_length;
+  size_t _length;
+
   float _norm_shape;
-  float _pos_mod_amnt;
+  float _start_mod_amnt;
   float _speed;
   float _speed_mod_amnt;
   float _speed_offset;
+
+  int32_t _retrig_offset;
+  int32_t _start_offset;
+
   SpeedMode _speed_mode;
 
   bool _reverse;
   bool _fixed_length;
+  bool _discrete_param;
   uint8_t _retrig;
   uint8_t _retrig_cnt;
 };

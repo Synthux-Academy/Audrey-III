@@ -30,7 +30,10 @@ _is_about_to_play    { false },
 _is_playing          { false },
 _adjust_count        { false }
 {
-    _dispatcher.set_mono(); //Because mode is Loop
+    //Because mode is Loop
+    _dispatcher.set_mono(); 
+    _generator.set_discrete_param(false);
+    //
 };
 
 void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const size_t size) 
@@ -71,6 +74,8 @@ void Deck::set_mode(const Mode new_mode)
         default: _dispatcher.set_poly();
     }
 
+    _generator.set_discrete_param(_mode == Mode::Slice);
+
     if (_is_playing && !_is_clocked && _mode != Mode::Slice) {
         auto e = make_event(false);
         _dispatcher.event_on(&e);
@@ -84,8 +89,6 @@ void Deck::trigger(Event* event, bool ephemeral)
             _dispatcher.all_off();
         }
         _track.add_event(event);
-        if (_generator.test_and_drop(Generator::Param::Start)) _track.add_p1(_generator.start());
-        if (_generator.test_and_drop(Generator::Param::Speed)) _track.add_p2(_generator.increment());
     }
     _dispatcher.event_on(event); 
 };
@@ -162,8 +165,6 @@ void Deck::tick(const bool common_tick)
     auto e = _internal_event(common_tick);
     if (e != nullptr && e->on) {
         _dispatcher.event_on(e);
-        if (_generator.test_and_drop(Generator::Param::Start)) _track.add_p1(_generator.start());
-        if (_generator.test_and_drop(Generator::Param::Speed)) _track.add_p2(_generator.increment());
     }
 }
 
@@ -273,9 +274,9 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
             bus[i] = _fltr[i].Low();
         }
     }
-    auto s = _test_osc.process();
-    _inout_mix.Process(s, s, bus[0], bus[1], bus[0], bus[1]);
-    // _inout_mix.Process(in0, in1, bus[0], bus[1], bus[0], bus[1]);
+    // auto s = _test_osc.process();
+    // _inout_mix.Process(s, s, bus[0], bus[1], bus[0], bus[1]);
+    _inout_mix.Process(in0, in1, bus[0], bus[1], bus[0], bus[1]);
 
     auto src0 = bus[0];
     auto src1 = bus[1];

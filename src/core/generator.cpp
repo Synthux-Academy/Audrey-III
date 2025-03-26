@@ -4,16 +4,25 @@
 using namespace spotykach;
 
 Generator::Generator():
-_length        { Slice::kMinLength }, //100ms @48K
-_start         { 0 },
-_retrig_offset { 0 },
-_pos_offset    { 0 },
-_pos_mod_amnt  { 0.f },
-_speed         { 1.f },
-_speed_mode    { SpeedMode::tape },
-_reverse       { false },
-_retrig        { _retrig },
-_retrig_cnt    { _retrig_cnt }
+
+_start            { 0.f },
+_target_start     { 0.f },
+_increment        { 1.f },
+_target_increment { 1.f },
+_norm_length      { 1.f },
+_length           { Slice::kMinLength }, //100ms @48K
+_norm_shape       { 0.f },
+_start_mod_amnt   { 0.f },
+_speed            { 1.f },
+_speed_mod_amnt   { 0.f },
+_speed_offset     { 0.f },
+_retrig_offset    { 0 },
+_start_offset     { 0 },
+_speed_mode       { SpeedMode::tape },
+_reverse          { false },
+_fixed_length     { false },
+_retrig           { _retrig },
+_retrig_cnt       { _retrig_cnt }
 {};
 
 void Generator::init(Buffer* buffer) {
@@ -45,19 +54,18 @@ void Generator::process_body() {
   for (auto& s: _slices) s.set_body(_length, _norm_shape);
 }
 
-void Generator::set_position(const float value) {
+void Generator::set_start(const float value) {
   _change.set(Param::Start);
-  _start = static_cast<size_t>(value * _buffer->length());
-  for (auto& s: _slices) s.set_start(_start);
+  _target_start = value * static_cast<float>(_buffer->length());
 };
 
-void Generator::set_pos_mod_amnt(const float value) { 
-  _pos_mod_amnt = value;
+void Generator::set_start_mod_amnt(const float value) { 
+  _start_mod_amnt = value;
 };
 
 void Generator::mod_in(const float value) {
-  if (_pos_mod_amnt < 0.05) _pos_offset = 0;
-  else _pos_offset = static_cast<int32_t>(value * _pos_mod_amnt * _buffer->length());
+  if (_start_mod_amnt < 0.05) _start_offset = 0;
+  else _start_offset = static_cast<int32_t>(value * _start_mod_amnt * _buffer->length());
 
   if (_speed_mod_amnt < 0.05) _speed_offset = 0;
   else _speed_offset = std::clamp(value * _speed_mod_amnt, -1.f, 1.f);
@@ -92,13 +100,9 @@ bool Generator::set_speed(const float speed) {
   _change.set(Param::Speed);
   switch (_speed_mode) {
     case SpeedMode::tape: {
-      _increment = mapped_value(speed);
-      // _target_increment = increment;
-      for (auto& s: _slices) {
-        s.set_playhead_shift(0.f);
-        s.set_playhead_increment(_increment);
-      }
-      return std::abs(_increment - 1.f) < .005f;
+      _target_increment = mapped_value(speed);
+      for (auto& s: _slices) { s.set_playhead_shift(0.f); }
+      return std::abs(_target_increment - 1.f) < .005f;
     }
 
     case SpeedMode::digital: {
@@ -136,33 +140,22 @@ void Generator::set_retrigger(uint8_t value) {
 }
 
 void Generator::trigger(const uint8_t slice_idx, const Event* event) {
-  auto start = _start;
-  int32_t offset = 0;
-  if (event->p1_on) {
-    start = static_cast<size_t>(event->p1);
-  }
-  else {
-    offset = _start_offset();
-  }
-
+  auto offset = _get_start_offset();
   auto& s = _slices[slice_idx];
-  s.set_start(start);
-  s.set_start_offset(offset);
-
-  if (event->p2_on) {
-    s.set_playhead_increment(event->p2);
-    s.set_envelope_increment(event->p2);
-  }
-  else {
-    s.set_playhead_increment(_increment);
-    s.set_envelope_increment(_increment);
+  
+  if (_discrete_param) {
+    s.set_start(_target_start);
+    s.set_playhead_increment(_target_increment);
+    s.set_envelope_increment(_target_increment);
   }
   
   s.set_speed_offset(_speed_offset);
+  s.set_start_offset(offset);
+  
   s.trigger(event->one_shot);
 };
 
-int32_t Generator::_start_offset() {
+int32_t Generator::_get_start_offset() {
   auto max_length = static_cast<int32_t>(_buffer->length());
   auto start = static_cast<int32_t>(_start);
   //Retrigger
@@ -180,7 +173,7 @@ int32_t Generator::_start_offset() {
   }
 
   //Start offset
-  auto offset_start = start + _pos_offset;
+  auto offset_start = start + _start_offset;
   while (offset_start > max_length) offset_start -= max_length;
   while (offset_start < 0) offset_start += max_length;
   auto pos_offset = offset_start - start;
@@ -196,14 +189,20 @@ void Generator::process(float& out0, float& out1) {
   out0 = 0;
   out1 = 0;
 
-  // _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
+  _start += (_target_start - _start) * 0.0004166666667f; //50ms
+  _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
   
   if (!_fixed_length && _buffer->length() == 0) return;
   
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
   for (auto& s: _slices) {
-    
+    if (!_discrete_param) {
+      s.set_start(_start);
+      s.set_playhead_increment(_increment);
+      s.set_envelope_increment(_increment);
+    }
+
     if (s.is_playing()) {
       s.process(s_out0, s_out1);
       out0 += s_out0;

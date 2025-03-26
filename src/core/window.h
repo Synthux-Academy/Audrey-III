@@ -23,7 +23,7 @@ public:
     _is_active    { false }
     {}
 
-    void activate(float start, float increment, size_t loop_start, size_t loop_length, bool reverse) {
+    void activate(float start, float increment, float loop_start, size_t loop_length, bool reverse) {
         _start = start;
         _playhead = start;
         _loop_start = loop_start;
@@ -32,6 +32,10 @@ public:
         _iterator = 0;
         _is_reverse = reverse;
         _is_active = true;
+    }
+
+    void set_loop_start(const float value) {
+      _loop_start = value;
     }
 
     bool is_active() { 
@@ -50,6 +54,7 @@ public:
     float play_head() { 
       return _playhead; 
     }
+    
     float steady_playhead() {
       if (_increment > 0) {
         return _start + static_cast<float>(_iterator);
@@ -62,6 +67,7 @@ public:
     void process(Buffer* buf, float& out0, float& out1) {
         //Reverse playhead if needed
         auto playhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
+        playhead += _loop_start;
 
         // Take integer part of the playhead
         auto int_ph = static_cast<int32_t>(playhead);
@@ -85,10 +91,10 @@ public:
         auto a1_p1 = 0.f;
         auto a0_p2 = 0.f;
         auto a1_p2 = 0.f;
-        buf->read(ph_m1 + _loop_start, a0_m1, a1_m1);
-        buf->read(int_ph + _loop_start, a0, a1);
-        buf->read(ph_p1 + _loop_start, a0_p1, a1_p1);
-        buf->read(ph_p2 + _loop_start, a0_p2, a1_p2);
+        buf->read(ph_m1, a0_m1, a1_m1);
+        buf->read(int_ph, a0, a1);
+        buf->read(ph_p1, a0_p1, a1_p1);
+        buf->read(ph_p2, a0_p2, a1_p2);
         
         auto c0_0 = a0;
         auto c0_1 = a1;
@@ -129,7 +135,7 @@ private:
     float _start;
     float _playhead;
     float _increment;
-    size_t _loop_start;
+    float _loop_start;
     size_t _loop_length;
     size_t _iterator;
     bool _is_active;

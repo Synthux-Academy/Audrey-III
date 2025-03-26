@@ -136,7 +136,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_A: 
-                    deck_a.slices().set_position(val);
+                    deck_a.slices().set_start(val);
                     break;
 
                 case Hardware::CTRL_ENV_A: 
@@ -168,7 +168,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_B: 
-                    deck_b.slices().set_position(val);
+                    deck_b.slices().set_start(val);
                     break;
 
                 case Hardware::CTRL_ENV_B: 
@@ -186,7 +186,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_MOD_AMT_B: 
-                    deck_b.slices().set_pos_mod_amnt(val);    
+                    deck_b.slices().set_start_mod_amnt(val);    
                     break;
 
                 case Hardware::CTRL_SPOTYKACH:

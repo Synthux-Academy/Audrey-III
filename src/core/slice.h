@@ -30,8 +30,9 @@ class Slice {
     _on_will_stop       { nullptr },
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
-    _margin             { 2 * kWindowSlope },
-    _start              { 0 },
+    _margin             { 2.f * kWindowSlope },
+    _start              { 0.f },
+    _start_offset       { 0.f },
     _length             { kMinLength },
     _stop_counter       { 0 },
     _speed_mode         { SpeedMode::tape },
@@ -143,9 +144,12 @@ class Slice {
       }
     }
 
-    void set_start(const size_t value) { _start = value; }
+    void set_start(const float value) { 
+      _start = value; 
+      for (auto& w: _wins) w.set_loop_start(_start);
+    }
 
-    void set_start_offset(const int32_t value) { _start_offset = value; }
+    void set_start_offset(const float value) { _start_offset = value; }
 
     void set_body(const size_t length, const float shape) {
       _length = length;
@@ -206,16 +210,16 @@ private:
 
     ADEnvelope _env;
     Buffer* _buffer;
-    std::array<Window, 3> _wins;
+    std::array<Window, 2> _wins;
     std::function<void(const bool)> _on_will_stop;
 
     float _playhead_shift;
     float _playhead_increment;
     float _playhead_increment_offset;
     float _envelope_increment;
-    size_t _margin;
-    size_t _start;
-    int32_t _start_offset;
+    float _margin;
+    float _start;
+    float _start_offset;
     size_t _length;
     size_t _stop_counter;
     SpeedMode _speed_mode;
