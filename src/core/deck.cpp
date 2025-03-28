@@ -31,7 +31,7 @@ _is_playing          { false },
 _adjust_count        { false }
 {
     //Because mode is Loop
-    _dispatcher.set_mono(); 
+    _dispatcher.set_mode(DispatcherMode::Mono); 
     _generator.set_discrete_param(false);
     //
 };
@@ -70,8 +70,9 @@ void Deck::set_mode(const Mode new_mode)
     _mode = new_mode;
     
     switch (_mode) {
-        case Mode::Loop: _dispatcher.set_mono(); break;
-        default: _dispatcher.set_poly();
+        case Mode::Loop:    _dispatcher.set_mode(DispatcherMode::Mono);  break;
+        case Mode::Slice:   _dispatcher.set_mode(DispatcherMode::Poly);  break;
+        case Mode::Drift:   _dispatcher.set_mode(DispatcherMode::Chord); break;
     }
 
     _generator.set_discrete_param(_mode == Mode::Slice);

@@ -7,14 +7,21 @@
 
 namespace spotykach {
 
-template<uint8_t vox_count>
+enum class DispatcherMode: uint8_t {
+    Mono,
+    Poly,
+    Chord
+};
+
+template<uint8_t max_vox_count>
 class Dispatcher {
 public:
     Dispatcher():
     _note_on_count  { 0 },
-    _holding_index  { kNone }
+    _holding_index  { kNone },
+    _mode { Mode::Loop }
     {
-        for (uint8_t i = 0; i < vox_count; i++) {
+        for (uint8_t i = 0; i < max_vox_count; i++) {
             _queue[i] = i;
             _active[i] = false;
         }
@@ -22,7 +29,7 @@ public:
 
     void event_on(const Event* event, const bool hold = false) {
         auto vox = _vox_for_event(event, hold);
-        if (_is_mono) all_off();
+        if (_mode == DispatcherMode::Mono || _mode == DispatcherMode::Chord) all_off();
         _events[vox.index] = event;
         _active[vox.index] = true;
         _note_on_count++;
@@ -33,20 +40,17 @@ public:
         _release_event(event);
     }
 
-    bool is_mono() {
-        return _is_mono;
-    }
-
-    void set_mono() {
-        _is_mono = true;
-    }
-
-    void set_poly() {
-        _is_mono = false; 
+    void set_mode(const DispatcherMode mode) {
+        _mode = mode;
+        switch (mode) {
+            case DispatcherMode::Mono:  _vox_count = 1; break;
+            case DispatcherMode::Poly:  _vox_count = 4; break;
+            case DispatcherMode::Chord: _vox_count = 8; break;
+        }
     }
 
     bool is_note_on(const uint8_t note) {
-        for (auto i = 0; i < vox_count; i++) {
+        for (auto i = 0; i < max_vox_count; i++) {
             if (_events[i] == note && _active[i]) return true;
         }
         return false;
@@ -57,7 +61,7 @@ public:
     }
 
     void all_off() {
-        for (auto i = 0; i < vox_count; i++) {
+        for (auto i = 0; i < max_vox_count; i++) {
             if (_active[i]) _release_event_at(i);
         }
         _holding_index = kNone;
@@ -85,7 +89,7 @@ private:
         uint8_t i;
 
         // Find free voice enumerating in the queue order
-        for (i = 0; i < vox_count; i++) {
+        for (i = 0; i < max_vox_count; i++) {
             if (!_active[_queue[i]]) {
                 queue_idx = i;
                 vox.retrigger = true;
@@ -117,7 +121,7 @@ private:
         vox.index = vox_idx;
 
         // Move the taken voice to the end of the queue.
-        for (i = queue_idx; i < vox_count - 1; i++) {
+        for (i = queue_idx; i < max_vox_count - 1; i++) {
             _queue[i] = _queue[i+1];
         }
         _queue[i] = vox.index;
@@ -128,7 +132,7 @@ private:
 
     void _release_event(const Event* event) {
         uint8_t i;
-        for (i = 0; i < vox_count; i++) {
+        for (i = 0; i < max_vox_count; i++) {
             if (_events[i] == event) {
                 _release_event_at(i);
                 break;
@@ -147,13 +151,14 @@ private:
     std::function<void(const uint8_t, const Event*)> _on_event_on;
     std::function<void(const uint8_t)> _on_event_off;
 
-    std::array<bool, vox_count> _active;
-    std::array<const Event*, vox_count> _events;
-    std::array<uint8_t, vox_count> _queue;
+    std::array<bool, max_vox_count> _active;
+    std::array<const Event*, max_vox_count> _events;
+    std::array<uint8_t, max_vox_count> _queue;
 
+    DispatcherMode _mode;
+
+    uint8_t _vox_count;
     uint8_t _note_on_count;
     uint8_t _holding_index;
-
-    bool _is_mono;
     };
 };
