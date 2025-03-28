@@ -30,12 +30,11 @@ void Generator::init(Buffer* buffer) {
 
   for (auto& s: _slices) {
     s.init(buffer);
-    s.ref = cnt+1;
     cnt ++;
   }
 };
 
-void Generator::set_on_slice_will_stop(std::function<void(const bool)>&& on_slice_stop) {
+void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&& on_slice_stop) {
   for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
 }
 
@@ -141,7 +140,7 @@ void Generator::set_retrigger(uint8_t value) {
   }
 }
 
-void Generator::trigger(const uint8_t slice_idx, const Event* event) {
+void Generator::trigger(const uint8_t slice_idx, const Event* event, const uint8_t layer_idx) {
   auto offset = _get_start_offset();
   auto& s = _slices[slice_idx];
   
@@ -154,6 +153,7 @@ void Generator::trigger(const uint8_t slice_idx, const Event* event) {
   s.set_speed_offset(_speed_offset);
   s.set_start_offset(offset);
   
+  s.layer_idx = layer_idx;
   s.trigger(event->one_shot);
 };
 

@@ -54,7 +54,7 @@ void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const siz
 
     using namespace std::placeholders;
 
-    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this, _1);
+    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this, _1, _2);
     _generator.set_on_slice_will_stop(on_slice_will_stop);
 
     auto on_event_on = std::bind(&Deck::_on_dispatcher_event_on, this, _1, _2);
@@ -299,7 +299,7 @@ uint16_t Deck::_ticks_per_buffer()
     return static_cast<uint16_t>(_buffer.length() * tick_kof);
 };
 
-void Deck::_on_slice_will_stop(const bool one_shot) 
+void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t layer_idx) 
 {
     if (one_shot) return;
     if (!_is_playing || _is_clocked) return;

@@ -65,11 +65,11 @@ public:
 
   bool test_and_drop(const Param);
 
-  void trigger(const uint8_t slice_idx, const Event* event);
+  void trigger(const uint8_t slice_idx, const Event* event, const uint8_t layer_idx = 0);
 
   void stop(uint8_t slice_idx);
 
-  void set_on_slice_will_stop(std::function<void(const bool)>&&);
+  void set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&&);
 
   void process(float& out0, float& out1);
 

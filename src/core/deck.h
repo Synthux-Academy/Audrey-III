@@ -83,7 +83,7 @@ private:
     void _on_dispatcher_event_on(const uint8_t slice_idx, const Event* event);
     void _on_dispatcher_event_off(const uint8_t slice_idx);
     
-    void _on_slice_will_stop(const bool one_shot);
+    void _on_slice_will_stop(const bool one_shot, const uint8_t layer_idx);
 
     std::array<daisysp::Svf, 2> _fltr;
     Detector        _detector;
