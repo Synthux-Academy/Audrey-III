@@ -76,7 +76,7 @@ class Slice {
       switch (_state) {
         case State::idle: return;
         case State::stopping:
-          static auto curve = Hann<kWindowSlope>::curve;
+          static auto& curve = Hann<kWindowSlope>::curve;
           att = curve[_stop_counter];
           if (--_stop_counter == 0) {
             _hard_stop();

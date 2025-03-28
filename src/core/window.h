@@ -116,7 +116,7 @@ private:
     NOCOPY(Window)
 
     float _attenuation() {
-      static auto curve = Hann<kWindowSlope>::curve;
+      static auto& curve = Hann<kWindowSlope>::curve;
       if (_iterator < kWindowSlope) {
         return curve[_iterator];
       }
