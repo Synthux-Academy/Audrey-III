@@ -51,7 +51,7 @@ void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const siz
 
     using namespace std::placeholders;
 
-    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this, _1, _2);
+    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this, _1, _2, _3);
     _generator.set_on_slice_will_stop(on_slice_will_stop);
 
     auto on_event_on = std::bind(&Deck::_on_dispatcher_event_on, this, _1, _2);
@@ -208,7 +208,7 @@ void Deck::toggle_play(const bool is_clock_running)
                 break;
 
             case Mode::Slice:
-                if (_track.is_empty()) _dispatcher.event_on(&e);
+                if (_track.is_empty()) _dispatcher.event_on(&e, true);
                 break;
 
             case Mode::Drift:
@@ -217,11 +217,6 @@ void Deck::toggle_play(const bool is_clock_running)
                     _dispatcher.event_on(_drifter.event(l));
                 }
                 break;
-        }
-        
-        if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
-            Event e = make_event(false);
-            _dispatcher.event_on(&e, true);
         }
         _track.rewind();
     }
@@ -324,7 +319,7 @@ uint16_t Deck::_ticks_per_buffer()
     return static_cast<uint16_t>(_buffer.length() * tick_kof);
 };
 
-void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t layer_idx) 
+void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t layer_idx, const uint8_t vox_idx) 
 {
     if (one_shot) return;
     if (!_is_playing || _is_clocked) return;
@@ -335,7 +330,7 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t layer_idx)
             break;
         
         case Mode::Slice:
-            if (_track.is_empty()) _dispatcher.event_on(&e);
+            if (_track.is_empty()) _dispatcher.event_on(&e, _dispatcher.is_holding(vox_idx));
             break;
 
         case Mode::Drift:

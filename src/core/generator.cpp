@@ -26,15 +26,14 @@ _retrig_cnt       { _retrig_cnt }
 
 void Generator::init(Buffer* buffer) {
   _buffer = buffer;
-  auto cnt = 0;
-
+  uint8_t cnt = 0;
   for (auto& s: _slices) {
-    s.init(buffer);
+    s.init(buffer, cnt);
     cnt ++;
   }
 };
 
-void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&& on_slice_stop) {
+void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint8_t, const uint8_t)>&& on_slice_stop) {
   for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
 }
 

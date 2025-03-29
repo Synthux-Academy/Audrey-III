@@ -14,13 +14,13 @@ public:
     Drifter();
     ~Drifter() = default;
 
-    float start(const uint8_t layer_idx) const { _start[layer_idx]; }
+    float start(const uint8_t layer_idx) const { return _start[layer_idx]; }
     void set_start(const float start);
 
-    float length(const uint8_t layer_idx) const { _length[layer_idx]; }
+    float length(const uint8_t layer_idx) const { return _length[layer_idx]; }
     void set_length(const float length);
 
-    const Event* event(const uint8_t idx) const { return &(_event[idx]); }
+    const Event* event(const uint8_t idx) const { return &(_event[idx]); };
     void layer(const Event* event, const uint8_t layer_idx = kOmniLayer);
 
 private:

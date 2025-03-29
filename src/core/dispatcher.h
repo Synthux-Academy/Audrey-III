@@ -17,15 +17,17 @@ template<uint8_t max_vox_count>
 class Dispatcher {
 public:
     Dispatcher():
+    _mode           { Mode::Loop },
+    _vox_count      { 1 },
     _note_on_count  { 0 },
-    _holding_index  { kNone },
-    _mode { Mode::Loop }
+    _holding_index  { kNone }
     {
         for (uint8_t i = 0; i < max_vox_count; i++) {
             _queue[i] = i;
             _active[i] = false;
         }
     }
+    ~Dispatcher() = default;
 
     void event_on(const Event* event, const bool hold = false) {
         auto vox = _vox_for_event(event, hold);
@@ -38,6 +40,10 @@ public:
 
     void event_off(const Event* event) {
         _release_event(event);
+    }
+
+    bool is_holding(const uint8_t vox_idx) const {
+        return vox_idx == _holding_index;
     }
 
     void set_mode(const DispatcherMode mode) {
