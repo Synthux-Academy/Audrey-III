@@ -196,7 +196,7 @@ void Deck::toggle_play(const bool is_clock_running)
     if (_is_playing) {
         if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
             Event e = make_event(false);
-            _dispatcher.event_on(&e);
+            _dispatcher.event_on(&e, true);
         }
         _track.rewind();
     }
