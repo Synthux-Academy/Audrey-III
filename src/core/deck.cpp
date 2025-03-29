@@ -80,7 +80,7 @@ void Deck::set_mode(const Mode new_mode)
     }
 };
 
-void Deck::trigger(Event* event, bool ephemeral) 
+void Deck::trigger(Event* event, const bool ephemeral) 
 {
     if (_track.is_recording() && !ephemeral) {
         if (_mode == Mode::Slice && _track.is_empty()) {
@@ -96,7 +96,9 @@ void Deck::trigger(Event* event, bool ephemeral)
         }
     }
     else {
-        _dispatcher.event_on(event); 
+        //Hold first slice
+        auto hold = _is_playing && _track.is_empty();
+        _dispatcher.event_on(event, hold); 
     }
 };
 
