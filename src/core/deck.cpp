@@ -42,9 +42,6 @@ void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const siz
     _generator.init(&_buffer);
     _generator.ref = ref;
 
-    _test_osc.init(sample_rate);
-    _test_osc.set_freq(440.f);
-
     for (auto& f: _fltr) {
         f.Init(sample_rate);
         f.SetDrive(0.3f);
@@ -91,7 +88,16 @@ void Deck::trigger(Event* event, bool ephemeral)
         }
         _track.add_event(event);
     }
-    _dispatcher.event_on(event); 
+    if (_mode == Mode::Drift) {
+        _dispatcher.all_off();
+        _drifter.layer(event);
+        for (uint8_t l = 0; l < Drifter::kLayerCount; l++) {
+            _dispatcher.event_on(_drifter.event(l));    
+        }
+    }
+    else {
+        _dispatcher.event_on(event); 
+    }
 };
 
 void Deck::plus_retrigger() 
@@ -195,6 +201,24 @@ void Deck::toggle_play(const bool is_clock_running)
 
     _is_playing = !_is_playing;
     if (_is_playing) {
+        Event e = make_event(false);
+        switch (_mode) {
+            case Mode::Loop: 
+                _dispatcher.event_on(&e);    
+                break;
+
+            case Mode::Slice:
+                if (_track.is_empty()) _dispatcher.event_on(&e);
+                break;
+
+            case Mode::Drift:
+                _drifter.layer(&e);
+                for (uint8_t l = 0; l < Drifter::kLayerCount; l++) {
+                    _dispatcher.event_on(_drifter.event(l));
+                }
+                break;
+        }
+        
         if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
             Event e = make_event(false);
             _dispatcher.event_on(&e, true);
@@ -304,9 +328,19 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t layer_idx)
 {
     if (one_shot) return;
     if (!_is_playing || _is_clocked) return;
-    if (_mode == Mode::Loop || (_mode == Mode::Slice && _track.is_empty())) {
-        auto e = make_event(false);
-        _dispatcher.event_on(&e);
+    auto e = make_event(false);
+    switch (_mode) {
+        case Mode::Loop:
+            _dispatcher.event_on(&e);
+            break;
+        
+        case Mode::Slice:
+            if (_track.is_empty()) _dispatcher.event_on(&e);
+            break;
+
+        case Mode::Drift:
+            _drifter.layer(&e, layer_idx);
+            break;
     }
 };
 

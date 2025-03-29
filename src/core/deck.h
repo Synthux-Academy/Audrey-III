@@ -12,7 +12,7 @@
 #include "divider.h"
 #include "dispatcher.h"
 #include "xfade.h"
-#include "lutsinosc.h"
+#include "drifter.h"
 
 #include "daisysp.h"
 
@@ -92,8 +92,8 @@ private:
     Generator       _generator;
     Divider         _pattern_divider;
     Track           _track;
+    Drifter         _drifter;
     Dispatcher<Generator::kSlicesCount> _dispatcher;
-    LUTSinOsc _test_osc;
 
     float _tempo;
     float _record_tempo;
