@@ -33,23 +33,20 @@ void Generator::init(Buffer* buffer) {
   }
 };
 
-void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint8_t, const uint8_t)>&& on_slice_stop) {
+void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&& on_slice_stop) {
   for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
 }
 
-void Generator::set_layer_body(const uint8_t layer_idx, const float length, const float shape) {
-  auto l = static_cast<size_t>(length * _buffer->length());
-  for (auto& s: _slices) {
-    if (s.layer_idx = layer_idx) {
-      s.set_body(l, _norm_shape);
-    }
+void Generator::set_body(const float length, const float shape, const uint8_t slice_idx) {
+  if (slice_idx != 0xff) {
+    auto l = static_cast<size_t>(length * _buffer->length());
+    _slices[slice_idx].set_body(l, shape);
   }
-}
-
-void Generator::set_body(const float length, const float shape) {
-  _norm_length = length * length;
-  _norm_shape = shape;
-  process_body();
+  else {
+    _norm_length = length * length;
+    _norm_shape = shape;
+    process_body();
+  }
 }
 
 void Generator::process_body() {
@@ -147,9 +144,9 @@ void Generator::set_retrigger(uint8_t value) {
   }
 }
 
-void Generator::trigger(const uint8_t slice_idx, const Event* event, const uint8_t layer_idx) {
+void Generator::trigger(const uint8_t vox_idx, const Event* event) {
   auto offset = _get_start_offset();
-  auto& s = _slices[slice_idx];
+  auto& s = _slices[vox_idx];
   
   if (_discrete_param) {
     s.set_start(_start);
@@ -169,7 +166,6 @@ void Generator::trigger(const uint8_t slice_idx, const Event* event, const uint8
   s.set_speed_offset(_speed_offset);
   s.set_start_offset(offset);
   
-  s.layer_idx = layer_idx;
   s.trigger(event->one_shot);
 };
 

@@ -22,8 +22,6 @@ class Slice {
   public:
     static constexpr size_t kMaxFixedLength = 96000; //2.0s @ 48K
     static constexpr size_t kMinLength = 2 * kWindowSize;
-    
-    uint8_t layer_idx = 0;
 
     Slice():
     _buffer             { nullptr },
@@ -66,7 +64,7 @@ class Slice {
       if (_state == State::playing) {
         _state = State::stopping;
         _stop_counter = kWindowSlope - 1;
-        if (callback && _on_will_stop != nullptr) _on_will_stop(_is_one_shot, layer_idx, _vox_idx);
+        if (callback && _on_will_stop != nullptr) _on_will_stop(_is_one_shot, _vox_idx);
       }
     }
 
@@ -122,7 +120,7 @@ class Slice {
       return _state != State::idle;
     }
 
-    void set_on_will_stop(std::function<void(const bool, const uint8_t, const uint8_t)>&& on_will_stop) { _on_will_stop = on_will_stop; }
+    void set_on_will_stop(std::function<void(const bool, const uint8_t)>&& on_will_stop) { _on_will_stop = on_will_stop; }
 
     void set_speed_mode(const SpeedMode mode) { _speed_mode = mode; }
 
@@ -210,7 +208,7 @@ private:
     ADEnvelope _env;
     Buffer* _buffer;
     std::array<Window, 2> _wins;
-    std::function<void(const bool, const uint8_t, const uint8_t)> _on_will_stop;
+    std::function<void(const bool, const uint8_t)> _on_will_stop;
 
     float _playhead_shift;
     float _playhead_increment;

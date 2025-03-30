@@ -17,7 +17,7 @@ template<uint8_t max_vox_count>
 class Dispatcher {
 public:
     Dispatcher():
-    _mode           { Mode::Loop },
+    _mode           { DispatcherMode::Mono },
     _vox_count      { 1 },
     _note_on_count  { 0 },
     _holding_index  { kNone }
@@ -29,13 +29,14 @@ public:
     }
     ~Dispatcher() = default;
 
-    void event_on(const Event* event, const bool hold = false) {
+    uint8_t event_on(const Event* event, const bool hold = false) {
         auto vox = _vox_for_event(event, hold);
         if (_mode == DispatcherMode::Mono) all_off();
         _events[vox.index] = event;
         _active[vox.index] = true;
         _note_on_count++;
         _on_event_on(vox.index, event);
+        return vox.index;
     }
 
     void event_off(const Event* event) {

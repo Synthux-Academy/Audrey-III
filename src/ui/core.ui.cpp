@@ -756,6 +756,7 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 void CoreUI::_set_body(const Deck::Ref ref) 
 {
     _core.deck(ref).slices().set_body(_size[ref], _shape[ref]);
+    _core.deck(ref).drifter().set_length(_size[ref]);
 }
 
 void CoreUI::_on_tick() {

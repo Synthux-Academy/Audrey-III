@@ -3,15 +3,18 @@
 
 using namespace spotykach;
 
-Drifter::Drifter() {
+Drifter::Drifter(Generator& gen, Dispatcher<Generator::kSlicesCount>& dis):
+_generator  { gen },
+_dispatcher { dis } 
+{
     std::memset(_event.data(), 0, sizeof(Event) * kLayerCount);
     _start.fill(0.f);
     _length.fill(1.f);
 };
 
-void Drifter::layer(const Event* event, const uint8_t layer_idx) {
+void Drifter::layer(const Event* event, const uint8_t vox_idx) {
     for (uint8_t l = 0; l < kLayerCount; l++) {
-        if (layer_idx == kOmniLayer || layer_idx == l) {
+        if (vox_idx == kAnyVox || _vox_2_layer[vox_idx] == l) {
             auto& e = _event[l];
             e.on = event->on;
             e.one_shot = event->one_shot;
@@ -19,6 +22,11 @@ void Drifter::layer(const Event* event, const uint8_t layer_idx) {
             e.p1_on = true;
             e.p2 = _length[l];
             e.p2_on = true;
+            auto vox = _dispatcher.event_on(&e, _vox_2_layer[vox_idx] == 0);
+            _vox_2_layer[vox] = l;
+            _layer_2_vox[l] = vox;
+            Expose::values().vox[vox] = 1;
+            Expose::values().layer[_vox_2_layer[vox]] = 1;
         }
         else {
             _event[l].on = false;

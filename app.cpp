@@ -109,7 +109,7 @@ void AppImpl::Loop()
         _ui.process();
         _core.prepare();
         #if DEBUG
-        if(_log_timer.HasPassedMs(150))
+        if(_log_timer.HasPassedMs(50))
         {
             logDebugInfo();
             _log_timer.Restart();
@@ -137,11 +137,15 @@ bool AppImpl::read_clock() const {
 #if DEBUG
 void AppImpl::logDebugInfo()
 {
-    // auto& v = Expose::values();
-    // if (v.mode >= 0) {
-    //     Log::PrintLine("Mode %d", v.mode);
-    //     v.mode = -1;
-    // }
+    auto& v = Expose::values();
+    for (auto l: v.layer) {
+        if (l) {
+            Log::PrintLine("S %d %d %d %d %d %d %d %d L %d %d %d %d", v.vox[0], v.vox[1], v.vox[2], v.vox[3], v.vox[4], v.vox[5], v.vox[6], v.vox[7], v.layer[0], v.layer[1], v.layer[2], v.layer[3]);        
+            v.vox.fill(0);
+            v.layer.fill(0);
+            break;
+        }
+    }
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);

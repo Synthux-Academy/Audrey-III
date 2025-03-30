@@ -39,9 +39,8 @@ public:
 
   uint8_t retrigger() const { return _retrig; };
   void set_retrigger(const uint8_t);
-
-  void set_layer_body(const uint8_t layer_idx, const float length, const float shape);
-  void set_body(const float length, const float shape);
+  
+  void set_body(const float length, const float shape, const uint8_t slice_idx = 0xff);
 
   void process_body();
 
@@ -66,11 +65,11 @@ public:
 
   bool test_and_drop(const Param);
 
-  void trigger(const uint8_t slice_idx, const Event* event, const uint8_t layer_idx = 0);
+  void trigger(const uint8_t vox_idx, const Event* event);
 
   void stop(uint8_t slice_idx);
 
-  void set_on_slice_will_stop(std::function<void(const bool, const uint8_t, const uint8_t)>&&);
+  void set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&&);
 
   void process(float& out0, float& out1);
 

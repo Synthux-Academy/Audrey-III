@@ -1,5 +1,6 @@
 #pragma once
 #include "../nocopy.h"
+#include <array>
 
 class Expose {
 public:
@@ -7,6 +8,9 @@ public:
         static Expose instance;
         return instance;
     }
+
+    std::array<uint8_t, 8> vox;
+    std::array<uint8_t, 4> layer;
 
 private:
 Expose() = default;

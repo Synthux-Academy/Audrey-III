@@ -16,6 +16,7 @@ Event make_event(const bool one_shot = true) {
 
 Deck::Deck():
 _pattern_divider     { Divider(kPPQN, Every::_32th) },
+_drifter             { Drifter(_generator, _dispatcher) },
 _tempo               { 0.43f },
 _record_tempo        { 0.f },
 _loop_tick_count     { 0 },
@@ -51,7 +52,7 @@ void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const siz
 
     using namespace std::placeholders;
 
-    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this, _1, _2, _3);
+    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this, _1, _2);
     _generator.set_on_slice_will_stop(on_slice_will_stop);
 
     auto on_event_on = std::bind(&Deck::_on_dispatcher_event_on, this, _1, _2);
@@ -91,9 +92,6 @@ void Deck::trigger(Event* event, const bool ephemeral)
     if (_mode == Mode::Drift) {
         _dispatcher.all_off();
         _drifter.layer(event);
-        for (uint8_t l = 0; l < Drifter::kLayerCount; l++) {
-            _dispatcher.event_on(_drifter.event(l));    
-        }
     }
     else {
         //Hold first slice
@@ -215,9 +213,6 @@ void Deck::toggle_play(const bool is_clock_running)
 
             case Mode::Drift:
                 _drifter.layer(&e);
-                for (uint8_t l = 0; l < Drifter::kLayerCount; l++) {
-                    _dispatcher.event_on(_drifter.event(l), l == 0);
-                }
                 break;
         }
         _track.rewind();
@@ -321,7 +316,7 @@ uint16_t Deck::_ticks_per_buffer()
     return static_cast<uint16_t>(_buffer.length() * tick_kof);
 };
 
-void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t layer_idx, const uint8_t vox_idx) 
+void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx) 
 {
     if (one_shot) return;
     if (!_is_playing || _is_clocked) return;
@@ -336,15 +331,14 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t layer_idx, con
             break;
 
         case Mode::Drift:
-            _drifter.layer(&e, layer_idx);
-            _dispatcher.event_on(_drifter.event(layer_idx), _dispatcher.is_holding(vox_idx));
+            _drifter.layer(&e, vox_idx);
             break;
     }
 };
 
-void Deck::_on_dispatcher_event_on(const uint8_t slice_idx, const Event* event) 
+void Deck::_on_dispatcher_event_on(const uint8_t vox_idx, const Event* event) 
 {
-    _generator.trigger(slice_idx, event);
+    _generator.trigger(vox_idx, event);
 };
 
 void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 
