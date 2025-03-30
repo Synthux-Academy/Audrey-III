@@ -26,11 +26,11 @@ void Drifter::layer(const Event* event, const uint8_t layer_idx) {
     }
 };
 
-void Drifter::set_start(const float start) {
-    _start[0] = start;
-    _start[1] = 1.2f * start;
-    _start[2] = 1.4f * start;
-    _start[3] = 1.6f * start;
+void Drifter::set_drift(const float start) {
+    _start[0] = 0;
+    _start[1] = .1f + .3f * start;
+    _start[2] = .2f + .4f * start;
+    _start[3] = .3f + .6f * start;
 };
 
 void Drifter::set_length(const float length) {

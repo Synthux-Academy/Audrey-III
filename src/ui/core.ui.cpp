@@ -136,7 +136,10 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_A: 
-                    deck_a.slices().set_start(val);
+                    if (deck_a.mode() == Mode::Drift) {
+                        deck_a.drifter().set_drift(val);
+                    }
+                    else deck_a.slices().set_start(val);
                     break;
 
                 case Hardware::CTRL_ENV_A: 
@@ -168,7 +171,10 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_B: 
-                    deck_b.slices().set_start(val);
+                    if (deck_b.mode() == Mode::Drift) {
+                        deck_b.drifter().set_drift(val);
+                    }
+                    else deck_b.slices().set_start(val);
                     break;
 
                 case Hardware::CTRL_ENV_B: 

@@ -15,7 +15,7 @@ public:
     ~Drifter() = default;
 
     float start(const uint8_t layer_idx) const { return _start[layer_idx]; }
-    void set_start(const float start);
+    void set_drift(const float start);
 
     float length(const uint8_t layer_idx) const { return _length[layer_idx]; }
     void set_length(const float length);

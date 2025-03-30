@@ -37,6 +37,15 @@ void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint
   for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
 }
 
+void Generator::set_layer_body(const uint8_t layer_idx, const float length, const float shape) {
+  auto l = static_cast<size_t>(length * _buffer->length());
+  for (auto& s: _slices) {
+    if (s.layer_idx = layer_idx) {
+      s.set_body(l, _norm_shape);
+    }
+  }
+}
+
 void Generator::set_body(const float length, const float shape) {
   _norm_length = length * length;
   _norm_shape = shape;
@@ -44,8 +53,7 @@ void Generator::set_body(const float length, const float shape) {
 }
 
 void Generator::process_body() {
-  auto base = _fixed_length ? Slice::kMaxFixedLength : _buffer->length();
-  _length = static_cast<size_t>(_norm_length * base);
+  _length = static_cast<size_t>(_norm_length * _buffer->length());
   _length = std::max(_length, Slice::kMinLength);
 
   for (auto& s: _slices) s.set_body(_length, _norm_shape);
@@ -147,6 +155,15 @@ void Generator::trigger(const uint8_t slice_idx, const Event* event, const uint8
     s.set_start(_start);
     s.set_playhead_increment(_target_increment);
     s.set_envelope_increment(_target_increment);
+  }
+  
+  if (event->p1_on) {
+    s.set_start(event->p1 * static_cast<float>(_buffer->length()));
+  }
+
+  if (event->p2_on) {
+    auto length = static_cast<size_t>(event->p2 * _buffer->length());
+    s.set_body(length, _norm_shape);
   }
   
   s.set_speed_offset(_speed_offset);

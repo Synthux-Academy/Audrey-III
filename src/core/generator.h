@@ -40,6 +40,7 @@ public:
   uint8_t retrigger() const { return _retrig; };
   void set_retrigger(const uint8_t);
 
+  void set_layer_body(const uint8_t layer_idx, const float length, const float shape);
   void set_body(const float length, const float shape);
 
   void process_body();

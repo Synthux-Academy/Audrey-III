@@ -137,15 +137,11 @@ bool AppImpl::read_clock() const {
 #if DEBUG
 void AppImpl::logDebugInfo()
 {
-    auto& v = Expose::values();
-    if (v.speed_changed) {
-        Log::PrintLine("Speed");
-        v.speed_changed = false;
-    }
-    if (v.position_changed) {
-        Log::PrintLine("Position");
-        v.position_changed = false;
-    }
+    // auto& v = Expose::values();
+    // if (v.mode >= 0) {
+    //     Log::PrintLine("Mode %d", v.mode);
+    //     v.mode = -1;
+    // }
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);

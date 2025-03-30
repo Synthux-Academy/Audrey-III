@@ -31,7 +31,7 @@ public:
 
     void event_on(const Event* event, const bool hold = false) {
         auto vox = _vox_for_event(event, hold);
-        if (_mode == DispatcherMode::Mono || _mode == DispatcherMode::Chord) all_off();
+        if (_mode == DispatcherMode::Mono) all_off();
         _events[vox.index] = event;
         _active[vox.index] = true;
         _note_on_count++;

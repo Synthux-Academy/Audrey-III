@@ -59,6 +59,8 @@ public:
     void tick(const bool common_tick);
     void trigger(Event *, bool ephemeral = false);
 
+    void set_start(const float value);
+
     void set_tempo(const float);
     void set_record_tempo(const float value) { _record_tempo = value; }
 
@@ -70,6 +72,7 @@ public:
     void mod_in(const float lfo) { _generator.mod_in(lfo); }
 
     Track& track() { return _track; }
+    Drifter& drifter() { return _drifter; }
     Buffer& buffer() { return _buffer; }
     Generator& slices() { return _generator; }
 

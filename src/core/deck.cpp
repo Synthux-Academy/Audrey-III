@@ -65,7 +65,7 @@ void Deck::set_mode(const Mode new_mode)
 {
     if (new_mode == _mode) return;
     _mode = new_mode;
-    
+
     switch (_mode) {
         case Mode::Loop:    _dispatcher.set_mode(DispatcherMode::Mono);  break;
         case Mode::Slice:   _dispatcher.set_mode(DispatcherMode::Poly);  break;
@@ -216,7 +216,7 @@ void Deck::toggle_play(const bool is_clock_running)
             case Mode::Drift:
                 _drifter.layer(&e);
                 for (uint8_t l = 0; l < Drifter::kLayerCount; l++) {
-                    _dispatcher.event_on(_drifter.event(l));
+                    _dispatcher.event_on(_drifter.event(l), l == 0);
                 }
                 break;
         }
@@ -337,6 +337,7 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t layer_idx, con
 
         case Mode::Drift:
             _drifter.layer(&e, layer_idx);
+            _dispatcher.event_on(_drifter.event(layer_idx), _dispatcher.is_holding(vox_idx));
             break;
     }
 };
