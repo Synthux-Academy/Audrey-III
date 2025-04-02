@@ -4,6 +4,7 @@
 
 namespace spotykach {
 
+template<uint8_t counts>
 class Hold {
 public:
     void init() {
@@ -15,11 +16,36 @@ public:
         }
         _count = 1;
     }
-    bool passed_threshold() {
+    bool process() {
+        if (_passed) {
+            return true;
+        }
+        else {
+            _passed = _passed_threshold();
+            return _passed;
+        }
+    }
+    bool inidcate() {
+        return _indicate && _count > std::min(uint8_t(5), counts);
+    }
+    bool is_holding() { 
+        return _count != 0; 
+    }
+    bool passed() {
+        return _passed;
+    }
+    void end() {
+        _count = 0;
+        _indicate = false;
+        _passed = false;
+    }
+
+private:
+    bool _passed_threshold() {
         if (_count == 0) return false;
-        if (_timer.HasPassedMs(40)) {
+        if (_timer.HasPassedMs(50)) {
             _indicate = !_indicate;
-            if (_count >= 40) {
+            if (_count >= counts) {
                 end();
                 return true;
             }
@@ -29,21 +55,10 @@ public:
         }
         return false;
     }
-    bool inidcate() {
-        return _indicate && _count > 5;
-    }
-    bool is_holding() { 
-        return _count != 0; 
-    }
-    void end() {
-        _count = 0;
-        _indicate = false;
-    }
-
-private:
     daisy::StopwatchTimer _timer;
     uint8_t _count;
     bool _indicate;
+    bool _passed;
 };
 
 };

@@ -74,7 +74,7 @@ void CoreUI::process()
     // enqueued messages instead of blocking every time a message is sent
     _hw.midi_uart.TransmitEnqueuedMessages();
 
-    if (_hold_clear_a.passed_threshold()) {
+    if (_hold_clear_a.process()) {
         auto& deck_a = _core.deck(Deck::A);
         deck_a.track().set_recording(false);
         deck_a.track().clear();
@@ -86,7 +86,7 @@ void CoreUI::process()
         }
     }
 
-    if (_hold_clear_b.passed_threshold()) {
+    if (_hold_clear_b.process()) {
         auto& deck_b = _core.deck(Deck::B);
         deck_b.track().set_recording(false);
         deck_b.track().clear();
@@ -97,6 +97,8 @@ void CoreUI::process()
             deck_b.trigger(&e, true);
         }
     }
+
+    _hold_click_mix.process();
 
     // The LED refresh should run at least 200Hz for temporal dithering,
     // but faster is better
@@ -127,7 +129,8 @@ void CoreUI::_process_ui_queue()
             switch (event.asPotMoved.id) {
                 // DECK A //////////////////////////////////////
                 case Hardware::CTRL_SOS_A: 
-                    deck_a.set_inout_mix(val); 
+                    if (_hold_click_mix.passed()) _core.set_click_mix(val);
+                    else deck_a.set_inout_mix(val); 
                     break;
 
                 case Hardware::CTRL_POS_A: 
@@ -286,7 +289,14 @@ void CoreUI::_process_switches()
     // else
 
     // Manual tempo tap switch
-    // if(sr2.test(6))
+    if(sr2.test(6)) {
+        if (!_hold_click_mix.is_holding()) {
+            _hold_click_mix.begin();
+        }
+    }
+    else {
+        _hold_click_mix.end();
+    }
 }
 
 void CoreUI::show_rec() {

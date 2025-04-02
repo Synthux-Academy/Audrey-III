@@ -7,9 +7,10 @@
 
 using namespace spotykach;
 
-Driver::Driver(Deck* deck_a, Deck* deck_b):
+Driver::Driver(Deck* deck_a, Deck* deck_b, Click& click):
 _divider         { Divider(kPPQN) },
 _deck            { { deck_a, deck_b } },
+_click           { click },
 _reset_count     { -1 }
 {};
 
@@ -46,6 +47,7 @@ void Driver::reset() {
     _mutex_flip = false;
     _clock.Stop();
     _reset_count = -1;
+    _click.reset();
 };
 
 void Driver::_on_clock_tick(const bool external_tick) { 
@@ -60,8 +62,9 @@ void Driver::_on_clock_tick(const bool external_tick) {
     auto deck_b = _deck[Deck::B];
 
     auto tick = _divider.tick();
-    static auto tick_count = 0;
+    static uint8_t tick_count = 1;
     if (tick && _on_tick && tick_count-- == 0) {
+        _click.trigger();
         _on_tick();
         tick_count = 3;
     }

@@ -1,7 +1,4 @@
 #pragma once
-
-#include <stdint.h>
-#include <algorithm>
 #include "../nocopy.h"
 
 namespace spotykach {
@@ -11,29 +8,25 @@ public:
   MValue();
   ~MValue() {}
 
-float process(uint16_t value, const bool active);
+float Process(const float value, const bool active);
 
-float value() const { return _norm_value; }
+float Value() const { return _value; }
 
-void set(const uint16_t value) {
+void Set(const float value) {
   _is_tracking = false;
   _is_active = false;
   _value = value;
-  _norm_value = _normalize(_value);
 }
 
 private:
   NOCOPY(MValue)
 
-  bool _set_active(const bool active, const uint16_t value);
+  bool _set_active(const bool active, const float value);
 
-  float _normalize(const int16_t value) { 
-    //value / 255
-    return std::clamp(static_cast<float>(value) * 0.003921568628f, 0.f, 1.f); 
-  } 
+  static constexpr float kTreshold = 0.02;
 
-  float _norm_value;
-  uint16_t _value;
+  float _init_value;
+  float _value;
   bool _is_active;
   bool _is_tracking;
 };

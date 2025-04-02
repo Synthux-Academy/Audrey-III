@@ -10,12 +10,13 @@
 #include "synclock.h"
 #include "divider.h"
 #include "deck.h"
+#include "click.h"
 
 namespace spotykach {
 
 class Driver {
 public:
-    Driver(Deck* deck_a, Deck* deck_b);
+    Driver(Deck* deck_a, Deck* deck_b, Click& click);
     ~Driver() {};
 
     void init(const float sample_rate, const float buffer_size);
@@ -42,6 +43,7 @@ private:
 
     SynClock    _clock;
     Divider     _divider;
+    Click&      _click;  
 
     std::function<void()> _on_tick;
     std::array<Deck*, Deck::Count> _deck;

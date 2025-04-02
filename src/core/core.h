@@ -12,7 +12,6 @@
 #include "config.h"
 
 #include "driver.h"
-#include "deck.h"
 
 #include "lfo.h"
 
@@ -36,6 +35,8 @@ public:
 
   void set_mix(const float value) { _xfade.SetStage(value); }
 
+  void set_click_mix(const float value) { _click_mix = value; }
+
   void tick(const bool external_tick) { _driver.tick(external_tick); }
   void prepare();
   void process(const float* const* in, float** out, size_t size);
@@ -51,6 +52,8 @@ private:
   LFO                   _lfo_a;
   LFO                   _lfo_b;
   XFade                 _xfade;
+  Click                 _click;
+  
 
   std::array<float, Deck::Count> _pos_mod_amnt;
 
@@ -64,6 +67,7 @@ private:
   std::array<float, 2> _bus;
 
   float _lfo_1_norm_freq;
+  float _click_mix;
 };
 
 };

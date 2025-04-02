@@ -22,7 +22,7 @@ void Drifter::layer(const Event* event, const uint8_t vox_idx) {
             e.p1_on = true;
             e.p2 = _length[l];
             e.p2_on = true;
-            auto vox = _dispatcher.event_on(&e, _vox_2_layer[vox_idx] == 0);
+            auto vox = _dispatcher.event_on(&e, l == 0); // always hold the first layer
             _vox_2_layer[vox] = l;
             _layer_2_vox[l] = vox;
             Expose::values().vox[vox] = 1;
