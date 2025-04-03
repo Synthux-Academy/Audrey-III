@@ -6,9 +6,6 @@
 
 #include "../nocopy.h"
 
-static constexpr float kBPMMin = 40;
-static constexpr float kBPMRange = 200;
-
 inline static bool fcomp(const float lhs, const float rhs, const int precision = 2) {
     auto digits = precision * 10;
     auto lhs_int = static_cast<int32_t>(roundf(lhs * digits));
@@ -65,7 +62,7 @@ public:
 private:
     NOCOPY(SynClock)
 
-    bool _external_clock() { return _raw_manual_tempo < 0.05; }
+    bool _external_clock() { return false; }
     /*
     External clock received
     This method starts playback on first received clock
@@ -88,7 +85,6 @@ private:
     static constexpr float kExtClockOffset = .05f;
 
     float _manual_tempo;
-    float _raw_manual_tempo;
 
     int32_t _ppqn_in;
     int32_t _ppqn_out;

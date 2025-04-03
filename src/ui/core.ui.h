@@ -60,6 +60,8 @@ private:
     bool _middle_pitch_a;
     bool _middle_pitch_b;
 
+    bool _tempo_tap;
+
     daisy::StopwatchTimer _led_timer;
     daisy::StopwatchTimer _midi_timer;
     uint16_t _last_pot_moved_a;
@@ -79,6 +81,7 @@ private:
 
     bool _is_alt_touched;
     bool _led_on;
+    bool _was_tapped;
 };
 
 };

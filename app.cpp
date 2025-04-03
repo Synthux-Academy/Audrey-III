@@ -147,6 +147,11 @@ void AppImpl::logDebugInfo()
         }
     }
 
+    if (v.bpm > 0) {
+        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.bpm));
+        v.bpm = 0; 
+    }
+
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
     // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, val));

@@ -20,7 +20,7 @@ void Driver::init(const float sample_rate, const float buffer_size) {
     using namespace std::placeholders;
 
     auto on_clock = std::bind(&Driver::_on_clock_tick, this, _1);
-    _clock.SetTempo(.43f);
+    _clock.SetTempo(_tempo.bpm());
     _clock.SetOnTick(on_clock);
 };
 
@@ -33,9 +33,11 @@ void Driver::set_armed(const bool on, Deck::Ref deck) {
     _toggle_clock();
 };
 
-void Driver::tick(const bool external_tick) { 
+void Driver::tick(const bool external_tick) {
     if (external_tick) _clock.Process(true);
     else _clock.Tick(); 
+    _tempo.process();
+    _clock.SetTempo(_tempo.bpm());
 }
 
 void Driver::toggle_play(Deck::Ref deck) {    

@@ -11,6 +11,7 @@
 #include "divider.h"
 #include "deck.h"
 #include "click.h"
+#include "tempo.h"
 
 namespace spotykach {
 
@@ -24,7 +25,7 @@ public:
     void toggle_play(const Deck::Ref deck);
     
     float tempo() { return _clock.Tempo(); }
-    void set_norm_tempo(const float norm_tempo) { _clock.SetTempo(norm_tempo); }
+    void tap() { _tempo.tap(); }
 
     void toggle_armed(Deck::Ref);
     void set_armed(const bool, Deck::Ref);
@@ -33,6 +34,7 @@ public:
     void tick(const bool external_tick);
     void reset();
 
+    
     void set_on_tick(std::function<void()> on_tick) { _on_tick = on_tick; }
 
 private:
@@ -41,9 +43,11 @@ private:
     void _on_clock_tick(const bool external_tick);
     void _toggle_clock();
 
+    
     SynClock    _clock;
     Divider     _divider;
-    Click&      _click;  
+    Click&      _click;
+    Tempo       _tempo; 
 
     std::function<void()> _on_tick;
     std::array<Deck*, Deck::Count> _deck;
@@ -52,6 +56,7 @@ private:
 
     bool _mutex;
     bool _mutex_flip;
+    bool _tap;
 };
 
 };

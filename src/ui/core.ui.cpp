@@ -290,11 +290,15 @@ void CoreUI::_process_switches()
 
     // Manual tempo tap switch
     if(sr2.test(6)) {
+        if (_was_tapped) return;
+        _was_tapped = true;
+        _core.driver().tap();
         if (!_hold_click_mix.is_holding()) {
             _hold_click_mix.begin();
         }
     }
     else {
+        _was_tapped = false;
         _hold_click_mix.end();
     }
 }

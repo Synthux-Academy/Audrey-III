@@ -5,8 +5,7 @@ using namespace spotykach;
 
 SynClock::SynClock():
 _on_tick             { nullptr },
-_manual_tempo        { 120 },
-_raw_manual_tempo    { .4f },
+_manual_tempo        { 120.f },
 _ppqn_in             { 4 },
 _ppqn_out            { 48 },
 _tr_time             { 0 },
@@ -34,12 +33,11 @@ void SynClock::Process(const bool state) {
     _external_clock_tick();
 };
 
-void SynClock::SetTempo(const float norm_value) {
-    if (fcomp(norm_value, _raw_manual_tempo)) return;
-    _raw_manual_tempo = norm_value;
+void SynClock::SetTempo(const float tempo) {
+    if (fcomp(tempo, _manual_tempo)) return;
     //Below 0.05 -> external clock: (val - 0.05) / (1 - 0.05)
     //TODO can fold and optimize a bit
-    _manual_tempo = kBPMRange * (norm_value - .05f) * 1.05263157895f + kBPMMin;
+    _manual_tempo = tempo;
     _tempo_mks = _get_tempo_mks(_manual_tempo);
     if (_external_clock()) {
         if (_is_running) {
