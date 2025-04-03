@@ -1,9 +1,11 @@
 #include "core.h"
+#include "daisysp.h"
 #include <functional>
 #include "../hw/buffer.sdram.h"
 #include "../expose.h"
 
 using namespace spotykach;
+using namespace daisysp;
 
 Core::Core():
 _driver             { Driver(&(_decks[Deck::A]), &(_decks[Deck::B]), _click) },     
@@ -88,7 +90,7 @@ void Core::process(const float* const* in, float** out, size_t size) {
 
         auto click = _click.process() * _click_mix;
         
-        out[0][i] = _bus[0] + click;
-        out[1][i] = _bus[1] + click;
+        out[0][i] = SoftLimit(_bus[0] + click);
+        out[1][i] = SoftLimit(_bus[1] + click);
     }
 };

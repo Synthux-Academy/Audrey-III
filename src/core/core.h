@@ -2,9 +2,6 @@
 // SPOTYKACH ///////////////////////////////////////////////
 #pragma once
 
-#ifndef SPOTYKACH_H
-#define SPOTYKACH_H
-
 #include <array>
 #include <random>
 
@@ -53,7 +50,6 @@ private:
   LFO                   _lfo_b;
   XFade                 _xfade;
   Click                 _click;
-  
 
   std::array<float, Deck::Count> _pos_mod_amnt;
 
@@ -71,5 +67,3 @@ private:
 };
 
 };
-
-#endif
