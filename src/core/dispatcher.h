@@ -52,7 +52,7 @@ public:
         switch (mode) {
             case DispatcherMode::Mono:  _vox_count = 1; break;
             case DispatcherMode::Poly:  _vox_count = 4; break;
-            case DispatcherMode::Chord: _vox_count = 8; break;
+            case DispatcherMode::Chord: _vox_count = 4; break;
         }
     }
 

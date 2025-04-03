@@ -21,7 +21,7 @@ public:
     Count
   };
 
-  static constexpr uint8_t kSlicesCount = 8;
+  static constexpr uint8_t kSlicesCount = 4;
 
   Generator();
   ~Generator() = default;
