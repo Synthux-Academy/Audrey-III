@@ -147,6 +147,10 @@ void Track::rewind() {
     _rec_counter = 0;
 };
 
+void Track::stop() {
+    set_recording(false);
+}
+
 void Track::clear() {
     _slice.fill(nullptr);
     std::memset(_buffer, 0, sizeof(Event) * kLength);

@@ -87,8 +87,11 @@ void Core::process(const float* const* in, float** out, size_t size) {
         }
 
         _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
-
-        auto click = _click.process() * _click_mix;
+        
+        auto click = 0.f;
+        if (deck_a.track().is_recording() || deck_b.track().is_recording()) {
+            click = _click.process() * _click_mix;
+        }
         
         out[0][i] = SoftLimit(_bus[0] + click);
         out[1][i] = SoftLimit(_bus[1] + click);

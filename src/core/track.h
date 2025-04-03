@@ -34,6 +34,7 @@ public:
     void set_clearing(const bool value) { _is_clearing = value; }
     bool is_empty() const { return _is_empty; }
     void clear();
+    void stop();
     void rewind();
 
 private:

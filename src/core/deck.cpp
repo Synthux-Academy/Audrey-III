@@ -83,7 +83,7 @@ void Deck::set_mode(const Mode new_mode)
 
 void Deck::trigger(Event* event, const bool ephemeral) 
 {
-    if (_track.is_recording() && !ephemeral) {
+    if (_is_playing && _track.is_recording() && !ephemeral) {
         if (_mode == Mode::Slice && _track.is_empty()) {
             _dispatcher.all_off();
         }
@@ -221,6 +221,7 @@ void Deck::toggle_play(const bool is_clock_running)
         _loop_tick_count = 0;
         _through_loop_ticks = 0;
         _dispatcher.all_off();
+        _track.stop();
     }
 };
 
