@@ -24,6 +24,7 @@ class Buffer {
 
     void set_is_flex_length(const bool val) { _win_a.set_is_flex_length(val); }
     size_t length() { return _win_a.length(); }
+    bool is_empty() const { return _win_a.is_empty() && _win_b.is_empty(); }
     
     void wrap();
 
