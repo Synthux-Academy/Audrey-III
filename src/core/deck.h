@@ -48,9 +48,10 @@ public:
     bool is_playing() { return _is_playing; }
     void play_if_pending();
 
-    bool is_armed() const { return _is_armed; }
-    void set_armed(const bool val);
-    bool is_recording() const { return _buffer.is_recording(); }
+    bool is_buf_armed() const { return _is_armed; }
+    void set_buf_armed(const bool val);
+    bool is_buf_recording() const { return _buffer.is_recording(); }
+    bool is_recording() const { return _track.is_recording() || _is_armed; }
 
     bool is_clocked() const { return _is_clocked; }
     void set_clocked(const bool on);

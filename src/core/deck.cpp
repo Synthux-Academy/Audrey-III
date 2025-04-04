@@ -112,7 +112,7 @@ void Deck::minus_retrigger()
     if (r > 0) _generator.set_retrigger(r - 1);
 };
 
-void Deck::set_armed(const bool on) 
+void Deck::set_buf_armed(const bool on) 
 {
     if (on == _is_armed) return;
     _is_armed = on;
@@ -135,7 +135,7 @@ void Deck::set_clocked_length(const float norm_length)
     auto max_length = _max_loop_ticks;
     auto length = static_cast<uint16_t>(norm_length * max_length);
     if (max_length > 0) length = std::max(uint16_t(1), length);
-    if (!is_recording() && length == max_length && _loop_ticks < max_length) {
+    if (!is_buf_recording() && length == max_length && _loop_ticks < max_length) {
         _adjust_count = true;
     }
     _loop_ticks = length;
@@ -177,7 +177,7 @@ void Deck::tick(const bool common_tick)
 
 void Deck::clock_recording() 
 {
-    if (is_recording()) {
+    if (is_buf_recording()) {
         if (!_is_armed) {
             _loop_tick_count = -1;
             _through_loop_ticks = -1;

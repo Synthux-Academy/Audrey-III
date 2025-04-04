@@ -42,7 +42,6 @@ private:
 
     void _on_clock_tick(const bool external_tick);
     void _toggle_clock();
-
     
     SynClock    _clock;
     Divider     _divider;

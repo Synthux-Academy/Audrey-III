@@ -25,11 +25,11 @@ void Driver::init(const float sample_rate, const float buffer_size) {
 };
 
 void Driver::toggle_armed(Deck::Ref deck) {
-    set_armed(!_deck[deck]->is_armed(), deck);
+    set_armed(!_deck[deck]->is_buf_armed(), deck);
 };  
 
 void Driver::set_armed(const bool on, Deck::Ref deck) {
-    _deck[deck]->set_armed(on);
+    _deck[deck]->set_buf_armed(on);
     _toggle_clock();
 };
 
