@@ -49,7 +49,7 @@ public:
     see clock_in_tick() below.
     */
     void Run() {
-      if (_external_clock()) _is_about_to_run = true; else _is_running = true;
+      if (_external_clock) _is_about_to_run = true; else _is_running = true;
     }
 
     void Stop() {
@@ -59,10 +59,11 @@ public:
 
     bool IsRunning() { return _is_running; };
 
+    void SetExternalClock(const bool on) { _external_clock = on; }
+    bool ExternalClock() const { return _external_clock; }
+
 private:
     NOCOPY(SynClock)
-
-    bool _external_clock() { return false; }
     /*
     External clock received
     This method starts playback on first received clock
@@ -99,6 +100,7 @@ private:
     bool _is_running;
     bool _is_about_to_run;
     bool _last_state;
+    bool _external_clock;
 };
 
 };

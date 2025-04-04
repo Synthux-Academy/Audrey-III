@@ -24,12 +24,21 @@ void Driver::init(const float sample_rate, const float buffer_size) {
     _clock.SetOnTick(on_clock);
 };
 
-void Driver::toggle_armed(Deck::Ref deck) {
-    set_armed(!_deck[deck]->is_buf_armed(), deck);
+void Driver::toggle_buffer_armed(Deck::Ref ref) {
+    set_buffer_armed(!_deck[ref]->is_buf_armed(), ref);
 };  
 
-void Driver::set_armed(const bool on, Deck::Ref deck) {
-    _deck[deck]->set_buf_armed(on);
+void Driver::set_buffer_armed(const bool on, Deck::Ref ref) {
+    _deck[ref]->set_buf_armed(on);
+    _toggle_clock();
+};
+
+void Driver::toggle_sequence_armed(Deck::Ref ref) {
+    set_sequence_armed(!_deck[ref]->track().is_recording(), ref);
+};
+
+void Driver::set_sequence_armed(const bool on, Deck::Ref ref) {
+    _deck[ref]->track().set_recording(on);
     _toggle_clock();
 };
 
@@ -38,7 +47,7 @@ void Driver::tick(const bool external_tick) {
     else _clock.Tick(); 
     _tempo.process();
     _clock.SetTempo(_tempo.bpm());
-}
+};
 
 void Driver::toggle_play(Deck::Ref deck) {    
     _deck[deck]->toggle_play(_clock.IsRunning());
@@ -46,10 +55,9 @@ void Driver::toggle_play(Deck::Ref deck) {
 };
 
 void Driver::reset() {
-    _mutex_flip = false;
     _clock.Stop();
-    _reset_count = -1;
     _click.reset();
+    _reset_count = -1;
 };
 
 void Driver::_on_clock_tick(const bool external_tick) { 
@@ -79,8 +87,8 @@ void Driver::_on_clock_tick(const bool external_tick) {
 };
 
 void Driver::_toggle_clock() {
-    bool is_active = true;
+    bool is_active = false;
     for (auto d: _deck) is_active = is_active || d->is_active();
     if (is_active && !_clock.IsRunning()) _clock.Run();
     else if (!is_active && _clock.IsRunning()) _clock.Stop();
-}
+};

@@ -27,13 +27,14 @@ public:
     float tempo() { return _clock.Tempo(); }
     void tap() { _tempo.tap(); }
 
-    void toggle_armed(Deck::Ref);
-    void set_armed(const bool, Deck::Ref);
+    void toggle_buffer_armed(Deck::Ref);
+    void set_buffer_armed(const bool, Deck::Ref);
 
-    void set_mutex(const bool value) { _mutex = value; }
+    void toggle_sequence_armed(Deck::Ref);
+    void set_sequence_armed(const bool, Deck::Ref);
+
     void tick(const bool external_tick);
     void reset();
-
     
     void set_on_tick(std::function<void()> on_tick) { _on_tick = on_tick; }
 
@@ -52,9 +53,6 @@ private:
     std::array<Deck*, Deck::Count> _deck;
 
     int8_t _reset_count;
-
-    bool _mutex;
-    bool _mutex_flip;
     bool _tap;
 };
 

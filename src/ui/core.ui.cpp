@@ -592,7 +592,7 @@ void CoreUI::__draw_test_state__()
     if (_hold_clear_a.is_holding()) {
         _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _hold_clear_a.inidcate() ? 1.f : 0.f);
     }
-    else if (_core.deck(Deck::A).is_armed()) {
+    else if (_core.deck(Deck::A).is_buf_armed()) {
         if (_core.deck(Deck::A).is_recording()) {
             _show_rec_a = true;
         }
@@ -608,7 +608,7 @@ void CoreUI::__draw_test_state__()
     if (_hold_clear_b.is_holding()) {
         _hw.leds.Set(Hardware::LED_PLAY_B, 0xffffff, _hold_clear_b.inidcate() ? 1.f : 0.f);
     }
-    else if (_core.deck(Deck::B).is_armed()) {
+    else if (_core.deck(Deck::B).is_buf_armed()) {
         if (_core.deck(Deck::B).is_recording()) {
             _show_rec_b = true;
         }
@@ -650,10 +650,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayA:
             if (_is_alt_touched) { 
                 _core.set_source(Deck::Source::external, Deck::A);
-                driver.toggle_armed(Deck::A); 
+                driver.toggle_buffer_armed(Deck::A); 
             }
             else {
-                driver.set_armed(false, Deck::A);
+                driver.set_buffer_armed(false, Deck::A);
                 if (!deck_a.is_playing() || !deck_a.slices().is_reverse()) {
                     _core.driver().toggle_play(Deck::A);
                 }
@@ -662,7 +662,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
             
         case P::ModA:  
-            driver.set_armed(false, Deck::A);
+            driver.set_buffer_armed(false, Deck::A);
             if (!deck_a.is_playing() || deck_a.slices().is_reverse()) {
                 _core.driver().toggle_play(Deck::A);
             }
@@ -683,10 +683,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayB:
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::external, Deck::B);
-                driver.toggle_armed(Deck::B);
+                driver.toggle_buffer_armed(Deck::B);
             }
             else {
-                driver.set_armed(false, Deck::B);
+                driver.set_buffer_armed(false, Deck::B);
                 if (!deck_b.is_playing() || !deck_b.slices().is_reverse()) {
                     _core.driver().toggle_play(Deck::B);
                 }
@@ -695,7 +695,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
 
         case P::ModB: 
-            driver.set_armed(false, Deck::B);
+            driver.set_buffer_armed(false, Deck::B);
             if (!deck_b.is_playing() || deck_b.slices().is_reverse()) {
                 _core.driver().toggle_play(Deck::B);
             }
@@ -719,6 +719,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             deck_a.trigger(&e);
             _touched.set(ModSrcA);
             if (_is_alt_touched) {
+                driver.toggle_sequence_armed(Deck::A);
                 _hold_clear_a.begin();
             }
             break;
@@ -730,14 +731,19 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             deck_b.trigger(&e);
             _touched.set(ModSrcB); 
             if (_is_alt_touched) {
+                driver.toggle_sequence_armed(Deck::B);
                 _hold_clear_b.begin();
             }
             break;
         }
         case P::Alt: 
             _is_alt_touched = true;
-            deck_a.track().set_recording(true);
-            deck_b.track().set_recording(true);
+            if (deck_a.track().is_recording()) {
+                driver.set_sequence_armed(false, Deck::A);
+            }
+            if (deck_b.track().is_recording()) {
+                driver.set_sequence_armed(false, Deck::B);
+            }
             break;
 
         default: break;

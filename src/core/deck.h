@@ -42,7 +42,7 @@ public:
     void plus_retrigger();
     void minus_retrigger();
 
-    bool is_active() const { return _is_playing || _is_armed || _is_about_to_play; }
+    bool is_active() const { return _is_playing || _is_armed || _is_about_to_play || _track.is_recording(); }
 
     void toggle_play(const bool is_clock_running);
     bool is_playing() { return _is_playing; }

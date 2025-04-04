@@ -29,7 +29,7 @@ void SynClock::Init(const float update_interval_mks, const int32_t ppqn_in, cons
 };
 
 void SynClock::Process(const bool state) {
-    if (!_external_clock()) return;
+    if (!_external_clock) return;
     _external_clock_tick();
 };
 
@@ -39,7 +39,7 @@ void SynClock::SetTempo(const float tempo) {
     //TODO can fold and optimize a bit
     _manual_tempo = tempo;
     _tempo_mks = _get_tempo_mks(_manual_tempo);
-    if (_external_clock()) {
+    if (_external_clock) {
         if (_is_running) {
             _is_running = false;
             _is_about_to_run = true;
@@ -106,7 +106,7 @@ void SynClock::_emit_ticks(const bool on_external_tick = false) {
     else {
         nticks = (_fticks + _tr_time) / _tempo_mks;
         _fticks += _tr_time - nticks * _tempo_mks;
-        if (_external_clock()) {
+        if (_external_clock) {
             _tempo_ticks += nticks;
             //If there are more internal ticks per the external tick than
             //expected, we set _hold to true effectively stopping advancing timeline
