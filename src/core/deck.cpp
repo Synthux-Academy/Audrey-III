@@ -169,7 +169,13 @@ void Deck::tick(const bool common_tick)
         play_if_pending();
     }
 
-    auto e = _internal_event(common_tick);
+    auto track_tick = false;
+    if (_pattern_divider.tick()) {
+        _track.tick();
+        track_tick = true;
+    }
+
+    auto e = _internal_event(common_tick, track_tick);
     if (e != nullptr && e->on) {
         _dispatcher.event_on(e);
     }
@@ -241,13 +247,12 @@ void Deck::_do_play() {
         _track.rewind();
 };
 
-const Event* Deck::_internal_event(const bool common_tick) 
+const Event* Deck::_internal_event(const bool common_tick, const bool track_tick) 
 {
     if (!_is_playing) return nullptr;
 
     Event* event = nullptr;
-    if (_pattern_divider.tick()) {
-        _track.tick();
+    if (track_tick) {
         event = _track.event();
         event->one_shot = _mode == Mode::Slice;
     }

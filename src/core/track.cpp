@@ -69,6 +69,7 @@ void Track::set_recording(const bool value) {
         if (_rec_end == kNone) {
             _rec_end = _write_slot;
             if (_rec_counter > kLength) _rec_start = _write_slot - 1;
+            Expose::values().rec_end = _rec_end;
         }
         _write_slot = _rec_start;
         //Fill the remainder of the slice
@@ -97,6 +98,7 @@ void Track::add_event(const Event *event) {
     if (_is_pending) {
         if (_rec_start == kNone) {
             _rec_start = _write_slot;
+            Expose::values().rec_start = _rec_start;
         }
         _is_recording = true;
         _is_pending = false;
@@ -109,7 +111,7 @@ void Track::add_event(const Event *event) {
         _last_hit_slot = _slice_slot;
         _is_empty = false;
     }
-    Expose::values().event = true;
+    Expose::values().slot = _write_slot;
 };
 
 void Track::add_p1(const float value) {

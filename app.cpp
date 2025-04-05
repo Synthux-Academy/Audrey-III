@@ -147,9 +147,19 @@ void AppImpl::logDebugInfo()
         }
     }
 
-    if (v.event) {
-        Log::PrintLine("Event");
-        v.event = false; 
+    if (v.rec_start >= 0) {
+        Log::PrintLine("Start %d", v.rec_start);
+        v.rec_start = -1;
+    }
+
+    if (v.rec_end >= 0) {
+        Log::PrintLine("End %d", v.rec_end);
+        v.rec_end = -1;
+    }
+
+    if (v.slot >= 0) {
+        Log::PrintLine("%d", v.slot);
+        v.slot = -1;
     }
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
