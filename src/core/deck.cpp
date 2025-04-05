@@ -83,7 +83,7 @@ void Deck::set_mode(const Mode new_mode)
 
 void Deck::trigger(Event* event, const bool ephemeral) 
 {
-    if (_is_playing && _track.is_recording() && !ephemeral) {
+    if (_track.is_recording() && !ephemeral) {
         if (_mode == Mode::Slice && _track.is_empty()) {
             _dispatcher.all_off();
         }
@@ -204,7 +204,27 @@ void Deck::toggle_play(const bool is_clock_running)
 
     _is_playing = !_is_playing;
     if (_is_playing) {
-        Event e = make_event(false);
+        _do_play();
+    }
+    else {
+        _loop_tick_count = 0;
+        _through_loop_ticks = 0;
+        _dispatcher.all_off();
+        _track.stop();
+    }
+};
+
+void Deck::play_if_pending() 
+{
+    if (_is_about_to_play) {
+        _is_playing = true;
+        _do_play();
+        _is_about_to_play = false;
+    }
+};
+
+void Deck::_do_play() {
+    Event e = make_event(false);
         switch (_mode) {
             case Mode::Loop: 
                 _dispatcher.event_on(&e);    
@@ -219,21 +239,6 @@ void Deck::toggle_play(const bool is_clock_running)
                 break;
         }
         _track.rewind();
-    }
-    else {
-        _loop_tick_count = 0;
-        _through_loop_ticks = 0;
-        _dispatcher.all_off();
-        _track.stop();
-    }
-};
-
-void Deck::play_if_pending() 
-{
-    if (_is_about_to_play) {
-        _is_playing = true;
-        _is_about_to_play = false;
-    }
 };
 
 const Event* Deck::_internal_event(const bool common_tick) 

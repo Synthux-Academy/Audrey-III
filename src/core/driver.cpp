@@ -9,9 +9,10 @@ using namespace spotykach;
 
 Driver::Driver(Deck* deck_a, Deck* deck_b, Click& click):
 _divider         { Divider(kPPQN) },
-_deck            { { deck_a, deck_b } },
 _click           { click },
-_reset_count     { -1 }
+_deck            { { deck_a, deck_b } },
+_reset_count     { -1 },
+_tap             { false }
 {};
 
 void Driver::init(const float sample_rate, const float buffer_size) {

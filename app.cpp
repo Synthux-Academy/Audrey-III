@@ -147,9 +147,9 @@ void AppImpl::logDebugInfo()
         }
     }
 
-    if (v.bpm > 0) {
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.bpm));
-        v.bpm = 0; 
+    if (v.event) {
+        Log::PrintLine("Event");
+        v.event = false; 
     }
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);

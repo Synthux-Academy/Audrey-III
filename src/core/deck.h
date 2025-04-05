@@ -82,6 +82,7 @@ private:
 
     void _set_recording(const bool value);
     uint16_t _ticks_per_buffer();
+    void _do_play();
     
     const Event* _internal_event(const bool common_tick);
     void _on_dispatcher_event_on(const uint8_t slice_idx, const Event* event);

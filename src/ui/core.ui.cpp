@@ -765,8 +765,6 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 
         case P::Alt: 
             _is_alt_touched = false; 
-            _core.deck(Deck::A).track().set_recording(false);
-            _core.deck(Deck::B).track().set_recording(false);
             break;
         
         default: break;

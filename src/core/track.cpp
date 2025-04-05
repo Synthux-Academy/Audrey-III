@@ -109,6 +109,7 @@ void Track::add_event(const Event *event) {
         _last_hit_slot = _slice_slot;
         _is_empty = false;
     }
+    Expose::values().event = true;
 };
 
 void Track::add_p1(const float value) {
