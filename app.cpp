@@ -162,6 +162,16 @@ void AppImpl::logDebugInfo()
         v.slot = -1;
     }
 
+    if (v.wrap_length) {
+        Log::PrintLine("Write length");
+        v.wrap_length = false;
+    }
+
+    if (v.wrap_end) {
+        Log::PrintLine("Write end");
+        v.wrap_end = false;
+    }
+
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
     // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, val));

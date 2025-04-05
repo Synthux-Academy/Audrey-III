@@ -713,26 +713,30 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
 
         case P::ModSrcA: {
-            Event e;
-            e.on = true;
-            e.one_shot = deck_a.mode() == Mode::Slice;
-            deck_a.trigger(&e);
             _touched.set(ModSrcA);
             if (_is_alt_touched) {
                 driver.toggle_sequence_armed(Deck::A);
                 _hold_clear_a.begin();
             }
+            else {
+                Event e;
+                e.on = true;
+                e.one_shot = deck_a.mode() == Mode::Slice;
+                deck_a.trigger(&e);
+            }
             break;
         }
         case P::ModSrcB: {
-            Event e;
-            e.on = true;
-            e.one_shot = deck_b.mode() == Mode::Slice;
-            deck_b.trigger(&e);
             _touched.set(ModSrcB); 
             if (_is_alt_touched) {
                 driver.toggle_sequence_armed(Deck::B);
                 _hold_clear_b.begin();
+            }
+            else {
+                Event e;
+                e.on = true;
+                e.one_shot = deck_b.mode() == Mode::Slice;
+                deck_b.trigger(&e);    
             }
             break;
         }

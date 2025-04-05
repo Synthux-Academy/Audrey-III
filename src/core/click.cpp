@@ -22,7 +22,7 @@ float Click::process() {
   if (_trigger) {
     _osc.Reset();
     if (_counter++ == _kBeat_counts) {
-      _osc.SetFreq(300);
+      // _osc.SetFreq(300);
       _counter = 0;
     }
     else {

@@ -69,21 +69,12 @@ void Track::set_recording(const bool value) {
         if (_rec_end == kNone) {
             _rec_end = _write_slot;
             if (_rec_counter > kLength) _rec_start = _write_slot - 1;
-            Expose::values().rec_end = _rec_end;
-        }
-        _write_slot = _rec_start;
-        //Fill the remainder of the slice
-        auto remainder = kSliceLength - _slice_slot;
-        if (remainder > 0) {
-            uint16_t s = 0;
-            _read_slot = _rec_start;
-            while (s < remainder) {
-                _slice[_slice_slot + s] = _buffer + _read_slot;
-                _advance_read_slot();
-                s++;
-            }
+           Expose::values().rec_end = _rec_end;
         }
         _is_recording = false;
+        rewind();
+        _make_slice();
+
     }
     else if (!_is_recording && value) {
         _is_pending = true;
@@ -98,7 +89,7 @@ void Track::add_event(const Event *event) {
     if (_is_pending) {
         if (_rec_start == kNone) {
             _rec_start = _write_slot;
-            Expose::values().rec_start = _rec_start;
+//            Expose::values().rec_start = _rec_start;
         }
         _is_recording = true;
         _is_pending = false;
@@ -148,6 +139,7 @@ void Track::rewind() {
     _write_slot = _rec_start == kNone ? 0 : _rec_start;
     _read_slot = _rec_start == kNone ? 0 : _rec_start;
     _rec_counter = 0;
+    _make_slice();
 };
 
 void Track::stop() {
@@ -173,12 +165,18 @@ void Track::_make_slice() {
 
 void Track::_advance_read_slot() {
     _read_slot ++;
-    if (_read_slot == kLength) _read_slot = 0;
-    else if (_read_slot == _rec_end) _read_slot = _rec_start;
+    if (_read_slot == kLength) { 
+        _read_slot = 0; 
+       Expose::values().wrap_length = true;
+    }
+    else if (_read_slot == _rec_end) { 
+        _read_slot = _rec_start;  
+       Expose::values().wrap_end = true;
+    }
 };
 
 void Track::_advance_write_slot() {
-    if (_write_slot == kLength) _write_slot = 0;
-    else if (_write_slot == _rec_end) _write_slot = _rec_start;
+    if (_write_slot == kLength) { _write_slot = 0; }
+    else if (_write_slot == _rec_end) { _write_slot = _rec_start; }
     else _write_slot ++;
 }

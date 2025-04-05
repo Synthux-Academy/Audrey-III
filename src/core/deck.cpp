@@ -231,20 +231,20 @@ void Deck::play_if_pending()
 
 void Deck::_do_play() {
     Event e = make_event(false);
-        switch (_mode) {
-            case Mode::Loop: 
-                _dispatcher.event_on(&e);    
-                break;
+    switch (_mode) {
+        case Mode::Loop: 
+            _dispatcher.event_on(&e);    
+            break;
 
-            case Mode::Slice:
-                if (_track.is_empty()) _dispatcher.event_on(&e, true);
-                break;
+        case Mode::Slice:
+            if (_track.is_empty()) _dispatcher.event_on(&e, true);
+            break;
 
-            case Mode::Drift:
-                _drifter.layer(&e);
-                break;
-        }
-        _track.rewind();
+        case Mode::Drift:
+            _drifter.layer(&e);
+            break;
+    }
+    _track.rewind();
 };
 
 const Event* Deck::_internal_event(const bool common_tick, const bool track_tick) 

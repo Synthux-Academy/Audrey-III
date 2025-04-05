@@ -16,6 +16,8 @@ public:
     int16_t rec_start = -1;
     int16_t rec_end = -1;
     int16_t slot = -1;
+    bool wrap_length = false;
+    bool wrap_end = false;
 
 private:
 Expose() = default;
