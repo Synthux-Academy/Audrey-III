@@ -244,6 +244,11 @@ void Deck::_do_play() {
             _drifter.layer(&e);
             break;
     }
+    // Several times I've noticed I accidentally tap play to end sequence recording
+    // this is to accomodate for such case - it's going to stop recording.
+    if (_track.is_recording()) {
+        _track.set_recording(false);
+    }
     _track.rewind();
 };
 

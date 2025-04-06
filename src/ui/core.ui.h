@@ -12,6 +12,7 @@
 #include "../core/core.h"
 #include "../nocopy.h"
 #include "hold.h"
+#include "mvalue.h"
 
 namespace spotykach { 
 
@@ -50,6 +51,9 @@ private:
     Hold<30> _hold_clear_a; //1.5s
     Hold<30> _hold_clear_b; //1.5s
     Hold<5>  _hold_click_mix; //250ms
+
+    MValue _deck_a_mix;
+    MValue _click_mix;
 
     daisy::StopwatchTimer _blink_timer;
     daisy::StopwatchTimer _rotate_play_timer;

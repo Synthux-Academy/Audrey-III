@@ -34,7 +34,6 @@ public:
     void set_sequence_armed(const bool, Deck::Ref);
 
     void tick(const bool external_tick);
-    void reset();
     
     void set_on_tick(std::function<void()> on_tick) { _on_tick = on_tick; }
 

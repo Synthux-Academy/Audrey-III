@@ -55,12 +55,6 @@ void Driver::toggle_play(Deck::Ref deck) {
     _toggle_clock();
 };
 
-void Driver::reset() {
-    _clock.Stop();
-    _click.reset();
-    _reset_count = -1;
-};
-
 void Driver::_on_clock_tick(const bool external_tick) { 
     if (external_tick) {
         if (++_reset_count == 16) _reset_count = 0;
@@ -89,7 +83,15 @@ void Driver::_on_clock_tick(const bool external_tick) {
 
 void Driver::_toggle_clock() {
     bool is_active = false;
-    for (auto d: _deck) is_active = is_active || d->is_active();
-    if (is_active && !_clock.IsRunning()) _clock.Run();
-    else if (!is_active && _clock.IsRunning()) _clock.Stop();
+    for (auto d: _deck) { 
+        is_active = is_active || d->is_active(); 
+    }
+    if (is_active && !_clock.IsRunning()) { 
+        _clock.Run(); 
+    }
+    else if (!is_active && _clock.IsRunning()) { 
+        _clock.Stop(); 
+        _click.reset();
+        _reset_count = -1;
+    }
 };

@@ -30,6 +30,9 @@ void CoreUI::init() {
 
     _test_note_on = false;
 
+    _deck_a_mix.Set(.5f);
+    _click_mix.Set(0.f);
+
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
     _last_pot_moved_a = 0;
     _last_pot_moved_b = 0;
@@ -99,6 +102,8 @@ void CoreUI::process()
     }
 
     _hold_click_mix.process();
+    _core.set_click_mix(_click_mix.Value());
+    _core.deck(Deck::A).set_inout_mix(_deck_a_mix.Value()); 
 
     // The LED refresh should run at least 200Hz for temporal dithering,
     // but faster is better
@@ -129,8 +134,8 @@ void CoreUI::_process_ui_queue()
             switch (event.asPotMoved.id) {
                 // DECK A //////////////////////////////////////
                 case Hardware::CTRL_SOS_A: 
-                    if (_hold_click_mix.passed()) _core.set_click_mix(val);
-                    else deck_a.set_inout_mix(val); 
+                    _click_mix.Process(val, _hold_click_mix.passed());
+                    _deck_a_mix.Process(val, !_hold_click_mix.passed());
                     break;
 
                 case Hardware::CTRL_POS_A: 

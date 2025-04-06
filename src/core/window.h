@@ -13,6 +13,12 @@ namespace spotykach {
 
 class Window {
 public:
+    enum class Position: uint8_t {
+      start = 1, 
+      tween = 2,
+      end   = 3
+    };
+
     Window():
     _start        { 0 },
     _playhead     { 0 },
@@ -41,6 +47,10 @@ public:
     void deactivate() {
       _is_active = false;
       _iterator = 0;
+    }
+
+    void set_position(const Position p) {
+      _position = p;
     }
 
     bool is_done() {  
@@ -118,10 +128,10 @@ private:
     float _attenuation() {
       static auto& curve = Hann<kWindowSlope>::curve;
       if (_iterator < kWindowSlope) {
-        return curve[_iterator];
+        return _position == Position::start ? 1.f : curve[_iterator];
       }
       else if (_iterator > kSlopeOutStart) {
-        return curve[kWindowSize - _iterator - 1];
+        return _position == Position::end ? 1.f : curve[kWindowSize - _iterator - 1];
       }
       else return 1.f;
     }
@@ -134,6 +144,7 @@ private:
     float _loop_start;
     size_t _loop_length;
     size_t _iterator;
+    Position _position;
     bool _is_active;
     bool _is_reverse;
 };
