@@ -1,9 +1,8 @@
 #pragma once
 
-#ifndef SLICE_H
-#define SLICE_H
-
 #include <array>
+#include <functional>
+
 #include "window.h"
 #include "buffer.h"
 #include "adenv.h"
@@ -72,6 +71,7 @@ class Slice {
       out0 = 0.f;
       out1 = 0.f;
       auto att = 1.f;
+      static auto& curve = Hann<kSliceSlope>::curve;
       switch (_state) {
         case State::idle: return;
         case State::stopping:
@@ -230,4 +230,3 @@ private:
 
 };
 
-#endif

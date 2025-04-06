@@ -1,8 +1,5 @@
 #pragma once
 
-#ifndef HANN_H
-#define HANN_H
-
 #include <array>
 #include <algorithm>
 
@@ -26,5 +23,3 @@ class Hann {
 };
 
 };
-
-#endif
