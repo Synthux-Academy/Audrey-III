@@ -8,7 +8,7 @@ namespace spotykach {
 
 class Drifter {
 public:
-    static const uint8_t kLayerCount = 4;
+    static const uint8_t kLayerCount = 3;
     static const uint8_t kAnyVox = 0xff;
 
     Drifter(Generator&, Dispatcher<Generator::kSlicesCount>&);
