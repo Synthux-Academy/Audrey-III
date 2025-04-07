@@ -51,7 +51,9 @@ class Slice {
       }
       else {
         _is_pending = true;
-        _int_stop(false);
+        if (_state != State::stopping) {
+          _int_stop(false);
+        }
       }
     }
 

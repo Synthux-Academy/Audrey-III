@@ -229,6 +229,19 @@ void Deck::play_if_pending()
     }
 };
 
+void Deck::clear_sequence() {
+    _track.set_recording(false);
+    _track.clear();
+    _dispatcher.all_off();
+    if (_mode == Mode::Slice && _is_playing) {
+        Event e;
+        memset(&e, 0, sizeof(Event));
+        e.on = true;
+        trigger(&e, true);
+    }
+    Expose::values().event = true;
+}
+
 void Deck::_do_play() {
     Event e = make_event(false);
     switch (_mode) {
@@ -261,43 +274,32 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
         event = _track.event();
         event->one_shot = _mode == Mode::Slice;
     }
-    switch (_mode) {
-        case Mode::Slice:
-            return event;
+    
+    // Retrigger ////////////////////////////////////
+    if (event != nullptr) return event;
 
-        case Mode::Loop: {
-            // Retrigger ////////////////////////////////////
-            if (event != nullptr) {
-                return event;
-            }
+    // Clocked //////////////////////////////////////
+    if (!(_is_clocked && common_tick)) return nullptr;
+    
+    if (++_through_loop_ticks >= _max_loop_ticks) {
+        _through_loop_ticks = 0;
+    }
+    auto kickstart = _loop_tick_count < 0;
+    if (_adjust_count) {
+        _loop_tick_count = _through_loop_ticks;
+        _adjust_count = false;
+    }
+    else {
+        _loop_tick_count++;
+    }
+    if (_loop_tick_count >= _loop_ticks || kickstart) {
+        _loop_tick_count = 0;
+        static Event event = make_event();
+        return &event;
+    }
 
-            // Clocked //////////////////////////////////////
-            if (!(_is_clocked && common_tick)) return nullptr;
-            
-            if (++_through_loop_ticks >= _max_loop_ticks) {
-                _through_loop_ticks = 0;
-            }
-            auto kickstart = _loop_tick_count < 0;
-            if (_adjust_count) {
-                _loop_tick_count = _through_loop_ticks;
-                _adjust_count = false;
-            }
-            else {
-                _loop_tick_count++;
-            }
-            if (_loop_tick_count >= _loop_ticks || kickstart) {
-                _loop_tick_count = 0;
-                static Event event = make_event();
-                return &event;
-            }
-
-            return nullptr;
-            ////////////////////////////////////////////////////
-        }
-
-        default:
-            return nullptr;
-    };
+    return nullptr;
+    ////////////////////////////////////////////////////
 };
 
 void Deck::process(const float in0, const float in1, float& out0, float& out1) 

@@ -78,27 +78,13 @@ void CoreUI::process()
     _hw.midi_uart.TransmitEnqueuedMessages();
 
     if (_hold_clear_a.process()) {
-        auto& deck_a = _core.deck(Deck::A);
-        deck_a.track().set_recording(false);
-        deck_a.track().clear();
-        if (deck_a.mode() == Mode::Slice && deck_a.is_playing()) {
-            Event e;
-            e.on = true;
-            e.one_shot = false;
-            deck_a.trigger(&e, true);
-        }
+        _hold_clear_a.end();
+        _core.deck(Deck::A).clear_sequence();
     }
 
     if (_hold_clear_b.process()) {
-        auto& deck_b = _core.deck(Deck::B);
-        deck_b.track().set_recording(false);
-        deck_b.track().clear();
-        if (deck_b.mode() == Mode::Slice && deck_b.is_playing()) {
-            Event e;
-            e.on = true;
-            e.one_shot = false;
-            deck_b.trigger(&e, true);
-        }
+        _hold_clear_b.end();
+        _core.deck(Deck::B).clear_sequence();
     }
 
     _hold_click_mix.process();

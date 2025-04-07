@@ -53,6 +53,8 @@ public:
     bool is_buf_recording() const { return _buffer.is_recording(); }
     bool is_recording() const { return _track.is_recording() || _is_armed; }
 
+    void clear_sequence();
+
     bool is_clocked() const { return _is_clocked; }
     void set_clocked(const bool on);
     void set_clocked_length(const float);
