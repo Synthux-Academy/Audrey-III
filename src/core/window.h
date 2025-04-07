@@ -1,22 +1,20 @@
 #pragma once
 
-#ifndef WINDOW_H
-#define WINDOW_H
-
 #include <algorithm>
 #include "hann.h"
 #include "config.h"
 #include "../nocopy.h"
 #include "../expose.h"
+#include "buffer.h"
 
 namespace spotykach {
 
 class Window {
 public:
     enum class Position: uint8_t {
-      start = 1, 
-      tween = 2,
-      end   = 3
+      tween,
+      start,
+      end
     };
 
     Window():
@@ -149,5 +147,3 @@ private:
     bool _is_reverse;
 };
 };
-
-#endif
