@@ -49,12 +49,12 @@ public:
     see clock_in_tick() below.
     */
     void Run() {
+      _reset();
       if (_external_clock) _is_about_to_run = true; else _is_running = true;
     }
 
     void Stop() {
       _is_running = false;
-      _reset();
     }
 
     bool IsRunning() { return _is_running; };

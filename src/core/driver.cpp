@@ -67,12 +67,11 @@ void Driver::_on_clock_tick(const bool external_tick) {
     auto deck_b = _deck[Deck::B];
 
     auto tick = _divider.tick();
-    static uint8_t tick_count = 1;
-    if (tick && _on_tick && tick_count-- == 0) {
+    if (tick && _on_tick && _tick_count-- == 0) {
         _click.trigger();
         _on_tick();
-        tick_count = 3;
-    }
+        _tick_count = 3;
+    }   
 
     deck_a->set_tempo(_clock.Tempo());
     deck_b->set_tempo(_clock.Tempo());
@@ -87,6 +86,7 @@ void Driver::_toggle_clock() {
         is_active = is_active || d->is_active(); 
     }
     if (is_active && !_clock.IsRunning()) { 
+        _tick_count = 0;
         _clock.Run(); 
     }
     else if (!is_active && _clock.IsRunning()) { 

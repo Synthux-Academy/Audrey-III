@@ -35,7 +35,7 @@ void Track::tick() {
         _tick_counter = 0;
         // Advance and wrap the current slot.
         if (++_slice_slot == _slice.size()) {
-            if (!_is_recording) { _make_slice(); }
+            if (!is_recording() || _rec_end != kNone) { _make_slice(); }
             _slice_slot = 0;
         }
         _advance_write_slot();
@@ -66,15 +66,13 @@ void Track::tick() {
 
 void Track::set_recording(const bool value) {
     if (_is_recording && !value) {
+        _is_recording = false;
         if (_rec_end == kNone) {
             _rec_end = _write_slot;
             if (_rec_counter > kLength) _rec_start = _write_slot - 1;
-           Expose::values().rec_end = _rec_end;
+            rewind();
+        //    Expose::values().rec_end = _rec_end;`
         }
-        _is_recording = false;
-        rewind();
-        _make_slice();
-
     }
     else if (!_is_recording && value) {
         _is_pending = true;
@@ -102,7 +100,7 @@ void Track::add_event(const Event *event) {
         _last_hit_slot = _slice_slot;
         _is_empty = false;
     }
-    Expose::values().slot = _write_slot;
+    // Expose::values().slot = _write_slot;
 };
 
 void Track::add_p1(const float value) {
@@ -139,7 +137,7 @@ void Track::rewind() {
     _write_slot = _rec_start == kNone ? 0 : _rec_start;
     _read_slot = _rec_start == kNone ? 0 : _rec_start;
     _rec_counter = 0;
-    _make_slice();
+    if (!_is_recording) _make_slice();
 };
 
 void Track::stop() {
@@ -161,17 +159,18 @@ void Track::_make_slice() {
         _slice[i] = _buffer + _read_slot;
         _advance_read_slot();
     }
+    Expose::values().event = true;
 };
 
 void Track::_advance_read_slot() {
     _read_slot ++;
     if (_read_slot == kLength) { 
         _read_slot = 0; 
-       Expose::values().wrap_length = true;
+    //    Expose::values().wrap_length = true;
     }
     else if (_read_slot == _rec_end) { 
         _read_slot = _rec_start;  
-       Expose::values().wrap_end = true;
+    //    Expose::values().wrap_end = true;
     }
 };
 

@@ -52,6 +52,7 @@ private:
     std::array<Deck*, Deck::Count> _deck;
 
     int8_t _reset_count;
+    int8_t _tick_count;
     bool _tap;
 };
 

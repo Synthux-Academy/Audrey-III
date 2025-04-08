@@ -72,13 +72,13 @@ void Core::process(const float* const* in, float** out, size_t size) {
         auto lfo_b_val = _lfo_b.process();
         deck_b.mod_in(lfo_b_val);
 
-        //TODO: Hardcoded to split mono
+        //TODO: Hardcoded to stereo
         if (_source[Deck::A] == Deck::Source::internal) {
-            deck_b.process(in[1][i], in[1][i], out_b[0], out_b[1]);
+            deck_b.process(in[0][i], in[1][i], out_b[0], out_b[1]);
             deck_a.process(out_b[0], out_b[1], out_a[0], out_a[1]);
         }
         else if (_source[Deck::B] == Deck::Source::internal) {
-            deck_a.process(in[0][i], in[0][i], out_a[0], out_a[1]);
+            deck_a.process(in[0][i], in[1][i], out_a[0], out_a[1]);
             deck_b.process(out_a[0], out_a[1], out_b[0], out_b[1]);
         }
         else {
