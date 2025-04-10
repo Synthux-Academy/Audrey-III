@@ -34,7 +34,8 @@ class Slice {
     _speed_mode         { SpeedMode::tape },
     _state              { State::idle },
     _is_reverse         { false },
-    _is_one_shot        { false }
+    _is_one_shot        { false },
+    _ignore_length      { false }
     {};
 
     void init(Buffer* buffer, const uint8_t vox_idx) {
@@ -62,7 +63,7 @@ class Slice {
     }
 
     void _int_stop(const bool callback) {
-      if (_state == State::sustain) {
+      if (_state != State::decay) {
         _state = State::decay;
         if (callback && _on_will_stop != nullptr) _on_will_stop(_is_one_shot, _vox_idx);
       }
@@ -77,7 +78,7 @@ class Slice {
       switch (_state) {
         case State::idle: return;
         case State::attack:
-          if (++_slope_counter == kSliceSlope) {
+          if (++_slope_counter == kSliceSlope - 1) {
             _state = State::sustain;
           }
           break;
@@ -88,18 +89,18 @@ class Slice {
             return;
           }
           break;
+
         default:
-          auto stop_position = _length - _margin;
           for (auto& w: _wins) {
             if (!w.is_active()) continue;
-            if (w.is_done()) {
               auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
-              if (play_head >= stop_position) { 
+              if (play_head >= _stop_position) { 
                 _int_stop(true);
               }
-              _activate(play_head);
+              if (w.is_done()) {
+                _activate(play_head);
+              }
               break;
-            }
           }
       }
 
@@ -132,8 +133,8 @@ class Slice {
 
     void set_playhead_increment(const float value) { 
       _playhead_increment = value; 
-      _margin = kSliceSlope * _playhead_increment;
       _window_margin = kWindowSize * _playhead_increment;
+      _calculate_stop();
     }
 
     void set_playhead_shift(const float shift) { _playhead_shift = shift; }
@@ -154,8 +155,10 @@ class Slice {
     void set_start_offset(const float value) { _start_offset = value; }
 
     void set_body(const size_t length, const float shape) {
+      if (_ignore_length) return;
       _length = length;
       _env.set_shape(shape, length);
+      _calculate_stop();
     }
 
 private:
@@ -165,8 +168,13 @@ private:
       for (auto& w: _wins) {
           if (!w.is_active()) {
               std::bitset<Window::Position::options> position;
-              if (is_first) position.set(Window::Position::start);
-              if (playhead >= _length - _window_margin) position.set(Window::Position::end);
+              if (is_first) {
+                position.set(Window::Position::start);
+              }
+              if (playhead >= _length - _window_margin) {
+                position.set(Window::Position::end);
+                _ignore_length = true;
+              }
               w.set_position(position);
 
               //Initially incrementing one sample at a time in either deirection
@@ -188,19 +196,25 @@ private:
     }
 
     void _do_trigger() {
-      _state = State::sustain;
+      _slope_counter = 0;
       _activate(0, true);
       _env.trigger();
+      _state = State::attack;
     }
 
     void _hard_stop() {
       _state = State::idle;
       _env.reset();
+      _ignore_length = false;
       for (auto& w: _wins) w.deactivate();
       if (_is_pending) {
         _do_trigger();
         _is_pending = false;
       }
+    }
+
+    void _calculate_stop() {
+      _stop_position = _length - kSliceSlope * _playhead_increment;
     }
 
     enum class State {
@@ -230,6 +244,7 @@ private:
     float _start;
     float _start_offset;
     size_t _length;
+    size_t _stop_position;
     int16_t _slope_counter;
     SpeedMode _speed_mode;
     State _state;
@@ -237,6 +252,7 @@ private:
     bool _is_reverse;
     bool _is_one_shot;
     bool _is_pending;
+    bool _ignore_length;
     
 };
 
