@@ -201,7 +201,15 @@ void Deck::clock_recording()
 void Deck::toggle_play(const bool is_clock_running) 
 {
     if (!_is_playing) {
+        // Several times I've noticed I accidentally tap play to end sequence recording
+        // this is to accomodate for such case - it's going to stop recording.
+        if (_track.is_recording()) {
+            _track.set_recording(false);
+        }
+        _track.rewind();
+
         if (_buffer.is_empty()) return;
+        
         if (is_clock_running && (!_track.is_empty() || _is_clocked)) {
             _is_about_to_play = true;
             return;
@@ -257,12 +265,6 @@ void Deck::_do_play() {
             _drifter.layer(&e);
             break;
     }
-    // Several times I've noticed I accidentally tap play to end sequence recording
-    // this is to accomodate for such case - it's going to stop recording.
-    if (_track.is_recording()) {
-        _track.set_recording(false);
-    }
-    _track.rewind();
 };
 
 const Event* Deck::_internal_event(const bool common_tick, const bool track_tick) 
