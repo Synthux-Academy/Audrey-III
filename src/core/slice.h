@@ -19,8 +19,7 @@ enum class SpeedMode: uint8_t {
 
 class Slice {
   public:
-    static constexpr size_t kMaxFixedLength = 96000; //2.0s @ 48K
-    static constexpr size_t kMinLength = 2 * kWindowSize;
+    static constexpr size_t kMinLength = kWindowSize;
 
     Slice():
     _buffer             { nullptr },
