@@ -37,10 +37,12 @@ void Tempo::process() {
             _pointer = 0;
         }
 
-        if (_full) {
+        auto size = _full ? _times.size() : _pointer;
+        if (size >= 2) {
             size_t summ = 0;
-            auto size = _times.size();
-            for (auto t: _times) summ += t;
+            for (uint8_t i = 0; i < size; i++) {
+                summ += _times[i];
+            }
             auto avg = static_cast<float>(summ) / static_cast<float>(size);
             _bpm = 60000.f / (avg);
         }

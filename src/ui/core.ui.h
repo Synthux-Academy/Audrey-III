@@ -40,7 +40,7 @@ private:
 
     void _on_tick();
 
-    void __draw_test_state__();
+    void _show_leds();
 
     Hardware& _hw;
     Core& _core;
@@ -77,11 +77,13 @@ private:
     std::array<float, Deck::Count> _size;
     std::array<float, Deck::Count> _shape;
 
-    std::bitset<2> _touched;
     enum Touched: uint8_t {
         ModSrcA,
-        ModSrcB
+        ModSrcB,
+        Shift,
+        TouchedOptions
     };
+    std::bitset<TouchedOptions> _touched;
 
     bool _is_alt_touched;
     bool _led_on;

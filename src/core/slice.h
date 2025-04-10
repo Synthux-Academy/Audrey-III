@@ -65,16 +65,17 @@ class Slice {
     void _int_stop(const bool callback) {
       if (_state != State::decay) {
         _state = State::decay;
-        if (callback && _on_will_stop != nullptr) _on_will_stop(_is_one_shot, _vox_idx);
+        if (callback && _on_will_stop != nullptr) {
+          _on_will_stop(_is_one_shot, _vox_idx);
+        }
       }
     }
 
     void process(float& out0, float& out1) {
       out0 = 0.f;
       out1 = 0.f;
-      auto att = 1.f;
       static auto& curve = Hann<kSliceSlope>::curve;
-      att = curve[_slope_counter];
+      auto att = curve[_slope_counter];
       switch (_state) {
         case State::idle: return;
         case State::attack:
@@ -93,14 +94,17 @@ class Slice {
         default:
           for (auto& w: _wins) {
             if (!w.is_active()) continue;
-              auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
-              if (play_head >= _stop_position) { 
-                _int_stop(true);
-              }
-              if (w.is_done()) {
-                _activate(play_head);
-              }
-              break;
+            
+            auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
+            if (play_head >= _stop_position) { 
+              _int_stop(true);
+            }
+
+            if (w.is_done()) {
+              _activate(play_head);
+            }
+            
+            break;
           }
       }
 

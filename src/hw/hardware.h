@@ -80,12 +80,12 @@ class Hardware
 
     enum class Pad: uint8_t {
         PlayA   = 0,
-        ModA    = 1,
+        RevA    = 1,
         OrbitA  = 2,
         DriftA  = 3,
         ModSrcA = 4,
         PlayB   = 9,
-        ModB    = 8,
+        RevB    = 8,
         OrbitB  = 7,
         DriftB  = 6,
         ModSrcB = 5,

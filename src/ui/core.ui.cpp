@@ -101,7 +101,7 @@ void CoreUI::process()
         // uncomment this and comment out drawTestState()
         // for rainbow cycle on all LEDs
         // drawRainbowRoad();
-        __draw_test_state__();
+        _show_leds();
 
         _hw.leds.Show();
     }
@@ -305,7 +305,7 @@ void CoreUI::show_rec() {
     }
 }
 
-void CoreUI::__draw_test_state__() 
+void CoreUI::_show_leds() 
 {
     // --- Gate I/O ---
     // if(_hw.GetClockInputState())
@@ -589,7 +589,8 @@ void CoreUI::__draw_test_state__()
         }
 
         if (_show_rec_a) {
-            _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000);
+            auto color = _core.deck(Deck::A).is_clocked() ? 0xff9400 : 0xff0000;
+            _hw.leds.Set(Hardware::LED_PLAY_A, color);
         }
     }
     else if (_core.deck(Deck::A).is_playing()) {
@@ -605,7 +606,8 @@ void CoreUI::__draw_test_state__()
         }
 
         if (_show_rec_b) {
-            _hw.leds.Set(Hardware::LED_PLAY_B, 0xff0000);
+            auto color = _core.deck(Deck::B).is_clocked() ? 0xff9400 : 0xff0000;
+            _hw.leds.Set(Hardware::LED_PLAY_B, color);
         }
     }
     else if (_core.deck(Deck::B).is_playing()) {
@@ -641,7 +643,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayA:
             if (_is_alt_touched) { 
                 _core.set_source(Deck::Source::external, Deck::A);
-                driver.toggle_buffer_armed(Deck::A); 
+                if (!deck_a.is_buf_armed()) {
+                    deck_a.set_clocked(_hold_click_mix.passed());
+                }
+                driver.toggle_buffer_armed(Deck::A);
             }
             else {
                 driver.set_buffer_armed(false, Deck::A);
@@ -652,12 +657,21 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             }
             break;
             
-        case P::ModA:  
-            driver.set_buffer_armed(false, Deck::A);
-            if (!deck_a.is_playing() || deck_a.slices().is_reverse()) {
-                _core.driver().toggle_play(Deck::A);
+        case P::RevA:
+            if (_is_alt_touched) {
+                _core.set_source(Deck::Source::internal, Deck::A);
+                if (!deck_a.is_buf_armed()) {
+                    deck_a.set_clocked(_hold_click_mix.passed());
+                }
+                driver.toggle_buffer_armed(Deck::A);
             }
-            deck_a.slices().set_reverse(true);
+            else {
+                driver.set_buffer_armed(false, Deck::A);
+                if (!deck_a.is_playing() || deck_a.slices().is_reverse()) {
+                    _core.driver().toggle_play(Deck::A);
+                }
+                deck_a.slices().set_reverse(true);
+            }
             break;
 
         case P::DriftA:
@@ -674,6 +688,9 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayB:
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::external, Deck::B);
+                if (!deck_b.is_buf_armed()) {
+                    deck_b.set_clocked(_hold_click_mix.passed());
+                }
                 driver.toggle_buffer_armed(Deck::B);
             }
             else {
@@ -685,12 +702,21 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             }
             break;
 
-        case P::ModB: 
-            driver.set_buffer_armed(false, Deck::B);
-            if (!deck_b.is_playing() || deck_b.slices().is_reverse()) {
-                _core.driver().toggle_play(Deck::B);
+        case P::RevB: 
+            if (_is_alt_touched) {
+                _core.set_source(Deck::Source::internal, Deck::B);
+                if (!deck_b.is_buf_armed()) {
+                    deck_b.set_clocked(_hold_click_mix.passed());
+                }
+                driver.toggle_buffer_armed(Deck::A);
             }
-            deck_b.slices().set_reverse(true);
+            else {
+                driver.set_buffer_armed(false, Deck::B);
+                if (!deck_b.is_playing() || deck_b.slices().is_reverse()) {
+                    _core.driver().toggle_play(Deck::B);
+                }
+                deck_b.slices().set_reverse(true);
+            }
             break;
         
         case P::DriftB: 
