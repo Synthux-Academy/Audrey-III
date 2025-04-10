@@ -31,7 +31,7 @@ class Slice {
     _start              { 0.f },
     _start_offset       { 0.f },
     _length             { kMinLength },
-    _stop_counter       { 0 },
+    _slope_counter      { 0 },
     _speed_mode         { SpeedMode::tape },
     _state              { State::idle },
     _is_reverse         { false },
@@ -45,13 +45,14 @@ class Slice {
 
     void trigger(const bool one_shot = false) {
       _is_one_shot = one_shot;
-      
+      _slope_counter = 0;
+
       if (_state == State::idle) {
         _do_trigger();
       }
       else {
         _is_pending = true;
-        if (_state != State::stopping) {
+        if (_state != State::decay) {
           _int_stop(false);
         }
       }
@@ -62,9 +63,8 @@ class Slice {
     }
 
     void _int_stop(const bool callback) {
-      if (_state == State::playing) {
-        _state = State::stopping;
-        _stop_counter = kWindowSlope - 1;
+      if (_state == State::sustain) {
+        _state = State::decay;
         if (callback && _on_will_stop != nullptr) _on_will_stop(_is_one_shot, _vox_idx);
       }
     }
@@ -74,12 +74,17 @@ class Slice {
       out1 = 0.f;
       auto att = 1.f;
       static auto& curve = Hann<kSliceSlope>::curve;
+      att = curve[_slope_counter];
       switch (_state) {
         case State::idle: return;
-        case State::stopping:
-          static auto& curve = Hann<kWindowSlope>::curve;
-          att = curve[_stop_counter];
-          if (--_stop_counter == 0) {
+        case State::attack:
+          if (++_slope_counter == kSliceSlope) {
+            _state = State::sustain;
+          }
+          break;
+
+        case State::decay:
+          if (--_slope_counter == 0) {
             _hard_stop();
             return;
           }
@@ -93,9 +98,7 @@ class Slice {
               if (play_head >= stop_position) { 
                 _int_stop(true);
               }
-              else {
-                _activate(play_head);
-              }
+              _activate(play_head);
               break;
             }
           }
@@ -130,7 +133,8 @@ class Slice {
 
     void set_playhead_increment(const float value) { 
       _playhead_increment = value; 
-      _margin = static_cast<size_t>((kWindowSize + 1) * _playhead_increment);
+      _margin = kSliceSlope * _playhead_increment;
+      _window_margin = kWindowSize * _playhead_increment;
     }
 
     void set_playhead_shift(const float shift) { _playhead_shift = shift; }
@@ -140,8 +144,8 @@ class Slice {
     void set_reverse(const bool value) { 
       if (value != _is_reverse) {
         _is_reverse = value;
-        if (!value && _state == State::stopping) {
-          _state = State::playing;
+        if (!value && _state == State::decay) {
+          _state = State::sustain;
         }
       }
     }
@@ -158,9 +162,14 @@ class Slice {
 private:
     NOCOPY(Slice)
 
-    bool _activate(float playhead) {
+    bool _activate(float playhead, const bool is_first = false) {
       for (auto& w: _wins) {
           if (!w.is_active()) {
+              std::bitset<Window::Position::options> position;
+              if (is_first) position.set(Window::Position::start);
+              if (playhead >= _length - _window_margin) position.set(Window::Position::end);
+              w.set_position(position);
+
               //Initially incrementing one sample at a time in either deirection
               if (_playhead_shift != 0) {
                 // Upon start the first window starts with zero...
@@ -169,10 +178,10 @@ private:
                   playhead += _playhead_shift * (_is_reverse ? -1.f : 1.f);
                 }
               }
-              
-              auto increment = _playhead_increment + _playhead_increment_offset;
 
+              auto increment = _playhead_increment + _playhead_increment_offset;
               w.activate(playhead, increment, _start + _start_offset, _length, _is_reverse);
+              
               return true;
           }
       }
@@ -180,8 +189,8 @@ private:
     }
 
     void _do_trigger() {
-      _state = State::playing;
-      _activate(0);
+      _state = State::sustain;
+      _activate(0, true);
       _env.trigger();
     }
 
@@ -197,8 +206,9 @@ private:
 
     enum class State {
       idle,
-      playing,
-      stopping
+      attack,
+      sustain,
+      decay
     };
 
     enum class Direction {
@@ -217,10 +227,11 @@ private:
     float _playhead_increment_offset;
     float _envelope_increment;
     float _margin;
+    float _window_margin;
     float _start;
     float _start_offset;
     size_t _length;
-    size_t _stop_counter;
+    int16_t _slope_counter;
     SpeedMode _speed_mode;
     State _state;
     uint8_t _vox_idx;

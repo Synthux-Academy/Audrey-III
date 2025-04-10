@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <bitset>
 #include "hann.h"
 #include "config.h"
 #include "../nocopy.h"
@@ -11,10 +12,10 @@ namespace spotykach {
 
 class Window {
 public:
-    enum class Position: uint8_t {
-      tween,
-      start,
-      end
+    enum Position: uint8_t {
+      start = 0,
+      end   = 1,
+      options
     };
 
     Window():
@@ -47,7 +48,7 @@ public:
       _iterator = 0;
     }
 
-    void set_position(const Position p) {
+    void set_position(const std::bitset<Position::options> p) {
       _position = p;
     }
 
@@ -126,10 +127,10 @@ private:
     float _attenuation() {
       static auto& curve = Hann<kWindowSlope>::curve;
       if (_iterator < kWindowSlope) {
-        return _position == Position::start ? 1.f : curve[_iterator];
+        return _position.test(Position::start) ? 1.f : curve[_iterator];
       }
       else if (_iterator > kSlopeOutStart) {
-        return _position == Position::end ? 1.f : curve[kWindowSize - _iterator - 1];
+        return _position.test(Position::end) ? 1.f : curve[kWindowSize - _iterator - 1];
       }
       else return 1.f;
     }
@@ -142,7 +143,7 @@ private:
     float _loop_start;
     size_t _loop_length;
     size_t _iterator;
-    Position _position;
+    std::bitset<Position::options> _position;
     bool _is_active;
     bool _is_reverse;
 };
