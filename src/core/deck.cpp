@@ -165,7 +165,7 @@ void Deck::_set_recording(const bool value)
 void Deck::tick(const bool common_tick) 
 {
     if (common_tick) {
-        if (is_clocked()) clock_recording();
+        if (is_clocked()) _clock_recording();
         play_if_pending();
     }
 
@@ -181,7 +181,7 @@ void Deck::tick(const bool common_tick)
     }
 }
 
-void Deck::clock_recording() 
+void Deck::_clock_recording() 
 {
     if (is_buf_recording()) {
         if (!_is_armed) {
@@ -247,7 +247,6 @@ void Deck::clear_sequence() {
         e.on = true;
         trigger(&e, true);
     }
-    Expose::values().event = true;
 }
 
 void Deck::_do_play() {
@@ -276,28 +275,29 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
         event = _track.event();
         event->one_shot = _mode == Mode::Slice;
     }
-    
+
     // Retrigger ////////////////////////////////////
     if (event != nullptr) return event;
 
     // Clocked //////////////////////////////////////
-    if (!(_is_clocked && common_tick)) return nullptr;
-    
-    if (++_through_loop_ticks >= _max_loop_ticks) {
-        _through_loop_ticks = 0;
-    }
-    auto kickstart = _loop_tick_count < 0;
-    if (_adjust_count) {
-        _loop_tick_count = _through_loop_ticks;
-        _adjust_count = false;
-    }
-    else {
-        _loop_tick_count++;
-    }
-    if (_loop_tick_count >= _loop_ticks || kickstart) {
-        _loop_tick_count = 0;
-        static Event event = make_event();
-        return &event;
+    if (_is_clocked && common_tick) {
+
+        if (++_through_loop_ticks >= _max_loop_ticks) {
+            _through_loop_ticks = 0;
+        }
+        auto kickstart = _loop_tick_count < 0;
+        if (_adjust_count) {
+            _loop_tick_count = _through_loop_ticks;
+            _adjust_count = false;
+        }
+        else {
+            _loop_tick_count++;
+        }
+        if (_loop_tick_count >= _loop_ticks || kickstart) {
+            _loop_tick_count = 0;
+            static Event event = make_event();
+            return &event;
+        }
     }
 
     return nullptr;

@@ -1,8 +1,5 @@
 #pragma once
 
-#ifndef GENERATOR_H
-#define GENERATOR_H
-
 #include <array>
 #include <bitset>
 #include <functional>
@@ -109,5 +106,3 @@ private:
   uint8_t _retrig_cnt;
 };
 };
-
-#endif

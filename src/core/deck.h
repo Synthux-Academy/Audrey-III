@@ -58,7 +58,6 @@ public:
     bool is_clocked() const { return _is_clocked; }
     void set_clocked(const bool on);
     void set_clocked_length(const float);
-    void clock_recording();
     void tick(const bool common_tick);
     void trigger(Event *, bool ephemeral = false);
 
@@ -83,7 +82,9 @@ private:
     NOCOPY(Deck)
 
     void _set_recording(const bool value);
+    void _clock_recording();
     uint16_t _ticks_per_buffer();
+    void _calculate_clocked_length();
     void _do_play();
     
     const Event* _internal_event(const bool common_tick, const bool track_tick);
@@ -104,6 +105,7 @@ private:
     
     float _tempo;
     float _record_tempo;
+    float _norm_clocked_length;
 
     int16_t _loop_tick_count;
     int16_t _max_loop_ticks;

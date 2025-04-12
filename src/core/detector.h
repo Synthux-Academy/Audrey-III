@@ -1,8 +1,5 @@
 #pragma once
 
-#ifndef DETECTOR_H
-#define DETECTOR_H
-
 #include <array>
 
 namespace spotykach {
@@ -38,4 +35,3 @@ private:
 };
 };
 
-#endif

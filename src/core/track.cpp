@@ -159,7 +159,6 @@ void Track::_make_slice() {
         _slice[i] = _buffer + _read_slot;
         _advance_read_slot();
     }
-    Expose::values().event = true;
 };
 
 void Track::_advance_read_slot() {
