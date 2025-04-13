@@ -32,16 +32,18 @@ public:
 
   void set_start_mod_amnt(const float);
 
-  void set_start_step(const float value) { _start_step = value; }
+  void set_snap_step(const float value) { _snap_step = value; }
 
   void mod_in(const float);
 
   uint8_t retrigger() const { return _retrig; };
   void set_retrigger(const uint8_t);
   
-  void set_body(const float length, const float shape, const uint8_t slice_idx = 0xff);
+  void set_length(const float, const bool);
+  
+  void set_shape(const float);
 
-  void process_body();
+  void process_length(const bool snap = false);
 
   void set_pitch(const float);
 
@@ -79,15 +81,13 @@ private:
   std::bitset<Param::Count> _change;
 
   float _start;
-  size_t _start_step;
+  float _norm_length;
+  size_t _length;
+  size_t _snap_step;
 
   float _increment;
   float _target_increment;
 
-  float _norm_length;
-  size_t _length;
-
-  float _norm_shape;
   float _start_mod_amnt;
   float _speed;
   float _speed_mod_amnt;

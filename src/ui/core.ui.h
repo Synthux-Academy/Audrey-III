@@ -35,8 +35,6 @@ private:
 
     void _on_pad_touch(Hardware::Pad pad);
     void _on_pad_release(Hardware::Pad pad);
-    
-    void _set_body(const Deck::Ref);
 
     void _on_tick();
 
@@ -73,9 +71,6 @@ private:
     bool    _test_note_on;
     bool    _midi_in_note_on;
     uint8_t _midi_in_nn;
-    
-    std::array<float, Deck::Count> _size;
-    std::array<float, Deck::Count> _shape;
 
     enum Touched: uint8_t {
         ModSrcA,

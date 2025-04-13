@@ -13,11 +13,6 @@ ADEnvelope::ADEnvelope():
   _phase        { 0.f }
   {};
 
-void ADEnvelope::set_shape(float shape, const size_t length) {
-    _target_shape = shape;
-    _target_length = length;
-}
-
 void ADEnvelope::_make_shape() {
     if (_shape < 0.25) {
         _t_attack = 96;

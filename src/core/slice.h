@@ -158,11 +158,15 @@ class Slice {
 
     void set_start_offset(const float value) { _start_offset = value; }
 
-    void set_body(const size_t length, const float shape) {
+    void set_length(const size_t length) {
       if (_ignore_length) return;
       _length = length;
-      _env.set_shape(shape, length);
+      _env.set_length(length);
       _calculate_stop();
+    }
+
+    void set_shape(const float shape) {
+      _env.set_shape(shape);
     }
 
 private:

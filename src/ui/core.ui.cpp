@@ -124,9 +124,8 @@ void CoreUI::_process_ui_queue()
                     _deck_a_mix.Process(val, !_hold_click_mix.passed());
                     break;
 
-                case Hardware::CTRL_POS_A: 
-                    _size[Deck::A] = val;
-                    _set_body(Deck::A);
+                case Hardware::CTRL_POS_A:
+                    deck_a.slices().set_length(val, _is_alt_touched);
                     break;
 
                 case Hardware::CTRL_SIZE_A: 
@@ -137,8 +136,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_ENV_A: 
-                    _shape[Deck::A] = val;
-                    _set_body(Deck::A);
+                    deck_a.slices().set_shape(val);
                     break;
 
                 case Hardware::CTRL_PITCH_A:
@@ -160,8 +158,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_B: 
-                    _size[Deck::B] = val;
-                    _set_body(Deck::B);
+                    deck_b.slices().set_length(val, _is_alt_touched);
                     break;
 
                 case Hardware::CTRL_SIZE_B: 
@@ -172,8 +169,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_ENV_B: 
-                    _shape[Deck::B] = val;
-                    _set_body(Deck::B);
+                    deck_b.slices().set_shape(val);
                     break;
                 
                 case Hardware::CTRL_PITCH_B:
@@ -791,12 +787,6 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         default: break;
     }
 };
-
-void CoreUI::_set_body(const Deck::Ref ref) 
-{
-    _core.deck(ref).slices().set_body(_size[ref], _shape[ref]);
-    _core.deck(ref).drifter().set_length(_size[ref]);
-}
 
 void CoreUI::_on_tick() {
     _led_on = true;

@@ -6,13 +6,12 @@ using namespace spotykach;
 Generator::Generator():
 
 _start            { 0.f },
-_increment        { 1.f },
-_target_increment { 1.f },
 _norm_length      { 1.f },
 _length           { Slice::kMinLength }, //100ms @48K
-_norm_shape       { 0.f },
+_snap_step        { 1 },
+_increment        { 1.f },
+_target_increment { 1.f },
 _start_mod_amnt   { 0.f },
-_start_step       { 1.f },
 _speed            { 1.f },
 _speed_mod_amnt   { 0.f },
 _speed_offset     { 0.f },
@@ -37,31 +36,31 @@ void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint
   for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
 }
 
-void Generator::set_body(const float length, const float shape, const uint8_t slice_idx) {
-  if (slice_idx != 0xff) {
-    auto l = static_cast<size_t>(length * _buffer->length());
-    _slices[slice_idx].set_body(l, shape);
-  }
-  else {
-    _norm_length = length * length;
-    _norm_shape = shape;
-    process_body();
-  }
+void Generator::set_shape(const float norm) {
+  for (auto& s: _slices) s.set_shape(norm);
 }
 
-void Generator::process_body() {
-  _length = static_cast<size_t>(_norm_length * _buffer->length());
-  _length = std::max(_length, Slice::kMinLength);
+void Generator::set_length(const float norm, const bool snap) {
+    _norm_length = norm * norm;
+    process_length();
+}
 
-  for (auto& s: _slices) s.set_body(_length, _norm_shape);
+void Generator::process_length(const bool snap) {
+  _length = static_cast<size_t>(_norm_length * _buffer->length()); 
+  if (snap && _snap_step > 1.f) {
+    auto fraction = static_cast<size_t>(_norm_length / _snap_step);
+    _length = fraction * _snap_step;
+  }
+
+  for (auto& s: _slices) s.set_length(std::max(_length, Slice::kMinLength));
 }
 
 void Generator::set_start(const float value, const bool snap) {
   _change.set(Param::Start);
   auto start = value * static_cast<float>(_buffer->length());
-  if (snap && _start_step > 1.f) {
-    auto fraction = static_cast<size_t>(start / _start_step);
-    start = _start_step * fraction; 
+  if (snap && _snap_step > 1.f) {
+    auto fraction = static_cast<size_t>(start / _snap_step);
+    start = _snap_step * fraction; 
   }
   _start = start;
   if (!_discrete_param) {
@@ -165,7 +164,7 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event) {
 
   if (event->p2_on) {
     auto length = static_cast<size_t>(event->p2 * _buffer->length());
-    s.set_body(length, _norm_shape);
+    s.set_length(length);
   }
   
   s.set_speed_offset(_speed_offset);

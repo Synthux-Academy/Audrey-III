@@ -10,7 +10,9 @@ public:
   ADEnvelope();
   ~ADEnvelope() {};
 
-  void set_shape(float shape, const size_t length);
+  void set_length(const size_t value) { _target_length = value; }
+
+  void set_shape(const float shape) { _target_shape = shape; }
   
   void trigger();
 
