@@ -12,16 +12,16 @@ _norm_length      { 1.f },
 _length           { Slice::kMinLength }, //100ms @48K
 _norm_shape       { 0.f },
 _start_mod_amnt   { 0.f },
+_start_step       { 1.f },
 _speed            { 1.f },
 _speed_mod_amnt   { 0.f },
 _speed_offset     { 0.f },
 _retrig_offset    { 0 },
 _start_offset     { 0 },
 _speed_mode       { SpeedMode::tape },
-_reverse          { false },
-_fixed_length     { false },
 _retrig           { _retrig },
-_retrig_cnt       { _retrig_cnt }
+_retrig_cnt       { _retrig_cnt },
+_reverse          { false }
 {};
 
 void Generator::init(Buffer* buffer) {
@@ -56,9 +56,14 @@ void Generator::process_body() {
   for (auto& s: _slices) s.set_body(_length, _norm_shape);
 }
 
-void Generator::set_start(const float value) {
+void Generator::set_start(const float value, const bool snap) {
   _change.set(Param::Start);
-  _start = value * static_cast<float>(_buffer->length());
+  auto start = value * static_cast<float>(_buffer->length());
+  if (snap && _start_step > 1.f) {
+    auto fraction = static_cast<size_t>(start / _start_step);
+    start = _start_step * fraction; 
+  }
+  _start = start;
   if (!_discrete_param) {
     for (auto& s: _slices) s.set_start(_start);
   }
@@ -205,7 +210,7 @@ void Generator::process(float& out0, float& out1) {
 
   _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
   
-  if (!_fixed_length && _buffer->length() == 0) return;
+  if (_buffer->is_empty()) return;
   
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
@@ -222,9 +227,3 @@ void Generator::process(float& out0, float& out1) {
     }
   }
 };
-
-bool Generator::test_and_drop(const Param p) { 
-  bool r = _change.test(p);
-  _change.reset(p); 
-  return r;
-}

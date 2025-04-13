@@ -39,6 +39,8 @@ _adjust_count        { false }
 
 void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const size_t size) 
 {
+    _start_step_kof = 15.f * sample_rate;
+
     _buffer.init(buf_a, buf_b, size);
     _generator.init(&_buffer);
     _generator.ref = ref;
@@ -128,6 +130,7 @@ void Deck::set_tempo(const float value)
     if (_generator.is_speed_mode(SpeedMode::digital) && _record_tempo > 0) {
         _generator.set_speed(.5f * value / _record_tempo);
     }
+    _generator.set_start_step(_start_step_kof / _tempo);
 };
 
 void Deck::set_clocked_length(const float norm_length) 

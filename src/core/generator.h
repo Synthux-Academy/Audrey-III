@@ -27,11 +27,13 @@ public:
 
   void init(Buffer*);
 
-  void set_start(const float);
+  void set_start(const float, const bool snap = false);
   float start() { return static_cast<float>(_start); }
 
   void set_start_mod_amnt(const float);
-  
+
+  void set_start_step(const float value) { _start_step = value; }
+
   void mod_in(const float);
 
   uint8_t retrigger() const { return _retrig; };
@@ -58,10 +60,6 @@ public:
 
   void set_reverse(bool);
 
-  void set_fixed_length(const bool val) { _fixed_length = val; }
-
-  bool test_and_drop(const Param);
-
   void trigger(const uint8_t vox_idx, const Event* event);
 
   void stop(uint8_t slice_idx);
@@ -81,6 +79,7 @@ private:
   std::bitset<Param::Count> _change;
 
   float _start;
+  size_t _start_step;
 
   float _increment;
   float _target_increment;
@@ -99,10 +98,10 @@ private:
 
   SpeedMode _speed_mode;
 
-  bool _reverse;
-  bool _fixed_length;
-  bool _discrete_param;
   uint8_t _retrig;
   uint8_t _retrig_cnt;
+
+  bool _reverse;
+  bool _discrete_param;
 };
 };

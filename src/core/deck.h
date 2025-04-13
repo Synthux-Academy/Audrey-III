@@ -107,6 +107,8 @@ private:
     float _record_tempo;
     float _norm_clocked_length;
 
+    float _start_step_kof;
+
     int16_t _loop_tick_count;
     int16_t _max_loop_ticks;
     int16_t _loop_ticks;
