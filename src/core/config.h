@@ -3,8 +3,8 @@
 #include <cstdlib>
 
 namespace spotykach {
-    static constexpr size_t kWindowSlope = 240;
-    static constexpr size_t kWindowHalf = 480;
+    static constexpr size_t kWindowSlope = 960;
+    static constexpr size_t kWindowHalf = 1440;
     static constexpr size_t kWindowSize = 2 * kWindowHalf;
 
     static constexpr size_t kSliceSlope = 192;
