@@ -10,7 +10,7 @@
         "-d",
         "${workspaceRoot}"
       ],
-      "executable": "${workspaceRoot}/build/spotykach_hwtest.elf",
+      "executable": "${workspaceRoot}/build/spotykach.elf",
       "interface": "swd",
       "name": "Launch Debug (no rebuild)",
       "openOCDLaunchCommands": [
@@ -24,7 +24,6 @@
         "monitor reset"
       ],
       "request": "launch",
-      "runToEntryPoint": "main",
       "servertype": "openocd",
       "showDevDebugOutput": "none",
       "svdFile": "${workspaceRoot}/.vscode/STM32H750x.svd",
@@ -40,7 +39,7 @@
         "-d",
         "${workspaceRoot}"
       ],
-      "executable": "${workspaceRoot}/build/spotykach_hwtest.elf",
+      "executable": "${workspaceRoot}/build/spotykach.elf",
       "interface": "swd",
       "name": "Build and Debug (internal flash only)",
       "openOCDLaunchCommands": [
@@ -54,7 +53,6 @@
         "monitor reset"
       ],
       "request": "launch",
-      "runToEntryPoint": "main",
       "servertype": "openocd",
       "showDevDebugOutput": "both",
       "svdFile": "${workspaceRoot}/.vscode/STM32H750x.svd",
