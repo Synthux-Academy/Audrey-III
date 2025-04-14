@@ -165,7 +165,7 @@ void CoreUI::_process_ui_queue()
                     if (deck_b.mode() == Mode::Drift) {
                         deck_b.drifter().set_drift(val);
                     }
-                    else deck_b.slices().set_start(val);
+                    else deck_b.slices().set_start(val, _is_alt_touched);
                     break;
 
                 case Hardware::CTRL_ENV_B: 
