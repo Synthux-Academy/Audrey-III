@@ -22,7 +22,8 @@ public:
     _freq_kof         { 0 },
     _phase            { 0 },
     _phase_increment  { 0 },
-    _phase_offset     { 0 }
+    _phase_offset     { 0 },
+    _amp              { 1.f }
     {}
 
     ~LUTSinOsc() {}
@@ -33,6 +34,10 @@ public:
 
     void set_freq(const float freq) {
         _phase_increment = freq * _freq_kof;
+    }
+
+    void set_amp(const float amp) { 
+      _amp = amp; 
     }
 
     void set_phase_offset(const float value) {
@@ -58,7 +63,7 @@ public:
       _phase += _phase_increment;
       while (_phase >= size) _phase -= size;
       
-      return sample;
+      return sample * _amp;
     }
 
 private:
@@ -79,6 +84,7 @@ private:
     float _phase;
     float _phase_increment;
     float _phase_offset;
+    float _amp;
 
     static constexpr size_t kSize = 512;
     static constexpr LUTSin<kSize> _lut = LUTSin<kSize>();

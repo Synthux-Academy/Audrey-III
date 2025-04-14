@@ -4,22 +4,67 @@
 #define LFO_H
 
 #include "lutsinosc.h"
+#include "daisysp.h"
+#include "random.lfo.h"
 
 namespace spotykach {
 
 class LFO {
+    enum class Type: uint8_t {
+        sine,
+        square,
+        saw,
+        random
+    };
+
 public:
-    LFO() {};
-    ~LFO() {};
+    LFO() = default;
+    ~LFO() = default;
 
-    void init(const float sample_rate) { _sine.init(sample_rate); }
+    void init(const float sample_rate) { 
+        _sine.init(sample_rate); 
+        _osc.Init(sample_rate);
+        _random.init(sample_rate);
+    }
     
-    void set_freq(const float freq) { _sine.set_freq(freq); }
+    void set_freq(const float freq) { 
+        _sine.set_freq(freq); 
+        _osc.SetFreq(freq);
+        _random.set_freq(freq);
+    }
 
-    float process() { return _sine.process(); }
+    void set_amp(const float val) {
+        _osc.SetAmp(val);
+        _random.set_amp(val);
+        _sine.set_amp(val);
+    }
+
+    void set_type(const Type type) {
+        _type = type;
+
+        switch (_type) {
+            case Type::saw: _osc.SetWaveform(daisysp::Oscillator::WAVE_SAW); break;
+            case Type::square: _osc.SetWaveform(daisysp::Oscillator::WAVE_SQUARE); break;
+            default: break;
+        }
+    }
+
+    float process() { 
+        switch (_type) {
+            case Type::sine: return _sine.process();
+            case Type::saw: return _osc.Process();
+            case Type::square: return _osc.Process();
+            case Type::random: return _random.process();
+        }
+     }
 
 private:
+    
     LUTSinOsc _sine;
+    RandomLFO _random;
+    daisysp::Oscillator _osc;
+
+    Type _type;
 };
 };
 
