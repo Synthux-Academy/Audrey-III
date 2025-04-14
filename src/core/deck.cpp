@@ -130,7 +130,6 @@ void Deck::set_tempo(const float value)
     if (_generator.is_speed_mode(SpeedMode::digital) && _record_tempo > 0) {
         _generator.set_speed(.5f * value / _record_tempo);
     }
-    _generator.set_snap_step(_start_step_kof / _tempo);
 };
 
 void Deck::set_clocked_length(const float norm_length) 
@@ -162,6 +161,7 @@ void Deck::_set_recording(const bool value)
     _buffer.set_recording(value);
     if (was_recording && !value) {
         _generator.process_length();
+        _generator.set_snap_step(_start_step_kof / _tempo);
     }
 };
 

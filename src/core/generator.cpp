@@ -42,7 +42,7 @@ void Generator::set_shape(const float norm) {
 
 void Generator::set_length(const float norm, const bool snap) {
     _norm_length = norm * norm;
-    process_length();
+    process_length(snap);
 }
 
 void Generator::process_length(const bool snap) {
