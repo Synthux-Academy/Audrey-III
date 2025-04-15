@@ -55,9 +55,11 @@ public:
 
     void clear_sequence();
 
+    void set_length(const float);
+
     bool is_clocked() const { return _is_clocked; }
     void set_clocked(const bool on);
-    void set_clocked_length(const float);
+    
     void tick(const bool common_tick);
     void trigger(Event *, bool ephemeral = false);
 
@@ -84,7 +86,7 @@ private:
     void _set_recording(const bool value);
     void _clock_recording();
     uint16_t _ticks_per_buffer();
-    void _evaluate_clocked_length();
+    void _evaluate_length();
     void _do_play();
     
     const Event* _internal_event(const bool common_tick, const bool track_tick);
@@ -105,7 +107,7 @@ private:
     
     float _tempo;
     float _record_tempo;
-    float _norm_clocked_length;
+    float _norm_length;
 
     float _start_step_kof;
 

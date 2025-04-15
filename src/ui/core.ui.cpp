@@ -125,8 +125,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_A:
-                    deck_a.slices().set_length(val, _is_alt_touched);
-                    deck_a.set_clocked_length(val);
+                    deck_a.set_length(val);
                     break;
 
                 case Hardware::CTRL_POS_A: 
@@ -159,8 +158,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_B: 
-                    deck_b.slices().set_length(val, _is_alt_touched);
-                    deck_b.set_clocked_length(val);
+                    deck_b.set_length(val);
                     break;
 
                 case Hardware::CTRL_POS_B: 
@@ -184,7 +182,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_MOD_AMT_B: 
-                    deck_b.slices().set_start_mod_amnt(val);    
+                    deck_b.slices().set_start_mod_amnt(val);
                     break;
 
                 case Hardware::CTRL_SPOTYKACH:

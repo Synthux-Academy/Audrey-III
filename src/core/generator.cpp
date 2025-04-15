@@ -42,10 +42,10 @@ void Generator::set_shape(const float norm) {
 
 void Generator::set_length(const float norm, const bool snap) {
     _norm_length = norm * norm;
-    process_length(snap);
+    resolve_length(snap);
 }
 
-void Generator::process_length(const bool snap) {
+void Generator::resolve_length(const bool snap) {
   _length = static_cast<size_t>(_norm_length * _buffer->length()); 
   if (snap && _snap_step > 1.f) {
     auto fraction = static_cast<size_t>(_norm_length / _snap_step);
@@ -98,8 +98,7 @@ float mapped_value(const float val) {
 // Only for digital mode, when speed and pitch are detached
 void Generator::set_pitch(const float pitch) {
   if (_speed_mode == SpeedMode::digital) {
-    auto increment = mapped_value(pitch);
-    for (auto& s: _slices) s.set_playhead_increment(increment);
+    _target_increment = mapped_value(pitch);
   }
 }
 
@@ -207,14 +206,21 @@ void Generator::process(float& out0, float& out1) {
   out0 = 0;
   out1 = 0;
 
-  _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
+  auto set_increment = false;
+  if (std::fabs(_target_increment - _increment) > 0.002) {
+    _increment += (_target_increment - _increment) * 0.0002083333333f; //100ms
+    set_increment = true;
+  }
+  else {
+    _increment = _target_increment;
+  }
   
   if (_buffer->is_empty()) return;
   
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
   for (auto& s: _slices) {
-    if (!_discrete_param) {
+    if (set_increment && !_discrete_param) {
       s.set_playhead_increment(_increment);
       s.set_envelope_increment(_increment);
     }

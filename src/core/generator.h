@@ -43,7 +43,7 @@ public:
   
   void set_shape(const float);
 
-  void process_length(const bool snap = false);
+  void resolve_length(const bool snap = false);
 
   void set_pitch(const float);
 

@@ -132,17 +132,21 @@ void Deck::set_tempo(const float value)
     }
 };
 
-void Deck::set_clocked_length(const float norm_length) 
+void Deck::set_length(const float norm_length) 
 {
-    _norm_clocked_length = norm_length;
-    if (_max_loop_ticks > 0) _evaluate_clocked_length();
+    _norm_length = norm_length;
+    _evaluate_length();
 };
 
-void Deck::_evaluate_clocked_length() {
-    auto max_length = _max_loop_ticks;
-    auto length = static_cast<uint16_t>(_norm_clocked_length * max_length);
-    if (max_length > 0) length = std::max(uint16_t(1), length);
-    if (!is_buf_recording() && length == max_length && _loop_ticks < max_length) {
+void Deck::_evaluate_length() {
+    auto audio_length = _is_clocked ? 1.f : _norm_length;
+    _generator.set_length(audio_length, false);
+
+    if (!_is_clocked || _max_loop_ticks == 0) return;
+
+    auto length = static_cast<uint16_t>(_norm_length * _max_loop_ticks);
+    if (_max_loop_ticks > 0) length = std::max(uint16_t(1), length);
+    if (!is_buf_recording() && length == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
         _adjust_count = true;
     }
     _loop_ticks = length;
@@ -151,10 +155,6 @@ void Deck::_evaluate_clocked_length() {
 void Deck::set_clocked(const bool on) 
 { 
     if (on == _is_clocked) return;
-    if (on) {
-        _record_tempo = _tempo;
-        _max_loop_ticks = _ticks_per_buffer();
-    }
     _is_clocked = on;
     auto speed_mode = on ? SpeedMode::digital : SpeedMode::tape;
     _generator.set_speed_mode(speed_mode);
@@ -165,7 +165,7 @@ void Deck::_set_recording(const bool value)
     auto was_recording = _buffer.is_recording();
     _buffer.set_recording(value);
     if (was_recording && !value) {
-        _generator.process_length();
+        _generator.resolve_length();
         _generator.set_snap_step(_start_step_kof / _tempo);
     }
 };
@@ -198,7 +198,7 @@ void Deck::_clock_recording()
             _set_recording(false);
             _max_loop_ticks = _ticks_per_buffer();
             _record_tempo = _tempo;
-            _evaluate_clocked_length();
+            _evaluate_length();
         }
     }
     else if (_is_armed) {
