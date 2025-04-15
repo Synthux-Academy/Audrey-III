@@ -134,14 +134,19 @@ void Deck::set_tempo(const float value)
 
 void Deck::set_clocked_length(const float norm_length) 
 {
+    _norm_clocked_length = norm_length;
+    if (_max_loop_ticks > 0) _evaluate_clocked_length();
+};
+
+void Deck::_evaluate_clocked_length() {
     auto max_length = _max_loop_ticks;
-    auto length = static_cast<uint16_t>(norm_length * max_length);
+    auto length = static_cast<uint16_t>(_norm_clocked_length * max_length);
     if (max_length > 0) length = std::max(uint16_t(1), length);
     if (!is_buf_recording() && length == max_length && _loop_ticks < max_length) {
         _adjust_count = true;
     }
     _loop_ticks = length;
-};
+}
 
 void Deck::set_clocked(const bool on) 
 { 
@@ -177,7 +182,7 @@ void Deck::tick(const bool common_tick)
         _track.tick();
         track_tick = true;
     }
-
+    
     auto e = _internal_event(common_tick, track_tick);
     if (e != nullptr && e->on) {
         _dispatcher.event_on(e);
@@ -193,6 +198,7 @@ void Deck::_clock_recording()
             _set_recording(false);
             _max_loop_ticks = _ticks_per_buffer();
             _record_tempo = _tempo;
+            _evaluate_clocked_length();
         }
     }
     else if (_is_armed) {
@@ -273,18 +279,16 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
 {
     if (!_is_playing) return nullptr;
 
-    Event* event = nullptr;
-    if (track_tick) {
-        event = _track.event();
-        event->one_shot = _mode == Mode::Slice;
-    }
-
     // Retrigger ////////////////////////////////////
-    if (event != nullptr) return event;
+    Event* event = nullptr;
+    if (track_tick) event = _track.event();   
+    if (event != nullptr) {
+        event->one_shot = _mode == Mode::Slice;
+        return event;
+    }
 
     // Clocked //////////////////////////////////////
     if (_is_clocked && common_tick) {
-
         if (++_through_loop_ticks >= _max_loop_ticks) {
             _through_loop_ticks = 0;
         }

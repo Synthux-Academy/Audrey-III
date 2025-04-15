@@ -51,10 +51,7 @@ void Track::tick() {
     // in the slice array - the drum should be triggered.
     // A check against _last_hit_slot is
     // to prevent double triggering during recording.Whts
-    if (slot == _slice_slot
-        && _slice[_slice_slot] != nullptr
-        && _slice[_slice_slot]->on
-        && _slice_slot != _last_hit_slot) {
+    if (slot == _slice_slot && _slice[_slice_slot] != nullptr && _slice[_slice_slot]->on && _slice_slot != _last_hit_slot) {
         _current_event = _slice[_slice_slot];
     }
     else {

@@ -76,7 +76,7 @@ void Driver::_on_clock_tick(const bool external_tick) {
     deck_a->set_tempo(_clock.Tempo());
     deck_b->set_tempo(_clock.Tempo());
 
-    deck_a->tick(tick);
+    //deck_a->tick(tick);
     deck_b->tick(tick);
 };
 

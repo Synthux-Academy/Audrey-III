@@ -124,11 +124,12 @@ void CoreUI::_process_ui_queue()
                     _deck_a_mix.Process(val, !_hold_click_mix.passed());
                     break;
 
-                case Hardware::CTRL_POS_A:
+                case Hardware::CTRL_SIZE_A:
                     deck_a.slices().set_length(val, _is_alt_touched);
+                    deck_a.set_clocked_length(val);
                     break;
 
-                case Hardware::CTRL_SIZE_A: 
+                case Hardware::CTRL_POS_A: 
                     if (deck_a.mode() == Mode::Drift) {
                         deck_a.drifter().set_drift(val);
                     }
@@ -157,11 +158,12 @@ void CoreUI::_process_ui_queue()
                     deck_b.set_inout_mix(val); 
                     break;
 
-                case Hardware::CTRL_POS_B: 
+                case Hardware::CTRL_SIZE_B: 
                     deck_b.slices().set_length(val, _is_alt_touched);
+                    deck_b.set_clocked_length(val);
                     break;
 
-                case Hardware::CTRL_SIZE_B: 
+                case Hardware::CTRL_POS_B: 
                     if (deck_b.mode() == Mode::Drift) {
                         deck_b.drifter().set_drift(val);
                     }

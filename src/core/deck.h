@@ -84,7 +84,7 @@ private:
     void _set_recording(const bool value);
     void _clock_recording();
     uint16_t _ticks_per_buffer();
-    void _calculate_clocked_length();
+    void _evaluate_clocked_length();
     void _do_play();
     
     const Event* _internal_event(const bool common_tick, const bool track_tick);
