@@ -110,7 +110,7 @@ bool Generator::set_speed(const float speed) {
     case SpeedMode::tape: {
       _target_increment = mapped_value(speed);
       for (auto& s: _slices) { s.set_playhead_shift(0.f); }
-      return std::abs(_target_increment - 1.f) < .005f;
+      return std::abs(_target_increment - 1.f) < .002f;
     }
 
     case SpeedMode::digital: {

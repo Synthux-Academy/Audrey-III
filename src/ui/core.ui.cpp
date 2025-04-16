@@ -704,7 +704,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
                 if (!deck_b.is_buf_armed()) {
                     deck_b.set_clocked(_hold_click_mix.passed());
                 }
-                driver.toggle_buffer_armed(Deck::A);
+                driver.toggle_buffer_armed(Deck::B);
             }
             else {
                 driver.set_buffer_armed(false, Deck::B);

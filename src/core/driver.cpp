@@ -26,6 +26,7 @@ void Driver::init(const float sample_rate, const float buffer_size) {
 };
 
 void Driver::toggle_buffer_armed(Deck::Ref ref) {
+
     set_buffer_armed(!_deck[ref]->is_buf_armed(), ref);
 };  
 
@@ -76,7 +77,7 @@ void Driver::_on_clock_tick(const bool external_tick) {
     deck_a->set_tempo(_clock.Tempo());
     deck_b->set_tempo(_clock.Tempo());
 
-    //deck_a->tick(tick);
+    deck_a->tick(tick);
     deck_b->tick(tick);
 };
 
