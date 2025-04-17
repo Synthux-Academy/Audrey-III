@@ -18,7 +18,6 @@ class Dispatcher {
 public:
     Dispatcher():
     _mode           { DispatcherMode::Mono },
-    _vox_count      { 1 },
     _note_on_count  { 0 },
     _holding_index  { kNone }
     {
@@ -49,11 +48,6 @@ public:
 
     void set_mode(const DispatcherMode mode) {
         _mode = mode;
-        switch (mode) {
-            case DispatcherMode::Mono:  _vox_count = 1; break;
-            case DispatcherMode::Poly:  _vox_count = 4; break;
-            case DispatcherMode::Chord: _vox_count = 4; break;
-        }
     }
 
     bool is_note_on(const uint8_t note) {
@@ -164,7 +158,6 @@ private:
 
     DispatcherMode _mode;
 
-    uint8_t _vox_count;
     uint8_t _note_on_count;
     uint8_t _holding_index;
     };
