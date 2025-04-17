@@ -52,9 +52,7 @@ class Slice {
       }
       else {
         _is_pending = true;
-        if (_state != State::decay) {
-          _int_stop(false);
-        }
+        _int_stop(false);
       }
     }
 
