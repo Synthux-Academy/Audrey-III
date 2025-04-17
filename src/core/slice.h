@@ -24,6 +24,7 @@ class Slice {
     Slice():
     _buffer             { nullptr },
     _on_will_stop       { nullptr },
+    _fade_curve         { Hann<kSliceSlope>::curve },
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
     _margin             { 2.f * kWindowSlope },
@@ -45,22 +46,21 @@ class Slice {
 
     void trigger(const bool one_shot = false) {
       _is_one_shot = one_shot;
-      _slope_counter = 0;
 
       if (_state == State::idle) {
         _do_trigger();
       }
       else {
         _is_pending = true;
-        _int_stop(false);
+        _decay(false);
       }
     }
 
     void stop() {
-      _int_stop(false);
+      _decay(false);
     }
 
-    void _int_stop(const bool callback) {
+    void _decay(const bool callback) {
       if (_state != State::decay) {
         _state = State::decay;
         if (callback && _on_will_stop != nullptr) {
@@ -72,11 +72,10 @@ class Slice {
     void process(float& out0, float& out1) {
       out0 = 0.f;
       out1 = 0.f;
-      static auto& curve = Hann<kSliceSlope>::curve;
-      auto att = curve[_slope_counter];
+      auto att = _fade_curve[_slope_counter];
       switch (_state) {
         case State::idle: return;
-        case State::attack:
+        case State::attack: 
           if (++_slope_counter == kSliceSlope - 1) {
             _state = State::sustain;
           }
@@ -84,18 +83,18 @@ class Slice {
 
         case State::decay:
           if (--_slope_counter == 0) {
-            _hard_stop();
+            _stop();
             return;
           }
           break;
 
-        default:
+        case State::sustain:
           for (auto& w: _wins) {
             if (!w.is_active()) continue;
             
             auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
             if (play_head >= _stop_position) { 
-              _int_stop(true);
+              _decay(true);
             }
 
             if (w.is_done()) {
@@ -208,7 +207,7 @@ private:
       _state = State::attack;
     }
 
-    void _hard_stop() {
+    void _stop() {
       _state = State::idle;
       _env.reset();
       _ignore_length = false;
@@ -240,6 +239,7 @@ private:
     Buffer* _buffer;
     std::array<Window, 2> _wins;
     std::function<void(const bool, const uint8_t)> _on_will_stop;
+    const std::array<float, kSliceSlope>& _fade_curve;
 
     float _playhead_shift;
     float _playhead_increment;
