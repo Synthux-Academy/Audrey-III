@@ -19,6 +19,7 @@ public:
     };
 
     Window():
+    _fade_curve   { Hann<kSliceSlope>::curve },
     _start        { 0 },
     _playhead     { 0 },
     _increment    { 0 },
@@ -125,17 +126,18 @@ private:
     NOCOPY(Window)
 
     float _attenuation() {
-      static auto& curve = Hann<kWindowSlope>::curve;
       if (_iterator < kWindowSlope) {
-        return _position.test(Position::start) ? 1.f : curve[_iterator];
+        return _position.test(Position::start) ? 1.f : _fade_curve[_iterator];
       }
       else if (_iterator > kSlopeOutStart) {
-        return _position.test(Position::end) ? 1.f : curve[kWindowSize - _iterator - 1];
+        return _position.test(Position::end) ? 1.f : _fade_curve[kWindowSize - _iterator - 1];
       }
       else return 1.f;
     }
     
     static constexpr size_t kSlopeOutStart { kWindowSize - kWindowSlope };
+
+    const std::array<float, kSliceSlope>& _fade_curve;
 
     float _start;
     float _playhead;
