@@ -110,7 +110,8 @@ void Deck::set_buf_armed(const bool on)
     _is_armed = on;
     if (on && !_is_playing) { _buffer.shift_window(); }
     if (!_is_clocked) { 
-        _detector.set_armed(on); 
+        _detector.set_armed(on);
+        if (!on) _stop_recording();
     }
 };
 
@@ -125,10 +126,10 @@ void Deck::set_tempo(const float value)
 void Deck::set_length(const float norm_length) 
 {
     _norm_length = norm_length;
-    _evaluate_length();
+    _resolve_length();
 };
 
-void Deck::_evaluate_length() {
+void Deck::_resolve_length() {
     auto audio_length = _is_clocked ? 1.f : _norm_length;
     _generator.set_length(audio_length, false);
 
@@ -150,14 +151,11 @@ void Deck::set_clocked(const bool on)
     _generator.set_speed_mode(speed_mode);
 };
 
-void Deck::_set_recording(const bool value) 
+void Deck::_stop_recording() 
 {
-    auto was_recording = _buffer.is_recording();
-    _buffer.set_recording(value);
-    if (was_recording && !value) {
-        _generator.resolve_length();
-        _generator.set_snap_step(_start_step_kof / _tempo);
-    }
+    _buffer.set_recording(false);
+    _generator.resolve_length();
+    _generator.set_snap_step(_start_step_kof / _tempo);
 };
 
 void Deck::tick(const bool common_tick) 
@@ -185,15 +183,15 @@ void Deck::_clock_recording()
         if (!_is_armed) {
             _loop_tick_count = -1;
             _through_loop_ticks = -1;
-            _set_recording(false);
+            _stop_recording();
             _max_loop_ticks = _ticks_per_buffer();
             _record_tempo = _tempo;
-            _evaluate_length();
+            _resolve_length();
         }
     }
     else if (_is_armed) {
         _max_loop_ticks = 0;
-        _set_recording(true);
+        _buffer.set_recording(true);
     }
 };
 
@@ -317,7 +315,9 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
     auto src1 = bus[1];
     if (!_is_clocked) {
         _detector.process(bus[0], bus[1], src0, src1);
-        _set_recording(_detector.is_open());
+        if (_is_armed && _detector.is_open()) {
+            _buffer.set_recording(true);
+        }
     }
 
     if (_buffer.is_recording()) {

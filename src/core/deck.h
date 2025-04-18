@@ -80,10 +80,10 @@ public:
 private:
     NOCOPY(Deck)
 
-    void _set_recording(const bool value);
+    void _stop_recording();
     void _clock_recording();
     uint16_t _ticks_per_buffer();
-    void _evaluate_length();
+    void _resolve_length();
     void _do_play();
     
     const Event* _internal_event(const bool common_tick, const bool track_tick);
