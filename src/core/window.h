@@ -19,7 +19,7 @@ public:
     };
 
     Window():
-    _fade_curve   { Hann<kSliceSlope>::curve },
+    _fade_curve   { Hann<kWindowSlope>::curve },
     _start        { 0 },
     _playhead     { 0 },
     _increment    { 0 },
@@ -137,7 +137,7 @@ private:
     
     static constexpr size_t kSlopeOutStart { kWindowSize - kWindowSlope };
 
-    const std::array<float, kSliceSlope>& _fade_curve;
+    const std::array<float, kWindowSlope>& _fade_curve;
 
     float _start;
     float _playhead;
