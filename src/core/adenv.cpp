@@ -15,7 +15,7 @@ ADEnvelope::ADEnvelope():
 
 void ADEnvelope::_make_shape() {
     if (_shape < 0.25) {
-        _t_attack = 96;
+        _t_attack = 192;
         _t_decay = 4.f * _length * _shape;
     }
     else if (_shape >= 0.25 && _shape <= 0.75) {
@@ -24,7 +24,7 @@ void ADEnvelope::_make_shape() {
         _t_decay = _length * (1.f - shape);
     }
     else {
-        _t_decay = 96;
+        _t_decay = 192;
         _t_attack = _length * (1.f - 4.f * (_shape - .75f));
     }
     _decay_phase = _length - _t_decay;
