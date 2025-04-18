@@ -94,8 +94,9 @@ void BufferWindow::write(const float in0, const float in1) {
     while (offset_write_head >= _buffer_length) offset_write_head -= _buffer_length;
 
     //Write buffer
-    _buffer[0][offset_write_head] = in0 * att;
-    _buffer[1][offset_write_head] = in1 * att;
+    auto att_inv = std::clamp(1.f - att, 0.f, 1.f);
+    _buffer[0][offset_write_head] = in0 * att + _buffer[0][offset_write_head] * att_inv;
+    _buffer[1][offset_write_head] = in1 * att + _buffer[1][offset_write_head] * att_inv;
     
     //Advance write head
     _write_head ++;
