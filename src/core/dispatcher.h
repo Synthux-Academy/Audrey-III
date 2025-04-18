@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "event.h"
 #include "../nocopy.h"
+#include "../expose.h"
 
 namespace spotykach {
 
@@ -108,8 +109,11 @@ private:
         // If the voice should be kept on,
         // take the next one from the queue
         auto vox_idx = _queue[queue_idx];
-        if (vox_idx == _holding_index) {
+        while (vox_idx == _holding_index) {
             queue_idx ++;
+            if (queue_idx == _queue.size()) {
+                queue_idx = 0;
+            }
             vox_idx = _queue[queue_idx];
         }
 

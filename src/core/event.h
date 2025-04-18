@@ -1,6 +1,6 @@
 #pragma once
 
-#include <bitset>
+#include <cstring>
 
 namespace spotykach {
 
@@ -17,6 +17,14 @@ namespace spotykach {
 
         bool on;
         bool one_shot;
+    };
+
+    inline Event make_event(const bool one_shot = false) {
+        Event e;
+        std::memset(&e, 0, sizeof(Event));
+        e.on = true;
+        e.one_shot = one_shot;
+        return e;
     };
 
 };

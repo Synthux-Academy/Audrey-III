@@ -41,7 +41,8 @@ void Generator::set_shape(const float norm) {
 }
 
 void Generator::set_length(const float norm, const bool snap) {
-    _norm_length = norm * norm;
+    _norm_length = norm;
+    if (!snap) _norm_length *= norm;
     resolve_length(snap);
 }
 
@@ -150,7 +151,6 @@ void Generator::set_retrigger(uint8_t value) {
 void Generator::trigger(const uint8_t vox_idx, const Event* event) {
   auto offset = _get_start_offset();
   auto& s = _slices[vox_idx];
-  
   if (_discrete_param) {
     s.set_start(_start);
     s.set_playhead_increment(_target_increment);

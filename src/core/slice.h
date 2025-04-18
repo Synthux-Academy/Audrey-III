@@ -44,6 +44,8 @@ class Slice {
         _vox_idx = vox_idx;
     }
 
+    uint8_t idx() { return _vox_idx; }
+
     void trigger(const bool one_shot = false) {
       _is_one_shot = one_shot;
 
@@ -178,17 +180,15 @@ private:
               }
               if (playhead >= _length - _window_margin) {
                 position.set(Window::Position::end);
-                _ignore_length = true;
+                _ignore_length = !is_first;
               }
               w.set_position(position);
 
-              //Initially incrementing one sample at a time in either deirection
-              if (_playhead_shift != 0) {
-                // Upon start the first window starts with zero...
-                if (playhead != 0) {
+              // Upon start the first window starts with zero...
+              if (_playhead_shift != 0 && playhead != 0) {
                   //... afterwards every window gets shifted by delta
-                  playhead += _playhead_shift * (_is_reverse ? -1.f : 1.f);
-                }
+                  if (_is_reverse) playhead -= _playhead_shift;
+                  else playhead += _playhead_shift;
               }
 
               auto increment = _playhead_increment + _playhead_increment_offset;

@@ -732,9 +732,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
                 _hold_clear_a.begin();
             }
             else {
-                Event e;
-                e.on = true;
-                e.one_shot = deck_a.mode() == Mode::Slice;
+                auto e = make_event(deck_a.mode() == Mode::Slice);
                 deck_a.trigger(&e);
             }
             break;
@@ -746,9 +744,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
                 _hold_clear_b.begin();
             }
             else {
-                Event e;
-                e.on = true;
-                e.one_shot = deck_b.mode() == Mode::Slice;
+                auto e = make_event(deck_b.mode() == Mode::Slice);
                 deck_b.trigger(&e);    
             }
             break;

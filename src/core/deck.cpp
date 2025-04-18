@@ -6,14 +6,6 @@
 
 using namespace spotykach;
 
-Event make_event(const bool one_shot = true) {
-    Event e;
-    std::memset(&e, 0, sizeof(Event));
-    e.on = true;
-    e.one_shot = one_shot;
-    return e;
-}
-
 Deck::Deck():
 _pattern_divider     { Divider(kPPQN, Every::_32th) },
 _drifter             { Drifter(_generator, _dispatcher) },
@@ -83,7 +75,7 @@ void Deck::set_mode(const Mode new_mode)
     }
 };
 
-void Deck::trigger(Event* event, const bool ephemeral) 
+void Deck::trigger(Event* event, const bool ephemeral, const bool hold) 
 {
     if (_track.is_recording() && !ephemeral) {
         if (_mode == Mode::Slice && _track.is_empty()) {
@@ -96,8 +88,6 @@ void Deck::trigger(Event* event, const bool ephemeral)
         _drifter.layer(event);
     }
     else {
-        //Hold first slice
-        auto hold = _is_playing && _track.is_empty();
         _dispatcher.event_on(event, hold); 
     }
 };
@@ -251,10 +241,8 @@ void Deck::clear_sequence() {
     _track.clear();
     _dispatcher.all_off();
     if (_mode == Mode::Slice && _is_playing) {
-        Event e;
-        memset(&e, 0, sizeof(Event));
-        e.on = true;
-        trigger(&e, true);
+        auto e = make_event();
+        trigger(&e, true, true);
     }
 }
 
@@ -302,7 +290,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
         }
         if (_loop_tick_count >= _loop_ticks || kickstart) {
             _loop_tick_count = 0;
-            static Event event = make_event();
+            static Event event = make_event(true);
             return &event;
         }
     }
@@ -356,7 +344,7 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx)
             _dispatcher.event_on(&e);
             break;
         
-        case Mode::Slice:
+        case Mode::Slice: 
             if (_track.is_empty()) _dispatcher.event_on(&e, _dispatcher.is_holding(vox_idx));
             break;
 

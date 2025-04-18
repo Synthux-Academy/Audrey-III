@@ -1,8 +1,5 @@
 #pragma once
 
-#ifndef DECK_H
-#define DECK_H
-
 #include "../nocopy.h"
 #include "detector.h"
 #include "buffer.h"
@@ -61,7 +58,7 @@ public:
     void set_clocked(const bool on);
     
     void tick(const bool common_tick);
-    void trigger(Event *, bool ephemeral = false);
+    void trigger(Event *, const bool ephemeral = false, const bool hold = false);
 
     void set_start(const float value);
 
@@ -127,5 +124,3 @@ private:
     
 };
 };
-
-#endif

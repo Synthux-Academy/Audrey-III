@@ -68,7 +68,6 @@ void Track::set_recording(const bool value) {
             _rec_end = _write_slot;
             if (_rec_counter > kLength) _rec_start = _write_slot - 1;
             rewind();
-        //    Expose::values().rec_end = _rec_end;`
         }
     }
     else if (!_is_recording && value) {
@@ -84,7 +83,6 @@ void Track::add_event(const Event *event) {
     if (_is_pending) {
         if (_rec_start == kNone) {
             _rec_start = _write_slot;
-//            Expose::values().rec_start = _rec_start;
         }
         _is_recording = true;
         _is_pending = false;
@@ -97,7 +95,6 @@ void Track::add_event(const Event *event) {
         _last_hit_slot = _slice_slot;
         _is_empty = false;
     }
-    // Expose::values().slot = _write_slot;
 };
 
 void Track::add_p1(const float value) {
@@ -162,11 +159,9 @@ void Track::_advance_read_slot() {
     _read_slot ++;
     if (_read_slot == kLength) { 
         _read_slot = 0; 
-    //    Expose::values().wrap_length = true;
     }
     else if (_read_slot == _rec_end) { 
         _read_slot = _rec_start;  
-    //    Expose::values().wrap_end = true;
     }
 };
 
