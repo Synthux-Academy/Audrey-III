@@ -1,18 +1,20 @@
 #include "buffer.window.h"
 #include <cstring>
+#include "hann.h"
 
 using namespace spotykach;
 
 BufferWindow::BufferWindow():
+_fade_curve     { Hann<kSliceSlope>::curve },
 _buffer         { nullptr },
 _buffer_length  { 0 },
 _offset         { 0 },
 _length         { 0 },
 _write_head     { 0 },
 _read_head      { 0 },
-_env_position   { 0 },
-_is_cut         { false },
-_is_recording   { false }
+_fade_counter   { 0 },
+_state          { State::idle },
+_is_cut         { false }
 {}
 
 void BufferWindow::init(float **buf, size_t length) {
@@ -21,13 +23,23 @@ void BufferWindow::init(float **buf, size_t length) {
 };
 
 void BufferWindow::set_recording(const bool is_rec_on) {
-    if (!_is_recording && is_rec_on) {
-        _write_head = _read_head;
+    switch (_state) {
+        case State::idle: 
+            if (is_rec_on) {
+                _write_head = _read_head;
+                _state = State::fadein;
+            }
+            break;
+        
+        case State::fadeout: break;
+        
+        default:
+            if (!is_rec_on) {
+                _is_cut = _length > 0;
+                _length += kSliceSlope;
+                _state = State::fadeout;
+            }
     }
-    else if (_is_recording && !is_rec_on) {
-        _is_cut = _length > 0;
-    }
-    _is_recording = is_rec_on;
 };
 
 void BufferWindow::reset(const bool shift) {
@@ -47,7 +59,7 @@ void BufferWindow::reset(const bool shift) {
     _read_head = 0;
     _length = 0;
     _is_cut = false;
-    _is_recording = false;
+    _state = State::idle;
 };
 
 void BufferWindow::read(size_t frame, float& out0, float& out1) {
@@ -63,30 +75,34 @@ void BufferWindow::read(size_t frame, float& out0, float& out1) {
     _read_head = frame;
 };
 
-size_t BufferWindow::write(const float in0, const float in1) {
+void BufferWindow::write(const float in0, const float in1) {
+    auto att = 1.f;
+    switch (_state) {
+        case State::idle: return;
+        case State::sustain: break;
+        case State::fadein:
+            att = _fade_curve[_fade_counter];
+            if (++_fade_counter == kSliceSlope - 1) _state = State::sustain;
+            break;
+
+        case State::fadeout:
+            att = _fade_curve[_fade_counter];
+            if (--_fade_counter == 0) _state = State::idle;
+            break;
+    }
     auto offset_write_head = _write_head + _offset;
-    auto recorded_length = offset_write_head;
     while (offset_write_head >= _buffer_length) offset_write_head -= _buffer_length;
 
     //Write buffer
-    _buffer[0][offset_write_head] = in0;
-    _buffer[1][offset_write_head] = in1;
+    _buffer[0][offset_write_head] = in0 * att;
+    _buffer[1][offset_write_head] = in1 * att;
     
     //Advance write head
     _write_head ++;
     if (_is_cut) {
-        if (_write_head == _length) {
-            _write_head = 0;
-        }
+        if (_write_head == _length) _write_head = 0;
     }
     else {
         _length = _write_head;
     }
-
-    return recorded_length;
 };
-
-void BufferWindow::set_is_flex_length(const bool val) { 
-    _is_flex_length = val; 
-    if (_is_flex_length) _is_cut = false;
-}

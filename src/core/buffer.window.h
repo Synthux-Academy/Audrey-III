@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdlib>
+#include <array>
 #include <stdint.h>
+#include "config.h"
 #include "../nocopy.h"
 
 namespace spotykach {
@@ -17,7 +19,7 @@ public:
 
     void read(size_t frame, float& out0, float& out1);
     
-    size_t write(const float in0, const float in1);
+    void write(const float in0, const float in1);
     
     size_t length() const { return _length; }
 
@@ -26,12 +28,21 @@ public:
     void reset(const bool shift);
 
     void set_recording(const bool is_rec_on);
-    bool is_recording() const { return _is_recording; }
+    bool is_recording() const { return _state != State::idle; }
 
     void set_is_flex_length(const bool val);
 
 private:
     NOCOPY(BufferWindow)
+
+    enum class State: uint8_t {
+        idle,
+        fadein,
+        sustain,
+        fadeout
+    };
+
+    const std::array<float, kSliceSlope>& _fade_curve;
 
     float** _buffer;
     size_t  _buffer_length;
@@ -40,10 +51,9 @@ private:
     size_t  _target_length;
     size_t  _write_head;
     size_t  _read_head;
-    size_t  _env_position;
+    size_t  _fade_counter;
+    State   _state;
     bool    _is_cut;
-    bool    _is_flex_length;
-    bool    _is_recording;
 };
 
 };
