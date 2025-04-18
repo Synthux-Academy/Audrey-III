@@ -22,8 +22,8 @@ static float DSY_SDRAM_BSS _srcBuf1R[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf2L[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf2R[kSourceBufferLength];
 
-static float DSY_SDRAM_BSS _srcBuf3L[kSourceBufferLength];
-static float DSY_SDRAM_BSS _srcBuf3R[kSourceBufferLength];
+// static float DSY_SDRAM_BSS _srcBuf3L[kSourceBufferLength];
+// static float DSY_SDRAM_BSS _srcBuf3R[kSourceBufferLength];
 
 static Event DSY_SDRAM_BSS _trackBufA[Track::kLength];
 static Event DSY_SDRAM_BSS _trackBufB[Track::kLength];

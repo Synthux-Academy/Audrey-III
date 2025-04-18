@@ -56,6 +56,8 @@ public:
             case Type::square: return _osc.Process();
             case Type::random: return _random.process();
         }
+
+        return 0;
      }
 
 private:
