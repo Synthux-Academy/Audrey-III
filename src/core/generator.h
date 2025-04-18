@@ -43,8 +43,6 @@ public:
   
   void set_shape(const float);
 
-  void resolve_length(const bool snap = false);
-
   void set_pitch(const float);
 
   bool set_speed(const float);
@@ -74,6 +72,7 @@ private:
   NOCOPY(Generator)
 
   int32_t _get_start_offset();
+  void _resolve_length(const bool snap = false);
 
   Buffer* _buffer;
   std::array<Slice, kSlicesCount> _slices;

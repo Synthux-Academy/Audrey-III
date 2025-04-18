@@ -130,17 +130,17 @@ void Deck::set_length(const float norm_length)
 };
 
 void Deck::_resolve_length() {
-    auto audio_length = _is_clocked ? 1.f : _norm_length;
-    _generator.set_length(audio_length, false);
+    auto norm_length = _is_clocked ? 1.f : _norm_length;
+    _generator.set_length(norm_length, false);
 
-    if (!_is_clocked || _max_loop_ticks == 0) return;
+    if (!(_is_clocked && _max_loop_ticks > 0)) return;
 
-    auto length = static_cast<uint16_t>(_norm_length * _max_loop_ticks);
-    if (_max_loop_ticks > 0) length = std::max(uint16_t(1), length);
-    if (!is_buf_recording() && length == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
+    auto loop_ticks = static_cast<uint16_t>(_norm_length * _max_loop_ticks);
+    if (_max_loop_ticks > 0) loop_ticks = std::max(uint16_t(1), loop_ticks);
+    if (!is_buf_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
         _adjust_count = true;
     }
-    _loop_ticks = length;
+    _loop_ticks = loop_ticks;
 }
 
 void Deck::set_clocked(const bool on) 
@@ -154,8 +154,8 @@ void Deck::set_clocked(const bool on)
 void Deck::_stop_recording() 
 {
     _buffer.set_recording(false);
-    _generator.resolve_length();
     _generator.set_snap_step(_start_step_kof / _tempo);
+    _resolve_length();
 };
 
 void Deck::tick(const bool common_tick) 

@@ -43,10 +43,10 @@ void Generator::set_shape(const float norm) {
 void Generator::set_length(const float norm, const bool snap) {
     _norm_length = norm;
     if (!snap) _norm_length *= norm;
-    resolve_length(snap);
+    _resolve_length(snap);
 }
 
-void Generator::resolve_length(const bool snap) {
+void Generator::_resolve_length(const bool snap) {
   _length = static_cast<size_t>(_norm_length * _buffer->length()); 
   if (snap && _snap_step > 1.f) {
     auto fraction = static_cast<size_t>(_norm_length / _snap_step);
