@@ -9,10 +9,10 @@
 namespace spotykach {
 
 static const uint32_t kDecksCount           { 2 };
-static const uint32_t kBuffersPerDeckCount  { 2 };
+static const uint32_t kBuffersPerDeckCount  { 1 };
 static const uint32_t kChannelsCount        { 2 };
 static const uint32_t kSampleRate           { 48000 };
-static const uint32_t kSourceMaxSeconds     { 42 };
+static const uint32_t kSourceMaxSeconds     { 55 };
 
 static const size_t kSourceBufferLength = kSourceMaxSeconds * kSampleRate;
 
@@ -24,9 +24,6 @@ static float DSY_SDRAM_BSS _srcBuf2R[kSourceBufferLength];
 
 static float DSY_SDRAM_BSS _srcBuf3L[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf3R[kSourceBufferLength];
-
-static float DSY_SDRAM_BSS _srcBuf4L[kSourceBufferLength];
-static float DSY_SDRAM_BSS _srcBuf4R[kSourceBufferLength];
 
 static Event DSY_SDRAM_BSS _trackBufA[Track::kLength];
 static Event DSY_SDRAM_BSS _trackBufB[Track::kLength];
@@ -64,11 +61,7 @@ private:
         _srcBuf1L,
         _srcBuf1R,
         _srcBuf2L,
-        _srcBuf2R,
-        _srcBuf3L,
-        _srcBuf3R,
-        _srcBuf4L,
-        _srcBuf4R
+        _srcBuf2R
     };
 };
 

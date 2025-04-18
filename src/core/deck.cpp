@@ -29,11 +29,11 @@ _adjust_count        { false }
     //
 };
 
-void Deck::init(const float sample_rate, float **buf_a, float **buf_b, const size_t size) 
+void Deck::init(const float sample_rate, float **buf_a, const size_t size) 
 {
     _start_step_kof = 15.f * sample_rate;
 
-    _buffer.init(buf_a, buf_b, size);
+    _buffer.init(buf_a, size);
     _generator.init(&_buffer);
     _generator.ref = ref;
 

@@ -12,7 +12,7 @@ class Buffer {
     Buffer() = default;
     ~Buffer() = default;
   
-    void init(float **buf_a, float **buf_b, const size_t length);
+    void init(float **buf, const size_t length);
 
     void read(size_t frame, float& out0, float& out1);
     void write(const float in0, const float in1);
@@ -20,19 +20,18 @@ class Buffer {
 
     void shift_window();
     void set_recording(const bool is_rec_on);
-    bool is_recording() const { return _win_a.is_recording() || _win_b.is_recording(); }
+    bool is_recording() const { return _win.is_recording(); }
 
-    void set_is_flex_length(const bool val) { _win_a.set_is_flex_length(val); }
-    size_t length() { return _win_a.length(); }
-    bool is_empty() const { return _win_a.is_empty() && _win_b.is_empty(); }
+    void set_is_flex_length(const bool val) { _win.set_is_flex_length(val); }
+    size_t length() { return _win.length(); }
+    bool is_empty() const { return _win.is_empty(); }
     
     void wrap();
 
   private:
     NOCOPY(Buffer)
 
-    BufferWindow _win_a;
-    BufferWindow _win_b;
+    BufferWindow _win;
 
     bool _is_flex_length;
     bool _write_main_window;

@@ -33,7 +33,7 @@ public:
 
     uint8_t ref;
 
-    void init(const float sample_rate, float **buf_a, float **buf_b, const size_t size);
+    void init(const float sample_rate, float **buf_a, const size_t size);
     void process(const float in0, const float in1, float& out0, float& out1);
 
     void plus_retrigger();
