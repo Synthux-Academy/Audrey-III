@@ -25,7 +25,6 @@ _adjust_count        { false }
 {
     //Because mode is Loop
     _dispatcher.set_mode(DispatcherMode::Mono); 
-    _generator.set_discrete_param(false);
     //
 };
 
@@ -66,8 +65,6 @@ void Deck::set_mode(const Mode new_mode)
         case Mode::Slice:   _dispatcher.set_mode(DispatcherMode::Poly);  break;
         case Mode::Drift:   _dispatcher.set_mode(DispatcherMode::Chord); break;
     }
-
-    _generator.set_discrete_param(_mode == Mode::Slice);
 
     if (_is_playing && !_is_clocked && _mode != Mode::Slice) {
         auto e = make_event(false);
