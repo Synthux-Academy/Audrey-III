@@ -12,14 +12,15 @@ _snap_step        { 1 },
 _increment        { 1.f },
 _target_increment { 1.f },
 _speed            { 1.f },
-_retrig_offset    { 0 },
+_shift_offset     { 0 },
 _speed_mode       { SpeedMode::tape },
-_retrig           { _retrig },
-_retrig_cnt       { _retrig_cnt },
+_shift            { _shift },
+_shift_cnt        { _shift_cnt },
 _reverse          { false }
 {};
 
-void Generator::init(Buffer* buffer) {
+void Generator::init(Buffer* buffer) 
+{
   _buffer = buffer;
   uint8_t cnt = 0;
   for (auto& s: _slices) {
@@ -28,32 +29,13 @@ void Generator::init(Buffer* buffer) {
   }
 };
 
-void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&& on_slice_stop) {
+void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&& on_slice_stop) 
+{
   for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
 }
 
-void Generator::set_shape(const float norm) {
-  for (auto& s: _slices) s.set_shape(norm);
-}
-
-void Generator::set_length(const float norm, const bool snap) {
-    _norm_length = norm;
-    if (!snap) _norm_length *= norm;
-    _resolve_length(snap);
-}
-
-void Generator::_resolve_length(const bool snap) {
-  _length = static_cast<size_t>(_norm_length * _buffer->length()); 
-  if (snap && _snap_step > 1.f) {
-    auto fraction = static_cast<size_t>(_norm_length / _snap_step);
-    _length = fraction * _snap_step;
-  }
-
-  for (auto& s: _slices) s.set_length(std::max(_length, Slice::kMinLength));
-}
-
-void Generator::set_start(const float value, const bool snap) {
-  _change.set(Param::Start);
+void Generator::set_start(const float value, const bool snap) 
+{
   auto start = value * static_cast<float>(_buffer->length());
   if (snap && _snap_step > 1.f) {
     auto fraction = static_cast<size_t>(start / _snap_step);
@@ -65,17 +47,39 @@ void Generator::set_start(const float value, const bool snap) {
   }
 };
 
+void Generator::set_length(const float norm, const bool snap) 
+{
+    _norm_length = norm;
+    if (!snap) _norm_length *= norm;
+    _resolve_length(snap);
+}
+
+void Generator::_resolve_length(const bool snap) 
+{
+  _length = static_cast<size_t>(_norm_length * _buffer->length()); 
+  if (snap && _snap_step > 1.f) {
+    auto fraction = static_cast<size_t>(_norm_length / _snap_step);
+    _length = fraction * _snap_step;
+  }
+  for (auto& s: _slices) s.set_length(std::max(_length, Slice::kMinLength));
+}
+
+void Generator::set_shape(const float norm) 
+{
+  for (auto& s: _slices) s.set_shape(norm);
+}
+
 void Generator::pos_size_mod_in(const float value) 
 {
   _start_mod_offset = 0;
   _length_mod_offset = 0;
   switch (_pos_size_mod_dest) {
-    case ModDestination::start: 
-      _start_mod_offset = value; 
+    case ModDestination::start:
+      _start_mod_offset = value;
       break;
 
     case ModDestination::size: 
-      _length_mod_offset = value; 
+      _length_mod_offset = value;
       break;
 
     case ModDestination::both:
@@ -85,7 +89,8 @@ void Generator::pos_size_mod_in(const float value)
   }
 }
 
-void Generator::set_speed_mode(const SpeedMode mode) {
+void Generator::set_speed_mode(const SpeedMode mode) 
+{
   _speed_mode = mode;
   for (auto& s: _slices) s.set_speed_mode(mode);
 }
@@ -94,14 +99,16 @@ void Generator::set_speed_mode(const SpeedMode mode) {
 //Provides a shelf between 0.45 and 0.55 with
 //smooth transition to the ranges left and right from it
 //In 0...1, out 0...2
-float mapped_value(const float val) {
+float mapped_value(const float val) 
+{
     if (val <= .45f) return 2.222222f * val;
     if (val >= .55f) return 2.222222f * val - 0.222222f;
     return 1.f;
 }
 
 // Only for digital mode, when speed and pitch are detached
-void Generator::set_pitch(const float pitch) {
+void Generator::set_pitch(const float pitch) 
+{
   if (_speed_mode == SpeedMode::digital) {
     _target_increment = mapped_value(pitch);
   }
@@ -109,8 +116,8 @@ void Generator::set_pitch(const float pitch) {
 
 // For tape mode it's both speed and pitch,
 // for digital -> time stretching
-bool Generator::set_speed(const float speed) {
-  _change.set(Param::Speed);
+bool Generator::set_speed(const float speed) 
+{
   switch (_speed_mode) {
     case SpeedMode::tape: {
       _target_increment = mapped_value(speed);
@@ -133,22 +140,25 @@ bool Generator::set_speed(const float speed) {
   }
 };
 
-void Generator::set_reverse(const bool value) {
+void Generator::set_reverse(const bool value) 
+{
   _reverse = value;
   for (auto& s: _slices) {
     s.set_reverse(value);
   }
 };
 
-void Generator::set_retrigger(uint8_t value) {
-  _retrig = value;
-  if (_retrig == 0) {
-    _retrig_offset = 0;
-    _retrig_cnt = 0;
+void Generator::set_shift(uint8_t value) 
+{
+  _shift = value;
+  if (_shift == 0) {
+    _shift_offset = 0;
+    _shift_cnt = 0;
   }
 }
 
-void Generator::trigger(const uint8_t vox_idx, const Event* event) {
+void Generator::trigger(const uint8_t vox_idx, const Event* event) 
+{
   auto start_offset = _get_start_offset();
   auto& s = _slices[vox_idx];
   if (_discrete_param) {
@@ -172,37 +182,40 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event) {
   s.trigger(event->one_shot);
 };
 
-int32_t Generator::_get_start_offset() {
+int32_t Generator::_get_start_offset() 
+{
   auto max_length = static_cast<int32_t>(_buffer->length());
   auto start = static_cast<int32_t>(_start);
-  //Retrigger
-  if (_retrig > 0) {
-    if (++_retrig_cnt == _retrig) {
-      _retrig_cnt = 0;
-      _retrig_offset += _length;
+  //Shift
+  if (_shift > 0) {
+    if (++_shift_cnt == _shift) {
+      _shift_cnt = 0;
+      _shift_offset += _length;
     }
     //Wrap offset start
-    auto retrig_start = start + _retrig_offset;
-    while (retrig_start > max_length) retrig_start -= max_length;
+    auto shift_start = start + _shift_offset;
+    while (shift_start > max_length) shift_start -= max_length;
     //Trim offset preventing overflow
-    if (retrig_start > start) _retrig_offset = retrig_start - start;
-    start = retrig_start;
+    if (shift_start > start) _shift_offset = shift_start - start;
+    start = shift_start;
   }
 
   //Start offset
-  auto offset_start = start + _start_mod_offset;
+  auto offset_start = start + _start_mod_offset * max_length;
   while (offset_start > max_length) offset_start -= max_length;
   while (offset_start < 0) offset_start += max_length;
   auto pos_offset = offset_start - start;
-  return pos_offset + _retrig_offset;
+  return pos_offset + _shift_offset;
 }
 
-void Generator::stop(uint8_t slice_idx) {
+void Generator::stop(uint8_t slice_idx) 
+{
   auto& s = _slices[slice_idx];
   if (s.is_playing()) s.stop();
 }
 
-void Generator::process(float& out0, float& out1) {
+void Generator::process(float& out0, float& out1) 
+{
   out0 = 0;
   out1 = 0;
 

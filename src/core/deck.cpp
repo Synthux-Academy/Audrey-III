@@ -89,16 +89,16 @@ void Deck::trigger(Event* event, const bool ephemeral, const bool hold)
     }
 };
 
-void Deck::plus_retrigger() 
+void Deck::plus_shift() 
 {
-    auto r = _generator.retrigger(); 
-    if (r < 8) _generator.set_retrigger(r + 1);
+    auto r = _generator.shift(); 
+    if (r < 8) _generator.set_shift(r + 1);
 };
 
-void Deck::minus_retrigger() 
+void Deck::minus_shift() 
 { 
-    auto r = _generator.retrigger();
-    if (r > 0) _generator.set_retrigger(r - 1);
+    auto r = _generator.shift();
+    if (r > 0) _generator.set_shift(r - 1);
 };
 
 void Deck::set_buf_armed(const bool on) 
@@ -310,7 +310,6 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
     }
     // auto s = _test_osc.process();
     // _inout_mix.Process(s, s, bus[0], bus[1], bus[0], bus[1]);
-
     _inout_mix.Process(in0, in1, bus[0], bus[1], bus[0], bus[1]);
 
     auto src0 = bus[0];

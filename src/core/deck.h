@@ -36,8 +36,9 @@ public:
     void init(const float sample_rate, float **buf_a, const size_t size);
     void process(const float in0, const float in1, float& out0, float& out1);
 
-    void plus_retrigger();
-    void minus_retrigger();
+    //Currently unused
+    void plus_shift();
+    void minus_shift();
 
     bool is_active() const { return _is_playing || _is_armed || _is_about_to_play || _track.is_recording(); }
 

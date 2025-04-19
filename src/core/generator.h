@@ -44,8 +44,8 @@ public:
   void pitch_speed_mod_in(const float value) { _speed_mod_offset = value; }
   void set_pos_size_mod_destination(const ModDestination val) { _pos_size_mod_dest = val; }
 
-  uint8_t retrigger() const { return _retrig; };
-  void set_retrigger(const uint8_t);
+  uint8_t shift() const { return _shift; };
+  void set_shift(const uint8_t);
   
   void set_length(const float, const bool);
   
@@ -83,8 +83,6 @@ private:
   Buffer* _buffer;
   std::array<Slice, kSlicesCount> _slices;
 
-  std::bitset<Param::Count> _change;
-
   float _start;
   float _start_mod_offset;
 
@@ -100,15 +98,15 @@ private:
   float _speed;
   float _speed_mod_offset;
 
-  int32_t _retrig_offset;
+  int32_t _shift_offset;
   int32_t _start_offset;
 
   ModDestination _pos_size_mod_dest;
 
   SpeedMode _speed_mode;
 
-  uint8_t _retrig;
-  uint8_t _retrig_cnt;
+  uint8_t _shift;
+  uint8_t _shift_cnt;
 
   bool _reverse;
   bool _discrete_param;
