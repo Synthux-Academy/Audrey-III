@@ -23,6 +23,8 @@ public:
 
     void init();
     void process();
+    void read_cv();
+
     bool read_clock() { return false; }
     void show_rec();
 

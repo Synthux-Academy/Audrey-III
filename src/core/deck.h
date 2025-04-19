@@ -68,9 +68,9 @@ public:
     Mode mode() const { return _mode; }
     void set_mode(const Mode val);
 
-    void set_inout_mix(const float val) { _inout_mix.SetStage(val); }
-
-    void mod_in(const float lfo) { _generator.mod_in(lfo); }
+    void set_inout_mix(const float val) { _in_out_mix = val; }
+    void inout_mix_mod_in(const float val) { _in_out_mix_offset = val; }
+    void resolve_in_out_mix();
 
     Track& track() { return _track; }
     Drifter& drifter() { return _drifter; }
@@ -107,6 +107,9 @@ private:
     float _norm_length;
 
     float _start_step_kof;
+
+    float _in_out_mix;
+    float _in_out_mix_offset;
 
     int16_t _loop_tick_count;
     int16_t _max_loop_ticks;

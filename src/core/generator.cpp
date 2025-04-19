@@ -11,12 +11,8 @@ _length           { Slice::kMinLength }, //100ms @48K
 _snap_step        { 1 },
 _increment        { 1.f },
 _target_increment { 1.f },
-_start_mod_amnt   { 0.f },
 _speed            { 1.f },
-_speed_mod_amnt   { 0.f },
-_speed_offset     { 0.f },
 _retrig_offset    { 0 },
-_start_offset     { 0 },
 _speed_mode       { SpeedMode::tape },
 _retrig           { _retrig },
 _retrig_cnt       { _retrig_cnt },
@@ -69,16 +65,24 @@ void Generator::set_start(const float value, const bool snap) {
   }
 };
 
-void Generator::set_start_mod_amnt(const float value) { 
-  _start_mod_amnt = value;
-};
+void Generator::pos_size_mod_in(const float value) 
+{
+  _start_mod_offset = 0;
+  _length_mod_offset = 0;
+  switch (_pos_size_mod_dest) {
+    case ModDestination::start: 
+      _start_mod_offset = value; 
+      break;
 
-void Generator::mod_in(const float value) {
-  if (_start_mod_amnt < 0.05) _start_offset = 0;
-  else _start_offset = static_cast<int32_t>(value * _start_mod_amnt * _buffer->length());
+    case ModDestination::size: 
+      _length_mod_offset = value; 
+      break;
 
-  if (_speed_mod_amnt < 0.05) _speed_offset = 0;
-  else _speed_offset = std::clamp(value * _speed_mod_amnt, -1.f, 1.f);
+    case ModDestination::both:
+      _start_mod_offset = value;
+      _length_mod_offset = value;
+      break;
+  }
 }
 
 void Generator::set_speed_mode(const SpeedMode mode) {
@@ -129,10 +133,6 @@ bool Generator::set_speed(const float speed) {
   }
 };
 
-void Generator::set_speed_mod_amnt(const float value) {
-  _speed_mod_amnt = value;
-}
-
 void Generator::set_reverse(const bool value) {
   _reverse = value;
   for (auto& s: _slices) {
@@ -149,7 +149,7 @@ void Generator::set_retrigger(uint8_t value) {
 }
 
 void Generator::trigger(const uint8_t vox_idx, const Event* event) {
-  auto offset = _get_start_offset();
+  auto start_offset = _get_start_offset();
   auto& s = _slices[vox_idx];
   if (_discrete_param) {
     s.set_start(_start);
@@ -166,8 +166,8 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event) {
     s.set_length(length);
   }
   
-  s.set_speed_offset(_speed_offset);
-  s.set_start_offset(offset);
+  s.set_start_offset(start_offset);
+  s.set_playhead_increment_offset(_speed_mod_offset);
   
   s.trigger(event->one_shot);
 };
@@ -190,7 +190,7 @@ int32_t Generator::_get_start_offset() {
   }
 
   //Start offset
-  auto offset_start = start + _start_offset;
+  auto offset_start = start + _start_mod_offset;
   while (offset_start > max_length) offset_start -= max_length;
   while (offset_start < 0) offset_start += max_length;
   auto pos_offset = offset_start - start;

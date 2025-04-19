@@ -55,7 +55,7 @@ void Deck::init(const float sample_rate, float **buf_a, const size_t size)
     _dispatcher.set_on_event_off(on_event_off);
 };
 
-void Deck::set_mode(const Mode new_mode) 
+void Deck::set_mode(const Mode new_mode)
 {
     if (new_mode == _mode) return;
     _mode = new_mode;
@@ -294,6 +294,10 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
     ////////////////////////////////////////////////////
 };
 
+void Deck::resolve_in_out_mix() {
+    _inout_mix.SetStage(std::clamp(_in_out_mix + _in_out_mix_offset, 0.f, 1.f));
+}
+
 void Deck::process(const float in0, const float in1, float& out0, float& out1) 
 {
     float bus[2] = { 0.f, 0.f};
@@ -306,6 +310,7 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
     }
     // auto s = _test_osc.process();
     // _inout_mix.Process(s, s, bus[0], bus[1], bus[0], bus[1]);
+
     _inout_mix.Process(in0, in1, bus[0], bus[1], bus[0], bus[1]);
 
     auto src0 = bus[0];

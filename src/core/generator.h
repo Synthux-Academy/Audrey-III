@@ -18,6 +18,12 @@ public:
     Count
   };
 
+  enum class ModDestination: uint8_t {
+    start,
+    size,
+    both
+  };
+
   static constexpr uint8_t kSlicesCount = 4;
 
   Generator();
@@ -34,7 +40,9 @@ public:
 
   void set_snap_step(const float value) { _snap_step = value; }
 
-  void mod_in(const float);
+  void pos_size_mod_in(const float);
+  void pitch_speed_mod_in(const float value) { _speed_mod_offset = value; }
+  void set_pos_size_mod_destination(const ModDestination val) { _pos_size_mod_dest = val; }
 
   uint8_t retrigger() const { return _retrig; };
   void set_retrigger(const uint8_t);
@@ -47,23 +55,21 @@ public:
 
   bool set_speed(const float);
 
+  // If set to true, start, size and pitch are applied 
+  // once at the beginning of the slice
   void set_discrete_param(const bool value) { _discrete_param = value; }
 
-  float increment() { return _increment; }
+  float increment() const { return _increment; }
 
   bool is_speed_mode(const SpeedMode mode) const { return _speed_mode == mode; }
   void set_speed_mode(const SpeedMode);
 
-  void set_speed_mod_amnt(const float);
-
   bool is_reverse() const { return _reverse; }
-
-  void set_reverse(bool);
+  void set_reverse(const bool);
 
   void trigger(const uint8_t vox_idx, const Event* event);
 
   void stop(uint8_t slice_idx);
-
   void set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&&);
 
   void process(float& out0, float& out1);
@@ -80,20 +86,24 @@ private:
   std::bitset<Param::Count> _change;
 
   float _start;
+  float _start_mod_offset;
+
   float _norm_length;
+  float _length_mod_offset;
   size_t _length;
+
   size_t _snap_step;
 
   float _increment;
   float _target_increment;
 
-  float _start_mod_amnt;
   float _speed;
-  float _speed_mod_amnt;
-  float _speed_offset;
+  float _speed_mod_offset;
 
   int32_t _retrig_offset;
   int32_t _start_offset;
+
+  ModDestination _pos_size_mod_dest;
 
   SpeedMode _speed_mode;
 

@@ -123,6 +123,7 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
                            size_t                    size)
 {
     _hw.ProcessAnalogControls();
+    _ui.read_cv();
     _core.process(in, out, size);
 }
 

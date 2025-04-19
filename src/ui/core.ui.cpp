@@ -107,6 +107,21 @@ void CoreUI::process()
     }
 };
 
+void CoreUI::read_cv() {
+    auto pos_size_mod_a = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
+    auto speed_mod_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
+    auto& deck_a = _core.deck(Deck::A);
+    deck_a.slices().pos_size_mod_in(pos_size_mod_a);
+    deck_a.slices().pitch_speed_mod_in(speed_mod_a);
+
+
+    auto pos_size_mod_b = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
+    auto speed_mod_b = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
+    auto& deck_b = _core.deck(Deck::B);
+    deck_b.slices().pos_size_mod_in(pos_size_mod_b);
+    deck_b.slices().pitch_speed_mod_in(speed_mod_b);
+}
+
 void CoreUI::_process_ui_queue()
 {
     auto& deck_a = _core.deck(Deck::A); 
@@ -149,7 +164,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_MOD_AMT_A: 
-                    deck_a.slices().set_speed_mod_amnt(val);
+                    
                     break;
 
                 // DECK B //////////////////////////////////////
@@ -182,7 +197,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_MOD_AMT_B: 
-                    deck_b.slices().set_start_mod_amnt(val);
+                    
                     break;
 
                 case Hardware::CTRL_SPOTYKACH:

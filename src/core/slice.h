@@ -62,10 +62,10 @@ class Slice {
       _decay(false);
     }
 
-    void _decay(const bool callback) {
+    void _decay(const bool notify) {
       if (_state != State::decay) {
         _state = State::decay;
-        if (callback && _on_will_stop != nullptr) {
+        if (notify && _on_will_stop != nullptr) {
           _on_will_stop(_is_one_shot, _vox_idx);
         }
       }
@@ -124,7 +124,8 @@ class Slice {
       }
     }
 
-    bool is_playing() {
+    bool is_playing() 
+    {
       return _state != State::idle;
     }
 
@@ -132,19 +133,21 @@ class Slice {
 
     void set_speed_mode(const SpeedMode mode) { _speed_mode = mode; }
 
-    void set_speed_offset(const float value) { _playhead_increment_offset = value; }
-
-    void set_playhead_increment(const float value) { 
+    void set_playhead_increment(const float value) 
+    { 
       _playhead_increment = value; 
       _window_margin = kWindowSize * _playhead_increment;
       _calculate_stop();
     }
 
+    void set_playhead_increment_offset(const float value) { _playhead_increment_offset = value; }
+
     void set_playhead_shift(const float shift) { _playhead_shift = shift; }
 
     void set_envelope_increment(const float value) { _envelope_increment = value; }
 
-    void set_reverse(const bool value) { 
+    void set_reverse(const bool value) 
+    { 
       if (value != _is_reverse) {
         _is_reverse = value;
         if (!value && _state == State::decay) {
@@ -153,9 +156,15 @@ class Slice {
       }
     }
 
-    void set_start(const float value) { _start = value; }
+    void set_start(const float value) 
+    { 
+      _start = value; 
+    }
 
-    void set_start_offset(const float value) { _start_offset = value; }
+    void set_start_offset(const float value) 
+    { 
+      _start_offset = value; 
+    }
 
     void set_length(const size_t length) {
       if (_ignore_length) return;
@@ -191,8 +200,12 @@ private:
                   else playhead += _playhead_shift;
               }
 
-              auto increment = _playhead_increment + _playhead_increment_offset;
-              w.activate(playhead, increment, _start + _start_offset, _length, _is_reverse);
+              w.activate(
+                playhead, 
+                _playhead_increment + _playhead_increment_offset, 
+                _start + _start_offset, 
+                _length, 
+                _is_reverse);
               
               return true;
           }

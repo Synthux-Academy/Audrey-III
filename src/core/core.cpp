@@ -63,13 +63,11 @@ void Core::process(const float* const* in, float** out, size_t size) {
     float out_b[2] = { 0, 0 };
     auto& deck_a = deck(Deck::A);
     auto& deck_b = deck(Deck::B);
+
+    deck_a.resolve_in_out_mix();
+    deck_b.resolve_in_out_mix();
+
     for (size_t i = 0; i < size; i++) {
-        auto lfo_a_val = _lfo_a.process();
-        deck_a.mod_in(lfo_a_val);
-
-        auto lfo_b_val = _lfo_b.process();
-        deck_b.mod_in(lfo_b_val);
-
         //TODO: Hardcoded to stereo
         if (_source[Deck::A] == Deck::Source::internal) {
             deck_b.process(in[0][i], in[1][i], out_b[0], out_b[1]);
