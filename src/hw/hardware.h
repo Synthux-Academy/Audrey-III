@@ -97,14 +97,14 @@ class Hardware
     enum CvInputId : uint16_t
     {
         CV_SIZE_POS_A,
+        CV_MIX_A,
         CV_V_OCT_A,
-        CV_ENV_IN_A,
 
         CV_SPOTYKACH,
 
         CV_SIZE_POS_B,
+        CV_MIX_B,
         CV_V_OCT_B,
-        CV_ENV_IN_B,
 
         CV_LAST
     };
