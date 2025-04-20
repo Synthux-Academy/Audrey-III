@@ -26,7 +26,7 @@ void BufferWindow::set_recording(const bool is_rec_on) {
     switch (_state) {
         case State::idle: 
             if (is_rec_on) {
-                _write_head = _read_head;
+                _write_head = _read_head - std::min(size_t(kSliceSlope), _read_head);
                 _state = State::fadein;
             }
             break;
@@ -34,11 +34,7 @@ void BufferWindow::set_recording(const bool is_rec_on) {
         case State::fadeout: break;
         
         default:
-            if (!is_rec_on) {
-                _is_cut = _length > 0;
-                _length += kSliceSlope;
-                _state = State::fadeout;
-            }
+            if (!is_rec_on) _state = State::fadeout;
     }
 };
 
@@ -87,7 +83,11 @@ void BufferWindow::write(const float in0, const float in1) {
 
         case State::fadeout:
             att = _fade_curve[_fade_counter];
-            if (--_fade_counter == 0) _state = State::idle;
+            if (--_fade_counter == 0) {
+                _is_cut = true;
+                _state = State::idle;
+            }
+                
             break;
     }
     auto offset_write_head = _write_head + _offset;

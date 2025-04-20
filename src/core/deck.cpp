@@ -321,9 +321,7 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
         }
     }
 
-    if (_buffer.is_recording()) {
-        _buffer.write(src0, src1);
-    }
+    _buffer.write(src0, src1);
 
     out0 = bus[0];
     out1 = bus[1];
