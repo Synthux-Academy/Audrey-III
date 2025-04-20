@@ -497,7 +497,10 @@ void CoreUI::_show_leds()
     auto color_a = _middle_pitch_a ? 0x00ff00 : 0xffffff;
     auto color_b = _middle_pitch_b ? 0x00ff00 : 0xffffff;
 
-    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i+=16)
+    auto& deck_a = _core.deck(Deck::A);
+    auto& deck_b = _core.deck(Deck::B); 
+
+    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
     {
         // start at bottom, wrap clockwise
         uint16_t ledidx_a = Hardware::LED_RING_A + _play_inc_a;
@@ -516,13 +519,20 @@ void CoreUI::_show_leds()
             ledidx_b += Hardware::kNumLedsPerRing - 1;
             ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
         }
-        if(_core.deck(Deck::A).is_playing())
+        if(deck_a.is_playing())
         {
-            _hw.leds.Set(ledidx_a, color_a, 0.6f);
+            if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
         }
-        if(_core.deck(Deck::B).is_playing())
+        else if (deck_a.is_empty()) {
+            _hw.leds.Set(Hardware::LED_RING_A + i, 0x0000ff, 0.25f);
+        }
+        
+        if(deck_b.is_playing())
         {
-            _hw.leds.Set(ledidx_b, color_b, 0.6f);
+            if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 0.6f);
+        }
+        else if (deck_b.is_empty()) {
+            _hw.leds.Set(Hardware::LED_RING_B + i, 0x0000ff, 0.25f);
         }
     }
 

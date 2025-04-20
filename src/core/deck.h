@@ -50,6 +50,7 @@ public:
     void set_buf_armed(const bool val);
     bool is_buf_recording() const { return _buffer.is_recording(); }
     bool is_recording() const { return _track.is_recording() || _is_armed; }
+    bool is_empty() const { return _buffer.is_empty(); }
 
     void clear_sequence();
 
