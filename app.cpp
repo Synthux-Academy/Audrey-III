@@ -25,7 +25,7 @@ class AppImpl {
     void Init();
     void Loop();
     void tick(const bool);
-    bool read_clock() const;
+    bool read_clock();
     CoreUI& ui() { return _ui; }
 
     void ProcessAudio(AudioHandle::InputBuffer  in,
@@ -131,8 +131,8 @@ void AppImpl::tick(const bool external) {
     _core.tick(external);
 }
 
-bool AppImpl::read_clock() const {
-    return false;
+bool AppImpl::read_clock() {
+    return _hw.GetClockInputState();
 }
 
 #if DEBUG

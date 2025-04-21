@@ -294,9 +294,14 @@ void CoreUI::_process_switches()
     if(sr2.test(6)) {
         if (_was_tapped) return;
         _was_tapped = true;
-        _core.driver().tap();
-        if (!_hold_click_mix.is_holding()) {
-            _hold_click_mix.begin();
+        if (_is_alt_touched) {
+            _core.driver().toggle_external_sync();
+        }
+        else {
+            _core.driver().tap();
+            if (!_hold_click_mix.is_holding()) {
+                _hold_click_mix.begin();
+            }
         }
     }
     else {
@@ -439,7 +444,8 @@ void CoreUI::_show_leds()
 
     // Manual tempo tap switch
     if(_led_on) {
-        _hw.leds.Set(Hardware::LED_CLOCK_IN, 0xffffff, 1.0f);
+        auto clock_color = _core.driver().is_external_sync() ? 0xff0000 : 0xffffff;
+        _hw.leds.Set(Hardware::LED_CLOCK_IN, clock_color, 1.0f);
     }
 
     // LED RINGS / POTS

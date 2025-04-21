@@ -26,6 +26,8 @@ public:
     
     float tempo() { return _clock.Tempo(); }
     void tap() { _tempo.tap(); }
+    void toggle_external_sync() { _clock.SetExternalClock(!_clock.ExternalClock()); }
+    bool is_external_sync() const { return _clock.ExternalClock(); };
 
     void toggle_buffer_armed(Deck::Ref);
     void set_buffer_armed(const bool, Deck::Ref);
