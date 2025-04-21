@@ -52,9 +52,9 @@ float ADEnvelope::process(const float increment) {
         _out = 0.f;
         return _out;
     }
-    else if (_shape <= 0.001f) {    
-        return 1.f;
-    }
+    // else if (_shape <= 0.001f) {    
+    //     return 1.f;
+    // }
     else if (_phase <= _t_attack) {
         _out = _amp_attack(_phase * _t_attack_kof);
     }

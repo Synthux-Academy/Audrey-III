@@ -161,11 +161,10 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
 {
   auto start_offset = _get_start_offset();
   auto& s = _slices[vox_idx];
-  if (_discrete_param) {
-    s.set_start(_start);
-    s.set_playhead_increment(_target_increment);
-    s.set_envelope_increment(_target_increment);
-  }
+  
+  s.set_start(_start);
+  s.set_playhead_increment(_target_increment);
+  s.set_envelope_increment(_target_increment);
   
   if (event->p1_on) {
     s.set_start(event->p1 * static_cast<float>(_buffer->length()));
@@ -176,8 +175,8 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
     s.set_length(length);
   }
   
-  s.set_start_offset(start_offset);
-  s.set_playhead_increment_offset(_speed_mod_offset);
+  // s.set_start_offset(start_offset);
+  // s.set_playhead_increment_offset(_speed_mod_offset);
   
   s.trigger(event->one_shot);
 };
