@@ -247,6 +247,8 @@ void Deck::clear_sequence() {
 }
 
 void Deck::_do_play() {
+    if (_is_clocked) return;
+    
     Event e = make_event(false);
     switch (_mode) {
         case Mode::Loop: 

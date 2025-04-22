@@ -529,7 +529,7 @@ void CoreUI::_show_leds()
         {
             if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
         }
-        else if (deck_a.is_empty()) {
+        else {
             _hw.leds.Set(Hardware::LED_RING_A + i, 0x0000ff, 0.25f);
         }
         
@@ -537,7 +537,7 @@ void CoreUI::_show_leds()
         {
             if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 0.6f);
         }
-        else if (deck_b.is_empty()) {
+        else {
             _hw.leds.Set(Hardware::LED_RING_B + i, 0x0000ff, 0.25f);
         }
     }
