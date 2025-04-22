@@ -170,7 +170,12 @@ void Deck::tick(const bool common_tick)
     
     auto e = _internal_event(common_tick, track_tick);
     if (e != nullptr && e->on) {
-        _dispatcher.event_on(e);
+        auto hold = false;
+        if (_mode == Mode::Slice && _track.is_empty()) {
+            _dispatcher.all_off();
+            hold = true;
+        }
+        _dispatcher.event_on(e, hold);
     }
 }
 
@@ -283,6 +288,8 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
         else {
             _loop_tick_count++;
         }
+        Expose::values().cnt = _loop_tick_count;
+        Expose::values().loop = _loop_ticks;
         if (_loop_tick_count >= _loop_ticks || kickstart) {
             _loop_tick_count = 0;
             static Event event = make_event(true);
