@@ -135,6 +135,7 @@ class Slice {
 
     void set_playhead_increment(const float value) 
     { 
+      for (auto& w: _wins) w.set_increment(value);
       _playhead_increment = value; 
       _window_margin = kWindowSize * _playhead_increment;
       _calculate_stop();

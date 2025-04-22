@@ -70,6 +70,10 @@ public:
       }
     }
 
+    void set_increment(const float val) {
+      _increment = val;
+    }
+
     void process(Buffer* buf, float& out0, float& out1) {
         //Reverse playhead if needed
         auto playhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
