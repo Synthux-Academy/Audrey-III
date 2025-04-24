@@ -64,7 +64,8 @@ void Deck::set_mode(const Mode new_mode)
     switch (_mode) {
         case Mode::Loop:
             _generator.set_speed_mode(SpeedMode::Tape);
-            _dispatcher.set_mode(DispatcherMode::Mono);  
+            _dispatcher.set_mode(DispatcherMode::Mono);
+            _resolve_length();
             e = make_event(false);
             _dispatcher.event_on(&e);
             break;
@@ -72,11 +73,14 @@ void Deck::set_mode(const Mode new_mode)
         case Mode::Slice:
             _generator.set_speed_mode(SpeedMode::Digital);
             _dispatcher.set_mode(DispatcherMode::Poly);
+            _max_loop_ticks = _ticks_per_buffer();
+            _resolve_length();
             break;
         
         case Mode::Drift:   
             _generator.set_speed_mode(SpeedMode::Tape);
             _dispatcher.set_mode(DispatcherMode::Chord);
+            _resolve_length();
             e = make_event(false);
             _dispatcher.event_on(&e);
             break;
@@ -158,6 +162,7 @@ void Deck::_stop_recording()
     _generator.set_snap_step(_start_step_kof / _tempo);
     _resolve_length();
     _is_about_to_record = false;
+    _record_tempo = _tempo;
 };
 
 void Deck::tick(const bool common_tick) 
@@ -188,11 +193,10 @@ void Deck::_clock_recording()
 {
     if (is_buf_recording()) {
         if (!_is_armed) {
-            _loop_tick_count = -1;
-            _through_loop_ticks = -1;
             _stop_recording();
             _max_loop_ticks = _ticks_per_buffer();
-            _record_tempo = _tempo;
+            _loop_tick_count = -1;
+            _through_loop_ticks = -1;
             _resolve_length();
         }
     }
