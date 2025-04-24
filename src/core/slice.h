@@ -13,8 +13,8 @@
 namespace spotykach {
 
 enum class SpeedMode: uint8_t {
-  tape, //speed and pitch at once
-  digital //speed and pitch independent
+  Tape, //speed and pitch at once
+  Digital //speed and pitch independent
 };
 
 class Slice {
@@ -32,7 +32,7 @@ class Slice {
     _start_offset       { 0.f },
     _length             { kMinLength },
     _slope_counter      { 0 },
-    _speed_mode         { SpeedMode::tape },
+    _speed_mode         { SpeedMode::Tape },
     _state              { State::idle },
     _is_reverse         { false },
     _is_one_shot        { false },
@@ -94,7 +94,7 @@ class Slice {
           for (auto& w: _wins) {
             if (!w.is_active()) continue;
             
-            auto play_head = _speed_mode == SpeedMode::tape ? w.play_head() : w.steady_playhead();
+            auto play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
             if (play_head >= _stop_position) { 
               _decay(true);
             }

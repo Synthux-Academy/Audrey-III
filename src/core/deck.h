@@ -55,9 +55,6 @@ public:
     void clear_sequence();
 
     void set_length(const float);
-
-    bool is_clocked() const { return _is_clocked; }
-    void set_clocked(const bool on);
     
     void tick(const bool common_tick);
     void trigger(Event *, const bool ephemeral = false, const bool hold = false);
@@ -82,9 +79,10 @@ public:
 private:
     NOCOPY(Deck)
 
-    void _stop_recording();
     void _clock_recording();
     uint16_t _ticks_per_buffer();
+
+    void _stop_recording();
     void _resolve_length();
     void _do_play();
     
@@ -122,8 +120,8 @@ private:
     Mode _mode;
 
     bool _is_armed;
-    bool _is_clocked;
     bool _is_about_to_play;
+    bool _is_about_to_record;
     bool _is_playing;
     bool _adjust_count;
     

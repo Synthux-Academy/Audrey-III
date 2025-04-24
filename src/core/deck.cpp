@@ -18,8 +18,8 @@ _through_loop_ticks  { 0 },
 _active_slices_count { 0 },
 _mode                { Mode::Loop },
 _is_armed            { false },
-_is_clocked          { false },
 _is_about_to_play    { false },
+_is_about_to_record  { false },
 _is_playing          { false },
 _adjust_count        { false }
 {
@@ -60,15 +60,26 @@ void Deck::set_mode(const Mode new_mode)
     if (new_mode == _mode) return;
     _mode = new_mode;
 
+    Event e;
     switch (_mode) {
-        case Mode::Loop:    _dispatcher.set_mode(DispatcherMode::Mono);  break;
-        case Mode::Slice:   _dispatcher.set_mode(DispatcherMode::Poly);  break;
-        case Mode::Drift:   _dispatcher.set_mode(DispatcherMode::Chord); break;
-    }
+        case Mode::Loop:
+            _generator.set_speed_mode(SpeedMode::Tape);
+            _dispatcher.set_mode(DispatcherMode::Mono);  
+            e = make_event(false);
+            _dispatcher.event_on(&e);
+            break;
 
-    if (_is_playing && !_is_clocked && _mode != Mode::Slice) {
-        auto e = make_event(false);
-        _dispatcher.event_on(&e);
+        case Mode::Slice:
+            _generator.set_speed_mode(SpeedMode::Digital);
+            _dispatcher.set_mode(DispatcherMode::Poly);
+            break;
+        
+        case Mode::Drift:   
+            _generator.set_speed_mode(SpeedMode::Tape);
+            _dispatcher.set_mode(DispatcherMode::Chord);
+            e = make_event(false);
+            _dispatcher.event_on(&e);
+            break;
     }
 };
 
@@ -106,7 +117,7 @@ void Deck::set_buf_armed(const bool on)
     if (on == _is_armed) return;
     _is_armed = on;
     if (on && !_is_playing) { _buffer.shift_window(); }
-    if (!_is_clocked) { 
+    if (_mode != Mode::Slice) { 
         _detector.set_armed(on);
         if (!on) _stop_recording();
     }
@@ -115,7 +126,7 @@ void Deck::set_buf_armed(const bool on)
 void Deck::set_tempo(const float value) 
 {
     _tempo = value;
-    if (_generator.is_speed_mode(SpeedMode::digital) && _record_tempo > 0) {
+    if (_generator.is_speed_mode(SpeedMode::Digital) && _record_tempo > 0) {
         _generator.set_speed(.5f * value / _record_tempo);
     }
 };
@@ -127,10 +138,11 @@ void Deck::set_length(const float norm_length)
 };
 
 void Deck::_resolve_length() {
-    auto norm_length = _is_clocked ? 1.f : _norm_length;
+    auto is_slice = _mode == Mode::Slice;
+    auto norm_length = is_slice ? 1.f : _norm_length;
     _generator.set_length(norm_length, false);
 
-    if (!(_is_clocked && _max_loop_ticks > 0)) return;
+    if (!(is_slice && _max_loop_ticks > 0)) return;
 
     auto loop_ticks = static_cast<uint16_t>(_norm_length * _max_loop_ticks);
     if (_max_loop_ticks > 0) loop_ticks = std::max(uint16_t(1), loop_ticks);
@@ -140,25 +152,18 @@ void Deck::_resolve_length() {
     _loop_ticks = loop_ticks;
 }
 
-void Deck::set_clocked(const bool on) 
-{ 
-    if (on == _is_clocked) return;
-    _is_clocked = on;
-    auto speed_mode = on ? SpeedMode::digital : SpeedMode::tape;
-    _generator.set_speed_mode(speed_mode);
-};
-
 void Deck::_stop_recording() 
 {
     _buffer.set_recording(false);
     _generator.set_snap_step(_start_step_kof / _tempo);
     _resolve_length();
+    _is_about_to_record = false;
 };
 
 void Deck::tick(const bool common_tick) 
 {
     if (common_tick) {
-        if (is_clocked()) _clock_recording();
+        if (_mode == Mode::Slice) _clock_recording();
         play_if_pending();
     }
 
@@ -191,9 +196,10 @@ void Deck::_clock_recording()
             _resolve_length();
         }
     }
-    else if (_is_armed) {
+    else if (_is_armed && _is_about_to_record) {
         _max_loop_ticks = 0;
         _buffer.set_recording(true);
+        _is_about_to_record = false;
     }
 };
 
@@ -209,7 +215,7 @@ void Deck::toggle_play(const bool is_clock_running)
 
         if (_buffer.is_empty()) return;
         
-        if (is_clock_running && (!_track.is_empty() || _is_clocked)) {
+        if (is_clock_running && (!_track.is_empty() || _mode == Mode::Slice)) {
             _is_about_to_play = true;
             return;
         }
@@ -247,19 +253,19 @@ void Deck::clear_sequence() {
 }
 
 void Deck::_do_play() {
-    if (_is_clocked) return;
-    
-    Event e = make_event(false);
+    Event e;
     switch (_mode) {
         case Mode::Loop: 
+            e = make_event(false);
             _dispatcher.event_on(&e);    
             break;
 
-        case Mode::Slice:
-            if (_track.is_empty()) _dispatcher.event_on(&e, true);
+        case Mode::Slice: 
+            // going to be triggered from _internal_event
             break;
 
         case Mode::Drift:
+            e = make_event(false);
             _drifter.layer(&e);
             break;
     }
@@ -278,7 +284,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
     }
 
     // Clocked //////////////////////////////////////
-    if (_is_clocked && common_tick) {
+    if (_mode == Mode::Slice && common_tick) {
         if (++_through_loop_ticks >= _max_loop_ticks) {
             _through_loop_ticks = 0;
         }
@@ -323,9 +329,12 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
 
     auto src0 = bus[0];
     auto src1 = bus[1];
-    if (!_is_clocked) {
-        _detector.process(bus[0], bus[1], src0, src1);
-        if (_is_armed && _detector.is_open()) {
+    _detector.process(bus[0], bus[1], src0, src1);
+    if (_is_armed && _detector.is_open()) {
+        if (_mode == Mode::Slice) {
+            _is_about_to_record = true;
+        }
+        else {
             _buffer.set_recording(true);
         }
     }
@@ -345,7 +354,7 @@ uint16_t Deck::_ticks_per_buffer()
 void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx) 
 {
     if (one_shot) return;
-    if (!_is_playing || _is_clocked) return;
+    if (!_is_playing || _mode == Mode::Slice) return;
     auto e = make_event(false);
     switch (_mode) {
         case Mode::Loop:

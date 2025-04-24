@@ -155,7 +155,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_PITCH_A:
-                    if (deck_a.is_clocked()) deck_a.slices().set_pitch(val);
+                    if (deck_a.mode() == Mode::Slice) deck_a.slices().set_pitch(val);
                     else _middle_pitch_a = deck_a.slices().set_speed(val);
                     break;
 
@@ -188,7 +188,7 @@ void CoreUI::_process_ui_queue()
                     break;
                 
                 case Hardware::CTRL_PITCH_B:
-                    if (deck_b.is_clocked()) deck_b.slices().set_pitch(val);
+                    if (deck_b.mode() == Mode::Slice) deck_b.slices().set_pitch(val);
                     else _middle_pitch_b = deck_b.slices().set_speed(val);
                     break;
 
@@ -616,8 +616,7 @@ void CoreUI::_show_leds()
         }
 
         if (_show_rec_a) {
-            auto color = _core.deck(Deck::A).is_clocked() ? 0xff9400 : 0xff0000;
-            _hw.leds.Set(Hardware::LED_PLAY_A, color);
+            _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000);
         }
     }
     else if (_core.deck(Deck::A).is_playing()) {
@@ -633,8 +632,7 @@ void CoreUI::_show_leds()
         }
 
         if (_show_rec_b) {
-            auto color = _core.deck(Deck::B).is_clocked() ? 0xff9400 : 0xff0000;
-            _hw.leds.Set(Hardware::LED_PLAY_B, color);
+            _hw.leds.Set(Hardware::LED_PLAY_B, 0xff0000);
         }
     }
     else if (_core.deck(Deck::B).is_playing()) {
@@ -670,9 +668,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayA:
             if (_is_alt_touched) { 
                 _core.set_source(Deck::Source::external, Deck::A);
-                if (!deck_a.is_buf_armed()) {
-                    deck_a.set_clocked(_hold_click_mix.passed());
-                }
                 driver.toggle_buffer_armed(Deck::A);
             }
             else {
@@ -687,9 +682,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::RevA:
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::internal, Deck::A);
-                if (!deck_a.is_buf_armed()) {
-                    deck_a.set_clocked(_hold_click_mix.passed());
-                }
                 driver.toggle_buffer_armed(Deck::A);
             }
             else {
@@ -715,9 +707,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayB:
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::external, Deck::B);
-                if (!deck_b.is_buf_armed()) {
-                    deck_b.set_clocked(_hold_click_mix.passed());
-                }
                 driver.toggle_buffer_armed(Deck::B);
             }
             else {
@@ -732,9 +721,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::RevB: 
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::internal, Deck::B);
-                if (!deck_b.is_buf_armed()) {
-                    deck_b.set_clocked(_hold_click_mix.passed());
-                }
                 driver.toggle_buffer_armed(Deck::B);
             }
             else {

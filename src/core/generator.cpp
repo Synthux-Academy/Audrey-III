@@ -13,7 +13,7 @@ _increment        { 1.f },
 _target_increment { 1.f },
 _speed            { 1.f },
 _shift_offset     { 0 },
-_speed_mode       { SpeedMode::tape },
+_speed_mode       { SpeedMode::Tape },
 _shift            { _shift },
 _shift_cnt        { _shift_cnt },
 _reverse          { false }
@@ -109,7 +109,7 @@ float mapped_value(const float val)
 // Only for digital mode, when speed and pitch are detached
 void Generator::set_pitch(const float pitch) 
 {
-  if (_speed_mode == SpeedMode::digital) {
+  if (_speed_mode == SpeedMode::Digital) {
     _target_increment = mapped_value(pitch);
   }
 }
@@ -119,13 +119,13 @@ void Generator::set_pitch(const float pitch)
 bool Generator::set_speed(const float speed) 
 {
   switch (_speed_mode) {
-    case SpeedMode::tape: {
+    case SpeedMode::Tape: {
       _target_increment = mapped_value(speed);
       for (auto& s: _slices) { s.set_playhead_shift(0.f); }
       return std::abs(_target_increment - 1.f) < .002f;
     }
 
-    case SpeedMode::digital: {
+    case SpeedMode::Digital: {
         auto shift = speed < 0.02 ? -kWindowHalf : kWindowSize * speed - kWindowHalf;
         auto envelope_increment = 2.f * speed;
         for (auto& s: _slices) {
