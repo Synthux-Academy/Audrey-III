@@ -67,16 +67,20 @@ void Deck::set_mode(const Mode new_mode)
             _dispatcher.set_mode(DispatcherMode::Mono);
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
-            e = make_event(false);
-            _dispatcher.event_on(&e);
+            if (_is_playing) {
+                e = make_event(false);
+                _dispatcher.event_on(&e);
+            }
             break;
 
         case Mode::Slice:
-            _generator.set_speed_mode(SpeedMode::Digital);
-            _dispatcher.set_mode(DispatcherMode::Poly);
             _max_loop_ticks = _ticks_per_buffer();
             _resolve_length();
             _resolve_playhead();
+            _dispatcher.set_mode(DispatcherMode::Poly);
+            _generator.set_speed_mode(SpeedMode::Digital);
+            _generator.apply_speed();
+            _generator.apply_pitch();
             break;
         
         case Mode::Drift:   
@@ -85,8 +89,10 @@ void Deck::set_mode(const Mode new_mode)
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
             _generator.apply_pitch();
-            e = make_event(false);
-            _dispatcher.event_on(&e);
+            if (_is_playing) {
+                e = make_event(false);
+                _dispatcher.event_on(&e);
+            }
             break;
     }
 };
@@ -124,10 +130,13 @@ void Deck::set_buf_armed(const bool on)
 {
     if (on == _is_armed) return;
     _is_armed = on;
-    if (on && !_is_playing) { _buffer.shift_window(); }
-    if (_mode != Mode::Slice) { 
-        _detector.set_armed(on);
-        if (!on) _stop_recording();
+
+    if (on) {
+        if (!_is_playing) { _buffer.shift_window(); }
+        _detector.set_armed(true);
+    }
+    else if (_mode != Mode::Slice) { 
+        _stop_recording();
     }
 };
 
@@ -168,6 +177,7 @@ void Deck::_resolve_playhead() {
 
 void Deck::_stop_recording() 
 {
+    _detector.set_armed(false);
     _buffer.set_recording(false);
     _generator.set_snap_step(_start_step_kof / _tempo);
     _resolve_length();

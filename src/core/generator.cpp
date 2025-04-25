@@ -109,7 +109,7 @@ float mapped_value(const float val)
 // Only for digital mode, when speed and pitch are detached
 void Generator::set_pitch(const float pitch) 
 {
-  _norm_pitch = pitch;
+  _norm_pitch_speed = pitch;
   if (_speed_mode == SpeedMode::Digital) {
     _target_increment = mapped_value(pitch);
   }
@@ -119,9 +119,9 @@ void Generator::set_pitch(const float pitch)
 // for digital -> time stretching
 bool Generator::set_speed(const float speed) 
 {
-  _norm_speed = speed;
   switch (_speed_mode) {
     case SpeedMode::Tape: {
+      _norm_pitch_speed = speed;
       _target_increment = mapped_value(speed);
       for (auto& s: _slices) { s.set_playhead_shift(0.f); }
       return std::abs(_target_increment - 1.f) < .002f;

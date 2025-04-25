@@ -63,11 +63,16 @@ class Slice {
     }
 
     void _decay(const bool notify) {
-      if (_state != State::decay) {
+      if (_state != State::decay && _state != State::idle) {
         _state = State::decay;
         if (notify && _on_will_stop != nullptr) {
           _on_will_stop(_is_one_shot, _vox_idx);
         }
+      }
+      else {
+        volatile auto a = 1;
+        a++;
+        return;
       }
     }
 
@@ -118,7 +123,7 @@ class Slice {
             out0 += w_out0;
             out1 += w_out1;
         }
-        att *= _env.process(_envelope_increment);
+        //att *= _env.process(_envelope_increment);
         out0 *= att;
         out1 *= att;
       }
