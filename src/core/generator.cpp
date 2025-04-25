@@ -109,6 +109,7 @@ float mapped_value(const float val)
 // Only for digital mode, when speed and pitch are detached
 void Generator::set_pitch(const float pitch) 
 {
+  _norm_pitch = pitch;
   if (_speed_mode == SpeedMode::Digital) {
     _target_increment = mapped_value(pitch);
   }
@@ -118,6 +119,7 @@ void Generator::set_pitch(const float pitch)
 // for digital -> time stretching
 bool Generator::set_speed(const float speed) 
 {
+  _norm_speed = speed;
   switch (_speed_mode) {
     case SpeedMode::Tape: {
       _target_increment = mapped_value(speed);

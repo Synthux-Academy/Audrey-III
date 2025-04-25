@@ -84,6 +84,7 @@ private:
 
     void _stop_recording();
     void _resolve_length();
+    void _resolve_playhead();
     void _do_play();
     
     const Event* _internal_event(const bool common_tick, const bool track_tick);

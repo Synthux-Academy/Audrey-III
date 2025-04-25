@@ -52,8 +52,10 @@ public:
   void set_shape(const float);
 
   void set_pitch(const float);
+  void apply_pitch() { set_pitch(_norm_pitch); }
 
   bool set_speed(const float);
+  void apply_speed() { set_speed(_norm_speed); }
 
   // If set to true, start, size and pitch are applied 
   // once at the beginning of the slice
@@ -91,6 +93,9 @@ private:
   size_t _length;
 
   size_t _snap_step;
+
+  float _norm_pitch;
+  float _norm_speed;
 
   float _increment;
   float _target_increment;

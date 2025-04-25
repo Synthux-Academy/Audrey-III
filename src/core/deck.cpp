@@ -63,9 +63,10 @@ void Deck::set_mode(const Mode new_mode)
     Event e;
     switch (_mode) {
         case Mode::Loop:
-            _generator.set_speed_mode(SpeedMode::Tape);
-            _dispatcher.set_mode(DispatcherMode::Mono);
             _resolve_length();
+            _dispatcher.set_mode(DispatcherMode::Mono);
+            _generator.set_speed_mode(SpeedMode::Tape);
+            _generator.apply_speed();
             e = make_event(false);
             _dispatcher.event_on(&e);
             break;
@@ -75,12 +76,15 @@ void Deck::set_mode(const Mode new_mode)
             _dispatcher.set_mode(DispatcherMode::Poly);
             _max_loop_ticks = _ticks_per_buffer();
             _resolve_length();
+            _resolve_playhead();
             break;
         
         case Mode::Drift:   
-            _generator.set_speed_mode(SpeedMode::Tape);
-            _dispatcher.set_mode(DispatcherMode::Chord);
             _resolve_length();
+            _dispatcher.set_mode(DispatcherMode::Chord);
+            _generator.set_speed_mode(SpeedMode::Tape);
+            _generator.apply_speed();
+            _generator.apply_pitch();
             e = make_event(false);
             _dispatcher.event_on(&e);
             break;
@@ -154,6 +158,12 @@ void Deck::_resolve_length() {
         _adjust_count = true;
     }
     _loop_ticks = loop_ticks;
+}
+
+void Deck::_resolve_playhead() {
+    auto count = _max_loop_ticks * static_cast<float>(_buffer.read_head()) / static_cast<float>(_buffer.length());
+    _loop_tick_count = count;
+    _through_loop_ticks = count;
 }
 
 void Deck::_stop_recording() 

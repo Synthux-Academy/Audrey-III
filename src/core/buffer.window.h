@@ -25,6 +25,8 @@ public:
 
     bool is_empty() const { return _length == 0; }
 
+    size_t read_head() const { return _read_head; }
+
     void reset(const bool shift);
 
     void set_recording(const bool is_rec_on);
