@@ -79,11 +79,13 @@ public:
 private:
     NOCOPY(Deck)
 
-    void _clock_recording();
-    uint16_t _ticks_per_buffer();
-
+    void _start_recording();
     void _stop_recording();
+    void _clock_recording();
+
+    uint16_t _ticks_per_buffer();
     void _resolve_length();
+    
     void _resolve_playhead();
     void _do_play();
     

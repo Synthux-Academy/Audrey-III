@@ -175,6 +175,15 @@ void Deck::_resolve_playhead() {
     _through_loop_ticks = count;
 }
 
+void Deck::_start_recording() {
+    if (_mode == Mode::Slice) {
+        _is_about_to_record = true;
+    }
+    else {
+        _buffer.set_recording(true);
+    }
+}
+
 void Deck::_stop_recording() 
 {
     _detector.set_armed(false);
@@ -355,12 +364,7 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
     auto src1 = bus[1];
     _detector.process(bus[0], bus[1], src0, src1);
     if (_is_armed && _detector.is_open()) {
-        if (_mode == Mode::Slice) {
-            _is_about_to_record = true;
-        }
-        else {
-            _buffer.set_recording(true);
-        }
+        _start_recording();
     }
 
     _buffer.write(src0, src1);
