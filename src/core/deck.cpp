@@ -20,6 +20,7 @@ _mode                { Mode::Loop },
 _is_armed            { false },
 _is_about_to_play    { false },
 _is_about_to_record  { false },
+_is_overdubbing      { false },
 _is_playing          { false },
 _adjust_count        { false }
 {
@@ -132,8 +133,14 @@ void Deck::set_buf_armed(const bool on)
     _is_armed = on;
 
     if (on) {
-        if (!_is_playing) { _buffer.shift_window(); }
-        _detector.set_armed(true);
+        if (_is_playing) { 
+            _is_overdubbing = true;
+            _start_recording();
+        }
+        else {
+            _buffer.shift_window();
+            _detector.set_armed(true);
+        }
     }
     else if (_mode != Mode::Slice) { 
         _stop_recording();
@@ -191,6 +198,7 @@ void Deck::_stop_recording()
     _generator.set_snap_step(_start_step_kof / _tempo);
     _resolve_length();
     _is_about_to_record = false;
+    _is_overdubbing = false;
     _record_tempo = _tempo;
 };
 
@@ -313,7 +321,6 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
     if (track_tick) event = _track.event();   
     if (event != nullptr) {
         event->one_shot = _mode == Mode::Slice;
-        return event;
     }
 
     // Clocked //////////////////////////////////////
@@ -329,16 +336,17 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
         else {
             _loop_tick_count++;
         }
-        Expose::values().cnt = _loop_tick_count;
-        Expose::values().loop = _loop_ticks;
         if (_loop_tick_count >= _loop_ticks || kickstart) {
             _loop_tick_count = 0;
-            static Event event = make_event(true);
-            return &event;
+            if (_is_overdubbing) { _buffer.wrap(); }
+            if (event == nullptr) {
+                static Event e = make_event(true);
+                event = &e;
+            }
         }
     }
 
-    return nullptr;
+    return event;
     ////////////////////////////////////////////////////
 };
 
@@ -362,9 +370,11 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
 
     auto src0 = bus[0];
     auto src1 = bus[1];
-    _detector.process(bus[0], bus[1], src0, src1);
-    if (_is_armed && _detector.is_open()) {
-        _start_recording();
+    if (!_is_overdubbing) {
+        _detector.process(bus[0], bus[1], src0, src1);
+        if (_is_armed && _detector.is_open()) {
+            _start_recording();
+        }
     }
 
     _buffer.write(src0, src1);
@@ -382,18 +392,18 @@ uint16_t Deck::_ticks_per_buffer()
 void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx) 
 {
     if (one_shot) return;
-    if (!_is_playing || _mode == Mode::Slice) return;
-    auto e = make_event(false);
+    if (!_is_playing) return;
+    Event e;
     switch (_mode) {
         case Mode::Loop:
+            e = make_event(false);
             _dispatcher.event_on(&e);
             break;
         
-        case Mode::Slice: 
-            if (_track.is_empty()) _dispatcher.event_on(&e, _dispatcher.is_holding(vox_idx));
-            break;
+        case Mode::Slice: break;
 
         case Mode::Drift:
+            e = make_event(false);
             _drifter.layer(&e, vox_idx);
             break;
     }

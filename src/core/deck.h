@@ -125,6 +125,7 @@ private:
     bool _is_armed;
     bool _is_about_to_play;
     bool _is_about_to_record;
+    bool _is_overdubbing;
     bool _is_playing;
     bool _adjust_count;
     

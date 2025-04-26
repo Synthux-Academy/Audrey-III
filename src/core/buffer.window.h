@@ -27,6 +27,11 @@ public:
 
     size_t read_head() const { return _read_head; }
 
+    void wrap() { 
+        _write_head = 0; 
+        _wrap_counter = kSliceSlope - 1;
+    }
+
     void reset(const bool shift);
 
     void set_recording(const bool is_rec_on);
@@ -54,6 +59,7 @@ private:
     size_t  _write_head;
     size_t  _read_head;
     size_t  _fade_counter;
+    size_t  _wrap_counter;
     State   _state;
     bool    _is_cut;
 };

@@ -28,7 +28,7 @@ class Buffer {
 
     size_t read_head() const { return _win.read_head(); }
 
-    void wrap();
+    void wrap() { _win.wrap(); }
 
   private:
     NOCOPY(Buffer)
