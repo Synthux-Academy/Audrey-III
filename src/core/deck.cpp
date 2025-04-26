@@ -375,7 +375,7 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
 
 uint16_t Deck::_ticks_per_buffer() 
 {
-    auto tick_kof = _tempo / 720000.f; // (bpm * 4 ticks per quarter) / (48000 sample rate * 60sec)
+    auto tick_kof = _record_tempo / 720000.f; // (bpm * 4 ticks per quarter) / (48000 sample rate * 60sec)
     return static_cast<uint16_t>(_buffer.length() * tick_kof);
 };
 

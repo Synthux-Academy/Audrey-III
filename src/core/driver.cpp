@@ -25,6 +25,12 @@ void Driver::init(const float sample_rate, const float buffer_size) {
     _clock.SetOnTick(on_clock);
 };
 
+void Driver::toggle_external_sync() { 
+    _clock.SetExternalClock(!_clock.ExternalClock()); 
+    if (_clock.ExternalClock()) _clock.Run();
+    else _clock.Stop();
+}
+
 void Driver::toggle_buffer_armed(Deck::Ref ref) {
 
     set_buffer_armed(!_deck[ref]->is_buf_armed(), ref);
