@@ -17,6 +17,8 @@ namespace spotykach {
 
         bool on;
         bool one_shot;
+        bool hold;
+        bool wrap;
     };
 
     inline Event make_event(const bool one_shot = false) {

@@ -106,12 +106,13 @@ void Deck::trigger(Event* event, const bool ephemeral, const bool hold)
         }
         _track.add_event(event);
     }
+
     if (_mode == Mode::Drift) {
         _dispatcher.all_off();
         _drifter.layer(event);
     }
     else {
-        _dispatcher.event_on(event, hold); 
+        _dispatcher.event_on(event); 
     }
 };
 
@@ -157,7 +158,7 @@ void Deck::set_tempo(const float value)
 
 void Deck::set_length(const float norm_length) 
 {
-    _norm_length = norm_length;
+    _norm_length = _is_overdubbing ? 1.f : norm_length;
     _resolve_length();
 };
 
@@ -200,6 +201,7 @@ void Deck::_stop_recording()
     _is_about_to_record = false;
     _is_overdubbing = false;
     _record_tempo = _tempo;
+    _is_armed = false;
 };
 
 void Deck::tick(const bool common_tick) 
@@ -217,12 +219,10 @@ void Deck::tick(const bool common_tick)
     
     auto e = _internal_event(common_tick, track_tick);
     if (e != nullptr && e->on) {
-        auto hold = false;
-        if (_mode == Mode::Slice && _track.is_empty()) {
-            _dispatcher.all_off();
-            hold = true;
+        if (_dispatcher.is_holding()) {
+            _dispatcher.release_holding();
         }
-        _dispatcher.event_on(e, hold);
+        _dispatcher.event_on(e);
     }
 }
 
@@ -254,7 +254,9 @@ void Deck::toggle_play(const bool is_clock_running)
         }
         _track.rewind();
 
-        if (_buffer.is_empty()) return;
+        if (_buffer.is_empty()) {
+            return;
+        }
         
         if (is_clock_running && (!_track.is_empty() || _mode == Mode::Slice)) {
             _is_about_to_play = true;
@@ -338,10 +340,14 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
         }
         if (_loop_tick_count >= _loop_ticks || kickstart) {
             _loop_tick_count = 0;
-            if (_is_overdubbing) { _buffer.wrap(); }
             if (event == nullptr) {
                 static Event e = make_event(true);
+                e.hold = _track.is_empty();
+                e.wrap = _is_overdubbing;
                 event = &e;
+            }
+            else if (_is_overdubbing) {
+                _buffer.wrap();
             }
         }
     }
@@ -397,6 +403,7 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx)
     switch (_mode) {
         case Mode::Loop:
             e = make_event(false);
+            e.wrap = _is_overdubbing;
             _dispatcher.event_on(&e);
             break;
         
@@ -404,6 +411,7 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx)
 
         case Mode::Drift:
             e = make_event(false);
+            e.wrap = _is_overdubbing;
             _drifter.layer(&e, vox_idx);
             break;
     }

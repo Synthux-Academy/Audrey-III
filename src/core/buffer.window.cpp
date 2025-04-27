@@ -58,6 +58,11 @@ void BufferWindow::reset(const bool shift) {
     _state = State::idle;
 };
 
+void BufferWindow::wrap() {         
+    _write_head = 0;
+    _wrap_counter = kSliceSlope - 1;
+}
+
 void BufferWindow::read(size_t frame, float& out0, float& out1) {
     while (frame >= _length) frame -= _length;
     while (frame < 0) frame += _length;

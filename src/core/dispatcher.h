@@ -29,8 +29,8 @@ public:
     }
     ~Dispatcher() = default;
 
-    uint8_t event_on(const Event* event, const bool hold = false) {
-        auto vox = _vox_for_event(event, hold);
+    uint8_t event_on(const Event* event) {
+        auto vox = _vox_for_event(event);
         if (_mode == DispatcherMode::Mono) all_off();
         _events[vox.index] = event;
         _active[vox.index] = true;
@@ -42,6 +42,12 @@ public:
     void event_off(const Event* event) {
         _release_event(event);
     }
+
+    void release_holding() {
+        if (_holding_index != kNone) _release_event_at(_holding_index);
+    }
+
+    bool is_holding() const { return _holding_index != kNone; }
 
     bool is_holding(const uint8_t vox_idx) const {
         return vox_idx == _holding_index;
@@ -85,7 +91,7 @@ private:
         bool retrigger;
     };
 
-    Voice _vox_for_event(const Event* event, const bool hold) {
+    Voice _vox_for_event(const Event* event) {
         Voice vox;
         uint8_t queue_idx = kNone;
         uint8_t i;
@@ -118,7 +124,7 @@ private:
         }
 
         //Hold the voice if needed
-        if (hold) {
+        if (event->hold) {
             _holding_index = vox_idx;
         }
 

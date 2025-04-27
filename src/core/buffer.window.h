@@ -27,10 +27,7 @@ public:
 
     size_t read_head() const { return _read_head; }
 
-    void wrap() { 
-        _write_head = 0; 
-        _wrap_counter = kSliceSlope - 1;
-    }
+    void wrap();
 
     void reset(const bool shift);
 

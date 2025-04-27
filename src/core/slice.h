@@ -36,7 +36,8 @@ class Slice {
     _state              { State::idle },
     _is_reverse         { false },
     _is_one_shot        { false },
-    _ignore_length      { false }
+    _ignore_length      { false },
+    _wrap               { false }
     {};
 
     void init(Buffer* buffer, const uint8_t vox_idx) {
@@ -46,8 +47,9 @@ class Slice {
 
     uint8_t idx() { return _vox_idx; }
 
-    void trigger(const bool one_shot = false) {
+    void trigger(const bool one_shot = false, const bool wrap = false) {
       _is_one_shot = one_shot;
+      _wrap = wrap;
 
       if (_state == State::idle) {
         _do_trigger();
@@ -59,7 +61,12 @@ class Slice {
     }
 
     void stop() {
-      _decay(false);
+      if (_wrap) {
+        _stop();
+      }
+      else {
+        _decay(false);
+      }
     }
 
     void _decay(const bool notify) {
@@ -79,10 +86,13 @@ class Slice {
     void process(float& out0, float& out1) {
       out0 = 0.f;
       out1 = 0.f;
-      auto att = _fade_curve[_slope_counter];
+      auto att = _wrap ? 1.f : _fade_curve[_slope_counter];
       switch (_state) {
         case State::idle: return;
         case State::attack: 
+          if (_wrap && _slope_counter == 0) {
+            _buffer->wrap();
+          }
           if (++_slope_counter == kSliceSlope - 1) {
             _state = State::sustain;
           }
@@ -278,7 +288,7 @@ private:
     bool _is_one_shot;
     bool _is_pending;
     bool _ignore_length;
-    
+    bool _wrap;
 };
 
 };

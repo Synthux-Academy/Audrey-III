@@ -180,7 +180,7 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
   // s.set_start_offset(start_offset);
   // s.set_playhead_increment_offset(_speed_mod_offset);
   
-  s.trigger(event->one_shot);
+  s.trigger(event->one_shot, event->wrap);
 };
 
 int32_t Generator::_get_start_offset() 
