@@ -269,8 +269,8 @@ void Deck::toggle_play(const bool is_clock_running)
         _do_play();
     }
     else {
-        _loop_tick_count = 0;
-        _through_loop_ticks = 0;
+        _loop_tick_count = -1;
+        _through_loop_ticks = -1;
         _dispatcher.all_off();
         _track.stop();
     }

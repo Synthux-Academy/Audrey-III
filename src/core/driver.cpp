@@ -73,7 +73,7 @@ void Driver::_on_clock_tick(const bool external_tick) {
     auto deck_a = _deck[Deck::A];
     auto deck_b = _deck[Deck::B];
 
-    auto tick = _divider.tick();
+    volatile auto tick = _divider.tick();
     if (tick && _on_tick && _tick_count-- == 0) {
         _click.trigger();
         _on_tick();
@@ -99,6 +99,7 @@ void Driver::_toggle_clock() {
     else if (!is_active && _clock.IsRunning()) { 
         _clock.Stop(); 
         _click.reset();
+        _divider.reset();
         _reset_count = -1;
     }
 };
