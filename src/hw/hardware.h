@@ -156,6 +156,11 @@ class Hardware
     inline void SetGateOutA(bool state) { gate_out_a_.Write(state); }
     inline void SetGateOutB(bool state) { gate_out_b_.Write(state); }
 
+    uint32_t GetBootButtonHeldTime() const;
+
+    // TODO: I'd recommend abstracting this with more readable enums
+    //       and abstracted bit testing for switches - not just reading raw bytes
+    //       from the shift register (this is just for quick hardware testing code)
     inline uint8_t GetShiftRegState(uint8_t idx) const
     {
         if(idx > 1)
@@ -192,6 +197,8 @@ class Hardware
     daisy::GPIO gate_in_b_;
     daisy::GPIO gate_out_a_;
     daisy::GPIO gate_out_b_;
+
+    daisy::Switch boot_btn_;
 
     daisy::AnalogControl controls_[kNumAnalogControls];
     daisy::AnalogControl cvinputs_[kNumCVInputs];
