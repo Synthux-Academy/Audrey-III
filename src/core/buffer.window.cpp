@@ -60,7 +60,6 @@ void BufferWindow::reset(const bool shift) {
 
 void BufferWindow::wrap() {         
     _write_head = 0;
-    _wrap_counter = kSliceSlope - 1;
 }
 
 void BufferWindow::read(size_t frame, float& out0, float& out1) {
@@ -102,14 +101,6 @@ void BufferWindow::write(const float in0, const float in1) {
     auto att_inv = std::clamp(1.f - att, 0.f, 1.f);
     _buffer[0][offset_write_head] = in0 * att + _buffer[0][offset_write_head] * att_inv;
     _buffer[1][offset_write_head] = in1 * att + _buffer[1][offset_write_head] * att_inv;
-    
-    if (_wrap_counter > 0) {
-        auto mirror_head = offset_write_head + _length - 1;
-        while (mirror_head >= _buffer_length) mirror_head -= _buffer_length;
-        _buffer[0][mirror_head] = in0;
-        _buffer[1][mirror_head] = in1;
-        _wrap_counter --;
-    }
 
     //Advance write head
     _write_head ++;

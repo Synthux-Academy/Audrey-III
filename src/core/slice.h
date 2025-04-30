@@ -133,7 +133,7 @@ class Slice {
             out0 += w_out0;
             out1 += w_out1;
         }
-        //att *= _env.process(_envelope_increment);
+        att *= _env.process(_envelope_increment);
         out0 *= att;
         out1 *= att;
       }
