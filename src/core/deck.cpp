@@ -370,23 +370,18 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
             bus[i] = _fltr[i].Low();
         }
     }
-    // auto s = _test_osc.process();
-    // _inout_mix.Process(s, s, bus[0], bus[1], bus[0], bus[1]);
-    _inout_mix.Process(in0, in1, bus[0], bus[1], bus[0], bus[1]);
 
-    auto src0 = bus[0];
-    auto src1 = bus[1];
+    auto src0 = in0;
+    auto src1 = in1;
     if (!_is_overdubbing) {
-        _detector.process(bus[0], bus[1], src0, src1);
+        _detector.process(in0, in1, src0, src1);
         if (_is_armed && _detector.is_open()) {
             _start_recording();
         }
     }
-
-    _buffer.write(src0, src1);
-
-    out0 = bus[0];
-    out1 = bus[1];
+    _buffer.write(src0 + bus[0] * _feedback, src1 + bus[1] * _feedback);
+    
+    _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);
 };
 
 uint16_t Deck::_ticks_per_buffer() 

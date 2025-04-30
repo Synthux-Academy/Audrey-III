@@ -31,6 +31,11 @@ void CoreUI::init() {
     _test_note_on = false;
 
     _deck_a_mix.Set(.5f);
+    _deck_b_mix.Set(.5f);
+
+    _deck_a_feedback.Set(.3f);
+    _deck_b_feedback.Set(.3f);
+    
     _click_mix.Set(0.f);
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
@@ -90,6 +95,10 @@ void CoreUI::process()
     _hold_click_mix.process();
     _core.set_click_mix(_click_mix.Value());
     _core.deck(Deck::A).set_inout_mix(_deck_a_mix.Value()); 
+    _core.deck(Deck::A).set_feedback(_deck_a_feedback.Value());
+
+    _core.deck(Deck::B).set_inout_mix(_deck_b_mix.Value());
+    _core.deck(Deck::B).set_feedback(_deck_b_feedback.Value());
 
     // The LED refresh should run at least 200Hz for temporal dithering,
     // but faster is better
@@ -136,14 +145,15 @@ void CoreUI::_process_ui_queue()
                 // DECK A //////////////////////////////////////
                 case Hardware::CTRL_SOS_A: 
                     _click_mix.Process(val, _hold_click_mix.passed());
-                    _deck_a_mix.Process(val, !_hold_click_mix.passed());
+                    _deck_a_mix.Process(val, !_hold_click_mix.passed() && !_is_alt_touched);
+                    _deck_a_feedback.Process(val, _is_alt_touched);
                     break;
 
                 case Hardware::CTRL_SIZE_A:
                     deck_a.set_length(val);
                     break;
 
-                case Hardware::CTRL_POS_A: 
+                case Hardware::CTRL_POS_A:
                     if (deck_a.mode() == Mode::Drift) {
                         deck_a.drifter().set_drift(val);
                     }
@@ -168,8 +178,9 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 // DECK B //////////////////////////////////////
-                case Hardware::CTRL_SOS_B: 
-                    deck_b.set_inout_mix(val); 
+                case Hardware::CTRL_SOS_B:
+                    _deck_b_mix.Process(val, !_is_alt_touched);
+                    _deck_b_feedback.Process(val, _is_alt_touched);
                     break;
 
                 case Hardware::CTRL_SIZE_B: 

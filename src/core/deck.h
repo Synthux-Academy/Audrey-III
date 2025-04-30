@@ -71,6 +71,8 @@ public:
     void inout_mix_mod_in(const float val) { _in_out_mix_offset = val; }
     void resolve_in_out_mix();
 
+    void set_feedback(const float value) { _feedback = value; }
+
     Track& track() { return _track; }
     Drifter& drifter() { return _drifter; }
     Buffer& buffer() { return _buffer; }
@@ -113,6 +115,8 @@ private:
 
     float _in_out_mix;
     float _in_out_mix_offset;
+
+    float _feedback;
 
     int16_t _loop_tick_count;
     int16_t _max_loop_ticks;

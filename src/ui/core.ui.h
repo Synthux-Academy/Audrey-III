@@ -53,6 +53,11 @@ private:
     Hold<5>  _hold_click_mix; //250ms
 
     MValue _deck_a_mix;
+    MValue _deck_a_feedback;
+
+    MValue _deck_b_mix;
+    MValue _deck_b_feedback;
+
     MValue _click_mix;
 
     daisy::StopwatchTimer _blink_timer;
