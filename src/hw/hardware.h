@@ -15,10 +15,10 @@ class Hardware
     static constexpr uint16_t kNumLedsPerRing = 32;
 
     enum LedId : uint16_t {
-        LED_SHIFT,
+        LED_SPOTY_PAD,
         LED_ALT_A,
         LED_PLAY_A,
-        LED_MOD_A,
+        LED_REV_A,
 
         // Reserved 32 LEDs starting at top of ring,
         // clockwise order - add desired offset (0 - 31)
@@ -43,9 +43,10 @@ class Hardware
         LED_RING_B,
         LED_RING_B_LAST = LED_RING_B + kNumLedsPerRing - 1,
 
-        LED_MOD_B,
+        LED_REV_B,
         LED_PLAY_B,
-        LED_SPOTYKACH,
+        LED_SPOTY_SLIDER_B,
+        LED_SPOTY_SLIDER_A,
         LED_ALT_B,
 
         LED_LAST
