@@ -68,7 +68,16 @@ public:
     void set_mode(const Mode val);
 
     void set_inout_mix(const float val) { _in_out_mix = val; }
-    void inout_mix_mod_in(const float val) { _in_out_mix_offset = val; }
+    void inout_mix_mod_in(const float val) { 
+        if (ref == 1) {
+            Expose::values().miom_a = val;
+        }
+        else {
+            Expose::values().miom_b = val;
+        }
+
+        _in_out_mix_offset = val; 
+    }
     void resolve_in_out_mix();
 
     void set_feedback(const float value) { _feedback = value; }

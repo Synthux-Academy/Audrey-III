@@ -148,6 +148,21 @@ void AppImpl::logDebugInfo()
         }
     }
 
+    Log::PrintLine("SPEED A");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_a));
+    Log::PrintLine("SPEED B");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_b));
+
+    Log::PrintLine("SIZE/POS A");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_a));
+    Log::PrintLine("SIZE/POS B");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_b));
+
+    Log::PrintLine("IN/OUT MIX A");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_a));
+    Log::PrintLine("IN/OUT MIX B");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_b));
+
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
     // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, val));

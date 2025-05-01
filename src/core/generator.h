@@ -41,7 +41,17 @@ public:
   void set_snap_step(const float value) { _snap_step = value; }
 
   void pos_size_mod_in(const float);
-  void pitch_speed_mod_in(const float value) { _speed_mod_offset = value; }
+  void pitch_speed_mod_in(const float value) { 
+    _speed_mod_offset = value; 
+    if (ref == 1) {
+      // Expose::values().so_a = value;
+      _speed_mod_offset += 0.00978;
+    }
+    else {
+      _speed_mod_offset += 0.01354;
+      // Expose::values().so_b = value;
+    }
+  }
   void set_pos_size_mod_destination(const ModDestination val) { _pos_size_mod_dest = val; }
 
   uint8_t shift() const { return _shift; };

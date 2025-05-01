@@ -12,6 +12,15 @@ public:
     std::array<uint8_t, 8> vox;
     std::array<uint8_t, 4> layer;
 
+    float so_a = -2;
+    float so_b = -2;
+
+    float pm_a = -2;
+    float pm_b = -2;
+
+    float miom_a = -2;
+    float miom_b = -2;
+
 private:
 Expose() = default;
 NOCOPY(Expose)

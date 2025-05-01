@@ -71,20 +71,30 @@ void Generator::set_shape(const float norm)
 
 void Generator::pos_size_mod_in(const float value) 
 {
+  auto v = value;
+  if (ref == 1) {
+    // Expose::values().pm_a = value;
+    v += 0.00624;
+  }
+  else {
+    v += 0.00965;
+    // Expose::values().pm_b = value;
+  }
+
   _start_mod_offset = 0;
   _length_mod_offset = 0;
   switch (_pos_size_mod_dest) {
     case ModDestination::start:
-      _start_mod_offset = value;
+      _start_mod_offset = v;
       break;
 
     case ModDestination::size: 
-      _length_mod_offset = value;
+      _length_mod_offset = v;
       break;
 
     case ModDestination::both:
-      _start_mod_offset = value;
-      _length_mod_offset = value;
+      _start_mod_offset = v;
+      _length_mod_offset = v;
       break;
   }
 }
@@ -176,9 +186,9 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
     auto length = static_cast<size_t>(event->p2 * _buffer->length());
     s.set_length(length);
   }
-  
-  // s.set_start_offset(start_offset);
-  // s.set_playhead_increment_offset(_speed_mod_offset);
+
+  s.set_start_offset(start_offset);
+  s.set_playhead_increment_offset(_speed_mod_offset);
   
   s.trigger(event->one_shot, event->wrap);
 };

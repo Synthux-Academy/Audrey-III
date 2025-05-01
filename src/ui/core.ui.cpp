@@ -119,14 +119,18 @@ void CoreUI::process()
 void CoreUI::read_cv() {
     auto pos_size_mod_a = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
     auto speed_mod_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
+    auto mix_mod_a = _hw.GetControlVoltageValue(Hardware::CV_MIX_A);
     auto& deck_a = _core.deck(Deck::A);
+    deck_a.inout_mix_mod_in(mix_mod_a);
     deck_a.slices().pos_size_mod_in(pos_size_mod_a);
     deck_a.slices().pitch_speed_mod_in(speed_mod_a);
 
 
     auto pos_size_mod_b = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
     auto speed_mod_b = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
+    auto mix_mod_b = _hw.GetControlVoltageValue(Hardware::CV_MIX_B);
     auto& deck_b = _core.deck(Deck::B);
+    deck_b.inout_mix_mod_in(mix_mod_b);
     deck_b.slices().pos_size_mod_in(pos_size_mod_b);
     deck_b.slices().pitch_speed_mod_in(speed_mod_b);
 }
