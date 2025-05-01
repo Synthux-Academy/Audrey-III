@@ -265,9 +265,9 @@ void CoreUI::_process_switches()
     std::bitset<8> sr2 = ~_hw.GetShiftRegState(1);
 
     // Mode A/B/C switch (mutex)
-    // if(sr1.test(2))
-    // else if(sr1.test(3))
-    // else
+    if(sr1.test(2)) _core.set_route(Route::GenerativeStereo);
+    else if(sr1.test(3)) _core.set_route(Route::DoubleMono);
+    else _core.set_route(Route::Stereo);
 
     // Mod A Type switch
     // if(sr1.test(0)) //square 
@@ -359,20 +359,6 @@ void CoreUI::_show_leds()
     // std::bitset<8> sr1 = ~_hw.GetShiftRegState(0);
     // std::bitset<8> sr2 = ~_hw.GetShiftRegState(1);
 
-    // Mode A/B/C switch (mutex)
-    // if(sr1.test(2))
-    // {
-    //     _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xff0000, 1.0f);
-    // }
-    // else if(sr1.test(3))
-    // {
-    //     _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xff0000, 1.0f);
-    // }
-    // else
-    // {
-    //     _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xff0000, 1.0f);
-    // }
-
     // Mod A Type switch
     // if(sr1.test(0))
     // {
@@ -457,6 +443,38 @@ void CoreUI::_show_leds()
     //     _hw.leds.Set(Hardware::LED_MOD_B, 0xff0000, 1.0f);
     // }
 
+    int mode_color_a;
+    switch (_core.deck(Deck::A).mode()) {
+        case Mode::Slice: mode_color_a = kSliceColor; break;
+        case Mode::Drift: mode_color_a = kDriftColor; break;
+        default: mode_color_a = kReelColor; break;
+    }
+    _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, 0.25f);
+    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, 0.25f);
+    _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
+    _hw.leds.Set(Hardware::LED_CYCLE_A, mode_color_a, 0.25f);
+    _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, mode_color_a, .5f - _core.mix() * .5f);
+    
+
+    int mode_color_b;
+    switch (_core.deck(Deck::B).mode()) {
+        case Mode::Slice: mode_color_b = kSliceColor; break;
+        case Mode::Drift: mode_color_b = kDriftColor; break;
+        default: mode_color_b = kReelColor; break;
+    }
+    _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, 0.25f);
+    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, 0.25f);
+    _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
+    _hw.leds.Set(Hardware::LED_CYCLE_B, mode_color_b, 0.25f);
+    _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, mode_color_b, _core.mix() * .5f);
+
+    // Mode A/B/C switch (mutex)
+    switch (_core.route()) {
+        case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xff0000, 0.6f); break;
+        case Route::Stereo: _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xff0000, 0.6f); break;
+        case Route::GenerativeStereo: _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xff0000, 0.6f); break;
+    }
+
     // Manual tempo tap switch
     if(_led_on) {
         auto clock_color = _core.driver().is_external_sync() ? 0xff0000 : 0xffffff;
@@ -515,11 +533,11 @@ void CoreUI::_show_leds()
         _rotate_play_timer.Restart();
     }
 
-    auto color_a = _middle_pitch_a ? 0x00ff00 : 0xffffff;
-    auto color_b = _middle_pitch_b ? 0x00ff00 : 0xffffff;
+    auto color_a = _middle_pitch_a ? mode_color_a : 0xffffff;
+    auto color_b = _middle_pitch_b ? mode_color_b : 0xffffff;
 
     auto& deck_a = _core.deck(Deck::A);
-    auto& deck_b = _core.deck(Deck::B); 
+    auto& deck_b = _core.deck(Deck::B);
 
     for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
     {
@@ -545,7 +563,7 @@ void CoreUI::_show_leds()
             if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
         }
         else {
-            _hw.leds.Set(Hardware::LED_RING_A + i, 0x0000ff, 0.25f);
+            _hw.leds.Set(Hardware::LED_RING_A + i, mode_color_a, 0.25f);
         }
         
         if(deck_b.is_playing())
@@ -553,7 +571,7 @@ void CoreUI::_show_leds()
             if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 0.6f);
         }
         else {
-            _hw.leds.Set(Hardware::LED_RING_B + i, 0x0000ff, 0.25f);
+            _hw.leds.Set(Hardware::LED_RING_B + i, mode_color_b, 0.25f);
         }
     }
 
@@ -635,7 +653,7 @@ void CoreUI::_show_leds()
         }
     }
     else if (_core.deck(Deck::A).is_playing()) {
-        _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff);
+        _hw.leds.Set(Hardware::LED_PLAY_A, mode_color_a);
     }
 
     if (_hold_clear_b.is_holding()) {
@@ -651,7 +669,7 @@ void CoreUI::_show_leds()
         }
     }
     else if (_core.deck(Deck::B).is_playing()) {
-        _hw.leds.Set(Hardware::LED_PLAY_B, 0xffffff);
+        _hw.leds.Set(Hardware::LED_PLAY_B, mode_color_b);
     }
 
     if (_is_alt_touched) {

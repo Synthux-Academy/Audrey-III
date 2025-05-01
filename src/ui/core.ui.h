@@ -31,6 +31,10 @@ public:
 private:
     NOCOPY(CoreUI)
 
+    static constexpr int kReelColor     = 0xff9400;
+    static constexpr int kSliceColor    = 0x0000ff;
+    static constexpr int kDriftColor    = 0x00ff00;
+
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();

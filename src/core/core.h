@@ -16,6 +16,12 @@
 
 namespace spotykach {
 
+enum class Route: uint8_t {
+  DoubleMono,
+  Stereo,
+  GenerativeStereo
+};
+
 class Core {
 public:
   Core();
@@ -31,6 +37,10 @@ public:
   void set_lfo_b_freq_norm(const float norm_val);
 
   void set_mix(const float value) { _xfade.SetStage(value); }
+  float mix() const { return _xfade.Stage(); }
+
+  void set_route(const Route val) { _route = val; }
+  Route route() const { return _route; }
 
   void set_click_mix(const float value) { _click_mix = value; }
 
@@ -57,6 +67,8 @@ private:
   std::uniform_int_distribution<uint8_t> _dice;
 
   std::array<Deck::Source, Deck::Count> _source;
+
+  Route _route;
 
   std::array<float, 2> _reverb_in;
   std::array<float, 2> _reverb_out;
