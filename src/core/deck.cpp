@@ -356,7 +356,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
     ////////////////////////////////////////////////////
 };
 
-void Deck::resolve_in_out_mix() {
+void Deck::_resolve_in_out_mix() {
     _inout_mix.SetStage(std::clamp(_in_out_mix + _in_out_mix_offset, 0.f, 1.f));
 }
 
@@ -381,6 +381,7 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
     }
     _buffer.write(src0 + bus[0] * _feedback, src1 + bus[1] * _feedback);
     
+    _resolve_in_out_mix();
     _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);
 };
 

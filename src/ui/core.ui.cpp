@@ -133,6 +133,9 @@ void CoreUI::read_cv() {
     deck_b.inout_mix_mod_in(mix_mod_b);
     deck_b.slices().pos_size_mod_in(pos_size_mod_b);
     deck_b.slices().pitch_speed_mod_in(speed_mod_b);
+
+    auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_SPOTYKACH);
+    _core.mix_mod_in(mix_mod);
 }
 
 void CoreUI::_process_ui_queue()
@@ -470,9 +473,9 @@ void CoreUI::_show_leds()
 
     // Mode A/B/C switch (mutex)
     switch (_core.route()) {
-        case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xff0000, 0.6f); break;
-        case Route::Stereo: _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xff0000, 0.6f); break;
-        case Route::GenerativeStereo: _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xff0000, 0.6f); break;
+        case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xff0000, 1.f); break;
+        case Route::Stereo: _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xff0000, 1.f); break;
+        case Route::GenerativeStereo: _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xff0000, 1.f); break;
     }
 
     // Manual tempo tap switch
@@ -653,7 +656,12 @@ void CoreUI::_show_leds()
         }
     }
     else if (_core.deck(Deck::A).is_playing()) {
-        _hw.leds.Set(Hardware::LED_PLAY_A, mode_color_a);
+        if (deck_a.slices().is_reverse()) {
+            _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
+        }
+        else {
+            _hw.leds.Set(Hardware::LED_PLAY_A, mode_color_a);
+        }
     }
 
     if (_hold_clear_b.is_holding()) {
@@ -669,7 +677,12 @@ void CoreUI::_show_leds()
         }
     }
     else if (_core.deck(Deck::B).is_playing()) {
-        _hw.leds.Set(Hardware::LED_PLAY_B, mode_color_b);
+        if (deck_b.slices().is_reverse()) {
+            _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
+        }
+        else {
+            _hw.leds.Set(Hardware::LED_PLAY_B, mode_color_b);
+        }
     }
 
     if (_is_alt_touched) {

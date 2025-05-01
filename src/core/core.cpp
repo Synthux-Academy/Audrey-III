@@ -64,8 +64,7 @@ void Core::process(const float* const* in, float** out, size_t size) {
     auto& deck_a = deck(Deck::A);
     auto& deck_b = deck(Deck::B);
 
-    deck_a.resolve_in_out_mix();
-    deck_b.resolve_in_out_mix();
+    _resolve_mix();
 
     for (size_t i = 0; i < size; i++) {
         //TODO: Hardcoded to stereo

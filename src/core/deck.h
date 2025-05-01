@@ -78,9 +78,11 @@ public:
 
         _in_out_mix_offset = val; 
     }
-    void resolve_in_out_mix();
 
-    void set_feedback(const float value) { _feedback = value; }
+    void set_feedback(const float value) { 
+        _feedback = std::clamp(value * 1.05f, 0.f, 1.f); 
+
+    }
 
     Track& track() { return _track; }
     Drifter& drifter() { return _drifter; }
@@ -93,6 +95,8 @@ private:
     void _start_recording();
     void _stop_recording();
     void _clock_recording();
+
+    void _resolve_in_out_mix();
 
     uint16_t _ticks_per_buffer();
     void _resolve_length();

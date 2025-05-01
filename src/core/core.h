@@ -36,8 +36,9 @@ public:
   void set_lfo_a_freq_norm(const float norm_val);
   void set_lfo_b_freq_norm(const float norm_val);
 
-  void set_mix(const float value) { _xfade.SetStage(value); }
   float mix() const { return _xfade.Stage(); }
+  void set_mix(const float value) { _mix = value; }
+  void mix_mod_in(const float value) { _mix_mod = value; }
 
   void set_route(const Route val) { _route = val; }
   Route route() const { return _route; }
@@ -51,6 +52,10 @@ public:
 private:
   NOCOPY(Core)
   
+  void _resolve_mix() {
+    _xfade.SetStage(std::clamp(_mix + _mix_mod, 0.f, 1.f));
+  }
+
   static constexpr uint8_t kNotesCount = 7;
   static constexpr uint8_t kVoxCount = 4;
 
@@ -76,6 +81,8 @@ private:
 
   float _lfo_1_norm_freq;
   float _click_mix;
+  float _mix;
+  float _mix_mod;
 };
 
 };

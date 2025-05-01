@@ -21,6 +21,8 @@ public:
     float miom_a = -2;
     float miom_b = -2;
 
+    float inout_a;
+
 private:
 Expose() = default;
 NOCOPY(Expose)
