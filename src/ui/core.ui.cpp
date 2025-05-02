@@ -273,9 +273,9 @@ void CoreUI::_process_switches()
     else _core.set_route(Route::Stereo);
 
     // Mod A Type switch
-    // if(sr1.test(0)) //square 
-    // else if(sr1.test(1)) //follow
-    // else
+    if(sr1.test(0)) _core.set_lfo_a_type(LFO::Type::square); //square 
+    else if(sr1.test(1)) _core.set_lfo_a_type(LFO::Type::follow); //follow
+    else _core.set_lfo_a_type(LFO::Type::random);
 
     // Mode A switch
     if(sr1.test(6))         deck_a.set_mode(Mode::Drift);
@@ -288,15 +288,9 @@ void CoreUI::_process_switches()
     // else
 
     // Mod B Type switch
-    if(sr2.test(4)) //saw
-    {   
-    }
-    else if(sr2.test(5)) //follow
-    {   
-    }
-    else //sine
-    {
-    }
+    if(sr2.test(4)) _core.set_lfo_a_type(LFO::Type::saw); //saw
+    else if(sr2.test(5)) _core.set_lfo_a_type(LFO::Type::follow); //follow
+    else _core.set_lfo_a_type(LFO::Type::sine); //sine
 
     // Mode B switch
     if(sr2.test(2))         deck_b.set_mode(Mode::Drift);
@@ -456,7 +450,7 @@ void CoreUI::_show_leds()
     _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_CYCLE_A, mode_color_a, 0.25f);
-    _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, mode_color_a, .5f - _core.mix() * .5f);
+    _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
 
     int mode_color_b;
@@ -469,13 +463,13 @@ void CoreUI::_show_leds()
     _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_CYCLE_B, mode_color_b, 0.25f);
-    _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, mode_color_b, _core.mix() * .5f);
+    _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
     // Mode A/B/C switch (mutex)
     switch (_core.route()) {
-        case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xff0000, 1.f); break;
-        case Route::Stereo: _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xff0000, 1.f); break;
-        case Route::GenerativeStereo: _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xff0000, 1.f); break;
+        case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xffffff, 1.f); break;
+        case Route::Stereo: _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xffffff, 1.f); break;
+        case Route::GenerativeStereo: _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xffffff, 1.f); break;
     }
 
     // Manual tempo tap switch
@@ -561,6 +555,7 @@ void CoreUI::_show_leds()
             ledidx_b += Hardware::kNumLedsPerRing - 1;
             ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
         }
+        
         if(deck_a.is_playing())
         {
             if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
@@ -571,7 +566,7 @@ void CoreUI::_show_leds()
         
         if(deck_b.is_playing())
         {
-            if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 0.6f);
+            if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 1.f);
         }
         else {
             _hw.leds.Set(Hardware::LED_RING_B + i, mode_color_b, 0.25f);

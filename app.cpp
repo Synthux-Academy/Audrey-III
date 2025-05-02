@@ -26,6 +26,7 @@ class AppImpl {
     void Loop();
     void tick(const bool);
     bool read_clock();
+    void mod_src(float& out0, float& out1) { _core.process_lfo(out0, out1); }
     CoreUI& ui() { return _ui; }
 
     void ProcessAudio(AudioHandle::InputBuffer  in,
@@ -75,12 +76,22 @@ void StartTickCallback(TimerHandle::PeriodElapsedCallback cb, uint32_t call_freq
     tim5_handle.Start();
 };
 
+static void DACCallback(uint16_t **out, size_t size) {
+    for (size_t i = 0; i < size; i++) {
+        float out_a = 0;
+        float out_b = 0;
+        impl.mod_src(out_a, out_b);
+        out[0][i] = __USAT(out_a * (1 << 12), 12);
+        out[1][i] = __USAT(out_b * (1 << 12), 12);
+    }
+};
+
 static void AudioCallback(AudioHandle::InputBuffer  in,
                           AudioHandle::OutputBuffer out,
                           size_t                    size)
 {
     impl.ProcessAudio(in, out, size);
-}
+};
 
 void AppImpl::Init() 
 {
@@ -96,6 +107,8 @@ void AppImpl::Init()
 #endif
 
     StartTickCallback(TickCallback, 100);
+
+    _hw.StartDAC(DACCallback);
 
     auto& audio = _hw.seed.audio_handle;
     audio.SetSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
@@ -158,10 +171,19 @@ void AppImpl::logDebugInfo()
     // Log::PrintLine("SIZE/POS B");
     // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_b));
 
-    // Log::PrintLine("IN/OUT MIX A");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_a));
-    // Log::PrintLine("IN/OUT MIX B");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_b));
+    Log::PrintLine("IN/OUT MIX MOD A");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_a));
+
+    Log::PrintLine("IN/OUT MIX A");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.mix_a));
+
+    Log::PrintLine("IN/OUT MIX MOD B");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_b));
+
+    Log::PrintLine("IN/OUT MIX B");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.mix_b));
+
+
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);

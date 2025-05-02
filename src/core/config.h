@@ -9,6 +9,6 @@ namespace spotykach {
 
     static constexpr size_t kSliceSlope = 192;
 
-    static constexpr float kLFOFreqMin = .1f;
-    static constexpr float kLFOFreqRange = 15.9f;
+    static constexpr float kLFOFreqMin = .01f;
+    static constexpr float kLFOFreqRange = 15.99f;
 }

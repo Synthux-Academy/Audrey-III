@@ -10,14 +10,15 @@
 namespace spotykach {
 
 class LFO {
+public:
     enum class Type: uint8_t {
         sine,
         square,
         saw,
-        random
+        random,
+        follow
     };
 
-public:
     LFO() = default;
     ~LFO() = default;
 
@@ -55,6 +56,7 @@ public:
             case Type::saw: return _osc.Process();
             case Type::square: return _osc.Process();
             case Type::random: return _random.process();
+            case Type::follow: return 0.f;
         }
 
         return 0;

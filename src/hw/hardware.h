@@ -152,9 +152,6 @@ class Hardware
     inline void SetGateOutA(bool state) { gate_out_a_.Write(state); }
     inline void SetGateOutB(bool state) { gate_out_b_.Write(state); }
 
-    // TODO: I'd recommend abstracting this with more readable enums
-    //       and abstracted bit testing for switches - not just reading raw bytes
-    //       from the shift register (this is just for quick hardware testing code)
     inline uint8_t GetShiftRegState(uint8_t idx) const
     {
         if(idx > 1)
@@ -162,8 +159,10 @@ class Hardware
         return shiftreg_.Read(idx);
     }
 
-    // TODO: same as above, this is just quick code for testing - recommend
-    //       implementing enumerated pad logic internal to hw class
+    inline void StartDAC(daisy::DacHandle::DacCallback callback) {
+        seed.dac.Start(_dac_buff_a, _dac_buff_b, kDacBuffSize, callback);
+    }
+
     inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
 
     // Left public for easy direct handle access
@@ -178,6 +177,10 @@ class Hardware
 
   private:
     infrasonic::ShiftRegister165 shiftreg_;
+
+    static constexpr size_t kDacBuffSize = 8;
+    uint16_t _dac_buff_a[kDacBuffSize];
+    uint16_t _dac_buff_b[kDacBuffSize];
 
     daisy::Mpr121I2C mpr121_;
     uint16_t mpr121_state_;

@@ -9,8 +9,7 @@ using namespace daisysp;
 
 Core::Core():
 _driver             { Driver(&(_decks[Deck::A]), &(_decks[Deck::B]), _click) },     
-_dice               { std::uniform_int_distribution<uint8_t>(0, 100) },
-_lfo_1_norm_freq    { .5f }
+_dice               { std::uniform_int_distribution<uint8_t>(0, 100) }
 {
     _source.fill(Deck::Source::external);
     _reverb_in.fill(0);
@@ -24,12 +23,6 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
 
     deck(Deck::A).ref = 1;
     deck(Deck::B).ref = 2;
-
-    _lfo_a.init(sample_rate);
-    _lfo_a.set_freq(3.f);
-
-    _lfo_b.init(sample_rate);
-    _lfo_b.set_freq(3.f);
 
     _click.init(sample_rate);
 
@@ -45,12 +38,33 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     deck(Deck::B).track().init(pool.track_buffer_b());
 };
 
+void Core::set_lfo_a_type(const LFO::Type type) {
+    _lfo_a.set_type(type);
+}
+
 void Core::set_lfo_a_freq_norm(const float norm_val) {
     _lfo_a.set_freq(norm_val * kLFOFreqRange + kLFOFreqMin);
 }
 
+void Core::set_lfo_a_amp_norm(const float norm_val) {
+    _lfo_a.set_amp(norm_val);
+}
+
+void Core::set_lfo_b_type(const LFO::Type type) {
+    _lfo_b.set_type(type);
+}
+
 void Core::set_lfo_b_freq_norm(const float norm_val) {
     _lfo_b.set_freq(norm_val * kLFOFreqRange + kLFOFreqMin);
+}
+
+void Core::set_lfo_b_amp_norm(const float norm_val) {
+    _lfo_b.set_amp(norm_val);
+}
+
+void Core::process_lfo(float& out_a, float& out_b) {
+    out_a = _lfo_a.process();
+    out_b = _lfo_b.process();
 }
 
 void Core::prepare() {

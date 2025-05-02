@@ -180,6 +180,14 @@ void Hardware::Init(float sr, size_t blocksize)
     midi_cfg.transport_config.tx     = kMidiUartTxPin;
     midi_uart.Init(midi_cfg);
     midi_uart.StartReceive();
+
+    // -- DAC --
+    DacHandle::Config config;
+    config.chn        = DacHandle::Channel::BOTH;
+    config.bitdepth   = DacHandle::BitDepth::BITS_12;
+    config.mode       = DacHandle::Mode::DMA;
+    config.buff_state = DacHandle::BufferState::DISABLED;
+    seed.dac.Init(config);
 }
 
 void Hardware::StartAdcs()
