@@ -8,6 +8,10 @@
 
 namespace spotykach
 {
+
+static constexpr size_t kDacBufSize = 48;
+static uint16_t DMA_BUFFER_MEM_SECTION dac_buf[2][kDacBufSize];
+
 class Hardware
 {
   public:
@@ -159,8 +163,8 @@ class Hardware
         return shiftreg_.Read(idx);
     }
 
-    inline void StartDAC(daisy::DacHandle::DacCallback callback) {
-        seed.dac.Start(_dac_buff_a, _dac_buff_b, kDacBuffSize, callback);
+    inline void StartDAC(daisy::DacHandle::DacCallback&& callback) {
+        seed.dac.Start(dac_buf[0], dac_buf[1], kDacBufSize, callback);
     }
 
     inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
@@ -177,10 +181,6 @@ class Hardware
 
   private:
     infrasonic::ShiftRegister165 shiftreg_;
-
-    static constexpr size_t kDacBuffSize = 8;
-    uint16_t _dac_buff_a[kDacBuffSize];
-    uint16_t _dac_buff_b[kDacBuffSize];
 
     daisy::Mpr121I2C mpr121_;
     uint16_t mpr121_state_;

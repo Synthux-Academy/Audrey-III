@@ -183,10 +183,11 @@ void Hardware::Init(float sr, size_t blocksize)
 
     // -- DAC --
     DacHandle::Config config;
+    config.target_samplerate = 48000;
     config.chn        = DacHandle::Channel::BOTH;
     config.bitdepth   = DacHandle::BitDepth::BITS_12;
     config.mode       = DacHandle::Mode::DMA;
-    config.buff_state = DacHandle::BufferState::DISABLED;
+    config.buff_state = DacHandle::BufferState::ENABLED;
     seed.dac.Init(config);
 }
 

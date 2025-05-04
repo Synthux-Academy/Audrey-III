@@ -11,6 +11,7 @@ _phase_inc  { 0.f }
 void RandomLFO::init(const float sample_rate) {
     _sr_kof = 1.f / sample_rate;
     _noise.Init();
+    _noise.SetAmp(1.f);
 }
 
 float RandomLFO::process() {

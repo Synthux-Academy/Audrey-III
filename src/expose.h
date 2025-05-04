@@ -24,6 +24,8 @@ public:
     float miom_a = -2;
     float miom_b = -2;
 
+    bool dac = false;
+
 private:
 Expose() = default;
 NOCOPY(Expose)

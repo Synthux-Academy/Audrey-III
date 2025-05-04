@@ -24,8 +24,13 @@ public:
 
     void init(const float sample_rate) { 
         _sine.init(sample_rate); 
+        _sine.set_freq(2);
         _osc.Init(sample_rate);
+        _osc.SetFreq(2);
+        _osc.SetAmp(1.f);
         _random.init(sample_rate);
+        _random.set_freq(2);
+        _random.set_amp(1.f);
     }
     
     void set_freq(const float freq) { 
