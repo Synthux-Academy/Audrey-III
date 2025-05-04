@@ -25,6 +25,8 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     deck(Deck::B).ref = 2;
 
     _click.init(sample_rate);
+    _lfo_a.init(sample_rate);
+    _lfo_b.init(sample_rate);
 
     auto& pool = SDRAMBuffer::pool();
     auto size = pool.sourceBufferSize();
@@ -43,11 +45,11 @@ void Core::set_lfo_a_type(const LFO::Type type) {
 }
 
 void Core::set_lfo_a_freq_norm(const float norm_val) {
-    _lfo_a.set_freq(norm_val * kLFOFreqRange + kLFOFreqMin);
+    _lfo_a.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
 }
 
 void Core::set_lfo_a_amp_norm(const float norm_val) {
-    _lfo_a.set_amp(norm_val);
+    _lfo_a.set_glow(norm_val);
 }
 
 void Core::set_lfo_b_type(const LFO::Type type) {
@@ -55,11 +57,11 @@ void Core::set_lfo_b_type(const LFO::Type type) {
 }
 
 void Core::set_lfo_b_freq_norm(const float norm_val) {
-    _lfo_b.set_freq(norm_val * kLFOFreqRange + kLFOFreqMin);
+    _lfo_b.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
 }
 
 void Core::set_lfo_b_amp_norm(const float norm_val) {
-    _lfo_b.set_amp(norm_val);
+    _lfo_b.set_glow(norm_val);
 }
 
 void Core::process_lfo(float& out_a, float& out_b) {

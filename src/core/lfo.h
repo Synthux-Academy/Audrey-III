@@ -33,13 +33,13 @@ public:
         _random.set_amp(1.f);
     }
     
-    void set_freq(const float freq) { 
-        _sine.set_freq(freq); 
-        _osc.SetFreq(freq);
-        _random.set_freq(freq);
+    void set_speed(const float value) { 
+        _sine.set_freq(value); 
+        _osc.SetFreq(value);
+        _random.set_freq(value);
     }
 
-    void set_amp(const float val) {
+    void set_glow(const float val) {
         _osc.SetAmp(val);
         _random.set_amp(val);
         _sine.set_amp(val);
@@ -49,7 +49,7 @@ public:
         _type = type;
 
         switch (_type) {
-            case Type::saw: _osc.SetWaveform(daisysp::Oscillator::WAVE_SAW); break;
+            case Type::saw: _osc.SetWaveform(daisysp::Oscillator::WAVE_RAMP); break;
             case Type::square: _osc.SetWaveform(daisysp::Oscillator::WAVE_SQUARE); break;
             default: break;
         }

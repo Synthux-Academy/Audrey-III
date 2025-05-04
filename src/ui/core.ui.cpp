@@ -181,7 +181,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_MOD_AMT_A: 
-                    
+                    _core.set_lfo_a_amp_norm(val);
                     break;
 
                 // DECK B //////////////////////////////////////
@@ -215,7 +215,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_MOD_AMT_B: 
-                    
+                    _core.set_lfo_b_amp_norm(val);
                     break;
 
                 case Hardware::CTRL_SPOTYKACH:
@@ -279,7 +279,7 @@ void CoreUI::_process_switches()
 
     // Mod A Type switch
     if(sr1.test(0)) _core.set_lfo_a_type(LFO::Type::square); //square 
-    else if(sr1.test(1)) _core.set_lfo_a_type(LFO::Type::follow); //follow
+    else if(sr1.test(1)) _core.set_lfo_a_type(LFO::Type::random); //follow
     else _core.set_lfo_a_type(LFO::Type::random);
 
     // Mode A switch
@@ -293,9 +293,9 @@ void CoreUI::_process_switches()
     // else
 
     // Mod B Type switch
-    if(sr2.test(4)) _core.set_lfo_a_type(LFO::Type::saw); //saw
-    else if(sr2.test(5)) _core.set_lfo_a_type(LFO::Type::follow); //follow
-    else _core.set_lfo_a_type(LFO::Type::sine); //sine
+    if(sr2.test(4)) _core.set_lfo_b_type(LFO::Type::saw); //saw
+    else if(sr2.test(5)) _core.set_lfo_b_type(LFO::Type::sine); //follow
+    else _core.set_lfo_b_type(LFO::Type::sine); //sine
 
     // Mode B switch
     if(sr2.test(2))         deck_b.set_mode(Mode::Drift);

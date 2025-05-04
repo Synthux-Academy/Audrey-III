@@ -15,9 +15,13 @@ void RandomLFO::init(const float sample_rate) {
 }
 
 float RandomLFO::process() {
-    auto sample = _noise.Process();
-    auto out = _phase < 0.5 ? sample : -sample;
+    auto flip = _phase < 0.5 ? true : false;
+    if (flip != _flip) {
+        auto s = _noise.Process();
+        _sample = _flip ? s : -s;
+        _flip = flip;
+    }
     _phase += _phase_inc;
     if (_phase > 1.0f) _phase -= 1.0f;
-    return out;
+    return _sample;
 }

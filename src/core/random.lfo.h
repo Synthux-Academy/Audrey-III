@@ -23,6 +23,8 @@ private:
     float _sr_kof;
     float _phase;
     float _phase_inc;
+    float _sample;
+    bool  _flip;
 };
     
 };
