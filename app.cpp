@@ -82,8 +82,8 @@ void DACCallback(uint16_t **out, size_t size)
         float out_a = 0;
         float out_b = 0;
         impl.mod_src(out_a, out_b);
-        uint16_t a = __USAT((out_a * 0.5f + 0.5f) * (1 << 12), 12);
-        uint16_t b = __USAT((out_b * 0.5f + 0.5) * (1 << 12), 12);
+        uint16_t a = __USAT(out_a * (1 << 12), 12);
+        uint16_t b = __USAT(out_b * (1 << 12), 12);
 
         out[0][i] = a;
         out[1][i] = b;

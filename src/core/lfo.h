@@ -24,13 +24,9 @@ public:
 
     void init(const float sample_rate) { 
         _sine.init(sample_rate); 
-        _sine.set_freq(2);
         _osc.Init(sample_rate);
-        _osc.SetFreq(2);
         _osc.SetAmp(1.f);
         _random.init(sample_rate);
-        _random.set_freq(2);
-        _random.set_amp(1.f);
     }
     
     void set_speed(const float value) { 
@@ -40,9 +36,7 @@ public:
     }
 
     void set_glow(const float val) {
-        _osc.SetAmp(val);
-        _random.set_amp(val);
-        _sine.set_amp(val);
+        _amp = val;
     }
 
     void set_type(const Type type) {
@@ -55,25 +49,29 @@ public:
         }
     }
 
-    float process() { 
+    float process() {
+        return (_sample() + 1.f) * .5f * _amp;
+     }
+
+private:
+    
+     float _sample() {
         switch (_type) {
             case Type::sine: return _sine.process();
             case Type::saw: return _osc.Process();
             case Type::square: return _osc.Process();
             case Type::random: return _random.process();
-            case Type::follow: return 0.f;
+            case Type::follow: return _random.process();
         }
+     } 
 
-        return 0;
-     }
-
-private:
-    
     LUTSinOsc _sine;
     RandomLFO _random;
     daisysp::Oscillator _osc;
 
     Type _type;
+
+    float _amp;
 };
 };
 
