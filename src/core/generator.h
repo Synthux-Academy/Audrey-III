@@ -18,12 +18,6 @@ public:
     Count
   };
 
-  enum class ModDestination: uint8_t {
-    start,
-    size,
-    both
-  };
-
   static constexpr uint8_t kSlicesCount = 4;
 
   Generator();
@@ -35,12 +29,15 @@ public:
 
   void set_start(const float, const bool snap = false);
   float start() { return static_cast<float>(_start); }
-
-  void set_start_mod_amnt(const float);
+  void start_mod_in(const float);
+  void set_start_mod_on(const bool on) {
+    _start_mod_on = on;
+    if (!on) _start_mod_offset = 0.f;
+  }
 
   void set_snap_step(const float value) { _snap_step = value; }
 
-  void pos_size_mod_in(const float);
+  
   void pitch_speed_mod_in(const float value) { 
     _speed_mod_offset = value; 
     if (ref == 1) {
@@ -52,7 +49,6 @@ public:
       // Expose::values().so_b = value;
     }
   }
-  void set_pos_size_mod_destination(const ModDestination val) { _pos_size_mod_dest = val; }
 
   uint8_t shift() const { return _shift; };
   void set_shift(const uint8_t);
@@ -99,7 +95,6 @@ private:
   float _start_mod_offset;
 
   float _norm_length;
-  float _length_mod_offset;
   size_t _length;
 
   size_t _snap_step;
@@ -115,8 +110,6 @@ private:
   int32_t _shift_offset;
   int32_t _start_offset;
 
-  ModDestination _pos_size_mod_dest;
-
   SpeedMode _speed_mode;
 
   uint8_t _shift;
@@ -124,5 +117,6 @@ private:
 
   bool _reverse;
   bool _discrete_param;
+  bool _start_mod_on;
 };
 };

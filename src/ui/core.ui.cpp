@@ -122,16 +122,17 @@ void CoreUI::read_cv() {
     auto mix_mod_a = _hw.GetControlVoltageValue(Hardware::CV_MIX_A);
     auto& deck_a = _core.deck(Deck::A);
     deck_a.inout_mix_mod_in(mix_mod_a);
-    deck_a.slices().pos_size_mod_in(pos_size_mod_a);
+    deck_a.length_mod_in(pos_size_mod_a);
     deck_a.slices().pitch_speed_mod_in(speed_mod_a);
-
+    deck_a.slices().start_mod_in(pos_size_mod_a);
 
     auto pos_size_mod_b = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
     auto speed_mod_b = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
     auto mix_mod_b = _hw.GetControlVoltageValue(Hardware::CV_MIX_B);
     auto& deck_b = _core.deck(Deck::B);
     deck_b.inout_mix_mod_in(mix_mod_b);
-    deck_b.slices().pos_size_mod_in(pos_size_mod_b);
+    deck_b.length_mod_in(pos_size_mod_b);
+    deck_b.slices().start_mod_in(pos_size_mod_b);
     deck_b.slices().pitch_speed_mod_in(speed_mod_b);
 
     auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_SPOTYKACH);
@@ -288,9 +289,8 @@ void CoreUI::_process_switches()
     else                    deck_a.set_mode(Mode::Slice);
 
     // Size/Pos A switch
-    // if(sr1.test(4))
-    // else if(sr1.test(5))
-    // else
+    deck_a.slices().set_start_mod_on(sr1.test(5) || !sr1.test(4));
+    deck_a.set_length_mod_on(sr1.test(4) || !sr1.test(5));
 
     // Mod B Type switch
     if(sr2.test(4)) _core.set_lfo_b_type(LFO::Type::saw); //saw
@@ -303,9 +303,8 @@ void CoreUI::_process_switches()
     else                    deck_b.set_mode(Mode::Slice);
 
     // Size/Pos B switch
-    // if(sr2.test(0))
-    // else if(sr2.test(1))
-    // else
+    deck_b.slices().set_start_mod_on(sr2.test(1) || !sr2.test(0));
+    deck_b.set_length_mod_on(sr2.test(0) || !sr2.test(1));
 
     // Manual tempo tap switch
     if(sr2.test(6)) {

@@ -162,14 +162,22 @@ void Deck::set_length(const float norm_length)
     _resolve_length();
 };
 
+void Deck::length_mod_in(const float val) {
+    if (!_length_mod_on) return;
+    _length_mod = val;
+    _resolve_length();
+}
+
 void Deck::_resolve_length() {
     auto is_slice = _mode == Mode::Slice;
-    auto norm_length = is_slice ? 1.f : _norm_length;
+    auto length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
+    auto norm_length = is_slice ? 1.f : length;
+
     _generator.set_length(norm_length, false);
 
     if (!(is_slice && _max_loop_ticks > 0)) return;
 
-    auto loop_ticks = static_cast<uint16_t>(_norm_length * _max_loop_ticks);
+    auto loop_ticks = static_cast<uint16_t>(length * _max_loop_ticks);
     if (_max_loop_ticks > 0) loop_ticks = std::max(uint16_t(1), loop_ticks);
     if (!is_buf_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
         _adjust_count = true;

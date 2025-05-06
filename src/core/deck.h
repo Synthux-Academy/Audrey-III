@@ -55,6 +55,11 @@ public:
     void clear_sequence();
 
     void set_length(const float);
+    void set_length_mod_on(const bool on) { 
+        _length_mod_on = on; 
+        if (!on) _length_mod = 0.f;
+    }
+    void length_mod_in(const float);
     
     void tick(const bool common_tick);
     void trigger(Event *, const bool ephemeral = false, const bool hold = false);
@@ -130,7 +135,9 @@ private:
     
     float _tempo;
     float _record_tempo;
+    
     float _norm_length;
+    float _length_mod;
 
     float _start_step_kof;
 
@@ -153,6 +160,7 @@ private:
     bool _is_overdubbing;
     bool _is_playing;
     bool _adjust_count;
+    bool _length_mod_on;
     
 };
 };

@@ -57,11 +57,11 @@ private:
     
      float _sample() {
         switch (_type) {
-            case Type::sine: return _sine.process();
             case Type::saw: return _osc.Process();
             case Type::square: return _osc.Process();
             case Type::random: return _random.process();
             case Type::follow: return _random.process();
+            default: return _sine.process();
         }
      } 
 

@@ -69,8 +69,9 @@ void Generator::set_shape(const float norm)
   for (auto& s: _slices) s.set_shape(norm);
 }
 
-void Generator::pos_size_mod_in(const float value) 
+void Generator::start_mod_in(const float value) 
 {
+  if (!_start_mod_on) return;
   auto v = value;
   if (ref == 1) {
     // Expose::values().pm_a = value;
@@ -80,23 +81,8 @@ void Generator::pos_size_mod_in(const float value)
     v += 0.00965;
     // Expose::values().pm_b = value;
   }
-
-  _start_mod_offset = 0;
-  _length_mod_offset = 0;
-  switch (_pos_size_mod_dest) {
-    case ModDestination::start:
-      _start_mod_offset = v;
-      break;
-
-    case ModDestination::size: 
-      _length_mod_offset = v;
-      break;
-
-    case ModDestination::both:
-      _start_mod_offset = v;
-      _length_mod_offset = v;
-      break;
-  }
+  
+  _start_mod_offset = v;
 }
 
 void Generator::set_speed_mode(const SpeedMode mode) 
