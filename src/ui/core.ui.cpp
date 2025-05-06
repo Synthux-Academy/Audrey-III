@@ -453,9 +453,9 @@ void CoreUI::_show_leds()
     _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
-    _hw.leds.Set(Hardware::LED_CYCLE_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
+    _hw.leds.Set(Hardware::LED_CYCLE_A, mode_color_a, _lfo_a);
 
     int mode_color_b;
     switch (_core.deck(Deck::B).mode()) {
@@ -466,8 +466,9 @@ void CoreUI::_show_leds()
     _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
-    _hw.leds.Set(Hardware::LED_CYCLE_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
+
+    _hw.leds.Set(Hardware::LED_CYCLE_B, mode_color_b, _lfo_b);
 
     // Mode A/B/C switch (mutex)
     switch (_core.route()) {

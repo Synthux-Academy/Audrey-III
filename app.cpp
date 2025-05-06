@@ -26,7 +26,10 @@ class AppImpl {
     void Loop();
     void tick(const bool);
     bool read_clock();
-    void mod_src(float& out0, float& out1) { _core.process_lfo(out0, out1); }
+    void mod_src(float& out0, float& out1) { 
+        _core.process_lfo(out0, out1); 
+        _ui.set_lfo(out0, out1);
+    }
     CoreUI& ui() { return _ui; }
 
     void ProcessAudio(AudioHandle::InputBuffer  in,

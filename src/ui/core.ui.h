@@ -28,6 +28,11 @@ public:
     bool read_clock() { return false; }
     void show_rec();
 
+    void set_lfo(const float a, const float b)  {
+        _lfo_a = a;
+        _lfo_b = b;
+    }
+
 private:
     NOCOPY(CoreUI)
 
@@ -63,6 +68,9 @@ private:
     MValue _deck_b_feedback;
 
     MValue _click_mix;
+
+    float _lfo_a;
+    float _lfo_b;
 
     daisy::StopwatchTimer _blink_timer;
     daisy::StopwatchTimer _rotate_play_timer;
