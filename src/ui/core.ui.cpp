@@ -284,7 +284,7 @@ void CoreUI::_process_switches()
     else _core.set_lfo_a_type(LFO::Type::random);
 
     // Mode A switch
-    if(sr1.test(6))         deck_a.set_mode(Mode::Drift);
+    if(sr1.test(6))         deck_a.set_mode(Mode::Slice); //Drift
     else if(sr1.test(7))    deck_a.set_mode(Mode::Loop);
     else                    deck_a.set_mode(Mode::Slice);
 
@@ -298,7 +298,7 @@ void CoreUI::_process_switches()
     else _core.set_lfo_b_type(LFO::Type::sine); //sine
 
     // Mode B switch
-    if(sr2.test(2))         deck_b.set_mode(Mode::Drift);
+    if(sr2.test(2))         deck_b.set_mode(Mode::Slice); //Drift
     else if(sr2.test(3))    deck_b.set_mode(Mode::Loop);
     else                    deck_b.set_mode(Mode::Slice);
 
