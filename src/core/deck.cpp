@@ -171,7 +171,8 @@ void Deck::length_mod_in(const float val) {
 void Deck::_resolve_length() {
     auto is_slice = _mode == Mode::Slice;
     auto length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
-    auto norm_length = is_slice ? 1.f : length;
+    // auto norm_length = is_slice ? 1.f : length;
+    auto norm_length = length;
 
     _generator.set_length(norm_length, false);
 
@@ -348,7 +349,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
         }
         if (_loop_tick_count >= _loop_ticks || kickstart) {
             _loop_tick_count = 0;
-            if (event == nullptr) {
+            if (_track.is_empty()) {
                 static Event e = make_event(true);
                 e.hold = _track.is_empty();
                 e.wrap = _is_overdubbing;
