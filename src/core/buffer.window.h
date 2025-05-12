@@ -15,9 +15,7 @@ public:
 
     void init(float **buf, size_t length);
 
-    void prepare();
-
-    void read(size_t frame, float& out0, float& out1);
+    void read(float frame, float& out0, float& out1);
     
     void write(const float in0, const float in1);
     
@@ -27,17 +25,15 @@ public:
 
     size_t read_head() const { return _read_head; }
 
-    void wrap();
-
     void reset(const bool shift);
 
     void set_recording(const bool is_rec_on);
     bool is_recording() const { return _state != State::idle; }
 
-    void set_is_flex_length(const bool val);
-
 private:
     NOCOPY(BufferWindow)
+
+    void _read(size_t frame, float& out0, float& out1);
 
     enum class State: uint8_t {
         idle,

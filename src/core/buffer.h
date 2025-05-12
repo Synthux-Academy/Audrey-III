@@ -21,14 +21,11 @@ class Buffer {
     void shift_window();
     void set_recording(const bool is_rec_on);
     bool is_recording() const { return _win.is_recording(); }
-
-    void set_is_flex_length(const bool val) { _win.set_is_flex_length(val); }
+    
     size_t length() { return _win.length(); }
     bool is_empty() const { return _win.is_empty(); }
 
     size_t read_head() const { return _win.read_head(); }
-
-    void wrap() { _win.wrap(); }
 
   private:
     NOCOPY(Buffer)

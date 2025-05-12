@@ -89,10 +89,7 @@ class Slice {
       auto att = _wrap ? 1.f : _fade_curve[_slope_counter];
       switch (_state) {
         case State::idle: return;
-        case State::attack: 
-          if (_wrap && _slope_counter == 0) {
-            _buffer->wrap();
-          }
+        case State::attack:
           if (++_slope_counter == kSliceSlope - 1) {
             _state = State::sustain;
           }

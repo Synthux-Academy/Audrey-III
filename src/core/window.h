@@ -5,7 +5,6 @@
 #include "hann.h"
 #include "config.h"
 #include "../nocopy.h"
-#include "../expose.h"
 #include "buffer.h"
 
 namespace spotykach {
@@ -79,49 +78,15 @@ public:
         auto playhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
         playhead += _loop_start;
 
-        // Take integer part of the playhead
-        auto int_ph = static_cast<int32_t>(playhead);
-        // Take fractional part
-        auto frac_ph = playhead - int_ph;
-        
-        // Take interpolation points
-        auto ph_m1 = int_ph - 1;
-        if (ph_m1 < 0) ph_m1 += _loop_length;
-        auto ph_p1 = int_ph + 1;
-        auto ph_p2 = int_ph + 2;
-
-        // auto next_ph = _is_reverse ? int_ph - 1 : int_ph + 1;
-
-        // Read the buffer
-        auto a0_m1 = 0.f;
-        auto a1_m1 = 0.f;
-        auto a0 = 0.f;
-        auto a1 = 0.f;
-        auto a0_p1 = 0.f;
-        auto a1_p1 = 0.f;
-        auto a0_p2 = 0.f;
-        auto a1_p2 = 0.f;
-        buf->read(ph_m1, a0_m1, a1_m1);
-        buf->read(int_ph, a0, a1);
-        buf->read(ph_p1, a0_p1, a1_p1);
-        buf->read(ph_p2, a0_p2, a1_p2);
-        
-        auto c0_0 = a0;
-        auto c0_1 = a1;
-        auto c1_0 = .5f * (a0_p1 - a0_m1);
-        auto c1_1 = .5f * (a1_p1 - a1_m1);
-        auto c2_0 = a0_m1 - 2.5f * a0 + 2.f * a0_p1 - .5f * a0_p2;
-        auto c2_1 = a1_m1 - 2.5f * a1 + 2.f * a1_p1 - .5f * a1_p2;
-        auto c3_0 = .5f * (a0_p2 - a0_m1) + 1.5f * (a0 - a0_p1);
-        auto c3_1 = .5f * (a1_p2 - a1_m1) + 1.5f * (a1 - a1_p1);
+        // Read buffer
+        buf->read(playhead, out0, out1);
 
         // Window envelope
         auto att = _attenuation();
+        out0 *= att;
+        out1 *= att;
 
-        // Interpolate and apply window envelope
-        out0 = (((c3_0 * frac_ph + c2_0) * frac_ph + c1_0) * frac_ph + c0_0) * att;
-        out1 = (((c3_1 * frac_ph + c2_1) * frac_ph + c1_1) * frac_ph + c0_1) * att;
-
+        // Advance playhead
         _playhead += _increment;
         if (++_iterator == kWindowSize) _is_active = false;
     }

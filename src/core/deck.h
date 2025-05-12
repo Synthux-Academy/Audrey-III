@@ -75,19 +75,19 @@ public:
     void set_inout_mix(const float val) { 
         _in_out_mix = std::clamp(val * 1.03f, 0.f, 1.f);
         if (ref == 1) {
-            Expose::values().mix_a = val;
+            // Expose::values().mix_a = val;
         }
         else {
-            Expose::values().mix_b = val;
+            // Expose::values().mix_b = val;
         }
     }
     void inout_mix_mod_in(const float val) { 
         if (ref == 1) {
-            Expose::values().miom_a = val;
+            // Expose::values().miom_a = val;
             _in_out_mix_offset = val + 0.00318;
         }
         else {
-            Expose::values().miom_b = val;
+            // Expose::values().miom_b = val;
             _in_out_mix_offset = val + 0.01262;
         }
     }

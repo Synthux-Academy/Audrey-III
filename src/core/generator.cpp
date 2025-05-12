@@ -74,12 +74,12 @@ void Generator::start_mod_in(const float value)
   if (!_start_mod_on) return;
   auto v = value;
   if (ref == 1) {
-    // Expose::values().pm_a = value;
-    v += 0.00624;
+    v += 0.01179;
+    Expose::values().pm_a = value;
   }
   else {
-    v += 0.00965;
-    // Expose::values().pm_b = value;
+    v += 0.01196;
+    Expose::values().pm_b = value;
   }
   
   _start_mod_offset = v;

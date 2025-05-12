@@ -36,17 +36,16 @@ public:
   }
 
   void set_snap_step(const float value) { _snap_step = value; }
-
   
   void pitch_speed_mod_in(const float value) { 
     _speed_mod_offset = value; 
     if (ref == 1) {
-      // Expose::values().so_a = value;
-      _speed_mod_offset += 0.00978;
+      _speed_mod_offset -= 0.00046;
+      Expose::values().so_a = value;
     }
     else {
-      _speed_mod_offset += 0.01354;
-      // Expose::values().so_b = value;
+      Expose::values().so_b = value;
+      _speed_mod_offset += 0.01201;
     }
   }
 

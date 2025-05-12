@@ -355,9 +355,6 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
                 e.wrap = _is_overdubbing;
                 event = &e;
             }
-            else if (_is_overdubbing) {
-                _buffer.wrap();
-            }
         }
     }
 
