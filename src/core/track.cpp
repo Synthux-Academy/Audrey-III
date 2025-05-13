@@ -91,7 +91,7 @@ void Track::add_event(const Event *event) {
     if (_is_recording) {
         auto e = _buffer + _write_slot;
         e->on = event->on;
-        e->one_shot = event->one_shot;
+        e->sustain = event->sustain;
         _last_hit_slot = _slice_slot;
         _is_empty = false;
     }

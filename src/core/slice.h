@@ -35,7 +35,7 @@ class Slice {
     _speed_mode         { SpeedMode::Tape },
     _state              { State::idle },
     _is_reverse         { false },
-    _is_one_shot        { false },
+    _is_sustain         { false },
     _ignore_length      { false }
     {};
 
@@ -46,8 +46,8 @@ class Slice {
 
     uint8_t idx() { return _vox_idx; }
 
-    void trigger(const bool one_shot = false) {
-      _is_one_shot = one_shot;
+    void trigger(const bool sustain = false) {
+      _is_sustain = sustain;
 
       if (_state == State::idle) {
         _do_trigger();
@@ -95,7 +95,7 @@ class Slice {
             if (!w.is_active()) continue;
             
             auto play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
-            if (play_head >= _length) { 
+            if (!_is_sustain && play_head >= _length) { 
               _decay(true);
             }
 
@@ -268,7 +268,7 @@ private:
     State _state;
     uint8_t _vox_idx;
     bool _is_reverse;
-    bool _is_one_shot;
+    bool _is_sustain;
     bool _is_pending;
     bool _ignore_length;
 };

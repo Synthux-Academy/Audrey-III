@@ -17,7 +17,7 @@ void Drifter::layer(const Event* event, const uint8_t vox_idx) {
         if (vox_idx == kAnyVox || _vox_2_layer[vox_idx] == l) {
             auto& e = _event[l];
             e.on = event->on;
-            e.one_shot = event->one_shot;
+            e.sustain = event->sustain;
             e.p1 = _start[l];
             e.p1_on = true;
             e.p2 = _length[l];

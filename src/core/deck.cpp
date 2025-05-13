@@ -69,7 +69,7 @@ void Deck::set_mode(const Mode new_mode)
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
             if (_is_playing) {
-                e = make_event(false);
+                e = make_event();
                 _dispatcher.event_on(&e);
             }
             break;
@@ -91,7 +91,7 @@ void Deck::set_mode(const Mode new_mode)
             _generator.apply_speed();
             _generator.apply_pitch();
             if (_is_playing) {
-                e = make_event(false);
+                e = make_event();
                 _dispatcher.event_on(&e);
             }
             break;
@@ -308,7 +308,7 @@ void Deck::_do_play() {
     Event e;
     switch (_mode) {
         case Mode::Loop: 
-            e = make_event(false);
+            e = make_event();
             _dispatcher.event_on(&e);    
             break;
 
@@ -317,7 +317,7 @@ void Deck::_do_play() {
             break;
 
         case Mode::Drift:
-            e = make_event(false);
+            e = make_event();
             _drifter.layer(&e);
             break;
     }
@@ -360,10 +360,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
 
     // Retrigger ////////////////////////////////////
     Event* event = nullptr;
-    if (track_tick) event = _track.event();   
-    if (event != nullptr) {
-        event->one_shot = _mode == Mode::Slice;
-    }
+    if (track_tick) event = _track.event();
 
     // Clocked //////////////////////////////////////
     if (_mode == Mode::Slice && common_tick) {
@@ -381,7 +378,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
         if (_loop_tick_count >= _loop_ticks || kickstart) {
             _loop_tick_count = 0;
             if (_track.is_empty()) {
-                static Event e = make_event(true);
+                static Event e = make_event();
                 e.hold = _track.is_empty();
                 event = &e;
             }
@@ -398,14 +395,14 @@ void Deck::_on_slice_will_stop(const uint8_t vox_idx)
     Event e;
     switch (_mode) {
         case Mode::Loop:
-            e = make_event(false);
+            e = make_event();
             _dispatcher.event_on(&e);
             break;
         
         case Mode::Slice: break;
 
         case Mode::Drift:
-            e = make_event(false);
+            e = make_event();
             _drifter.layer(&e, vox_idx);
             break;
     }

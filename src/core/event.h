@@ -16,17 +16,14 @@ namespace spotykach {
         bool p4_on;
 
         bool on;
-        bool one_shot;
+        bool sustain;
         bool hold;
-        bool wrap;
     };
 
-    inline Event make_event(const bool one_shot = false) {
+    inline Event make_event() {
         Event e;
         std::memset(&e, 0, sizeof(Event));
         e.on = true;
-        e.one_shot = one_shot;
         return e;
     };
-
 };

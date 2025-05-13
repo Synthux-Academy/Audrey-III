@@ -795,7 +795,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
                 _hold_clear_a.begin();
             }
             else {
-                auto e = make_event(deck_a.mode() == Mode::Slice);
+                auto e = make_event();
                 deck_a.trigger(&e);
             }
             break;
@@ -807,7 +807,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
                 _hold_clear_b.begin();
             }
             else {
-                auto e = make_event(deck_b.mode() == Mode::Slice);
+                auto e = make_event();
                 deck_b.trigger(&e);    
             }
             break;
