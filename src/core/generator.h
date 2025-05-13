@@ -77,7 +77,7 @@ public:
   void trigger(const uint8_t vox_idx, const Event* event);
 
   void stop(uint8_t slice_idx);
-  void set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&&);
+  void set_on_slice_will_stop(std::function<void(const uint8_t)>&&);
 
   void process(float& out0, float& out1);
 

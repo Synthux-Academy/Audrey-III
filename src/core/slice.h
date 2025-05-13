@@ -66,7 +66,7 @@ class Slice {
       if (_state != State::decay && _state != State::idle) {
         _state = State::decay;
         if (notify && _on_will_stop != nullptr) {
-          _on_will_stop(_is_one_shot, _vox_idx);
+          _on_will_stop(_vox_idx);
         }
       }
     }
@@ -129,7 +129,7 @@ class Slice {
       return _state != State::idle;
     }
 
-    void set_on_will_stop(std::function<void(const bool, const uint8_t)>&& on_will_stop) { _on_will_stop = on_will_stop; }
+    void set_on_will_stop(std::function<void(const uint8_t)>&& on_will_stop) { _on_will_stop = on_will_stop; }
 
     void set_speed_mode(const SpeedMode mode) { _speed_mode = mode; }
 
@@ -258,7 +258,7 @@ private:
     ADEnvelope _env;
     Buffer* _buffer;
     std::array<Window, 2> _wins;
-    std::function<void(const bool, const uint8_t)> _on_will_stop;
+    std::function<void(const uint8_t)> _on_will_stop;
     const std::array<float, kSliceSlope>& _fade_curve;
 
     float _playhead_shift;

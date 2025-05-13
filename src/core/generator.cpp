@@ -29,7 +29,7 @@ void Generator::init(Buffer* buffer)
   }
 };
 
-void Generator::set_on_slice_will_stop(std::function<void(const bool, const uint8_t)>&& on_slice_stop) 
+void Generator::set_on_slice_will_stop(std::function<void(const uint8_t)>&& on_slice_stop) 
 {
   for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
 }
@@ -176,7 +176,7 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
   s.set_start_offset(start_offset * 0.5);
   s.set_playhead_increment_offset(_speed_mod_offset);
   
-  s.trigger(event->one_shot, event->wrap);
+  s.trigger(event->one_shot);
 };
 
 int32_t Generator::_get_start_offset() 
