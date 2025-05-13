@@ -36,8 +36,7 @@ class Slice {
     _state              { State::idle },
     _is_reverse         { false },
     _is_one_shot        { false },
-    _ignore_length      { false },
-    _wrap               { false }
+    _ignore_length      { false }
     {};
 
     void init(Buffer* buffer, const uint8_t vox_idx) {
@@ -47,9 +46,8 @@ class Slice {
 
     uint8_t idx() { return _vox_idx; }
 
-    void trigger(const bool one_shot = false, const bool wrap = false) {
+    void trigger(const bool one_shot = false) {
       _is_one_shot = one_shot;
-      _wrap = wrap;
 
       if (_state == State::idle) {
         _do_trigger();
@@ -61,12 +59,7 @@ class Slice {
     }
 
     void stop() {
-      if (_wrap) {
-        _stop();
-      }
-      else {
         _decay(false);
-      }
     }
 
     void _decay(const bool notify) {
@@ -76,17 +69,12 @@ class Slice {
           _on_will_stop(_is_one_shot, _vox_idx);
         }
       }
-      else {
-        volatile auto a = 1;
-        a++;
-        return;
-      }
     }
 
     void process(float& out0, float& out1) {
       out0 = 0.f;
       out1 = 0.f;
-      auto att = _wrap ? 1.f : _fade_curve[_slope_counter];
+      auto att = _fade_curve[_slope_counter];
       switch (_state) {
         case State::idle: return;
         case State::attack:
@@ -107,7 +95,7 @@ class Slice {
             if (!w.is_active()) continue;
             
             auto play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
-            if (play_head >= _stop_position) { 
+            if (play_head >= _length) { 
               _decay(true);
             }
 
@@ -179,21 +167,24 @@ class Slice {
       _start_offset = value; 
     }
 
-    void set_length(const size_t length) {
+    void set_length(const size_t length) 
+    {
       if (_ignore_length) return;
       _length = length;
       _env.set_length(length);
       _calculate_stop();
     }
 
-    void set_shape(const float shape) {
+    void set_shape(const float shape) 
+    {
       _env.set_shape(shape);
     }
 
 private:
     NOCOPY(Slice)
 
-    bool _activate(float playhead, const bool is_first = false) {
+    bool _activate(float playhead, const bool is_first = false) 
+    {
       for (auto& w: _wins) {
           if (!w.is_active()) {
               std::bitset<Window::Position::options> position;
@@ -226,14 +217,16 @@ private:
       return false;
     }
 
-    void _do_trigger() {
+    void _do_trigger() 
+    {
       _slope_counter = 0;
       _activate(0, true);
       _env.trigger();
       _state = State::attack;
     }
 
-    void _stop() {
+    void _stop() 
+    {
       _state = State::idle;
       _env.reset();
       _ignore_length = false;
@@ -244,7 +237,8 @@ private:
       }
     }
 
-    void _calculate_stop() {
+    void _calculate_stop() 
+    {
       _stop_position = _length - kSliceSlope * _playhead_increment;
     }
 
@@ -285,7 +279,6 @@ private:
     bool _is_one_shot;
     bool _is_pending;
     bool _ignore_length;
-    bool _wrap;
 };
 
 };

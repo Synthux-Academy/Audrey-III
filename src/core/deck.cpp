@@ -323,45 +323,6 @@ void Deck::_do_play() {
     }
 };
 
-const Event* Deck::_internal_event(const bool common_tick, const bool track_tick) 
-{
-    if (!_is_playing) return nullptr;
-
-    // Retrigger ////////////////////////////////////
-    Event* event = nullptr;
-    if (track_tick) event = _track.event();   
-    if (event != nullptr) {
-        event->one_shot = _mode == Mode::Slice;
-    }
-
-    // Clocked //////////////////////////////////////
-    if (_mode == Mode::Slice && common_tick) {
-        if (++_through_loop_ticks >= _max_loop_ticks) {
-            _through_loop_ticks = 0;
-        }
-        auto kickstart = _loop_tick_count < 0;
-        if (_adjust_count) {
-            _loop_tick_count = _through_loop_ticks;
-            _adjust_count = false;
-        }
-        else {
-            _loop_tick_count++;
-        }
-        if (_loop_tick_count >= _loop_ticks || kickstart) {
-            _loop_tick_count = 0;
-            if (_track.is_empty()) {
-                static Event e = make_event(true);
-                e.hold = _track.is_empty();
-                e.wrap = _is_overdubbing;
-                event = &e;
-            }
-        }
-    }
-
-    return event;
-    ////////////////////////////////////////////////////
-};
-
 void Deck::_resolve_in_out_mix() {
     _inout_mix.SetStage(std::clamp(_in_out_mix + _in_out_mix_offset, 0.f, 1.f));
 }
@@ -391,10 +352,44 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
     _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);
 };
 
-uint16_t Deck::_ticks_per_buffer() 
+// SCHEDULING /////////////////////////////////////////////////////////////////////
+
+const Event* Deck::_internal_event(const bool common_tick, const bool track_tick) 
 {
-    auto tick_kof = _record_tempo / 720000.f; // (bpm * 4 ticks per quarter) / (48000 sample rate * 60sec)
-    return static_cast<uint16_t>(_buffer.length() * tick_kof);
+    if (!_is_playing) return nullptr;
+
+    // Retrigger ////////////////////////////////////
+    Event* event = nullptr;
+    if (track_tick) event = _track.event();   
+    if (event != nullptr) {
+        event->one_shot = _mode == Mode::Slice;
+    }
+
+    // Clocked //////////////////////////////////////
+    if (_mode == Mode::Slice && common_tick) {
+        if (++_through_loop_ticks >= _max_loop_ticks) {
+            _through_loop_ticks = 0;
+        }
+        auto kickstart = _loop_tick_count < 0;
+        if (_adjust_count) {
+            _loop_tick_count = _through_loop_ticks;
+            _adjust_count = false;
+        }
+        else {
+            _loop_tick_count++;
+        }
+        if (_loop_tick_count >= _loop_ticks || kickstart) {
+            _loop_tick_count = 0;
+            if (_track.is_empty()) {
+                static Event e = make_event(true);
+                e.hold = _track.is_empty();
+                event = &e;
+            }
+        }
+    }
+
+    return event;
+    ////////////////////////////////////////////////////
 };
 
 void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx) 
@@ -405,7 +400,6 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx)
     switch (_mode) {
         case Mode::Loop:
             e = make_event(false);
-            e.wrap = _is_overdubbing;
             _dispatcher.event_on(&e);
             break;
         
@@ -413,7 +407,6 @@ void Deck::_on_slice_will_stop(const bool one_shot, const uint8_t vox_idx)
 
         case Mode::Drift:
             e = make_event(false);
-            e.wrap = _is_overdubbing;
             _drifter.layer(&e, vox_idx);
             break;
     }
@@ -428,3 +421,11 @@ void Deck::_on_dispatcher_event_off(const uint8_t slice_idx)
 {
     _generator.stop(slice_idx);
 };
+
+uint16_t Deck::_ticks_per_buffer() 
+{
+    auto tick_kof = _record_tempo / 720000.f; // (bpm * 4 ticks per quarter) / (48000 sample rate * 60sec)
+    return static_cast<uint16_t>(_buffer.length() * tick_kof);
+};
+
+///////////////////////////////////////////////////////////////////////////////////
