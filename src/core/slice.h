@@ -138,7 +138,6 @@ class Slice {
       for (auto& w: _wins) w.set_increment(value);
       _playhead_increment = value; 
       _window_margin = kWindowSize * _playhead_increment;
-      _calculate_stop();
     }
 
     void set_playhead_increment_offset(const float value) { _playhead_increment_offset = value; }
@@ -172,7 +171,6 @@ class Slice {
       if (_ignore_length) return;
       _length = length;
       _env.set_length(length);
-      _calculate_stop();
     }
 
     void set_shape(const float shape) 
@@ -237,11 +235,6 @@ private:
       }
     }
 
-    void _calculate_stop() 
-    {
-      _stop_position = _length - kSliceSlope * _playhead_increment;
-    }
-
     enum class State {
       idle,
       attack,
@@ -270,7 +263,6 @@ private:
     float _start;
     float _start_offset;
     size_t _length;
-    size_t _stop_position;
     int16_t _slope_counter;
     SpeedMode _speed_mode;
     State _state;
