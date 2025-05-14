@@ -77,7 +77,7 @@ public:
         //Reverse playhead if needed
         auto playhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
         playhead += _loop_start;
-
+        
         // Read buffer
         buf->read(playhead, out0, out1);
 

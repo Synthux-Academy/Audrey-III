@@ -15,7 +15,8 @@ _reset_count     { -1 },
 _tap             { false }
 {};
 
-void Driver::init(const float sample_rate, const float buffer_size) {
+void Driver::init(const float sample_rate, const float buffer_size) 
+{
     _clock.Init(5000, kPPQNExtern, kPPQN); //5000 mks => 200Hz (see Spotykach.cpp)
 
     using namespace std::placeholders;
@@ -25,32 +26,37 @@ void Driver::init(const float sample_rate, const float buffer_size) {
     _clock.SetOnTick(on_clock);
 };
 
-void Driver::toggle_external_sync() { 
+void Driver::toggle_external_sync() 
+{ 
     _clock.SetExternalClock(!_clock.ExternalClock()); 
     if (_clock.ExternalClock()) _clock.Run();
     else _clock.Stop();
 }
 
-void Driver::toggle_buffer_armed(Deck::Ref ref) {
-
+void Driver::toggle_buffer_armed(Deck::Ref ref) 
+{
     set_buffer_armed(!_deck[ref]->is_buf_armed(), ref);
 };  
 
-void Driver::set_buffer_armed(const bool on, Deck::Ref ref) {
+void Driver::set_buffer_armed(const bool on, Deck::Ref ref) 
+{
     _deck[ref]->set_buf_armed(on);
     _toggle_clock();
 };
 
-void Driver::toggle_sequence_armed(Deck::Ref ref) {
+void Driver::toggle_sequence_armed(Deck::Ref ref) 
+{
     set_sequence_armed(!_deck[ref]->track().is_recording(), ref);
 };
 
-void Driver::set_sequence_armed(const bool on, Deck::Ref ref) {
+void Driver::set_sequence_armed(const bool on, Deck::Ref ref) 
+{
     _deck[ref]->track().set_recording(on);
     _toggle_clock();
 };
 
-void Driver::tick(const bool external_tick) {
+void Driver::tick(const bool external_tick) 
+{
     if (external_tick) _clock.Process(true);
     else _clock.Tick(); 
     _tempo.process();

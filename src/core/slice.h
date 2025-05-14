@@ -27,7 +27,6 @@ class Slice {
     _fade_curve         { Hann<kSliceSlope>::curve },
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
-    _margin             { 2.f * kWindowSlope },
     _start              { 0.f },
     _start_offset       { 0.f },
     _length             { kMinLength },
@@ -54,20 +53,17 @@ class Slice {
       }
       else {
         _is_pending = true;
-        _decay(false);
+        _decay();
       }
     }
 
     void stop() {
-        _decay(false);
+        _decay();
     }
 
-    void _decay(const bool notify) {
+    void _decay() {
       if (_state != State::decay && _state != State::idle) {
         _state = State::decay;
-        if (notify && _on_will_stop != nullptr) {
-          _on_will_stop(_vox_idx);
-        }
       }
     }
 
@@ -95,8 +91,9 @@ class Slice {
             if (!w.is_active()) continue;
             
             auto play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
-            if (!_is_sustain && play_head >= _length) { 
-              _decay(true);
+            if (play_head >= _decay_start) { 
+              _decay();
+              _notify_stop = true;
             }
 
             if (w.is_done()) {
@@ -138,6 +135,7 @@ class Slice {
       for (auto& w: _wins) w.set_increment(value);
       _playhead_increment = value; 
       _window_margin = kWindowSize * _playhead_increment;
+      _set_decay_start();
     }
 
     void set_playhead_increment_offset(const float value) { _playhead_increment_offset = value; }
@@ -171,6 +169,7 @@ class Slice {
       if (_ignore_length) return;
       _length = length;
       _env.set_length(length);
+      _set_decay_start();
     }
 
     void set_shape(const float shape) 
@@ -223,8 +222,16 @@ private:
       _state = State::attack;
     }
 
+    void _set_decay_start() {
+      _decay_start = _length - kSliceSlope * _playhead_increment;
+    }
+
     void _stop() 
     {
+      if (_notify_stop && _on_will_stop != nullptr) {
+        _on_will_stop(_vox_idx);
+      }
+      _notify_stop = false;
       _state = State::idle;
       _env.reset();
       _ignore_length = false;
@@ -258,10 +265,10 @@ private:
     float _playhead_increment;
     float _playhead_increment_offset;
     float _envelope_increment;
-    float _margin;
     float _window_margin;
     float _start;
     float _start_offset;
+    float _decay_start;
     size_t _length;
     int16_t _slope_counter;
     SpeedMode _speed_mode;
@@ -271,7 +278,7 @@ private:
     bool _is_sustain;
     bool _is_pending;
     bool _ignore_length;
+    bool _notify_stop;
 };
 
 };
-
