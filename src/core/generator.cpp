@@ -7,7 +7,7 @@ Generator::Generator():
 
 _start            { 0.f },
 _norm_length      { 1.f },
-_length           { Slice::kMinLength }, //100ms @48K
+_length           { kSliceMinSize },
 _snap_step        { 1 },
 _increment        { 1.f },
 _target_increment { 1.f },
@@ -61,7 +61,7 @@ void Generator::_resolve_length(const bool snap)
     auto fraction = static_cast<size_t>(_norm_length / _snap_step);
     _length = fraction * _snap_step;
   }
-  for (auto& s: _slices) s.set_length(std::max(_length, Slice::kMinLength));
+  for (auto& s: _slices) s.set_length(std::max(_length, kSliceMinSize));
 }
 
 void Generator::set_shape(const float norm) 

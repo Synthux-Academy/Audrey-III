@@ -19,8 +19,6 @@ enum class SpeedMode: uint8_t {
 
 class Slice {
   public:
-    static constexpr size_t kMinLength = kWindowSize;
-
     Slice():
     _buffer             { nullptr },
     _on_stop            { nullptr },
@@ -29,7 +27,7 @@ class Slice {
     _playhead_increment { 1.f },
     _start              { 0.f },
     _start_offset       { 0.f },
-    _length             { kMinLength },
+    _length             { kSliceMinSize },
     _slope_counter      { 0 },
     _speed_mode         { SpeedMode::Tape },
     _state              { State::idle },

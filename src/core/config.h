@@ -3,11 +3,12 @@
 #include <cstdlib>
 
 namespace spotykach {
-    static constexpr size_t kWindowSlope = 960; //960
-    static constexpr size_t kWindowHalf = 1440; //1440
+    static constexpr size_t kWindowSlope = 960; //20ms @ 48K 1x
+    static constexpr size_t kWindowHalf = 1440; //30ms @ 48k 1x
     static constexpr size_t kWindowSize = 2 * kWindowHalf;
 
     static constexpr size_t kSliceSlope = 192;
+    static constexpr size_t kSliceMinSize = 2 * kSliceSlope + 96; //10ms @ 48K 1x
 
     static constexpr float kLFOFreqMin = .01f;
     static constexpr float kLFOFreqRange = 4.99f;
