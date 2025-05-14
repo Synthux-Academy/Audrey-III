@@ -46,8 +46,8 @@ void Deck::init(const float sample_rate, float **buf_a, const size_t size)
 
     using namespace std::placeholders;
 
-    auto on_slice_will_stop = std::bind(&Deck::_on_slice_will_stop, this, _1);
-    _generator.set_on_slice_will_stop(on_slice_will_stop);
+    auto on_slice_will_stop = std::bind(&Deck::_on_slice_stop, this, _1);
+    _generator.set_on_slice_stop(on_slice_will_stop);
 
     auto on_event_on = std::bind(&Deck::_on_dispatcher_event_on, this, _1, _2);
     _dispatcher.set_on_event_on(on_event_on);
@@ -389,7 +389,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
     ////////////////////////////////////////////////////
 };
 
-void Deck::_on_slice_will_stop(const uint8_t vox_idx) 
+void Deck::_on_slice_stop(const uint8_t vox_idx) 
 {
     if (!_is_playing) return;
     Event e;

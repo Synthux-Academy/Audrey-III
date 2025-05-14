@@ -23,7 +23,7 @@ class Slice {
 
     Slice():
     _buffer             { nullptr },
-    _on_will_stop       { nullptr },
+    _on_stop            { nullptr },
     _fade_curve         { Hann<kSliceSlope>::curve },
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
@@ -126,7 +126,7 @@ class Slice {
       return _state != State::idle;
     }
 
-    void set_on_will_stop(std::function<void(const uint8_t)>&& on_will_stop) { _on_will_stop = on_will_stop; }
+    void set_on_stop(std::function<void(const uint8_t)>&& on_stop) { _on_stop = on_stop; }
 
     void set_speed_mode(const SpeedMode mode) { _speed_mode = mode; }
 
@@ -228,8 +228,8 @@ private:
 
     void _stop() 
     {
-      if (_notify_stop && _on_will_stop != nullptr) {
-        _on_will_stop(_vox_idx);
+      if (_notify_stop && _on_stop != nullptr) {
+        _on_stop(_vox_idx);
       }
       _notify_stop = false;
       _state = State::idle;
@@ -258,7 +258,7 @@ private:
     ADEnvelope _env;
     Buffer* _buffer;
     std::array<Window, 2> _wins;
-    std::function<void(const uint8_t)> _on_will_stop;
+    std::function<void(const uint8_t)> _on_stop;
     const std::array<float, kSliceSlope>& _fade_curve;
 
     float _playhead_shift;

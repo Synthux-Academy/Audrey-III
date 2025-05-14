@@ -29,9 +29,9 @@ void Generator::init(Buffer* buffer)
   }
 };
 
-void Generator::set_on_slice_will_stop(std::function<void(const uint8_t)>&& on_slice_stop) 
+void Generator::set_on_slice_stop(std::function<void(const uint8_t)>&& on_slice_stop) 
 {
-  for (auto& s: _slices) s.set_on_will_stop(std::move(on_slice_stop));
+  for (auto& s: _slices) s.set_on_stop(std::move(on_slice_stop));
 }
 
 void Generator::set_start(const float value, const bool snap) 
