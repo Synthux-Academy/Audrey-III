@@ -127,7 +127,7 @@ void Deck::minus_shift()
     if (r > 0) _generator.set_shift(r - 1);
 };
 
-void Deck::toggle_buf_armed() {
+void Deck::toggle_recording() {
     if (is_overdubbing()) { // playing + recording
         _set_buf_armed(false);
     }

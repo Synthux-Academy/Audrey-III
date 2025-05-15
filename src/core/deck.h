@@ -28,15 +28,6 @@ public:
         internal
     };
 
-    enum class State: uint8_t {
-        idle,
-        playing,
-        recording,
-        overdubbing,
-        about_to_play,
-        about_to_record
-    };
-
     Deck();
     ~Deck() {};
 
@@ -55,7 +46,7 @@ public:
     bool is_playing() const { return _is_playing; }
 
     bool is_buf_armed() const { return _is_armed; }
-    void toggle_buf_armed();
+    void toggle_recording();
     void disarm() { _set_buf_armed(false); }
     bool is_buf_recording() const { return _buffer.is_recording(); }
     bool is_recording() const { return _track.is_recording() || _is_armed; }
@@ -165,7 +156,6 @@ private:
     uint8_t _active_slices_count;
 
     Mode _mode;
-    State _state;
 
     bool _is_armed;
     bool _is_about_to_play;

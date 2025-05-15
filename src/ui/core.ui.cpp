@@ -714,7 +714,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayA:
             if (_is_alt_touched) { 
                 _core.set_source(Deck::Source::external, Deck::A);
-                deck_a.toggle_buf_armed();
+                deck_a.toggle_recording();
             }
             else {
                 deck_a.disarm();
@@ -728,7 +728,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::RevA:
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::internal, Deck::A);
-                deck_a.toggle_buf_armed();
+                deck_a.toggle_recording();
             }
             else {
                 deck_a.disarm();
@@ -753,7 +753,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayB:
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::external, Deck::B);
-                deck_b.toggle_buf_armed();
+                deck_b.toggle_recording();
             }
             else {
                 deck_b.disarm();
@@ -767,7 +767,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::RevB: 
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::internal, Deck::B);
-                deck_b.toggle_buf_armed();
+                deck_b.toggle_recording();
             }
             else {
                 deck_b.disarm();
