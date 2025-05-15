@@ -44,12 +44,12 @@ public:
 
     /*
     In case of external clock sync this
-    method only schedules playback. Actual playback 
+    method only schedules start. Actual ticking
     starts on the first tick of the external clock.
     see clock_in_tick() below.
     */
     void Run() {
-      _reset();
+      Reset();
       if (_external_clock) _is_about_to_run = true; else _is_running = true;
     }
 
@@ -57,7 +57,7 @@ public:
       _is_running = false;
     }
 
-    bool IsRunning() { return _is_running; };
+    void Reset();
 
     void SetExternalClock(const bool on) { _external_clock = on; }
     bool ExternalClock() const { return _external_clock; }
@@ -76,8 +76,6 @@ private:
     See cpp file for details
     */
     void _emit_ticks(const bool on_external_tick);
-    
-    void _reset();
     
     uint32_t _get_tempo_mks(const float tempo) { return static_cast<uint32_t>(60.f * 1e6 / tempo); }
 

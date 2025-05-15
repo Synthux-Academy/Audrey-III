@@ -29,9 +29,6 @@ public:
     void toggle_external_sync();
     bool is_external_sync() const { return _clock.ExternalClock(); };
 
-    void toggle_buffer_armed(Deck::Ref);
-    void set_buffer_armed(const bool, Deck::Ref);
-
     void toggle_sequence_armed(Deck::Ref);
     void set_sequence_armed(const bool, Deck::Ref);
 

@@ -48,7 +48,7 @@ void SynClock::SetTempo(const float tempo) {
             _is_running = true;
             _is_about_to_run = false;
         }
-        _reset();
+        Reset();
     }
 };
 
@@ -65,8 +65,8 @@ void SynClock::_external_clock_tick() {
 };
 
 /*
-Derived from Maximum MIDI Programmer's ToolKit Copyright ©1993-1998 by Paul Messick and modified to increase precision.
-Namely _tempo_mks calculation was changed.
+Derived from Maximum MIDI Programmer's ToolKit Copyright ©1993-1998 by Paul Messick and modified 
+to maintain precision while running at slower rates. Namely _tempo_mks calculation was changed.
 
 This method generates internal ticks and also synchronises to the external clock. So it's called both from internal 
 interrupt timer and upon external clock tick reception.
@@ -108,7 +108,7 @@ void SynClock::_emit_ticks(const bool on_external_tick = false) {
         _fticks += _tr_time - nticks * _tempo_mks;
         if (_external_clock) {
             _tempo_ticks += nticks;
-            //If there are more internal ticks per the external tick than
+            //If there are more internal ticks per external tick than
             //expected, we set _hold to true effectively stopping advancing timeline
             //until next external tick
             if (_tempo_ticks >= _ticks_per_clock - 1) {
@@ -128,7 +128,7 @@ void SynClock::_emit_ticks(const bool on_external_tick = false) {
     }
 };
 
-void SynClock::_reset() {
+void SynClock::Reset() {
     _fticks = 0;
     _ticks = 0;
     _ticks_at_last_clock = 0;

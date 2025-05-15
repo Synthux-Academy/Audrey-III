@@ -714,10 +714,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayA:
             if (_is_alt_touched) { 
                 _core.set_source(Deck::Source::external, Deck::A);
-                driver.toggle_buffer_armed(Deck::A);
+                deck_a.toggle_buf_armed();
             }
             else {
-                driver.set_buffer_armed(false, Deck::A);
+                deck_a.disarm();
                 if (!deck_a.is_playing() || !deck_a.slices().is_reverse()) {
                     _core.driver().toggle_play(Deck::A);
                 }
@@ -728,10 +728,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::RevA:
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::internal, Deck::A);
-                driver.toggle_buffer_armed(Deck::A);
+                deck_a.toggle_buf_armed();
             }
             else {
-                driver.set_buffer_armed(false, Deck::A);
+                deck_a.disarm();
                 if (!deck_a.is_playing() || deck_a.slices().is_reverse()) {
                     _core.driver().toggle_play(Deck::A);
                 }
@@ -753,10 +753,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::PlayB:
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::external, Deck::B);
-                driver.toggle_buffer_armed(Deck::B);
+                deck_b.toggle_buf_armed();
             }
             else {
-                driver.set_buffer_armed(false, Deck::B);
+                deck_b.disarm();
                 if (!deck_b.is_playing() || !deck_b.slices().is_reverse()) {
                     _core.driver().toggle_play(Deck::B);
                 }
@@ -767,10 +767,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::RevB: 
             if (_is_alt_touched) {
                 _core.set_source(Deck::Source::internal, Deck::B);
-                driver.toggle_buffer_armed(Deck::B);
+                deck_b.toggle_buf_armed();
             }
             else {
-                driver.set_buffer_armed(false, Deck::B);
+                deck_b.disarm();
                 if (!deck_b.is_playing() || deck_b.slices().is_reverse()) {
                     _core.driver().toggle_play(Deck::B);
                 }

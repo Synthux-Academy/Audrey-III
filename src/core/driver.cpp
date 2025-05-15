@@ -24,6 +24,7 @@ void Driver::init(const float sample_rate, const float buffer_size)
     auto on_clock = std::bind(&Driver::_on_clock_tick, this, _1);
     _clock.SetTempo(_tempo.bpm());
     _clock.SetOnTick(on_clock);
+    _clock.Run();
 };
 
 void Driver::toggle_external_sync() 
@@ -33,17 +34,6 @@ void Driver::toggle_external_sync()
     else _clock.Stop();
 }
 
-void Driver::toggle_buffer_armed(Deck::Ref ref) 
-{
-    set_buffer_armed(!_deck[ref]->is_buf_armed(), ref);
-};  
-
-void Driver::set_buffer_armed(const bool on, Deck::Ref ref) 
-{
-    _deck[ref]->set_buf_armed(on);
-    _toggle_clock();
-};
-
 void Driver::toggle_sequence_armed(Deck::Ref ref) 
 {
     set_sequence_armed(!_deck[ref]->track().is_recording(), ref);
@@ -52,7 +42,6 @@ void Driver::toggle_sequence_armed(Deck::Ref ref)
 void Driver::set_sequence_armed(const bool on, Deck::Ref ref) 
 {
     _deck[ref]->track().set_recording(on);
-    _toggle_clock();
 };
 
 void Driver::tick(const bool external_tick) 
@@ -64,8 +53,10 @@ void Driver::tick(const bool external_tick)
 };
 
 void Driver::toggle_play(Deck::Ref deck) {    
-    _deck[deck]->toggle_play(_clock.IsRunning());
-    _toggle_clock();
+    _deck[deck]->toggle_play();
+    if (!_clock.ExternalClock() && !(_deck[Deck::A]->is_active() && _deck[Deck::B]->is_active())) {
+        _clock.Reset();
+    }
 };
 
 void Driver::_on_clock_tick(const bool external_tick) { 
@@ -91,21 +82,4 @@ void Driver::_on_clock_tick(const bool external_tick) {
 
     deck_a->tick(tick);
     deck_b->tick(tick);
-};
-
-void Driver::_toggle_clock() {
-    bool is_active = false;
-    for (auto d: _deck) { 
-        is_active = is_active || d->is_active(); 
-    }
-    if (is_active && !_clock.IsRunning()) { 
-        _tick_count = 0;
-        _clock.Run(); 
-    }
-    else if (!is_active && _clock.IsRunning()) { 
-        _clock.Stop(); 
-        _click.reset();
-        _divider.reset();
-        _reset_count = -1;
-    }
 };

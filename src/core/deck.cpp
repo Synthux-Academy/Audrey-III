@@ -20,7 +20,6 @@ _mode                { Mode::Loop },
 _is_armed            { false },
 _is_about_to_play    { false },
 _is_about_to_record  { false },
-_is_overdubbing      { false },
 _is_playing          { false },
 _adjust_count        { false }
 {
@@ -128,23 +127,39 @@ void Deck::minus_shift()
     if (r > 0) _generator.set_shift(r - 1);
 };
 
-void Deck::set_buf_armed(const bool on) 
-{
-    if (on == _is_armed) return;
-    _is_armed = on;
-
-    if (on) {
-        if (_is_playing) { 
-            _is_overdubbing = true;
+void Deck::toggle_buf_armed() {
+    if (is_overdubbing()) { // playing + recording
+        _set_buf_armed(false);
+    }
+    else if (is_playing()) { // playing, not recording
+        _start_recording(); 
+    }
+    else if (is_recording()) { //recording, not playing
+        _stop_recording();
+        toggle_play();
+        _start_recording();
+    }
+    else if (is_buf_armed()) { //not playing, not recording, armed
+        if (_mode != Mode::Slice) {
+            _buffer.cut_min_slice();
             _start_recording();
         }
-        else {
-            _buffer.shift_window();
-            _detector.set_armed(true);
-        }
     }
-    else if (_mode != Mode::Slice) { 
-        _stop_recording();
+    else { //not playing, not recording, not armed
+        _set_buf_armed(true);
+    }
+}
+
+void Deck::_set_buf_armed(const bool on) 
+{
+    _is_armed = on;
+    if (on) {
+        _buffer.shift_window();
+        switch (_mode) {
+            case Mode::Loop: _detector.set_armed(true); break;
+            case Mode::Slice: _is_about_to_record = true; break;
+            case Mode::Drift: break;
+        }
     }
 };
 
@@ -158,7 +173,7 @@ void Deck::set_tempo(const float value)
 
 void Deck::set_length(const float norm_length) 
 {
-    _norm_length = _is_overdubbing ? 1.f : norm_length;
+    _norm_length = is_overdubbing() ? 1.f : norm_length;
     _resolve_length();
 };
 
@@ -193,12 +208,7 @@ void Deck::_resolve_playhead() {
 }
 
 void Deck::_start_recording() {
-    if (_mode == Mode::Slice) {
-        _is_about_to_record = true;
-    }
-    else {
-        _buffer.set_recording(true);
-    }
+    _buffer.set_recording(true);
 }
 
 void Deck::_stop_recording() 
@@ -208,7 +218,6 @@ void Deck::_stop_recording()
     _generator.set_snap_step(_start_step_kof / _tempo);
     _resolve_length();
     _is_about_to_record = false;
-    _is_overdubbing = false;
     _record_tempo = _tempo;
     _is_armed = false;
 };
@@ -217,7 +226,7 @@ void Deck::tick(const bool common_tick)
 {
     if (common_tick) {
         if (_mode == Mode::Slice) _clock_recording();
-        play_if_pending();
+        _play_if_pending();
     }
 
     auto track_tick = false;
@@ -237,23 +246,21 @@ void Deck::tick(const bool common_tick)
 
 void Deck::_clock_recording() 
 {
-    if (is_buf_recording()) {
-        if (!_is_armed) {
-            _stop_recording();
-            _max_loop_ticks = _ticks_per_buffer();
-            _loop_tick_count = -1;
-            _through_loop_ticks = -1;
-            _resolve_length();
-        }
+    if (!is_buf_armed() && is_buf_recording()) {
+        _stop_recording();
+        _max_loop_ticks = _ticks_per_buffer();
+        _loop_tick_count = -1;
+        _through_loop_ticks = -1;
+        _resolve_length();
     }
-    else if (_is_armed && _is_about_to_record) {
+    else if (_is_about_to_record) {
         _max_loop_ticks = 0;
         _buffer.set_recording(true);
         _is_about_to_record = false;
     }
 };
 
-void Deck::toggle_play(const bool is_clock_running) 
+void Deck::toggle_play() 
 {
     if (!_is_playing) {
         // Several times I've noticed I accidentally tap play to end sequence recording
@@ -267,7 +274,7 @@ void Deck::toggle_play(const bool is_clock_running)
             return;
         }
         
-        if (is_clock_running && (!_track.is_empty() || _mode == Mode::Slice)) {
+        if (!_track.is_empty() || _mode == Mode::Slice) {
             _is_about_to_play = true;
             return;
         }
@@ -285,7 +292,7 @@ void Deck::toggle_play(const bool is_clock_running)
     }
 };
 
-void Deck::play_if_pending() 
+void Deck::_play_if_pending() 
 {
     if (_is_about_to_play) {
         _is_playing = true;
@@ -340,9 +347,9 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
 
     auto src0 = in0;
     auto src1 = in1;
-    if (!_is_overdubbing) {
+    if (!is_overdubbing()) {
         _detector.process(in0, in1, src0, src1);
-        if (_is_armed && _detector.is_open()) {
+        if (_detector.is_armed() && _detector.is_open()) {
             _start_recording();
         }
     }

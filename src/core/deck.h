@@ -28,6 +28,15 @@ public:
         internal
     };
 
+    enum class State: uint8_t {
+        idle,
+        playing,
+        recording,
+        overdubbing,
+        about_to_play,
+        about_to_record
+    };
+
     Deck();
     ~Deck() {};
 
@@ -42,14 +51,15 @@ public:
 
     bool is_active() const { return _is_playing || _is_armed || _is_about_to_play || _track.is_recording(); }
 
-    void toggle_play(const bool is_clock_running);
-    bool is_playing() { return _is_playing; }
-    void play_if_pending();
+    void toggle_play();
+    bool is_playing() const { return _is_playing; }
 
     bool is_buf_armed() const { return _is_armed; }
-    void set_buf_armed(const bool val);
+    void toggle_buf_armed();
+    void disarm() { _set_buf_armed(false); }
     bool is_buf_recording() const { return _buffer.is_recording(); }
     bool is_recording() const { return _track.is_recording() || _is_armed; }
+    bool is_overdubbing() const { return is_playing() && is_buf_recording(); }
     bool is_empty() const { return _buffer.is_empty(); }
 
     void clear_sequence();
@@ -108,6 +118,7 @@ private:
     void _start_recording();
     void _stop_recording();
     void _clock_recording();
+    void _set_buf_armed(const bool val);
 
     void _resolve_in_out_mix();
 
@@ -116,6 +127,7 @@ private:
     
     void _resolve_playhead();
     void _do_play();
+    void _play_if_pending();
     
     const Event* _internal_event(const bool common_tick, const bool track_tick);
     void _on_dispatcher_event_on(const uint8_t slice_idx, const Event* event);
@@ -153,11 +165,11 @@ private:
     uint8_t _active_slices_count;
 
     Mode _mode;
+    State _state;
 
     bool _is_armed;
     bool _is_about_to_play;
     bool _is_about_to_record;
-    bool _is_overdubbing;
     bool _is_playing;
     bool _adjust_count;
     bool _length_mod_on;
