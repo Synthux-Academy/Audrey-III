@@ -17,6 +17,7 @@ _will_close    { false } {
 
 void Detector::set_armed(const bool armed) {
     if (armed && !_is_armed) {
+        _is_open = false;
         _write_head = 0;
         _read_head = 0;
         _average = 0;
