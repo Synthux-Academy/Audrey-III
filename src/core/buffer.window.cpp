@@ -41,7 +41,7 @@ void BufferWindow::set_recording(const bool is_rec_on) {
 void BufferWindow::cut_min() 
 {
     _is_cut = true;
-    _length = 4 * kSliceMinSize;
+    _length = kBufMinLength;
 }
 
 void BufferWindow::cut()
