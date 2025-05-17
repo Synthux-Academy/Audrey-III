@@ -38,10 +38,16 @@ void BufferWindow::set_recording(const bool is_rec_on) {
     }
 };
 
-void BufferWindow::cut_min_slice() 
+void BufferWindow::cut_min() 
 {
     _is_cut = true;
-    _length = kSliceMinSize;
+    _length = 4 * kSliceMinSize;
+}
+
+void BufferWindow::cut()
+{
+    _is_cut = true;
+    _write_head = 0;
 }
 
 void BufferWindow::reset(const bool shift) {

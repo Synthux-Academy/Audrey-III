@@ -646,8 +646,8 @@ void CoreUI::_show_leds()
     if (_hold_clear_a.is_holding()) {
         _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _hold_clear_a.inidcate() ? 1.f : 0.f);
     }
-    else if (_core.deck(Deck::A).is_buf_armed()) {
-        if (_core.deck(Deck::A).is_buf_recording()) {
+    else if (_core.deck(Deck::A).is_armed()) {
+        if (_core.deck(Deck::A).is_recording()) {
             _show_rec_a = true;
         }
 
@@ -667,8 +667,8 @@ void CoreUI::_show_leds()
     if (_hold_clear_b.is_holding()) {
         _hw.leds.Set(Hardware::LED_PLAY_B, 0xffffff, _hold_clear_b.inidcate() ? 1.f : 0.f);
     }
-    else if (_core.deck(Deck::B).is_buf_armed()) {
-        if (_core.deck(Deck::B).is_buf_recording()) {
+    else if (_core.deck(Deck::B).is_armed()) {
+        if (_core.deck(Deck::B).is_recording()) {
             _show_rec_b = true;
         }
 

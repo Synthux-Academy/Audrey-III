@@ -132,17 +132,23 @@ void Deck::toggle_recording() {
         _set_buf_armed(false);
     }
     else if (is_playing()) { // playing, not recording
-        _start_recording(); 
+        _is_armed = true;
+        switch (_mode) {
+            case Mode::Loop: _start_recording(); break;
+            case Mode::Slice: _is_about_to_record = true; break;
+            case Mode::Drift: break;
+        }
     }
     else if (is_recording()) { //recording, not playing
-        _stop_recording();
+        _is_cut_scheduled = true;
         toggle_play();
-        _start_recording();
     }
-    else if (is_buf_armed()) { //not playing, not recording, armed
+    else if (is_armed()) { //not playing, not recording, armed
+        // not for slice mode as the min length there defined by clock
         if (_mode != Mode::Slice) {
-            _buffer.cut_min_slice();
-            _start_recording();
+            _is_cut_min_scheduled = true;
+            _detector.set_armed(false);
+            toggle_play();
         }
     }
     else { //not playing, not recording, not armed
@@ -161,6 +167,22 @@ void Deck::_set_buf_armed(const bool on)
             case Mode::Drift: break;
         }
     }
+    else if (_mode == Mode::Loop) {
+        _stop_recording();
+    }  
+};
+
+void Deck::_start_recording() {
+    _buffer.set_recording(true);
+}
+
+void Deck::_stop_recording() 
+{
+    _detector.set_armed(false);
+    _buffer.set_recording(false);
+    _generator.set_snap_step(_start_step_kof / _tempo);
+    _record_tempo = _tempo;
+    _resolve_length();
 };
 
 void Deck::set_tempo(const float value) 
@@ -195,7 +217,7 @@ void Deck::_resolve_length() {
 
     auto loop_ticks = static_cast<uint16_t>(length * _max_loop_ticks);
     if (_max_loop_ticks > 0) loop_ticks = std::max(uint16_t(1), loop_ticks);
-    if (!is_buf_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
+    if (!is_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
         _adjust_count = true;
     }
     _loop_ticks = loop_ticks;
@@ -206,21 +228,6 @@ void Deck::_resolve_playhead() {
     _loop_tick_count = count;
     _through_loop_ticks = count;
 }
-
-void Deck::_start_recording() {
-    _buffer.set_recording(true);
-}
-
-void Deck::_stop_recording() 
-{
-    _detector.set_armed(false);
-    _buffer.set_recording(false);
-    _generator.set_snap_step(_start_step_kof / _tempo);
-    _resolve_length();
-    _is_about_to_record = false;
-    _record_tempo = _tempo;
-    _is_armed = false;
-};
 
 void Deck::tick(const bool common_tick) 
 {
@@ -246,7 +253,7 @@ void Deck::tick(const bool common_tick)
 
 void Deck::_clock_recording() 
 {
-    if (!is_buf_armed() && is_buf_recording()) {
+    if (!is_armed() && is_recording()) {
         _stop_recording();
         _max_loop_ticks = _ticks_per_buffer();
         _loop_tick_count = -1;
@@ -270,10 +277,10 @@ void Deck::toggle_play()
         }
         _track.rewind();
 
-        if (_buffer.is_empty()) {
+        if (_buffer.is_empty() && !_is_cut_min_scheduled) {
             return;
         }
-        
+
         if (!_track.is_empty() || _mode == Mode::Slice) {
             _is_about_to_play = true;
             return;
@@ -337,7 +344,21 @@ void Deck::_resolve_in_out_mix() {
 void Deck::process(const float in0, const float in1, float& out0, float& out1) 
 {
     float bus[2] = { 0.f, 0.f};
+
+    if (_is_playing) {
+        if (_is_cut_scheduled) {
+            _is_cut_scheduled = false;
+            _buffer.cut();
+        }
+        if (_is_cut_min_scheduled) {
+            _is_cut_min_scheduled = false;
+            _buffer.cut_min();
+            _start_recording();
+        }
+    }
+
     _generator.process(bus[0], bus[1]);
+
     if (_mode == Mode::Loop) {
         for (size_t i = 0; i < _fltr.size(); i++) {
             _fltr[i].Process(bus[i]);
@@ -347,11 +368,9 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
 
     auto src0 = in0;
     auto src1 = in1;
-    if (!is_overdubbing()) {
+    if (_detector.is_armed()) {
         _detector.process(in0, in1, src0, src1);
-        if (_detector.is_armed() && _detector.is_open()) {
-            _start_recording();
-        }
+        if (_detector.is_open()) _start_recording();
     }
     _buffer.write(src0 + bus[0] * _feedback, src1 + bus[1] * _feedback);
     

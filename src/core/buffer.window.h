@@ -20,7 +20,8 @@ public:
     void write(const float in0, const float in1);
     
     size_t length() const { return _length; }
-    void cut_min_slice();
+    void cut_min();
+    void cut();
 
     bool is_empty() const { return _length == 0; }
 

@@ -45,12 +45,11 @@ public:
     void toggle_play();
     bool is_playing() const { return _is_playing; }
 
-    bool is_buf_armed() const { return _is_armed; }
+    bool is_armed() const { return _is_armed; }
     void toggle_recording();
     void disarm() { _set_buf_armed(false); }
-    bool is_buf_recording() const { return _buffer.is_recording(); }
-    bool is_recording() const { return _track.is_recording() || _is_armed; }
-    bool is_overdubbing() const { return is_playing() && is_buf_recording(); }
+    bool is_recording() const { return _buffer.is_recording(); }
+    bool is_overdubbing() const { return is_playing() && is_recording(); }
     bool is_empty() const { return _buffer.is_empty(); }
 
     void clear_sequence();
@@ -163,6 +162,8 @@ private:
     bool _is_playing;
     bool _adjust_count;
     bool _length_mod_on;
+    bool _is_cut_scheduled;
+    bool _is_cut_min_scheduled;
     
 };
 };
