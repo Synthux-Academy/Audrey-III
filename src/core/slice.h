@@ -32,8 +32,7 @@ class Slice {
     _speed_mode         { SpeedMode::Tape },
     _state              { State::idle },
     _is_reverse         { false },
-    _is_sustain         { false },
-    _ignore_length      { false }
+    _is_sustain         { false }
     {};
 
     void init(Buffer* buffer, const uint8_t vox_idx) {
@@ -89,7 +88,7 @@ class Slice {
             if (!w.is_active()) continue;
             
             auto play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
-            if (play_head >= _decay_start) { 
+            if (!_is_sustain && play_head >= _decay_start) { 
               _decay();
               _notify_stop = true;
             }
@@ -164,7 +163,6 @@ class Slice {
 
     void set_length(const size_t length) 
     {
-      if (_ignore_length) return;
       _length = length;
       _env.set_length(length);
       _set_decay_start();
@@ -186,9 +184,8 @@ private:
               if (is_first) {
                 position.set(Window::Position::start);
               }
-              if (playhead >= _length - _window_margin) {
+              if (playhead >= static_cast<float>(_length) - _window_margin) {
                 position.set(Window::Position::end);
-                _ignore_length = !is_first;
               }
               w.set_position(position);
 
@@ -232,7 +229,6 @@ private:
       _notify_stop = false;
       _state = State::idle;
       _env.reset();
-      _ignore_length = false;
       for (auto& w: _wins) w.deactivate();
       if (_is_pending) {
         _do_trigger();
@@ -275,7 +271,6 @@ private:
     bool _is_reverse;
     bool _is_sustain;
     bool _is_pending;
-    bool _ignore_length;
     bool _notify_stop;
 };
 

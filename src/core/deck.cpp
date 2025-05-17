@@ -272,8 +272,8 @@ void Deck::toggle_play()
     if (!_is_playing) {
         // Several times I've noticed I accidentally tap play to end sequence recording
         // this is to accomodate for such case - it's going to stop recording.
-        if (_track.is_recording()) {
-            _track.set_recording(false);
+        if (is_recording()) {
+            _stop_recording();
         }
         _track.rewind();
 
@@ -299,7 +299,7 @@ void Deck::toggle_play()
     }
 };
 
-void Deck::_play_if_pending() 
+void Deck::_play_if_pending()
 {
     if (_is_about_to_play) {
         _is_playing = true;
@@ -370,10 +370,13 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
     auto src1 = in1;
     if (_detector.is_armed()) {
         _detector.process(in0, in1, src0, src1);
-        if (_detector.is_open()) _start_recording();
+        if (_detector.is_open()) {
+            _start_recording();
+        }
     }
+
     _buffer.write(src0 + bus[0] * _feedback, src1 + bus[1] * _feedback);
-    
+
     _resolve_in_out_mix();
     _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);
 };
