@@ -168,6 +168,16 @@ void AppImpl::logDebugInfo()
         }
     }
 
+    if (v.p1 > 0) {
+        Log::PrintLine("P1 %d", v.p1);
+        v.p1 = 0;
+    }
+
+    if (v.p2 > 0) {
+        Log::PrintLine("P2 %d", v.p2);
+        v.p2 = 0;
+    }
+
     // Log::PrintLine("SPEED A");
     // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_a));
     // Log::PrintLine("SPEED B");

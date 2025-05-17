@@ -24,8 +24,19 @@ public:
     float miom_a = -2;
     float miom_b = -2;
 
+    int p1 = 0;
+    int p2 = 0;
+
 private:
 Expose() = default;
 NOCOPY(Expose)
 
 };
+
+#ifndef P1
+#define P1(a) Expose::values().p1 = a;
+#endif
+
+#ifndef P2
+#define P2(a) Expose::values().p2 = a;
+#endif
