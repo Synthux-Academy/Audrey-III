@@ -4,7 +4,7 @@
 #include <array>
 #include <functional>
 #include "event.h"
-#include "../nocopy.h"
+#include "nocopy.h"
 
 namespace spotykach {
 

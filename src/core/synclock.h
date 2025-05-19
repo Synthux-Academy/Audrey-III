@@ -4,7 +4,7 @@
 #include <array>
 #include <functional>
 
-#include "../nocopy.h"
+#include "nocopy.h"
 
 inline static bool fcomp(const float lhs, const float rhs, const int precision = 2) {
     auto digits = precision * 10;

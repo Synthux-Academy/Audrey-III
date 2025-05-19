@@ -2,7 +2,7 @@
 #include "daisysp.h"
 #include <functional>
 #include "../hw/buffer.sdram.h"
-#include "../expose.h"
+#include "expose.h"
 
 using namespace spotykach;
 using namespace daisysp;

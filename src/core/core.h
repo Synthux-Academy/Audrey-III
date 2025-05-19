@@ -5,7 +5,7 @@
 #include <array>
 #include <random>
 
-#include "../nocopy.h"
+#include "nocopy.h"
 #include "config.h"
 
 #include "driver.h"

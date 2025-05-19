@@ -1,7 +1,7 @@
 #include "buffer.window.h"
 #include <cstring>
 #include "hann.h"
-#include "../expose.h"
+#include "expose.h"
 
 using namespace spotykach;
 

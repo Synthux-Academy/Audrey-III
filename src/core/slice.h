@@ -7,8 +7,8 @@
 #include "buffer.h"  
 #include "adenv.h"
 #include "config.h"
-#include "../nocopy.h"
-#include "../expose.h"
+#include "nocopy.h"
+#include "expose.h"
 
 namespace spotykach {
 

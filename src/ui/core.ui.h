@@ -10,7 +10,7 @@
 #include "../common.h"
 #include "../hw/hardware.h"
 #include "../core/core.h"
-#include "../nocopy.h"
+#include "nocopy.h"
 #include "hold.h"
 #include "mvalue.h"
 

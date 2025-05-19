@@ -1,8 +1,8 @@
 #include "deck.h"
-#include "../config.h"
+#include "config.h"
 #include <functional>
 
-#include "../expose.h"
+#include "expose.h"
 
 using namespace spotykach;
 

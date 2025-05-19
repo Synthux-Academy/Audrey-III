@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <stdint.h>
 #include "buffer.window.h"
-#include "../nocopy.h"
+#include "nocopy.h"
 
 namespace spotykach {
 

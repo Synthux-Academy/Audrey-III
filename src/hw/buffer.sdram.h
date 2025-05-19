@@ -3,7 +3,7 @@
 #include <assert.h>
 #include "dev/sdram.h"
 #include "daisy_seed.h"
-#include "../nocopy.h"
+#include "nocopy.h"
 #include "../core/track.h"
 
 namespace spotykach {

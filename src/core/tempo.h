@@ -1,7 +1,7 @@
 #pragma once
 
 #include <array>
-#include "../nocopy.h"
+#include "nocopy.h"
 
 namespace spotykach {
 

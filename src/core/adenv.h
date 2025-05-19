@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cmath>
-#include "../nocopy.h"
+#include "nocopy.h"
 
 namespace spotykach {
 

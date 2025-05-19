@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../nocopy.h"
+#include "nocopy.h"
 #include "detector.h"
 #include "buffer.h"
 #include "generator.h"

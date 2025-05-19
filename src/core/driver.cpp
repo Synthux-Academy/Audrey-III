@@ -1,9 +1,9 @@
 #include "driver.h"
 #include <functional>
 
-#include "../config.h"
+#include "config.h"
 #include "mode.h"
-#include "../expose.h"
+#include "expose.h"
 
 using namespace spotykach;
 

@@ -1,7 +1,7 @@
 #include "buffer.h"
 #include <cstring>
 #include <algorithm>
-#include "../expose.h"
+#include "expose.h"
 
 using namespace spotykach;
 

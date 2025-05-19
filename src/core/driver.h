@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <array>
 
-#include "../nocopy.h"
+#include "nocopy.h"
 #include "synclock.h"
 #include "divider.h"
 #include "deck.h"

@@ -1,6 +1,6 @@
 #include "track.h"
 #include <cstring>
-#include "../expose.h"
+#include "expose.h"
 
 using namespace spotykach;
 

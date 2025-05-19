@@ -6,7 +6,7 @@
 #include "buffer.h"
 #include "slice.h"
 #include "event.h"
-#include "../nocopy.h"
+#include "nocopy.h"
 
 namespace spotykach {
 

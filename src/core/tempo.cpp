@@ -1,6 +1,6 @@
 #include "tempo.h"
 #include "daisy_seed.h"
-#include "../expose.h"
+#include "expose.h"
 
 using namespace spotykach;
 using namespace daisy;
