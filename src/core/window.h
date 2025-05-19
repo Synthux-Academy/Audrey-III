@@ -4,7 +4,7 @@
 #include <bitset>
 #include "hann.h"
 #include "config.h"
-#include "../nocopy.h"
+#include "nocopy.h"
 #include "buffer.h"
 
 namespace spotykach {

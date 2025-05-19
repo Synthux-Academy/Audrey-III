@@ -178,6 +178,16 @@ void AppImpl::logDebugInfo()
         v.p2 = 0;
     }
 
+    if (v.p3 > -2) {
+        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p3));
+        v.p3 = -2;
+    }
+
+    if (v.p4 > -2) {
+        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p4));
+        v.p4 = -2;
+    }
+
     // Log::PrintLine("SPEED A");
     // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_a));
     // Log::PrintLine("SPEED B");

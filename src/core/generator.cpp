@@ -155,7 +155,7 @@ void Generator::set_shift(uint8_t value)
   }
 }
 
-void Generator::trigger(const uint8_t vox_idx, const Event* event) 
+void Generator::trigger(const uint8_t vox_idx, const Event* event, const bool ignore_cv) 
 {
   auto start_offset = _get_start_offset();
   auto& s = _slices[vox_idx];
@@ -173,8 +173,10 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
     s.set_length(length);
   }
 
-  s.set_start_offset(start_offset);
-  s.set_playhead_increment_offset(_speed_mod_offset);
+  if (!ignore_cv) {
+    s.set_start_offset(start_offset);
+    s.set_playhead_increment_offset(_speed_mod_offset);
+  }
   
   s.trigger(event->sustain);
 };

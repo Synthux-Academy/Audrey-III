@@ -1,5 +1,5 @@
 #include "deck.h"
-#include "ppqn.h"
+#include "../config.h"
 #include <functional>
 
 #include "../expose.h"
@@ -11,6 +11,12 @@ _pattern_divider     { Divider(kPPQN, Every::_32th) },
 _drifter             { Drifter(_generator, _dispatcher) },
 _tempo               { 0.43f },
 _record_tempo        { 0.f },
+_norm_length         { 1.f },
+_length_mod          { 0.f },
+_start_step_kof      { 1.f },
+_in_out_mix          { .5f },
+_in_out_mix_offset   { 0.f },
+_feedback            { kDefaultFeedback },
 _loop_tick_count     { 0 },
 _max_loop_ticks      { 0 },
 _loop_ticks          { 0 },
@@ -207,16 +213,15 @@ void Deck::length_mod_in(const float val) {
 
 void Deck::_resolve_length() {
     auto is_slice = _mode == Mode::Slice;
-    auto length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
-    // auto norm_length = is_slice ? 1.f : length;
-    auto norm_length = length;
+    auto norm_length = 1.f;
+    if (!is_overdubbing()) norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
 
     _generator.set_length(norm_length, false);
 
     if (!(is_slice && _max_loop_ticks > 0)) return;
 
-    auto loop_ticks = static_cast<uint16_t>(length * _max_loop_ticks);
-    if (_max_loop_ticks > 0) loop_ticks = std::max(uint16_t(1), loop_ticks);
+    auto loop_ticks = static_cast<uint16_t>(norm_length * _max_loop_ticks);
+    if (_max_loop_ticks > 0) loop_ticks = std::max(static_cast<uint16_t>(1), loop_ticks);
     if (!is_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
         _adjust_count = true;
     }
@@ -272,8 +277,8 @@ void Deck::toggle_play()
     if (!_is_playing) {
         // Several times I've noticed I accidentally tap play to end sequence recording
         // this is to accomodate for such case - it's going to stop recording.
-        if (is_recording()) {
-            _stop_recording();
+        if (_track.is_recording()) {
+            _track.set_recording(false);
         }
         _track.rewind();
 
@@ -439,7 +444,7 @@ void Deck::_on_slice_stop(const uint8_t vox_idx)
 
 void Deck::_on_dispatcher_event_on(const uint8_t vox_idx, const Event* event) 
 {
-    _generator.trigger(vox_idx, event);
+    _generator.trigger(vox_idx, event, is_overdubbing());
 };
 
 void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 
@@ -450,7 +455,8 @@ void Deck::_on_dispatcher_event_off(const uint8_t slice_idx)
 uint16_t Deck::_ticks_per_buffer() 
 {
     auto tick_kof = _record_tempo / 720000.f; // (bpm * 4 ticks per quarter) / (48000 sample rate * 60sec)
-    return static_cast<uint16_t>(_buffer.length() * tick_kof);
+    auto ticks = static_cast<uint16_t>(std::round(_buffer.length() * tick_kof));
+    return ticks;
 };
 
 ///////////////////////////////////////////////////////////////////////////////////

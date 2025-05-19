@@ -1,7 +1,7 @@
 #include "driver.h"
 #include <functional>
 
-#include "ppqn.h"
+#include "../config.h"
 #include "mode.h"
 #include "../expose.h"
 

@@ -1,6 +1,7 @@
 #include "buffer.window.h"
 #include <cstring>
 #include "hann.h"
+#include "../expose.h"
 
 using namespace spotykach;
 
@@ -120,7 +121,10 @@ void BufferWindow::read(float frame, float& out0, float& out1) {
 }
 
 void BufferWindow::_read(size_t frame, float& out0, float& out1) {
-    if (frame >= _length) frame -= _length;
+    if (frame >= _length) {
+        IP1(frame)
+        frame -= _length;
+    }
 
     auto offset_frame = frame + _offset;
     while (offset_frame > _buffer_length) offset_frame -= _buffer_length;
@@ -128,7 +132,7 @@ void BufferWindow::_read(size_t frame, float& out0, float& out1) {
     out0 = _buffer[0][offset_frame];
     out1 = _buffer[1][offset_frame];
     
-    _read_head = frame;
+    _read_head = frame; 
 };
 
 void BufferWindow::write(const float in0, const float in1) {
@@ -161,7 +165,9 @@ void BufferWindow::write(const float in0, const float in1) {
     //Advance write head
     _write_head ++;
     if (_is_cut) {
-        if (_write_head == _length) _write_head = 0;
+        if (_write_head == _length) {
+            _write_head = 0;
+        }
     }
     else {
         _length = std::max(_length, _write_head);

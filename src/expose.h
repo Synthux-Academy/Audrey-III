@@ -1,5 +1,5 @@
 #pragma once
-#include "../nocopy.h"
+#include "nocopy.h"
 #include <array>
 
 class Expose {
@@ -26,6 +26,8 @@ public:
 
     int p1 = 0;
     int p2 = 0;
+    float p3 = -2;
+    float p4 = -2;
 
 private:
 Expose() = default;
@@ -33,10 +35,18 @@ NOCOPY(Expose)
 
 };
 
-#ifndef P1
-#define P1(a) Expose::values().p1 = a;
+#ifndef IP1
+#define IP1(a) Expose::values().p1 = a;
 #endif
 
-#ifndef P2
-#define P2(a) Expose::values().p2 = a;
+#ifndef IP2
+#define IP2(a) Expose::values().p2 = a;
+#endif
+
+#ifndef FP3
+#define FP3(a) Expose::values().p3 = a;
+#endif
+
+#ifndef FP4
+#define FP4(a) Expose::values().p4 = a;
 #endif

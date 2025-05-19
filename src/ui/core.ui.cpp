@@ -1,14 +1,10 @@
 #include "core.ui.h"
-
+#include "config.h"
 #include "expose.h"
 
 using namespace spotykach;
 using namespace infrasonic;
 using namespace daisy;
-
-int16_t _flip(const uint16_t value) { 
-    return std::clamp(255 - value / 248, 0, 255); 
-}
 
 CoreUI::CoreUI(Hardware& hw, Core& core):
 _hw     { hw },
@@ -33,8 +29,8 @@ void CoreUI::init() {
     _deck_a_mix.Set(.5f);
     _deck_b_mix.Set(.5f);
 
-    _deck_a_feedback.Set(.3f);
-    _deck_b_feedback.Set(.3f);
+    _deck_a_feedback.Set(kDefaultFeedback);
+    _deck_b_feedback.Set(kDefaultFeedback);
     
     _click_mix.Set(0.f);
 

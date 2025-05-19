@@ -4,7 +4,7 @@
 #include <functional>
 
 #include "window.h"
-#include "buffer.h"
+#include "buffer.h"  
 #include "adenv.h"
 #include "config.h"
 #include "../nocopy.h"
