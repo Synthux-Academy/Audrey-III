@@ -30,24 +30,15 @@ public:
   void set_start(const float, const bool snap = false);
   float start() { return static_cast<float>(_start); }
   void start_mod_in(const float);
-  void set_start_mod_on(const bool on) {
+  void set_start_mod_on(const bool on) 
+  {
     _start_mod_on = on;
     if (!on) _start_mod_offset = 0.f;
   }
 
   void set_snap_step(const float value) { _snap_step = value; }
   
-  void pitch_speed_mod_in(const float value) { 
-    _speed_mod_offset = value; 
-    if (ref == 1) {
-      _speed_mod_offset -= 0.00046;
-      Expose::values().so_a = value;
-    }
-    else {
-      Expose::values().so_b = value;
-      _speed_mod_offset += 0.01201;
-    }
-  }
+  void pitch_speed_mod_in(const float value);
 
   uint8_t shift() const { return _shift; };
   void set_shift(const uint8_t);
@@ -74,7 +65,7 @@ public:
   bool is_reverse() const { return _reverse; }
   void set_reverse(const bool);
 
-  void trigger(const uint8_t vox_idx, const Event* event, const bool ignore_cv);
+  void trigger(const uint8_t vox_idx, const Event* event);
 
   void stop(uint8_t slice_idx);
   void set_on_slice_stop(std::function<void(const uint8_t)>&&);

@@ -74,15 +74,18 @@ void Generator::start_mod_in(const float value)
   if (!_start_mod_on) return;
   auto v = value;
   if (ref == 1) {
-    v += 0.01179;
+    // v += 0.01179;
     Expose::values().pm_a = value;
   }
   else {
-    v += 0.01196;
+    // v += 0.01196;
     Expose::values().pm_b = value;
   }
   
   _start_mod_offset = v;
+  if (std::abs(_start_mod_offset < 0.01)) {
+    _start_mod_offset = 0.f;
+  }
 }
 
 void Generator::set_speed_mode(const SpeedMode mode) 
@@ -138,6 +141,21 @@ bool Generator::set_speed(const float speed)
   }
 };
 
+void Generator::pitch_speed_mod_in(const float value) { 
+    _speed_mod_offset = value; 
+    if (ref == 1) {
+      // _speed_mod_offset -= 0.00046;
+      Expose::values().so_a = value;
+    }
+    else {
+      // _speed_mod_offset += 0.01201;
+      Expose::values().so_b = value;
+    }
+    if (std::abs(_speed_mod_offset) < 0.01) {
+      _speed_mod_offset = 0.f;
+    }
+  }
+
 void Generator::set_reverse(const bool value) 
 {
   _reverse = value;
@@ -155,7 +173,7 @@ void Generator::set_shift(uint8_t value)
   }
 }
 
-void Generator::trigger(const uint8_t vox_idx, const Event* event, const bool ignore_cv) 
+void Generator::trigger(const uint8_t vox_idx, const Event* event) 
 {
   auto start_offset = _get_start_offset();
   auto& s = _slices[vox_idx];
@@ -173,10 +191,8 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event, const bool ig
     s.set_length(length);
   }
 
-  if (!ignore_cv) {
-    s.set_start_offset(start_offset);
-    s.set_playhead_increment_offset(_speed_mod_offset);
-  }
+  s.set_start_offset(start_offset);
+  s.set_playhead_increment_offset(_speed_mod_offset);
   
   s.trigger(event->sustain);
 };
