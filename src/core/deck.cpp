@@ -444,7 +444,7 @@ void Deck::_on_slice_stop(const uint8_t vox_idx)
 
 void Deck::_on_dispatcher_event_on(const uint8_t vox_idx, const Event* event) 
 {
-    _generator.trigger(vox_idx, event);
+    _generator.trigger(vox_idx, event, is_overdubbing());
 };
 
 void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 

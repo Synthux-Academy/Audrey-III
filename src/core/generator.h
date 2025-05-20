@@ -65,7 +65,7 @@ public:
   bool is_reverse() const { return _reverse; }
   void set_reverse(const bool);
 
-  void trigger(const uint8_t vox_idx, const Event* event);
+  void trigger(const uint8_t vox_idx, const Event* event, const bool ignore_start);
 
   void stop(uint8_t slice_idx);
   void set_on_slice_stop(std::function<void(const uint8_t)>&&);
