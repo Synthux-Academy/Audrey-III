@@ -29,9 +29,7 @@ void Driver::init(const float sample_rate, const float buffer_size)
 
 void Driver::toggle_external_sync() 
 { 
-    _clock.SetExternalClock(!_clock.ExternalClock()); 
-    if (_clock.ExternalClock()) _clock.Run();
-    else _clock.Stop();
+    _clock.SetExternalClock(!_clock.ExternalClock());
 }
 
 void Driver::toggle_sequence_armed(Deck::Ref ref) 
