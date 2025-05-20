@@ -61,7 +61,7 @@ public:
     }
     void length_mod_in(const float);
     
-    void tick(const bool common_tick);
+    void tick(const bool common_tick, const bool quarter);
     void trigger(Event *, const bool ephemeral = false, const bool hold = false);
 
     void set_start(const float value);

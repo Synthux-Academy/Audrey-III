@@ -208,7 +208,7 @@ void Deck::set_length(const float norm_length)
 void Deck::length_mod_in(const float val) {
     if (!_length_mod_on) return;
     _length_mod = val;
-    _resolve_length();
+    //_resolve_length();
 }
 
 void Deck::_resolve_length() {
@@ -220,7 +220,7 @@ void Deck::_resolve_length() {
 
     if (!(is_slice && _max_loop_ticks > 0)) return;
 
-    auto loop_ticks = static_cast<uint16_t>(norm_length * _max_loop_ticks);
+    auto loop_ticks = static_cast<uint16_t>(std::round(norm_length * _max_loop_ticks));
     if (_max_loop_ticks > 0) loop_ticks = std::max(static_cast<uint16_t>(1), loop_ticks);
     if (!is_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
         _adjust_count = true;
@@ -234,11 +234,13 @@ void Deck::_resolve_playhead() {
     _through_loop_ticks = count;
 }
 
-void Deck::tick(const bool common_tick) 
+void Deck::tick(const bool common_tick, const bool quarter) 
 {
     if (common_tick) {
-        if (_mode == Mode::Slice) _clock_recording();
-        _play_if_pending();
+        if (_mode == Mode::Slice && quarter) {
+            _clock_recording();
+            _play_if_pending();
+        }
     }
 
     auto track_tick = false;
@@ -454,8 +456,8 @@ void Deck::_on_dispatcher_event_off(const uint8_t slice_idx)
 
 uint16_t Deck::_ticks_per_buffer() 
 {
-    auto tick_kof = _record_tempo / 720000.f; // (bpm * 4 ticks per quarter) / (48000 sample rate * 60sec)
-    auto ticks = static_cast<uint16_t>(std::round(_buffer.length() * tick_kof));
+    auto tick_kof = _record_tempo / 2880000.f; // bpm / (48000 sample rate * 60sec)
+    auto ticks = static_cast<uint16_t>(std::round(_buffer.length() * tick_kof)) * 4; 
     return ticks;
 };
 

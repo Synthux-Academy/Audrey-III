@@ -68,16 +68,18 @@ void Driver::_on_clock_tick(const bool external_tick) {
     auto deck_a = _deck[Deck::A];
     auto deck_b = _deck[Deck::B];
 
-    volatile auto tick = _divider.tick();
+    auto tick = _divider.tick();
+    auto quarter = false;
     if (tick && _on_tick && _tick_count-- == 0) {
         _click.trigger();
         _on_tick();
         _tick_count = 3;
+        quarter = true;
     }   
 
     deck_a->set_tempo(_clock.Tempo());
     deck_b->set_tempo(_clock.Tempo());
 
-    deck_a->tick(tick);
-    deck_b->tick(tick);
+    deck_a->tick(tick, quarter);
+    deck_b->tick(tick, quarter);
 };
