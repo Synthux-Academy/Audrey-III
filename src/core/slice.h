@@ -112,7 +112,7 @@ class Slice {
             out0 += w_out0;
             out1 += w_out1;
         }
-        att *= _env.process(_envelope_increment);
+        // att *= _env.process(_envelope_increment);
         out0 *= att;
         out1 *= att;
       }
@@ -176,19 +176,10 @@ class Slice {
 private:
     NOCOPY(Slice)
 
-    bool _activate(float playhead, const bool is_first = false) 
+    void _activate(float playhead, const bool is_first = false) 
     {
       for (auto& w: _wins) {
           if (!w.is_active()) {
-              std::bitset<Window::Position::options> position;
-              if (is_first) {
-                position.set(Window::Position::start);
-              }
-              if (playhead >= static_cast<float>(_length) - _window_margin) {
-                position.set(Window::Position::end);
-              }
-              w.set_position(position);
-
               // Upon start the first window starts with zero...
               if (_playhead_shift != 0 && playhead != 0) {
                   //... afterwards every window gets shifted by delta
@@ -203,10 +194,9 @@ private:
                 _length, 
                 _is_reverse);
               
-              return true;
+              return;
           }
       }
-      return false;
     }
 
     void _do_trigger() 

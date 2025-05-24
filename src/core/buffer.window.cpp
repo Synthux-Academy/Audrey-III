@@ -122,7 +122,6 @@ void BufferWindow::read(float frame, float& out0, float& out1) {
 
 void BufferWindow::_read(size_t frame, float& out0, float& out1) {
     if (frame >= _length) {
-        IP1(frame)
         frame -= _length;
     }
 

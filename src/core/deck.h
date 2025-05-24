@@ -36,11 +36,7 @@ public:
     void init(const float sample_rate, float **buf_a, const size_t size);
     void process(const float in0, const float in1, float& out0, float& out1);
 
-    //Currently unused
-    void plus_shift();
-    void minus_shift();
-
-    bool is_active() const { return _is_playing || _is_armed || _is_about_to_play || _track.is_recording(); }
+    bool is_active() const { return _is_playing || _is_armed || _is_play_queued || _track.is_recording(); }
 
     void toggle_play();
     bool is_playing() const { return _is_playing; }
@@ -108,11 +104,11 @@ private:
     void _start_recording();
     void _stop_recording();
     void _clock_recording();
+    void _set_grid();
     void _set_buf_armed(const bool val);
 
     void _resolve_in_out_mix();
-
-    uint16_t _ticks_per_buffer();
+    
     void _resolve_length();
     
     void _resolve_playhead();
@@ -156,14 +152,14 @@ private:
 
     Mode _mode;
 
-    bool _is_armed;
-    bool _is_about_to_play;
-    bool _is_about_to_record;
+    bool _is_armed;  
+    bool _is_play_queued;
+    bool _is_record_queued;
     bool _is_playing;
     bool _adjust_count;
     bool _length_mod_on;
-    bool _is_cut_scheduled;
-    bool _is_cut_min_scheduled;
+    bool _is_cut_queued;
+    bool _is_cut_min_queued;
     
 };
 };

@@ -11,6 +11,9 @@
 namespace spotykach {
 
 class Generator {
+
+friend class Deck;
+
 public:
   enum Param {
     Start,
@@ -35,20 +38,12 @@ public:
     _start_mod_on = on;
     if (!on) _start_mod_offset = 0.f;
   }
-
-  void set_snap_step(const float value) { _snap_step = value; }
   
   void pitch_speed_mod_in(const float value);
-
-  uint8_t shift() const { return _shift; };
-  void set_shift(const uint8_t);
-  
-  void set_length(const float, const bool);
   
   void set_shape(const float);
 
   void set_pitch(const float);
-  void apply_pitch() { set_pitch(_norm_pitch_speed); }
 
   bool set_speed(const float);
   void apply_speed() { set_speed(_norm_pitch_speed); }
@@ -65,18 +60,21 @@ public:
   bool is_reverse() const { return _reverse; }
   void set_reverse(const bool);
 
-  void trigger(const uint8_t vox_idx, const Event* event, const bool ignore_start);
-
   void stop(uint8_t slice_idx);
   void set_on_slice_stop(std::function<void(const uint8_t)>&&);
 
   void process(float& out0, float& out1);
 
+protected:
+  void set_length(float, const bool);
+  void set_snap_step(const float value) { _snap_step = value; }
+  void apply_pitch() { set_pitch(_norm_pitch_speed); }
+  void trigger(const uint8_t vox_idx, const Event* event, const bool ignore_start);
+
 private:
   NOCOPY(Generator)
 
-  int32_t _get_start_offset();
-  void _resolve_length(const bool snap = false);
+  int32_t _start_offset();
 
   Buffer* _buffer;
   std::array<Slice, kSlicesCount> _slices;
@@ -84,9 +82,8 @@ private:
   float _start;
   float _start_mod_offset;
 
-  float _norm_length;
   size_t _length;
-
+  
   size_t _snap_step;
 
   float _norm_pitch_speed;
@@ -97,13 +94,7 @@ private:
   float _speed;
   float _speed_mod_offset;
 
-  int32_t _shift_offset;
-  int32_t _start_offset;
-
   SpeedMode _speed_mode;
-
-  uint8_t _shift;
-  uint8_t _shift_cnt;
 
   bool _reverse;
   bool _discrete_param;

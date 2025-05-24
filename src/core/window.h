@@ -11,12 +11,6 @@ namespace spotykach {
 
 class Window {
 public:
-    enum Position: uint8_t {
-      start = 0,
-      end   = 1,
-      options
-    };
-
     Window():
     _fade_curve   { Hann<kWindowSlope>::curve },
     _start        { 0 },
@@ -46,10 +40,6 @@ public:
     void deactivate() {
       _is_active = false;
       _iterator = 0;
-    }
-
-    void set_position(const std::bitset<Position::options> p) {
-      _position = p;
     }
 
     bool is_done() {  
@@ -96,10 +86,10 @@ private:
 
     float _attenuation() {
       if (_iterator < kWindowSlope) {
-        return _position.test(Position::start) ? 1.f : _fade_curve[_iterator];
+        return _fade_curve[_iterator];
       }
       else if (_iterator > kSlopeOutStart) {
-        return _position.test(Position::end) ? 1.f : _fade_curve[kWindowSize - _iterator - 1];
+        return _fade_curve[kWindowSize - _iterator - 1];
       }
       else return 1.f;
     }
@@ -114,7 +104,6 @@ private:
     float _loop_start;
     size_t _loop_length;
     size_t _iterator;
-    std::bitset<Position::options> _position;
     bool _is_active;
     bool _is_reverse;
 };

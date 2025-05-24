@@ -52,7 +52,7 @@ void Driver::tick(const bool external_tick)
 
 void Driver::toggle_play(Deck::Ref deck) {    
     _deck[deck]->toggle_play();
-    if (!_clock.ExternalClock() && !(_deck[Deck::A]->is_active() && _deck[Deck::B]->is_active())) {
+    if (!_clock.ExternalClock() && !(_deck[Deck::A]->is_active() || _deck[Deck::B]->is_active())) {
         _clock.Reset();
     }
 };
