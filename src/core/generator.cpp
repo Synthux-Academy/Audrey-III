@@ -176,7 +176,8 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event, const bool ig
     s.set_length(length);
   }
 
-  if (!ignore_start) s.set_start_offset(_start_offset());
+  // if (!ignore_start) s.set_start_offset(_start_offset());
+  s.set_start_offset(_start_offset());
   s.set_playhead_increment_offset(_speed_mod_offset);
   
   s.trigger(event->sustain);

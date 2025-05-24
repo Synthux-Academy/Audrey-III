@@ -39,12 +39,6 @@ void BufferWindow::set_recording(const bool is_rec_on) {
     }
 };
 
-void BufferWindow::cut_min() 
-{
-    _is_cut = true;
-    _length = kBufMinLength;
-}
-
 void BufferWindow::cut()
 {
     _is_cut = true;

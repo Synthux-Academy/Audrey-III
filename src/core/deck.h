@@ -159,7 +159,5 @@ private:
     bool _adjust_count;
     bool _length_mod_on;
     bool _is_cut_queued;
-    bool _is_cut_min_queued;
-    
 };
 };

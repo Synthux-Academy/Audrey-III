@@ -81,6 +81,7 @@ void Deck::set_mode(const Mode new_mode)
             break;
 
         case Mode::Slice:
+            if (is_overdubbing()) _set_buf_armed(false);
             _set_grid();
             _resolve_length();
             _resolve_playhead();
@@ -127,31 +128,19 @@ void Deck::toggle_recording() {
         _set_buf_armed(false);
     }
     else if (is_playing()) { // playing, not recording
-        _is_armed = true;
-        switch (_mode) {
-            case Mode::Loop: _start_recording(); break;
-            case Mode::Slice: break; //no overdub in slice mode
-            case Mode::Drift: break;
+        if (_mode != Mode::Slice) { //no overdub in slice mode
+            _is_armed = true;
+            _start_recording();
         }
     }
     else if (is_recording()) { //recording, not playing
-        if (_mode == Mode::Slice) {
-            _is_record_queued = true;
-        }
-        else {
+        if (_mode == Mode::Loop) {
+            _resolve_length();
+            toggle_play();
             _is_cut_queued = true;
         }
-        toggle_play();
     }
-    else if (is_armed()) { //Not playing, not recording, armed
-        // Min length in slice mode is defined by clock
-        if (_mode != Mode::Slice) {
-            _is_cut_min_queued = true;
-            _detector.set_armed(false);
-            toggle_play();
-        }
-    }
-    else { //not playing, not recording, not armed
+    else if (!is_armed()) { //not playing, not recording, not armed
         _set_buf_armed(true);
     }
 }
@@ -193,7 +182,8 @@ void Deck::set_tempo(const float value)
 
 void Deck::set_length(const float norm_length) 
 {
-    _norm_length = is_overdubbing() ? 1.f : norm_length;
+    // _norm_length = is_overdubbing() ? 1.f : norm_length;
+    _norm_length = norm_length;
     _resolve_length();
 };
 
@@ -206,7 +196,8 @@ void Deck::length_mod_in(const float val) {
 void Deck::_resolve_length() {
     auto sliced = _mode == Mode::Slice;
     auto norm_length = 1.f;
-    if (!is_overdubbing()) norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
+    // if (!is_overdubbing()) norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
+    norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
 
     _generator.set_length(norm_length, sliced);
 
@@ -290,7 +281,7 @@ void Deck::toggle_play()
         }
         _track.rewind();
 
-        if (_buffer.is_empty() && !_is_cut_min_queued) {
+        if (_buffer.is_empty()) {
             return;
         }
 
@@ -361,16 +352,9 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
 {
     float bus[2] = { 0.f, 0.f};
 
-    if (_is_playing || _is_record_queued) {
-        if (_is_cut_queued) {
-            _is_cut_queued = false;
-            _buffer.cut();
-        }
-        if (_is_cut_min_queued) {
-            _is_cut_min_queued = false;
-            _buffer.cut_min();
-            _start_recording();
-        }
+    if (_is_cut_queued && _is_playing) {
+        _is_cut_queued = false;
+        _buffer.cut();
     }
 
     _generator.process(bus[0], bus[1]);
