@@ -130,7 +130,7 @@ void Deck::toggle_recording() {
         _is_armed = true;
         switch (_mode) {
             case Mode::Loop: _start_recording(); break;
-            case Mode::Slice: _is_record_queued = true; break;
+            case Mode::Slice: break; //no overdub in slice mode
             case Mode::Drift: break;
         }
     }
