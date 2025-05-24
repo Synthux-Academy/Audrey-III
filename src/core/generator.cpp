@@ -158,7 +158,7 @@ void Generator::set_reverse(const bool value)
   }
 };
 
-void Generator::trigger(const uint8_t vox_idx, const Event* event, const bool ignore_start) 
+void Generator::trigger(const uint8_t vox_idx, const Event* event) 
 {
   auto& s = _slices[vox_idx];
   auto buf_length = _buffer->length();
@@ -176,7 +176,6 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event, const bool ig
     s.set_length(length);
   }
 
-  // if (!ignore_start) s.set_start_offset(_start_offset());
   s.set_start_offset(_start_offset());
   s.set_playhead_increment_offset(_speed_mod_offset);
   

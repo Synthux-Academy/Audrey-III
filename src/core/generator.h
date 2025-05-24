@@ -69,7 +69,7 @@ protected:
   void set_length(float, const bool);
   void set_snap_step(const float value) { _snap_step = value; }
   void apply_pitch() { set_pitch(_norm_pitch_speed); }
-  void trigger(const uint8_t vox_idx, const Event* event, const bool ignore_start);
+  void trigger(const uint8_t vox_idx, const Event* event);
 
 private:
   NOCOPY(Generator)
