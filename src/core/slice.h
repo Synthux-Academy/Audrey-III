@@ -163,6 +163,7 @@ class Slice {
 
     void set_length(const size_t length) 
     {
+      if (_last_window) return;
       _length = length;
       _env.set_length(length);
       _set_decay_start();
@@ -180,6 +181,16 @@ private:
     {
       for (auto& w: _wins) {
           if (!w.is_active()) {
+              std::bitset<Window::Position::options> position;
+              if (is_first) {
+                position.set(Window::Position::start);
+              }
+              if (playhead >= static_cast<float>(_length) - _window_margin) {
+                position.set(Window::Position::end);
+                _last_window = true;
+              }
+              w.set_position(position);
+
               // Upon start the first window starts with zero...
               if (_playhead_shift != 0 && playhead != 0) {
                   //... afterwards every window gets shifted by delta
@@ -218,6 +229,7 @@ private:
       }
       _notify_stop = false;
       _state = State::idle;
+      _last_window = false;
       _env.reset();
       for (auto& w: _wins) w.deactivate();
       if (_is_pending) {
@@ -262,6 +274,7 @@ private:
     bool _is_sustain;
     bool _is_pending;
     bool _notify_stop;
+    bool _last_window;
 };
 
 };
