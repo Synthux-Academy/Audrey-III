@@ -23,7 +23,7 @@ public:
 private:
   NOCOPY(ADEnvelope)
 
-  static constexpr float kCurve = .15f;
+  static constexpr float kCurve = .05f;
   static constexpr float kCurveCof = 128.f * kCurve * kCurve;
 
   void _make_shape();
