@@ -10,8 +10,25 @@ ADEnvelope::ADEnvelope():
   _t_decay_kof  { 0.f },
   _t_attack     { 0.f },
   _t_decay      { 0.f },
-  _phase        { 0.f }
+  _phase        { 0.f },
+  _is_shaping   { false }
   {};
+
+void ADEnvelope::set_length(const size_t value) { 
+    if (value != _length) {
+        _length = value;
+        _make_shape();
+        _is_shaping = true;
+    }
+}
+
+void ADEnvelope::set_shape(const float shape) { 
+    if (std::abs(shape - _shape) > 0.02) {
+        _shape = shape;
+        _make_shape();
+        _is_shaping = true;
+    }
+}
 
 void ADEnvelope::_make_shape() {
     if (_shape < 0.25) {
@@ -39,42 +56,32 @@ void ADEnvelope::trigger() {
     else {
         _phase = 0.f;
     }
-    _is_active = true;
 };
 
 float ADEnvelope::process(const float increment) {
-    //TODO Check for optimisation
-    _shape += (_target_shape - _shape) * 0.001041666667f; //20ms
-    _length += (_target_length - _length) * 0.001041666667f; //20ms
-    _make_shape();
-
-    if (!_is_active) {
-        _out = 0.f;
-        return _out;
-    }
-    // else if (_shape <= 0.001f) {    
-    //     return 1.f;
-    // }
-    else if (_phase <= _t_attack) {
-        _out = _amp_attack(_phase * _t_attack_kof);
+    if (_phase <= _t_attack) {
+        _target_out = _amp_attack(_phase * _t_attack_kof);
     }
     else if (_phase > _t_attack && _phase <= _decay_phase) {
-        _out = 1.f;
+        _target_out = 1.f;
     }
     else if (_phase > _decay_phase && _phase < _length) {
-        _out = _amp_decay((_phase - _decay_phase) * _t_decay_kof);
-    }
-    else if (_phase >= _length) {
-        _out = 0.f;
-        _is_active = false;
+        _target_out = _amp_decay((_phase - _decay_phase) * _t_decay_kof);
     }
 
     _phase += increment;
+
+    if (_is_shaping && std::abs(_target_out - _out) > 0.02) {
+        _out += (_target_out - _out) * 0.005208333333f; //4ms //0.002083333333f; //10ms
+    }
+    else {
+        _out = _target_out;
+        _is_shaping = false;
+    }
 
     return std::clamp(_out, 0.f, 1.f);
 };
 
 void ADEnvelope::reset() {
     _phase = 0.f;
-    _is_active = false;
 }

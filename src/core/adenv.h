@@ -10,9 +10,9 @@ public:
   ADEnvelope();
   ~ADEnvelope() {};
 
-  void set_length(const size_t value) { _target_length = value; }
+  void set_length(const size_t);
 
-  void set_shape(const float shape) { _target_shape = shape; }
+  void set_shape(const float);
   
   void trigger();
 
@@ -44,8 +44,8 @@ private:
   ////////////////////////////////////////////////
   
   float _out;
+  float _target_out;
   float _shape;
-  float _target_shape;
   float _t_attack_kof;
   float _t_decay_kof;
   float _t_attack;
@@ -53,8 +53,7 @@ private:
   float _decay_phase;
   float _phase;
   float _length;
-  float _target_length;
-  bool  _is_active;
+  bool  _is_shaping;
 };
 
 };
