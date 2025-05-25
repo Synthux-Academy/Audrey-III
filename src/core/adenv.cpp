@@ -31,11 +31,11 @@ void ADEnvelope::set_shape(const float shape) {
 }
 
 void ADEnvelope::_make_shape() {
-    if (_shape < 0.25) {
+    if (_shape < 0.33) {
         _t_attack = 192;
         _t_decay = 4.f * _length * _shape;
     }
-    else if (_shape >= 0.25 && _shape <= 0.75) {
+    else if (_shape >= 0.33 && _shape < 0.99) {
         auto shape = 2.f * _shape - 0.5;
         _t_attack = _length * shape;
         _t_decay = _length * (1.f - shape);
