@@ -707,82 +707,22 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
     auto& deck_b = _core.deck(Deck::B);
     using P = Hardware::Pad;
     switch (pad) {
-        case P::PlayA:
-            if (_is_alt_touched) { 
-                _core.set_source(Deck::Source::external, Deck::A);
-                deck_a.toggle_recording();
-            }
-            else {
-                deck_a.disarm();
-                if (!deck_a.is_playing() || !deck_a.slices().is_reverse()) {
-                    _core.driver().toggle_play(Deck::A);
-                }
-                deck_a.slices().set_reverse(false);
-            }
-            break;
+        case P::PlayA: _on_play_touch(Deck::A, false); break;
             
-        case P::RevA:
-            if (_is_alt_touched) {
-                _core.set_source(Deck::Source::internal, Deck::A);
-                deck_a.toggle_recording();
-            }
-            else {
-                deck_a.disarm();
-                if (!deck_a.is_playing() || deck_a.slices().is_reverse()) {
-                    _core.driver().toggle_play(Deck::A);
-                }
-                deck_a.slices().set_reverse(true);
-            }
-            break;
+        case P::RevA: _on_play_touch(Deck::A, true); break;
 
-        case P::DriftA:
-            // if (_is_alt_touched) deck_a.plus_retrigger();
-            // else deck_a.toggle_euclid();
-            break;
+        case P::DriftA: break;
 
-        case P::OrbitA:
-            // if (_is_alt_touched) deck_a.minus_retrigger();
-            // else deck_a.toggle_straight();
-            break;
+        case P::OrbitA: break;
             
         
-        case P::PlayB:
-            if (_is_alt_touched) {
-                _core.set_source(Deck::Source::external, Deck::B);
-                deck_b.toggle_recording();
-            }
-            else {
-                deck_b.disarm();
-                if (!deck_b.is_playing() || !deck_b.slices().is_reverse()) {
-                    _core.driver().toggle_play(Deck::B);
-                }
-                deck_b.slices().set_reverse(false);
-            }
-            break;
+        case P::PlayB: _on_play_touch(Deck::B, false); break;
 
-        case P::RevB: 
-            if (_is_alt_touched) {
-                _core.set_source(Deck::Source::internal, Deck::B);
-                deck_b.toggle_recording();
-            }
-            else {
-                deck_b.disarm();
-                if (!deck_b.is_playing() || deck_b.slices().is_reverse()) {
-                    _core.driver().toggle_play(Deck::B);
-                }
-                deck_b.slices().set_reverse(true);
-            }
-            break;
+        case P::RevB: _on_play_touch(Deck::B, true); break;
         
-        case P::DriftB: 
-            // if (_is_alt_touched) deck_b.minus_retrigger();
-            // else deck_b.toggle_euclid();
-            break;
+        case P::DriftB: break;
 
-        case P::OrbitB: 
-            // if (_is_alt_touched) deck_b.plus_retrigger();
-            // else deck_b.toggle_straight();
-            break;
+        case P::OrbitB: break;
 
         case P::ModSrcA: {
             _touched.set(ModSrcA);
@@ -843,6 +783,24 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     }
 };
 
-void CoreUI::_on_tick() {
+void CoreUI::_on_tick() 
+{
     _led_on = true;
+}
+
+void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
+{
+    auto& deck = _core.deck(ref);
+    if (_is_alt_touched) {
+        auto src = reverse ? Deck::Source::internal : Deck::Source::external;
+        _core.set_source(src, ref);
+        deck.toggle_recording();
+    }
+    else {
+        deck.disarm();
+        if (!deck.is_playing() || deck.slices().is_reverse() == reverse) {
+            _core.driver().toggle_play(ref);
+        }
+        deck.slices().set_reverse(reverse);
+    }
 }

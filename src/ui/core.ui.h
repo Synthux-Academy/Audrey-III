@@ -51,6 +51,8 @@ private:
 
     void _show_leds();
 
+    void _on_play_touch(const Deck::Ref, const bool reverse);
+
     Hardware& _hw;
     Core& _core;
 
