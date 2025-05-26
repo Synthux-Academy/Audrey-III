@@ -53,7 +53,7 @@ private:
   float _decay_phase;
   float _phase;
   float _length;
-  bool  _is_shaping;
+  bool  _smooth_shape;
 };
 
 };

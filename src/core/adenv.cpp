@@ -11,14 +11,14 @@ ADEnvelope::ADEnvelope():
   _t_attack     { 0.f },
   _t_decay      { 0.f },
   _phase        { 0.f },
-  _is_shaping   { false }
+  _smooth_shape { false }
   {};
 
 void ADEnvelope::set_length(const size_t value) { 
     if (value != _length) {
         _length = value;
         _make_shape();
-        _is_shaping = true;
+        _smooth_shape = true;
     }
 }
 
@@ -26,7 +26,7 @@ void ADEnvelope::set_shape(const float shape) {
     if (std::abs(shape - _shape) > 0.02) {
         _shape = shape;
         _make_shape();
-        _is_shaping = true;
+        _smooth_shape = true;
     }
 }
 
@@ -56,6 +56,7 @@ void ADEnvelope::trigger() {
     else {
         _phase = 0.f;
     }
+    _smooth_shape = false;
 };
 
 float ADEnvelope::process(const float increment) {
@@ -71,12 +72,12 @@ float ADEnvelope::process(const float increment) {
 
     _phase += increment;
 
-    if (_is_shaping && std::abs(_target_out - _out) > 0.02) {
+    if (_smooth_shape && std::abs(_target_out - _out) > 0.02) {
         _out += (_target_out - _out) * 0.005208333333f; //4ms //0.002083333333f; //10ms
     }
     else {
         _out = _target_out;
-        _is_shaping = false;
+        _smooth_shape = false;
     }
 
     return std::clamp(_out, 0.f, 1.f);
