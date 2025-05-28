@@ -68,11 +68,11 @@ void Generator::start_mod_in(const float value)
   if (!_start_mod_on) return;
   auto v = value;
   if (ref == 1) {
-    // v += 0.01179;
+    // v += 0.00625;
     Expose::values().pm_a = value;
   }
   else {
-    // v += 0.01196;
+    // v += 0.00192;
     Expose::values().pm_b = value;
   }
   
@@ -138,11 +138,11 @@ bool Generator::set_speed(const float speed)
 void Generator::pitch_speed_mod_in(const float value) { 
     _speed_mod_offset = value; 
     if (ref == 1) {
-      // _speed_mod_offset -= 0.00046;
+      // _speed_mod_offset += 0.01023;
       Expose::values().so_a = value;
     }
     else {
-      // _speed_mod_offset += 0.01201;
+      // _speed_mod_offset += 0.01332;
       Expose::values().so_b = value;
     }
     if (std::abs(_speed_mod_offset) < 0.01) {
