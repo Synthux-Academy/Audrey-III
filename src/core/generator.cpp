@@ -91,7 +91,7 @@ void Generator::set_speed_mode(const SpeedMode mode)
 //Map for pitch and speed
 //Provides a shelf between 0.45 and 0.55 with
 //smooth transition to the ranges left and right from it
-//In 0...1, out 0...2
+//In 0...1, out 1...2
 float mapped_value(const float val) 
 {
     if (val <= .45f) return 2.222222f * val;
