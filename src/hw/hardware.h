@@ -105,7 +105,7 @@ class Hardware
         CV_MIX_A,
         CV_V_OCT_A,
 
-        CV_SPOTYKACH,
+        CV_CROSSFADE,
 
         CV_SIZE_POS_B,
         CV_MIX_B,

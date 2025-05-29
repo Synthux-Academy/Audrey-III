@@ -131,7 +131,7 @@ void CoreUI::read_cv() {
     deck_b.slices().start_mod_in(pos_size_mod_b);
     deck_b.slices().pitch_speed_mod_in(speed_mod_b);
 
-    auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_SPOTYKACH);
+    auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
     _core.mix_mod_in(mix_mod);
 }
 
@@ -584,7 +584,7 @@ void CoreUI::_show_leds()
 
     // Spotykach Slider
     // float skval = _hw.GetAnalogControlValue(Hardware::CTRL_SPOTYKACH)
-    //               + _hw.GetControlVoltageValue(Hardware::CV_SPOTYKACH);
+    //               + _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
     // _hw.leds.Set(Hardware::LED_SPOTYKACH,
     //             skval >= 0.0f ? 0xff0000 : 0x0000ff,
     //             fabsf(skval));
