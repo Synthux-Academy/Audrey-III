@@ -1,8 +1,8 @@
 #pragma once
 
-#include "hardware.h"
+#include "hw/hardware.h"
+#include "voct.h"
 #include "nocopy.h"
-
 
 namespace spotykach {
 class Calibrator {
@@ -35,12 +35,19 @@ public:
         uint8_t version;
     };
 
-    Calibrator() = default;
+    Calibrator():
+        _phase { Phase::idle },
+        _step { Step::neg3v },
+        _state { State::waiting },
+        _voctId { Hardware::CV_LAST },
+        _avg_count { 0 } 
+        {}
     ~Calibrator() = default;
 
-    void init() {
+    void init(Hardware& hw) {
         //read persistent storage
         //if persistent storage version != version -> calibrate()
+        calibrate(hw);
     }
 
     void calibrate(Hardware& hw) {
@@ -49,7 +56,7 @@ public:
         
         _collect_offset(hw);
 
-        _inputId = Hardware::CvInputId::CV_V_OCT_A;
+        _voctId = Hardware::CvInputId::CV_V_OCT_A;
         _state = State::waiting;
         _step = Step::neg3v;
     }
@@ -61,8 +68,8 @@ public:
             case Step::neg1v: _step = Step::pos1v; break;
             case Step::pos1v: _step = Step::pos3v; break;
             case Step::pos3v: 
-                if (_inputId == Hardware::CV_V_OCT_A) {
-                    _inputId = Hardware::CV_V_OCT_B;
+                if (_voctId == Hardware::CV_V_OCT_A) {
+                    _voctId = Hardware::CV_V_OCT_B;
                     _state = State::waiting;
                     _step = Step::neg3v;
                 }
@@ -72,6 +79,18 @@ public:
 
     void previous() {
         if (_state == State::collecting) return;
+        switch (_step) {
+            case Step::neg3v: 
+                if (_voctId == Hardware::CV_V_OCT_B) {
+                    _voctId = Hardware::CV_V_OCT_A;
+                    _state = State::waiting;
+                    _step = Step::pos3v;
+                }
+                break;
+            case Step::neg1v: _step = Step::neg3v; break;
+            case Step::pos1v: _step = Step::neg1v; break;
+            case Step::pos3v: _step = Step::pos1v; break;
+        }
     }
 
     void collect(Hardware& hw) {
@@ -79,7 +98,7 @@ public:
         _state = State::collecting;
         auto avg = 0.f;
         for (int i = 0; i < kMaxAvgCount; i++) {
-            avg += hw.GetControlVoltageValue(inputId());
+            avg += hw.GetControlVoltageValue(vOctId());
             daisy::System::Delay(4);
         }
         avg /= static_cast<float>(kMaxAvgCount);
@@ -87,7 +106,7 @@ public:
         using namespace infrasonic;
         CalibratedVOct::ReferenceReadings defaults;
         defaults.Defaults();
-        auto target = _inputId == Hardware::CV_V_OCT_A ? &(_data.vOctA) : &(_data.vOctB);
+        auto target = _voctId == Hardware::CV_V_OCT_A ? &(_data.vOctA) : &(_data.vOctB);
         switch (_step) {
             case Step::neg3v:
                 if (std::abs(avg - defaults.neg3v) > kDeviationTolerance) _state = State::deviation;
@@ -125,18 +144,24 @@ public:
     Step step() const { return _step; }
     Phase phase() const { return _phase; } 
     State state() const { return _state; }
-    Hardware::CvInputId inputId() const { return _inputId; }
+    Hardware::CvInputId vOctId() const { return _voctId; }
 
 private:
     NOCOPY(Calibrator)
 
     void _collect_offset(Hardware& hw) {
+        _voctId = Hardware::CvInputId::CV_LAST;
         _state = State::collecting;
         for (auto i = 0; i < Hardware::CV_LAST; i++) {
             auto avg = 0.f;
             for (auto j = 0; j < kMaxAvgCount; j++) {
                 avg += hw.GetControlVoltageValue(Hardware::CvInputId(i));
                 daisy::System::Delay(4);
+            }
+            avg /= static_cast<float>(kMaxAvgCount);
+            if (std::abs(avg) > 0.03) {
+                _state = State::deviation;
+                return;
             }
             _data.offset[i] = avg / static_cast<float>(kMaxAvgCount);
         }
@@ -146,13 +171,12 @@ private:
     static constexpr uint8_t kMaxAvgCount = 10;
     static constexpr float kDeviationTolerance = 0.05f;
 
-    uint8_t _avg_count;
-    float _average;
-
     Data    _data;
     Phase   _phase;
     Step    _step;
     State   _state;
-    Hardware::CvInputId _inputId;
+    Hardware::CvInputId _voctId;
+    uint8_t _avg_count;
+    float _average;
 };
 };

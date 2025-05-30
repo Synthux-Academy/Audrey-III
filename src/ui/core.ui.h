@@ -8,11 +8,13 @@
 #include "color.h"
 
 #include "../common.h"
-#include "../hw/hardware.h"
-#include "../core/core.h"
+#include "hw/hardware.h"
+#include "core/core.h"
 #include "nocopy.h"
 #include "hold.h"
 #include "mvalue.h"
+#include "voct.h"
+#include "calibrator.h"
 
 namespace spotykach { 
 
@@ -49,12 +51,17 @@ private:
 
     void _on_tick();
 
-    void _show_leds();
+    void _draw_leds();
+    void _guide_calibration();
 
     void _on_play_touch(const Deck::Ref, const bool reverse);
 
     Hardware& _hw;
     Core& _core;
+
+    Calibrator _calibrator;
+    infrasonic::CalibratedVOct _voct_a;
+    infrasonic::CalibratedVOct _voct_b;
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
@@ -107,3 +114,5 @@ private:
 };
 
 };
+
+

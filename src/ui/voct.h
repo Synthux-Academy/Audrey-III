@@ -70,7 +70,7 @@ class CalibratedVOct
     inline float Process(float norm_cv)
     {
         // preserve 0V == neutral
-        if(std::fabsf(norm_cv) < 1e-6f)
+        if(std::fabs(norm_cv) < 1e-6f)
         {
             return 0.0f;
         }

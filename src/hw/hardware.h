@@ -3,7 +3,6 @@
 #include "../common.h"
 #include <functional>
 #include "daisy_seed.h"
-#include "voct.h"
 #include "sr_165.h"
 #include "ws2812.h"
 

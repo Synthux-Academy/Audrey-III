@@ -46,6 +46,8 @@ void CoreUI::init() {
 
     auto on_tick = std::bind(&CoreUI::_on_tick, this);
     _core.driver().set_on_tick(on_tick);
+
+    _calibrator.init(_hw);
 };
 
 void CoreUI::process() 
@@ -102,12 +104,7 @@ void CoreUI::process()
     {
         _led_timer.Restart();
         _hw.leds.Clear();
-
-        // uncomment this and comment out drawTestState()
-        // for rainbow cycle on all LEDs
-        // drawRainbowRoad();
-        _show_leds();
-
+        _draw_leds();
         _hw.leds.Show();
     }
 };
@@ -333,13 +330,9 @@ void CoreUI::show_rec() {
     }
 }
 
-void CoreUI::_show_leds() 
+void CoreUI::_draw_leds() 
 {
     // --- Gate I/O ---
-    // if(_hw.GetClockInputState())
-    // {
-    //     _hw.leds.Set(Hardware::LED_CLOCK_IN, 0xff0000, 1.0f);
-    // }
     // if(_hw.GetGateInputAState())
     // {
     //     _hw.leds.Set(Hardware::LED_GATE_OUT_A, 0xff0000, 1.0f);
@@ -349,96 +342,10 @@ void CoreUI::_show_leds()
     //     _hw.leds.Set(Hardware::LED_GATE_OUT_B, 0xff0000, 1.0f);
     // }
 
-    // --- Switches (Shift registers) ---
-
-    // construct into 8-bit set from inverted bitmask state
-    // (all inputs are inverted due to pullups)
-    // std::bitset<8> sr1 = ~_hw.GetShiftRegState(0);
-    // std::bitset<8> sr2 = ~_hw.GetShiftRegState(1);
-
-    // Mod A Type switch
-    // if(sr1.test(0))
-    // {
-    //     _hw.leds.Set(Hardware::LED_CYCLE_A, 0x00ff00, 1.0f); //square
-    // }
-    // else if(sr1.test(1))
-    // {
-    //     _hw.leds.Set(Hardware::LED_CYCLE_A, 0x0000ff, 1.0f); //follow
-    // }
-    // else
-    // {
-    //     _hw.leds.Set(Hardware::LED_CYCLE_A, 0xff0000, 1.0f); //S&H
-    // }
-
-    // Mode A switch
-    // if(sr1.test(6))
-    // {
-    //     _hw.leds.Set(Hardware::LED_ORBIT_A, 0x00ff00, 1.0f); //delay
-    // }
-    // else if(sr1.test(7))
-    // {
-    //     _hw.leds.Set(Hardware::LED_ORBIT_A, 0x0000ff, 1.0f); //loop
-    // }
-    // else
-    // {
-    //     _hw.leds.Set(Hardware::LED_ORBIT_A, 0xff0000, 1.0f); //slice
-    // }
-
-    // Size/Pos A switch
-    // if(sr1.test(4))
-    // {
-    //     _hw.leds.Set(Hardware::LED_MOD_A, 0x00ff00, 1.0f);
-    // }
-    // else if(sr1.test(5))
-    // {
-    //     _hw.leds.Set(Hardware::LED_MOD_A, 0x0000ff, 1.0f);
-    // }
-    // else
-    // {
-    //     _hw.leds.Set(Hardware::LED_MOD_A, 0xff0000, 1.0f);
-    // }
-
-    // Mod B Type switch
-    // if(sr2.test(4))
-    // {
-    //     _hw.leds.Set(Hardware::LED_CYCLE_B, 0x00ff00, 1.0f); //saw
-    // }
-    // else if(sr2.test(5))
-    // {
-    //     _hw.leds.Set(Hardware::LED_CYCLE_B, 0x0000ff, 1.0f); //follow
-    // }
-    // else
-    // {
-    //     _hw.leds.Set(Hardware::LED_CYCLE_B, 0xff0000, 1.0f); //sine
-    // }
-
-    // Mode B switch
-    // if(sr2.test(2))
-    // {
-    //     _hw.leds.Set(Hardware::LED_ORBIT_B, 0x00ff00, 1.0f); //delay
-    // }
-    // else if(sr2.test(3))
-    // {
-    //     _hw.leds.Set(Hardware::LED_ORBIT_B, 0x0000ff, 1.0f); //slice
-    // }
-    // else
-    // {
-    //     _hw.leds.Set(Hardware::LED_ORBIT_B, 0xff0000, 1.0f); //loop
-    // }
-
-    // Size/Pos B switch
-    // if(sr2.test(0))
-    // {
-    //     _hw.leds.Set(Hardware::LED_MOD_B, 0x00ff00, 1.0f);
-    // }
-    // else if(sr2.test(1))
-    // {
-    //     _hw.leds.Set(Hardware::LED_MOD_B, 0x0000ff, 1.0f);
-    // }
-    // else
-    // {
-    //     _hw.leds.Set(Hardware::LED_MOD_B, 0xff0000, 1.0f);
-    // }
+    if (_calibrator.phase() != Calibrator::Phase::idle) {
+        _guide_calibration();
+        return;
+    }
 
     int mode_color_a;
     switch (_core.deck(Deck::A).mode()) {
@@ -466,14 +373,12 @@ void CoreUI::_show_leds()
 
     _hw.leds.Set(Hardware::LED_CYCLE_B, mode_color_b, _lfo_b);
 
-    // Mode A/B/C switch (mutex)
     switch (_core.route()) {
         case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xffffff, 1.f); break;
         case Route::Stereo: _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xffffff, 1.f); break;
         case Route::GenerativeStereo: _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xffffff, 1.f); break;
     }
 
-    // Manual tempo tap switch
     if(_led_on) {
         auto clock_color = _core.driver().is_external_sync() ? 0xff0000 : 0xffffff;
         _hw.leds.Set(Hardware::LED_CLOCK_IN, clock_color, 1.0f);
@@ -542,7 +447,6 @@ void CoreUI::_show_leds()
         // start at bottom, wrap clockwise
         uint16_t ledidx_a = Hardware::LED_RING_A + _play_inc_a;
         uint16_t ledidx_b = Hardware::LED_RING_B + _play_inc_b;
-        // = is_on_left ? Hardware::LED_RING_A : Hardware::LED_RING_B;
         if(i <= 16)
         {
             ledidx_a += (Hardware::kNumLedsPerRing / 2) - i;
@@ -574,64 +478,9 @@ void CoreUI::_show_leds()
         }
     }
 
-    // if (_core.deck(Deck::A).is_free()) {
-    //     _hw.leds.Set(Hardware::LED_ORBIT_A, 0xffffff, 1.f);
-    // }
-
-    // if (_core.deck(Deck::B).is_free()) {
-    //     _hw.leds.Set(Hardware::LED_ORBIT_B, 0xffffff, 1.f);
-    // }
-
-    // Spotykach Slider
-    // float skval = _hw.GetAnalogControlValue(Hardware::CTRL_SPOTYKACH)
-    //               + _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
-    // _hw.leds.Set(Hardware::LED_SPOTYKACH,
-    //             skval >= 0.0f ? 0xff0000 : 0x0000ff,
-    //             fabsf(skval));
-
-    // --- CV INPUTS ---
-
-    // For these we just add together the 3 CVs on each side and
-    // render to drift LEDs
-    // float cv_a = _hw.GetControlVoltageValue(Hardware::CV_ENV_IN_A);
-    // cv_a += _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
-    // cv_a += _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
-    // _hw.leds.Set(
-    //     Hardware::LED_DRIFT_A, cv_a >= 0.0f ? 0xff0000 : 0x0000ff, fabsf(cv_a));
-
-    // float cv_b = _hw.GetControlVoltageValue(Hardware::CV_ENV_IN_B);
-    // cv_b += _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
-    // cv_b += _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
-    // _hw.leds.Set(
-    //     Hardware::LED_DRIFT_B, cv_b >= 0.0f ? 0xff0000 : 0x0000ff, fabsf(cv_b));
-
-
     // --- MIDI INPUT ---
     // if(_midi_in_note_on)
-    //     _hw.leds.Set(Hardware::LED_SHIFT, 0xff0000);
-
-    // --- TOUCH PADS ---
-
-    // These will override the corresponding LED of the touchpad with WHITE if the pad
-    // is being pressed, otherwise default behavior from above
-    // std::bitset<16> touch = _hw.GetMpr121TouchStates();
-
-    // Mapping from pad bit position (electrode) to LED
-    // for illuminating on touch for test purposes
-    // Bit position acts as index into array
-    // constexpr Hardware::LedId kPadMapping[11] = {
-    //     Hardware::LED_PLAY_A,
-    //     Hardware::LED_MOD_A,
-    //     Hardware::LED_ORBIT_A,
-    //     Hardware::LED_DRIFT_A,
-    //     Hardware::LED_CYCLE_A,
-    //     Hardware::LED_CYCLE_B,
-    //     Hardware::LED_DRIFT_B,
-    //     Hardware::LED_ORBIT_B,
-    //     Hardware::LED_MOD_B,
-    //     Hardware::LED_PLAY_B,
-    //     Hardware::LED_ALT_A
-    // };
+    //     _hw.leds.Set(Hardware::LED_SPOTY_PAD, 0xff0000);
     
     if (_blink_timer.HasPassedMs(200)) {
         _show_rec_a = !_show_rec_a;
@@ -682,22 +531,9 @@ void CoreUI::_show_leds()
     }
 
     if (_is_alt_touched) {
-        _hw.leds.Set(Hardware::LED_ALT_A, 0x0000ff);
-        _hw.leds.Set(Hardware::LED_ALT_B, 0x0000ff);
+        _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff);
+        _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
     }
-
-    // for(uint16_t i = 0; i < 12; i++)
-    // {
-    //     if(touch.test(i))
-    //     {
-    //         _hw.leds.Set(kPadMapping[i], 0xffffff);
-    //         if(i == 11)
-    //         {
-    //             // Alt pads share the same touch electrode
-    //             _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
-    //         }
-    //     }
-    // }
 }
 
 void CoreUI::_on_pad_touch(Hardware::Pad pad) 
@@ -715,7 +551,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 
         case P::OrbitA: break;
             
-        
         case P::PlayB: _on_play_touch(Deck::B, false); break;
 
         case P::RevB: _on_play_touch(Deck::B, true); break;
@@ -725,6 +560,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::OrbitB: break;
 
         case P::ModSrcA: {
+            if (_calibrator.phase() == Calibrator::Phase::calibrating) {
+                _calibrator.previous();
+                return;
+            }
             _touched.set(ModSrcA);
             if (_is_alt_touched) {
                 driver.toggle_sequence_armed(Deck::A);
@@ -737,6 +576,11 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
         case P::ModSrcB: {
+            if (_calibrator.phase() == Calibrator::Phase::calibrating) {
+                _calibrator.next();
+                return;
+            }
+
             _touched.set(ModSrcB); 
             if (_is_alt_touched) {
                 driver.toggle_sequence_armed(Deck::B);
@@ -755,6 +599,12 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             }
             if (deck_b.track().is_recording()) {
                 driver.set_sequence_armed(false, Deck::B);
+            }
+            break;
+
+        case P::Shift:
+            if (_calibrator.phase() == Calibrator::Phase::calibrating) {
+                _calibrator.collect(_hw);
             }
             break;
 
@@ -803,4 +653,51 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
         }
         deck.slices().set_reverse(reverse);
     }
+}
+
+void CoreUI::_guide_calibration() {
+    auto phase = _calibrator.phase();
+    if (phase == Calibrator::Phase::storing) {
+        return;
+    }
+    
+    if (phase == Calibrator::Phase::error_storing) {
+        return;
+    }
+
+    auto brightness = 0.8;
+    switch (_calibrator.vOctId()) {
+        case Hardware::CvInputId::CV_V_OCT_A:
+            _hw.leds.Set(Hardware::LED_CYCLE_A, 0xffffff, brightness);
+            break;
+
+        case Hardware::CvInputId::CV_V_OCT_B:
+            _hw.leds.Set(Hardware::LED_CYCLE_B, 0xffffff, brightness);
+            break;
+
+        default: break;
+    }
+
+    uint32_t color = 0;
+    switch (_calibrator.state()) {
+        case Calibrator::State::waiting: color = 0xffffff; break; //white
+        case Calibrator::State::collecting: color = 0x0000ff; break; //blue
+        case Calibrator::State::deviation: color = 0xff0000; break; //red
+        case Calibrator::State::ok: color = 0x00ff00; break; //green
+    }
+
+    auto ledId = Hardware::LedId::LED_LAST;
+    if (_calibrator.vOctId() == Hardware::CvInputId::CV_LAST) {
+        ledId = Hardware::LED_CLOCK_IN;
+    }
+    else {
+        switch (_calibrator.step()) {
+            case Calibrator::Step::neg3v: ledId = Hardware::LED_REV_A; break;
+            case Calibrator::Step::neg1v: ledId = Hardware::LED_PLAY_A; break;
+            case Calibrator::Step::pos1v: ledId = Hardware::LED_PLAY_B; break;
+            case Calibrator::Step::pos3v: ledId = Hardware::LED_REV_B; break;
+        }
+    }
+
+    _hw.leds.Set(ledId, color, brightness);
 }
