@@ -8,7 +8,8 @@ using namespace daisy;
 
 CoreUI::CoreUI(Hardware& hw, Core& core):
 _hw     { hw },
-_core   { core }
+_core   { core },
+_calibrator { Calibrator(hw) }
 {};
 
 void CoreUI::init() {
@@ -47,7 +48,7 @@ void CoreUI::init() {
     auto on_tick = std::bind(&CoreUI::_on_tick, this);
     _core.driver().set_on_tick(on_tick);
 
-    _calibrator.init(_hw);
+    _calibrator.init();
 };
 
 void CoreUI::process() 
@@ -604,7 +605,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 
         case P::Shift:
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-                _calibrator.collect(_hw);
+                _calibrator.collect();
             }
             break;
 

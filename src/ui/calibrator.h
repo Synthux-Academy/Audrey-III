@@ -5,6 +5,8 @@
 
 namespace spotykach {
 
+const char slug[] = "cal";
+
 class Calibrator {
 public:
     enum class Phase: uint8_t {
@@ -32,20 +34,28 @@ public:
         float offset[Hardware::CV_LAST];
         infrasonic::CalibratedVOct::ReferenceReadings v_oct_a;
         infrasonic::CalibratedVOct::ReferenceReadings v_oct_b;
-        uint8_t version;
+        uint8_t version = 1;
+
+        inline void prefill() {
+            memset(&offset, 0, sizeof(float) * Hardware::CV_LAST);
+            v_oct_a.Defaults();
+            v_oct_b.Defaults();
+        };
+
+        bool operator != (const Data& other) const { return true; }
     };
 
-    Calibrator();
+    Calibrator(Hardware& hw);
     ~Calibrator() = default;
 
-    void init(Hardware& hw);
+    void init();
 
-    void calibrate(Hardware& hw);
+    void calibrate();
 
     void next();
     void previous();
 
-    void collect(Hardware& hw);
+    void collect();
 
     void store();
     void exit();
@@ -58,13 +68,17 @@ public:
 private:
     NOCOPY(Calibrator)
 
-    void _collect_offset(Hardware& hw);
+    void _collect_offset();
 
     static constexpr uint8_t version = 1;
     static constexpr uint8_t kMaxAvgCount = 10;
     static constexpr float kDeviationTolerance = 0.05f;
 
+    daisy::PersistentStorage<Data, slug, version> _storage;
+    Hardware& _hw;
+
     Data    _data;
+    Data    _defaults;
     Phase   _phase;
     Step    _step;
     State   _state;
