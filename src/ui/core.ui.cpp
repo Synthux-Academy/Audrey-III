@@ -309,6 +309,9 @@ void CoreUI::_process_switches()
         if (_is_alt_touched) {
             _core.driver().toggle_external_sync();
         }
+        else if (_calibrator.phase() == Calibrator::Phase::calibrating) {
+            _calibrator.store();
+        }
         else {
             _core.driver().tap();
             if (!_hold_click_mix.is_holding()) {
