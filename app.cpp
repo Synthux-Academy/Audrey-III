@@ -121,6 +121,8 @@ void AppImpl::Init()
     audio.SetSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
     audio.SetBlockSize(16);
     audio.Start(AudioCallback);
+
+    _ui.calibrate_if_needed();
 }
 
 void AppImpl::Loop()

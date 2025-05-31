@@ -48,8 +48,12 @@ void CoreUI::init() {
     auto on_tick = std::bind(&CoreUI::_on_tick, this);
     _core.driver().set_on_tick(on_tick);
 
-    _calibrator.init();
+    
 };
+
+void CoreUI::calibrate_if_needed() {
+    _calibrator.init();
+}
 
 void CoreUI::process() 
 {

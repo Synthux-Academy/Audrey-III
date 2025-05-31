@@ -5,8 +5,6 @@
 
 namespace spotykach {
 
-const char slug[] = "cal";
-
 class Calibrator {
 public:
     enum class Phase: uint8_t {
@@ -50,8 +48,6 @@ public:
 
     void init();
 
-    void calibrate();
-
     void next();
     void previous();
 
@@ -68,12 +64,14 @@ public:
 private:
     NOCOPY(Calibrator)
 
+    void _calibrate();
     void _collect_offset();
 
     static constexpr uint8_t version = 1;
     static constexpr uint8_t kMaxAvgCount = 10;
     static constexpr float kDeviationTolerance = 0.05f;
-
+    
+    static constexpr char slug[4] = "cal";
     daisy::PersistentStorage<Data, slug, version> _storage;
     Hardware& _hw;
 

@@ -20,7 +20,7 @@ void Calibrator::init() {
     auto state = static_cast<int>(_storage.GetState());
     auto& data = _storage.GetSettings();
     if (state != 2 || data.version != version) {
-        calibrate();
+        _calibrate();
         return;
     }
     
@@ -34,7 +34,7 @@ void Calibrator::init() {
     _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_B, data.v_oct_b);
 }
 
-void Calibrator::calibrate() 
+void Calibrator::_calibrate() 
 {
     if (_phase != Phase::idle) return;
     _phase = Phase::calibrating;
@@ -160,6 +160,6 @@ void Calibrator::_collect_offset() {
             _state = State::deviation;
             return;
         }
-        _data.offset[i] = avg / static_cast<float>(kMaxAvgCount);
+        _data.offset[i] = avg;
     }
 }
