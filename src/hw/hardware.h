@@ -5,6 +5,7 @@
 #include "daisy_seed.h"
 #include "sr_165.h"
 #include "ws2812.h"
+#include "ui/voct.h"
 
 namespace spotykach
 {
@@ -140,6 +141,9 @@ class Hardware
     // Unipolar 0.0 - 1.0
     float GetAnalogControlValue(AnalogControlId id);
 
+    void SetControlVoltageOffset(const CvInputId id, const float value);
+    void SetVOctReferenceValues(const CvInputId id, infrasonic::CalibratedVOct::ReferenceReadings& readings);
+
     // Bipolar -1.0 - 1.0 (nominally around 0.0)
     float GetControlVoltageValue(CvInputId id);
 
@@ -202,6 +206,8 @@ class Hardware
 
     daisy::AnalogControl controls_[kNumAnalogControls];
     daisy::AnalogControl cvinputs_[kNumCVInputs];
+    infrasonic::CalibratedVOct _voct_a;
+    infrasonic::CalibratedVOct _voct_b;
 
     Hardware(const Hardware& a)            = delete;
     Hardware& operator=(const Hardware& a) = delete;

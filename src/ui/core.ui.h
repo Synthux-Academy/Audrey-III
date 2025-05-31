@@ -13,7 +13,6 @@
 #include "nocopy.h"
 #include "hold.h"
 #include "mvalue.h"
-#include "voct.h"
 #include "calibrator.h"
 
 namespace spotykach { 
@@ -60,8 +59,6 @@ private:
     Core& _core;
 
     Calibrator _calibrator;
-    infrasonic::CalibratedVOct _voct_a;
-    infrasonic::CalibratedVOct _voct_b;
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;

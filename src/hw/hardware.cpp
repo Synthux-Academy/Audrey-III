@@ -247,6 +247,18 @@ float Hardware::GetAnalogControlValue(AnalogControlId id)
     return infrasonic::unitclamp(val);
 }
 
+void Hardware::SetControlVoltageOffset(CvInputId id, const float value) {
+    cvinputs_[id].SetOffset(value);
+}
+
+void Hardware::SetVOctReferenceValues(const CvInputId id, infrasonic::CalibratedVOct::ReferenceReadings& readings) {
+    switch (id) {
+        case CvInputId::CV_V_OCT_A: _voct_a.Init(readings); break;
+        case CvInputId::CV_V_OCT_B: _voct_b.Init(readings); break;
+        default: break;
+    }
+}
+
 float Hardware::GetControlVoltageValue(CvInputId id)
 {
     // TODO: ideally these are calibrated and adjusted
