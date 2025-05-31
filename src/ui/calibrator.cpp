@@ -56,11 +56,11 @@ void Calibrator::next()
         case Step::pos3v: 
             if (_voctId == Hardware::CV_V_OCT_A) {
                 _voctId = Hardware::CV_V_OCT_B;
-                _state = State::waiting;
                 _step = Step::neg3v;
             }
             break;
     }
+    _state = State::waiting;
 }
 
 void Calibrator::previous() 
@@ -70,7 +70,6 @@ void Calibrator::previous()
         case Step::neg3v: 
             if (_voctId == Hardware::CV_V_OCT_B) {
                 _voctId = Hardware::CV_V_OCT_A;
-                _state = State::waiting;
                 _step = Step::pos3v;
             }
             break;
@@ -78,6 +77,7 @@ void Calibrator::previous()
         case Step::pos1v: _step = Step::neg1v; break;
         case Step::pos3v: _step = Step::pos1v; break;
     }
+    _state = State::waiting;
 }
 
 void Calibrator::collect() 
@@ -125,8 +125,13 @@ void Calibrator::collect()
             break;
 
         case Step::pos3v: 
-            if (std::abs(avg - defaults.pos3v) > kDeviationTolerance) _state = State::deviation;
-            else { target->pos3v = avg; _state = State::ok; }
+            if (std::abs(avg - defaults.pos3v) > kDeviationTolerance) {
+                _state = State::deviation;
+            }
+            else { 
+                target->pos3v = avg; 
+                _state = State::ok; 
+            }
             break;
     }
 }

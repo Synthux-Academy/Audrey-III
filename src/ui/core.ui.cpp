@@ -46,12 +46,10 @@ void CoreUI::init() {
     _hw.SetOnRelease(on_release);
 
     auto on_tick = std::bind(&CoreUI::_on_tick, this);
-    _core.driver().set_on_tick(on_tick);
-
-    
+    _core.driver().set_on_tick(on_tick);    
 };
 
-void CoreUI::calibrate_if_needed() {
+void CoreUI::calibrate() {
     _calibrator.init();
 }
 

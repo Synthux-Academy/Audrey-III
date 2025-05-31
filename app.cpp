@@ -122,7 +122,7 @@ void AppImpl::Init()
     audio.SetBlockSize(16);
     audio.Start(AudioCallback);
 
-    _ui.calibrate_if_needed();
+    _ui.calibrate();
 }
 
 void AppImpl::Loop()

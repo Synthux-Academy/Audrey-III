@@ -49,7 +49,7 @@ class CalibratedVOct
             neg3v = -0.6f;
             neg1v = -0.2f;
             pos1v = 0.2f;
-            pos3v = 0.3f;
+            pos3v = 0.6f;
         }
     };
 
