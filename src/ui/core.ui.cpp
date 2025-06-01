@@ -307,7 +307,12 @@ void CoreUI::_process_switches()
         if (_was_tapped) return;
         _was_tapped = true;
         if (_is_alt_touched) {
-            _core.driver().toggle_external_sync();
+            if (_calibrator.phase() == Calibrator::Phase::calibrating) {
+                _calibrator.exit();
+            }
+            else {
+                _core.driver().toggle_external_sync();
+            }
         }
         else if (_calibrator.phase() == Calibrator::Phase::calibrating) {
             _calibrator.store();

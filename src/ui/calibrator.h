@@ -69,7 +69,7 @@ private:
 
     static constexpr uint8_t version = 1;
     static constexpr uint8_t kMaxAvgCount = 10;
-    static constexpr float kDeviationTolerance = 0.05f;
+    static constexpr float kDeviationTolerance = 0.02f;
     
     static constexpr char slug[4] = "cal";
     daisy::PersistentStorage<Data, slug, version> _storage;
