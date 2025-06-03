@@ -261,10 +261,10 @@ void Hardware::SetVOctReferenceValues(const CvInputId id, infrasonic::Calibrated
 
 float Hardware::GetControlVoltageValue(CvInputId id)
 {
-    // TODO: ideally these are calibrated and adjusted
-    if(id >= CV_LAST)
-        return 0.0f;
-    return cvinputs_[id].Value();
+    if (id >= CV_LAST) return 0.0f;
+    else if (id == CV_V_OCT_A) return _voct_a.Process(cvinputs_[id].Value());
+    else if (id == CV_V_OCT_B) return _voct_b.Process(cvinputs_[id].Value());
+    else return cvinputs_[id].Value();
 }
 
 // These are all inverted due to transistors

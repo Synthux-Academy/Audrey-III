@@ -46,7 +46,9 @@ void CoreUI::init() {
     _hw.SetOnRelease(on_release);
 
     auto on_tick = std::bind(&CoreUI::_on_tick, this);
-    _core.driver().set_on_tick(on_tick);    
+    _core.driver().set_on_tick(on_tick);
+    
+    _speed_map.init();
 };
 
 void CoreUI::calibrate() {
@@ -113,23 +115,31 @@ void CoreUI::process()
 };
 
 void CoreUI::read_cv() {
-    auto pos_size_mod_a = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
-    auto speed_mod_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
-    auto mix_mod_a = _hw.GetControlVoltageValue(Hardware::CV_MIX_A);
     auto& deck_a = _core.deck(Deck::A);
+
+    auto mix_mod_a = _hw.GetControlVoltageValue(Hardware::CV_MIX_A);
     deck_a.inout_mix_mod_in(mix_mod_a);
-    deck_a.length_mod_in(pos_size_mod_a);
-    deck_a.slices().pitch_speed_mod_in(speed_mod_a);
-    deck_a.slices().start_mod_in(pos_size_mod_a);
+
+    auto pos_size_mod_a = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
+    auto cor_pos_size_mod_a = _calibrator.correct(Hardware::CV_SIZE_POS_A, pos_size_mod_a);
+    deck_a.length_mod_in(cor_pos_size_mod_a);
+    deck_a.slices().start_mod_in(cor_pos_size_mod_a);
+    
+    volatile auto speed_mod_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
+    deck_a.slices().pitch_speed_mod_in(_speed_map.bipolar_pitch2delta(speed_mod_a));
+
+    auto& deck_b = _core.deck(Deck::B);
+
+    auto mix_mod_b = _hw.GetControlVoltageValue(Hardware::CV_MIX_B);
+    deck_b.inout_mix_mod_in(mix_mod_b);
 
     auto pos_size_mod_b = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
+    auto cor_pos_size_mod_b = _calibrator.correct(Hardware::CV_SIZE_POS_B, pos_size_mod_b);
+    deck_b.length_mod_in(cor_pos_size_mod_b);
+    deck_b.slices().start_mod_in(cor_pos_size_mod_b);
+
     auto speed_mod_b = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
-    auto mix_mod_b = _hw.GetControlVoltageValue(Hardware::CV_MIX_B);
-    auto& deck_b = _core.deck(Deck::B);
-    deck_b.inout_mix_mod_in(mix_mod_b);
-    deck_b.length_mod_in(pos_size_mod_b);
-    deck_b.slices().start_mod_in(pos_size_mod_b);
-    deck_b.slices().pitch_speed_mod_in(speed_mod_b);
+    deck_b.slices().pitch_speed_mod_in(_speed_map.bipolar_pitch2delta(speed_mod_b));
 
     auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
     _core.mix_mod_in(mix_mod);
@@ -169,6 +179,9 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_PITCH_A:
+                    if (_is_alt_touched) {
+                        val = _speed_map.norm2speed(val);
+                    }
                     if (deck_a.mode() == Mode::Slice) deck_a.slices().set_pitch(val);
                     else _middle_pitch_a = deck_a.slices().set_speed(val);
                     break;
@@ -203,6 +216,9 @@ void CoreUI::_process_ui_queue()
                     break;
                 
                 case Hardware::CTRL_PITCH_B:
+                    if (_is_alt_touched) {
+                        val = _speed_map.norm2speed(val);
+                    }
                     if (deck_b.mode() == Mode::Slice) deck_b.slices().set_pitch(val);
                     else _middle_pitch_b = deck_b.slices().set_speed(val);
                     break;

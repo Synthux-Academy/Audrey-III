@@ -5,14 +5,14 @@
 #include <cstring>
 #include <bitset>
 
-#include "color.h"
-
 #include "../common.h"
+#include "color.h"
 #include "hw/hardware.h"
 #include "core/core.h"
 #include "nocopy.h"
 #include "hold.h"
 #include "mvalue.h"
+#include "speed.map.h"
 #include "calibrator.h"
 
 namespace spotykach { 
@@ -98,6 +98,8 @@ private:
     bool    _test_note_on;
     bool    _midi_in_note_on;
     uint8_t _midi_in_nn;
+
+    SpeedMap<60> _speed_map;
 
     enum Touched: uint8_t {
         ModSrcA,

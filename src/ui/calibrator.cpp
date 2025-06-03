@@ -15,23 +15,22 @@ Calibrator::Calibrator(Hardware& hw):
     };
 
 void Calibrator::init() {
-    _storage.Init(_hw.seed.qspi, _defaults, version);
+    _storage.Init(_hw.seed.qspi, _defaults, storage_version);
 
     auto state = static_cast<int>(_storage.GetState());
-    auto& data = _storage.GetSettings();
-    if (state != 2 || data.version != version) {
+    _data = _storage.GetSettings();
+    if (state != 2 || _data.version != data_version) {
+        _data.version = data_version;
         _calibrate();
         return;
     }
-    
-    for (auto i = 0; i < Hardware::CvInputId::CV_LAST; i++) {
-        if (i != Hardware::CvInputId::CV_V_OCT_A && i != Hardware::CvInputId::CV_V_OCT_B) {
-            _hw.SetControlVoltageOffset(Hardware::CvInputId(i), data.offset[i]);
-        }
-    }
 
-    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_A, data.v_oct_a);
-    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_B, data.v_oct_b);
+    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_A, _data.v_oct_a);
+    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_B, _data.v_oct_b);
+}
+
+float Calibrator::correct(Hardware::CvInputId id, const float input) {
+    return input - _data.offset[id];
 }
 
 void Calibrator::_calibrate() 
@@ -39,6 +38,8 @@ void Calibrator::_calibrate()
     if (_phase != Phase::idle) return;
     _phase = Phase::calibrating;
     
+    daisy::System::Delay(10);
+
     _collect_offset();
 
     _voctId = Hardware::CvInputId::CV_V_OCT_A;

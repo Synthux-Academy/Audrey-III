@@ -56,6 +56,8 @@ public:
     void store();
     void exit();
 
+    float correct(Hardware::CvInputId id, const float input);
+
     Step step() const { return _step; }
     Phase phase() const { return _phase; } 
     State state() const { return _state; }
@@ -67,12 +69,13 @@ private:
     void _calibrate();
     void _collect_offset();
 
-    static constexpr uint8_t version = 1;
+    static constexpr uint8_t storage_version = 1;
+    static constexpr uint8_t data_version = 2;
     static constexpr uint8_t kMaxAvgCount = 10;
     static constexpr float kDeviationTolerance = 0.02f;
     
     static constexpr char slug[4] = "cal";
-    daisy::PersistentStorage<Data, slug, version> _storage;
+    daisy::PersistentStorage<Data, slug, storage_version> _storage;
     Hardware& _hw;
 
     Data    _data;
