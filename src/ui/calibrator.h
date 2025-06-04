@@ -54,6 +54,8 @@ public:
     void apply_and_exit();
 
     float correct(Hardware::CvInputId id, const float input);
+    float correctVOctA(const float value) { return _voct_a.Process(value); }
+    float correctVOctB(const float value) { return _voct_b.Process(value); }
 
     Step step() const { return _step; }
     Phase phase() const { return _phase; } 
@@ -74,6 +76,9 @@ private:
     static constexpr char slug[4] = "cal";
     daisy::PersistentStorage<Data, slug, storage_version> _storage;
     Hardware& _hw;
+    
+    infrasonic::CalibratedVOct _voct_a;
+    infrasonic::CalibratedVOct _voct_b;
 
     Data    _data;
     Data    _defaults;

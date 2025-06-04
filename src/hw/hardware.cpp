@@ -247,25 +247,10 @@ float Hardware::GetAnalogControlValue(AnalogControlId id)
     return infrasonic::unitclamp(val);
 }
 
-void Hardware::SetControlVoltageOffset(CvInputId id, const float value) {
-    cvinputs_[id].SetOffset(value);
-}
-
-void Hardware::SetVOctReferenceValues(const CvInputId id, infrasonic::CalibratedVOct::ReferenceReadings& readings) {
-    switch (id) {
-        case CvInputId::CV_V_OCT_A: _voct_a.Init(readings); break;
-        case CvInputId::CV_V_OCT_B: _voct_b.Init(readings); break;
-        default: break;
-    }
-}
-
 float Hardware::GetControlVoltageValue(CvInputId id, const bool raw)
 {
     if (id >= CV_LAST) return 0.0f;
-    else if (raw) return cvinputs_[id].Value();
-    else if (id == CV_V_OCT_A) return _voct_a.Process(cvinputs_[id].Value());
-    else if (id == CV_V_OCT_B) return _voct_b.Process(cvinputs_[id].Value());
-    else return cvinputs_[id].Value();
+    return cvinputs_[id].Value();
 }
 
 // These are all inverted due to transistors

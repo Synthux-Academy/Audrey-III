@@ -130,7 +130,7 @@ void CoreUI::read_cv() {
     deck_a.length_mod_in(cor_pos_size_mod_a);
     deck_a.slices().start_mod_in(cor_pos_size_mod_a);
     
-    auto speed_mod_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
+    auto speed_mod_a = _calibrator.correctVOctA(_hw.GetControlVoltageValue(Hardware::CV_V_OCT_A));
     val.so_a = speed_mod_a;
     deck_a.slices().pitch_speed_mod_in(_speed_map.bipolar_pitch2delta(speed_mod_a));
 
@@ -147,7 +147,7 @@ void CoreUI::read_cv() {
     deck_b.length_mod_in(cor_pos_size_mod_b);
     deck_b.slices().start_mod_in(cor_pos_size_mod_b);
 
-    auto speed_mod_b = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
+    auto speed_mod_b = _calibrator.correctVOctB(_hw.GetControlVoltageValue(Hardware::CV_V_OCT_B));
     val.so_b = speed_mod_b;
     deck_b.slices().pitch_speed_mod_in(_speed_map.bipolar_pitch2delta(speed_mod_b));
 

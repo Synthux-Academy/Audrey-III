@@ -148,8 +148,8 @@ void Calibrator::store()
 
 void Calibrator::apply_and_exit() 
 {
-    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_A, _data.v_oct_a);
-    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_B, _data.v_oct_b);
+    _voct_a.Init(_data.v_oct_a);
+    _voct_b.Init(_data.v_oct_b);
     _phase = Phase::idle;
 }
 
