@@ -145,7 +145,7 @@ class Hardware
     void SetVOctReferenceValues(const CvInputId id, infrasonic::CalibratedVOct::ReferenceReadings& readings);
 
     // Bipolar -1.0 - 1.0 (nominally around 0.0)
-    float GetControlVoltageValue(CvInputId id);
+    float GetControlVoltageValue(CvInputId id, const bool raw = false);
 
     // Adapter for direct use as PotMonitor Backend
     inline float GetPotValue(uint16_t pot_id)

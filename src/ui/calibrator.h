@@ -29,16 +29,13 @@ public:
     };
 
     struct Data {
+        Data() { memset(&offset, 0, sizeof(float) * Hardware::CV_LAST); }
+        ~Data() = default;
+
         float offset[Hardware::CV_LAST];
         infrasonic::CalibratedVOct::ReferenceReadings v_oct_a;
         infrasonic::CalibratedVOct::ReferenceReadings v_oct_b;
         uint8_t version = 1;
-
-        inline void prefill() {
-            memset(&offset, 0, sizeof(float) * Hardware::CV_LAST);
-            v_oct_a.Defaults();
-            v_oct_b.Defaults();
-        };
 
         bool operator != (const Data& other) const { return true; }
     };
@@ -54,7 +51,7 @@ public:
     void collect();
 
     void store();
-    void exit();
+    void apply_and_exit();
 
     float correct(Hardware::CvInputId id, const float input);
 
@@ -70,8 +67,8 @@ private:
     void _collect_offset();
 
     static constexpr uint8_t storage_version = 1;
-    static constexpr uint8_t data_version = 2;
-    static constexpr uint8_t kMaxAvgCount = 10;
+    static constexpr uint8_t data_version = 3;
+    static constexpr uint8_t kMaxAvgCount = 50;
     static constexpr float kDeviationTolerance = 0.02f;
     
     static constexpr char slug[4] = "cal";

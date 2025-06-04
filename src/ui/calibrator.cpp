@@ -11,7 +11,7 @@ Calibrator::Calibrator(Hardware& hw):
     _state      { State::waiting },
     _voctId     { Hardware::CV_LAST }
     {
-        _defaults.prefill();
+        
     };
 
 void Calibrator::init() {
@@ -22,11 +22,10 @@ void Calibrator::init() {
     if (state != 2 || _data.version != data_version) {
         _data.version = data_version;
         _calibrate();
-        return;
     }
-
-    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_A, _data.v_oct_a);
-    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_B, _data.v_oct_b);
+    else {
+        apply_and_exit();
+    }
 }
 
 float Calibrator::correct(Hardware::CvInputId id, const float input) {
@@ -38,7 +37,7 @@ void Calibrator::_calibrate()
     if (_phase != Phase::idle) return;
     _phase = Phase::calibrating;
     
-    daisy::System::Delay(10);
+    daisy::System::Delay(500);
 
     _collect_offset();
 
@@ -87,11 +86,11 @@ void Calibrator::collect()
     _state = State::collecting;
     auto avg = 0.f;
     for (int i = 0; i < kMaxAvgCount; i++) {
-        avg += _hw.GetControlVoltageValue(vOctId());
+        avg += _hw.GetControlVoltageValue(vOctId(), true);
         daisy::System::Delay(4);
     }
     avg /= static_cast<float>(kMaxAvgCount);
-    
+
     auto target = _voctId == Hardware::CV_V_OCT_A ? &(_data.v_oct_a) : &(_data.v_oct_b);
     auto defaults = _defaults.v_oct_a;
     switch (_step) {
@@ -144,11 +143,13 @@ void Calibrator::store()
     
     _storage.Save(_data);
 
-    exit();
+    apply_and_exit();
 }
 
-void Calibrator::exit() 
+void Calibrator::apply_and_exit() 
 {
+    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_A, _data.v_oct_a);
+    _hw.SetVOctReferenceValues(Hardware::CV_V_OCT_B, _data.v_oct_b);
     _phase = Phase::idle;
 }
 
@@ -158,7 +159,7 @@ void Calibrator::_collect_offset() {
     for (auto i = 0; i < Hardware::CV_LAST; i++) {
         auto avg = 0.f;
         for (auto j = 0; j < kMaxAvgCount; j++) {
-            avg += _hw.GetControlVoltageValue(Hardware::CvInputId(i));
+            avg += _hw.GetControlVoltageValue(Hardware::CvInputId(i), true);
             daisy::System::Delay(4);
         }
         avg /= static_cast<float>(kMaxAvgCount);

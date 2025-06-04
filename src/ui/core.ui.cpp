@@ -117,32 +117,44 @@ void CoreUI::process()
 void CoreUI::read_cv() {
     auto& deck_a = _core.deck(Deck::A);
 
+    auto& val = Expose::values();
+
     auto mix_mod_a = _hw.GetControlVoltageValue(Hardware::CV_MIX_A);
-    deck_a.inout_mix_mod_in(mix_mod_a);
+    auto cor_mix_mod_a = _calibrator.correct(Hardware::CV_MIX_A, mix_mod_a);
+    val.miom_a = cor_mix_mod_a;
+    deck_a.inout_mix_mod_in(cor_mix_mod_a);
 
     auto pos_size_mod_a = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
     auto cor_pos_size_mod_a = _calibrator.correct(Hardware::CV_SIZE_POS_A, pos_size_mod_a);
+    val.pm_a = cor_pos_size_mod_a;
     deck_a.length_mod_in(cor_pos_size_mod_a);
     deck_a.slices().start_mod_in(cor_pos_size_mod_a);
     
-    volatile auto speed_mod_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
+    auto speed_mod_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
+    val.so_a = speed_mod_a;
     deck_a.slices().pitch_speed_mod_in(_speed_map.bipolar_pitch2delta(speed_mod_a));
 
     auto& deck_b = _core.deck(Deck::B);
 
     auto mix_mod_b = _hw.GetControlVoltageValue(Hardware::CV_MIX_B);
-    deck_b.inout_mix_mod_in(mix_mod_b);
+    auto cor_mix_mod_b = _calibrator.correct(Hardware::CV_MIX_B, mix_mod_b);
+    val.miom_b = cor_mix_mod_b;
+    deck_b.inout_mix_mod_in(cor_mix_mod_b);
 
     auto pos_size_mod_b = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
     auto cor_pos_size_mod_b = _calibrator.correct(Hardware::CV_SIZE_POS_B, pos_size_mod_b);
+    val.pm_b = cor_pos_size_mod_b;
     deck_b.length_mod_in(cor_pos_size_mod_b);
     deck_b.slices().start_mod_in(cor_pos_size_mod_b);
 
     auto speed_mod_b = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
+    val.so_b = speed_mod_b;
     deck_b.slices().pitch_speed_mod_in(_speed_map.bipolar_pitch2delta(speed_mod_b));
 
     auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
-    _core.mix_mod_in(mix_mod);
+    auto cor_mix_mod = _calibrator.correct(Hardware::CV_CROSSFADE, mix_mod);
+    val.cf = cor_mix_mod;
+    _core.mix_mod_in(cor_mix_mod);
 }
 
 void CoreUI::_process_ui_queue()
@@ -324,7 +336,7 @@ void CoreUI::_process_switches()
         _was_tapped = true;
         if (_is_alt_touched) {
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-                _calibrator.exit();
+                _calibrator.apply_and_exit();
             }
             else {
                 _core.driver().toggle_external_sync();

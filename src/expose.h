@@ -14,15 +14,11 @@ public:
 
     float so_a = -2;
     float so_b = -2;
-
     float pm_a = -2;
     float pm_b = -2;
-
-    float mix_a = -2;
-    float mix_b = -2;
-
     float miom_a = -2;
     float miom_b = -2;
+    float cf = -2;
 
     int p1 = 0;
     int p2 = 0;

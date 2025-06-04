@@ -190,27 +190,23 @@ void AppImpl::logDebugInfo()
         v.p4 = -2;
     }
 
-    // Log::PrintLine("SPEED A");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_a));
-    // Log::PrintLine("SPEED B");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_b));
+    Log::PrintLine("SPEED A");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_a));
+    Log::PrintLine("SPEED B");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_b));
 
-    // Log::PrintLine("SIZE/POS A");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_a));
-    // Log::PrintLine("SIZE/POS B");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_b));
+    Log::PrintLine("SIZE/POS A");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_a));
+    Log::PrintLine("SIZE/POS B");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_b));
 
-    // Log::PrintLine("IN/OUT MIX MOD A");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_a));
+    Log::PrintLine("IN/OUT MIX MOD A");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_a));
+    Log::PrintLine("IN/OUT MIX MOD B");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_b));
 
-    // Log::PrintLine("IN/OUT MIX A");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.mix_a));
-
-    // Log::PrintLine("IN/OUT MIX MOD B");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_b));
-
-    // Log::PrintLine("IN/OUT MIX B");
-    // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.mix_b));
+    Log::PrintLine("CROSSFADE");
+    Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.cf));
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
