@@ -1,0 +1,55 @@
+#pragma once
+
+#include "hw/hardware.h"
+
+namespace spotykach {
+
+class FactorySettings {
+public:
+    static constexpr uint8_t kDataVersion = 3;
+
+    struct Data {
+        Data() { memset(&offset, 0, sizeof(float) * Hardware::CV_LAST); }
+        ~Data() = default;
+
+        float offset[Hardware::CV_LAST];
+        infrasonic::CalibratedVOct::ReferenceReadings v_oct_a;
+        infrasonic::CalibratedVOct::ReferenceReadings v_oct_b;
+        uint8_t version = 1;
+
+        bool operator != (const Data& other) const { return true; }
+    };
+    
+    inline bool is_user_defined() 
+    {
+        return static_cast<int>(_storage.GetState()) == 2; //USER
+    }
+
+    inline bool is_current() 
+    {
+        return is_user_defined() && _data.version == kDataVersion;
+    }
+
+    inline Data& data() { return _data; }
+
+    void read() 
+    {
+        _data = _storage.GetSettings();
+    }
+
+    bool write() 
+    {
+        _storage.Save(_data);
+        read();
+        return is_current();
+    }
+
+
+private:
+    static constexpr char slug[4] = "cal";
+    static constexpr uint8_t storage_version = 1;
+    daisy::PersistentStorage<Data, slug, storage_version> _storage;
+    Data _data;
+};
+
+};

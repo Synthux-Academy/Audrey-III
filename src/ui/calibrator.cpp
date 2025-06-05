@@ -142,6 +142,7 @@ void Calibrator::store()
     _phase = Phase::storing;
     
     _storage.Save(_data);
+    //TODO warn not saved
 
     apply_and_exit();
 }
