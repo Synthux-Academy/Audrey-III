@@ -1,0 +1,60 @@
+#pragma once
+
+#include <daisy_seed.h>
+#include "ui/color.h"
+#include "../common.h"
+#include "nocopy.h"
+#include "hardware.h"
+
+namespace spotykach {
+
+class Tester
+{
+  public:
+    Tester(Hardware&);
+    ~Tester() = default;
+
+    void Init();
+    void Loop();
+
+    void ProcessAudio(daisy::AudioHandle::InputBuffer  in,
+                      daisy::AudioHandle::OutputBuffer out,
+                      size_t                    size);
+
+    float CVOut() const { return _cv_out; }
+    
+    bool IsRunning() const { return _is_running; }
+
+  private:
+    NOCOPY(Tester)
+
+    Hardware&       _hw;
+    daisy::StopwatchTimer led_timer;
+    daisy::StopwatchTimer midi_timer;
+
+    daisy::UiEventQueue ui_queue;
+
+    daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> pot_monitor;
+
+    uint16_t last_pot_moved_a;
+    uint16_t last_pot_moved_b;
+
+    bool    test_note_on;
+    bool    midi_in_note_on;
+    uint8_t midi_in_nn;
+
+    float _cv_out;
+
+    bool _is_running;
+
+    daisysp::Oscillator osc[8];
+
+    void processUIQueue();
+    void processMidi();
+
+    void drawRainbowRoad();
+    void drawTestState();
+
+    void testSDCard();
+};
+};
