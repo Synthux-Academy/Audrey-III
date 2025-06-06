@@ -24,6 +24,7 @@ public:
     int p2 = 0;
     float p3 = -2;
     float p4 = -2;
+    float p5 = -2;
 
 private:
 Expose() = default;
@@ -45,4 +46,8 @@ NOCOPY(Expose)
 
 #ifndef FP4
 #define FP4(a) Expose::values().p4 = a;
+#endif
+
+#ifndef FP5
+#define FP5(a) Expose::values().p5 = a;
 #endif

@@ -191,24 +191,32 @@ void AppImpl::logDebugInfo()
         }
     }
 
-    if (v.p1 > 0) {
+    if (v.p1 != 0) {
         Log::PrintLine("P1 %d", v.p1);
         v.p1 = 0;
     }
 
-    if (v.p2 > 0) {
+    if (v.p2 != 0) {
         Log::PrintLine("P2 %d", v.p2);
         v.p2 = 0;
     }
 
     if (v.p3 > -2) {
+        Log::Print("P3 ");
         Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p3));
         v.p3 = -2;
     }
 
     if (v.p4 > -2) {
+        Log::Print("P4 ");
         Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p4));
         v.p4 = -2;
+    }
+
+    if (v.p5 > -2) {
+        Log::Print("P5 ");
+        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p5));
+        v.p5 = -2;
     }
 
     Log::PrintLine("SPEED A");
