@@ -32,8 +32,6 @@ void Calibrator::_calibrate()
 {
     if (_phase != Phase::idle) return;
     _phase = Phase::calibrating;
-    
-    daisy::System::Delay(500);
 
     _collect_offset();
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <daisy_seed.h>
+#include <functional>
 #include "ui/color.h"
 #include "../common.h"
 #include "nocopy.h"
@@ -14,8 +15,12 @@ class Tester
     Tester(Hardware&);
     ~Tester() = default;
 
-    void Run();
-    void Loop();
+    void Run(std::function<void()> on_finish);
+    void Process();
+
+    void SetOnFinish(std::function<void()>&& on_finish) {
+      _on_finish = on_finish;
+    }
 
     void ProcessAudio(daisy::AudioHandle::InputBuffer  in,
                       daisy::AudioHandle::OutputBuffer out,
@@ -27,6 +32,8 @@ class Tester
 
   private:
     NOCOPY(Tester)
+
+    std::function<void()> _on_finish;
 
     Hardware&       _hw;
     daisy::StopwatchTimer led_timer;

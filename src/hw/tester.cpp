@@ -31,8 +31,10 @@ Tester::Tester(Hardware& hw):
 _hw { hw }
 {}
 
-void Tester::Run()
+void Tester::Run(std::function<void()> on_finish)
 {
+    _on_finish = on_finish;
+
     _is_running = true;
 
     led_timer.Init();
@@ -54,7 +56,7 @@ void Tester::Run()
     //testSDCard();
 }
 
-void Tester::Loop()
+void Tester::Process()
 {
     static float cvphase = 0.0f;
 
@@ -411,6 +413,7 @@ void Tester::drawTestState()
                 // Alt pads share the same touch electrode
                 _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
                 if (tapped) {
+                    if (_on_finish) _on_finish();
                     _is_running = false;
                 }
             }

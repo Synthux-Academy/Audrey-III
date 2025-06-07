@@ -1,7 +1,6 @@
 #include "app.h"
 
-#include <cstring>
-#include <bitset>
+#include <functional>
 
 #include "common.h"
 #include "settings.h"
@@ -47,6 +46,8 @@ class AppImpl {
 
   private:
     NOCOPY(AppImpl)
+
+    void _on_test_finish();
 
     #if DEBUG
     StopwatchTimer _log_timer;
@@ -137,17 +138,16 @@ void AppImpl::Init()
     _settings.read();
 
     if (!_settings.is_current()) {
-        _test.Run();
+        auto on_test_finish = std::bind(&AppImpl::_on_test_finish, this);
+        _test.Run(on_test_finish);
     }
-
-    // _ui.calibrate();
 }
 
 void AppImpl::Loop()
 {
     while(true) {
         if (is_test_running()) {
-            _test.Loop();
+            _test.Process();
             continue;
         }
 
@@ -184,6 +184,10 @@ void AppImpl::tick(const bool external) {
 
 bool AppImpl::read_clock() {
     return _hw.GetClockInputState();
+}
+
+void AppImpl::_on_test_finish() {
+    _ui.calibrate();
 }
 
 #if DEBUG

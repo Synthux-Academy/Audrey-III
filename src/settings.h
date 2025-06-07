@@ -6,7 +6,7 @@ namespace spotykach {
 
 class Settings {
 public:
-    static constexpr uint8_t kDataVersion = 4;
+    static constexpr uint8_t kDataVersion = 3;
 
     struct Data {
         Data() { memset(&offset, 0, sizeof(float) * Hardware::CV_LAST); }
