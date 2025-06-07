@@ -14,7 +14,7 @@ class Tester
     Tester(Hardware&);
     ~Tester() = default;
 
-    void Init();
+    void Run();
     void Loop();
 
     void ProcessAudio(daisy::AudioHandle::InputBuffer  in,
@@ -55,6 +55,6 @@ class Tester
     void drawRainbowRoad();
     void drawTestState();
 
-    void testSDCard();
+    // void testSDCard();
 };
 };

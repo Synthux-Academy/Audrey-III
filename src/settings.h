@@ -4,9 +4,9 @@
 
 namespace spotykach {
 
-class FactorySettings {
+class Settings {
 public:
-    static constexpr uint8_t kDataVersion = 3;
+    static constexpr uint8_t kDataVersion = 4;
 
     struct Data {
         Data() { memset(&offset, 0, sizeof(float) * Hardware::CV_LAST); }
@@ -30,7 +30,9 @@ public:
         return is_user_defined() && _data.version == kDataVersion;
     }
 
-    inline Data& data() { return _data; }
+    inline Data& data() { 
+        return _data; 
+    }
 
     void read() 
     {
@@ -39,6 +41,7 @@ public:
 
     bool write() 
     {
+        _data.version = kDataVersion;
         _storage.Save(_data);
         read();
         return is_current();

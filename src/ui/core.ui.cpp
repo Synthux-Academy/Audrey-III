@@ -6,10 +6,10 @@ using namespace spotykach;
 using namespace infrasonic;
 using namespace daisy;
 
-CoreUI::CoreUI(Hardware& hw, Core& core):
+CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw     { hw },
 _core   { core },
-_calibrator { Calibrator(hw) }
+_calibrator { Calibrator(hw, settings) }
 {};
 
 void CoreUI::init() {
@@ -343,7 +343,7 @@ void CoreUI::_process_switches()
             }
         }
         else if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-            _calibrator.store();
+            //TODO store settings
         }
         else {
             _core.driver().tap();

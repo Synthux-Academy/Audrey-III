@@ -4,6 +4,7 @@
 #include <bitset>
 
 #include "common.h"
+#include "settings.h"
 #include "hw/tester.h"
 #include "hw/hardware.h"
 #include "ui/core.ui.h"
@@ -18,7 +19,7 @@ namespace spotykach {
 class AppImpl {
   public:
     AppImpl():
-    _ui     { CoreUI(_hw, _core) },
+    _ui     { CoreUI(_hw, _core, _settings) },
     _test   { Tester(_hw) }
     {}
 
@@ -29,7 +30,7 @@ class AppImpl {
     void tick(const bool);
     bool read_clock();
     void mod_src(float& out0, float& out1) {
-        if (_test.IsRunning()) {
+        if (is_test_running()) {
             out0 = out1 = _test.CVOut();
             return;
         }
@@ -42,7 +43,7 @@ class AppImpl {
                       AudioHandle::OutputBuffer out,
                       size_t                    size);
 
-    bool is_test_running() const { return _test.IsRunning(); }
+    inline bool is_test_running() const { return _test.IsRunning(); }
 
   private:
     NOCOPY(AppImpl)
@@ -56,6 +57,7 @@ class AppImpl {
     CoreUI      _ui;
     Hardware    _hw;
     Tester      _test;
+    Settings    _settings;
 };
 };
 
@@ -132,13 +134,19 @@ void AppImpl::Init()
     audio.SetBlockSize(16);
     audio.Start(AudioCallback);
 
-    _ui.calibrate();
+    _settings.read();
+
+    if (!_settings.is_current()) {
+        _test.Run();
+    }
+
+    // _ui.calibrate();
 }
 
 void AppImpl::Loop()
 {
     while(true) {
-        if (_test.IsRunning()) {
+        if (is_test_running()) {
             _test.Loop();
             return;
         }
@@ -161,7 +169,7 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
 {
     _hw.ProcessAnalogControls();
 
-    if (_test.IsRunning()) {
+    if (is_test_running()) {
         _test.ProcessAudio(in, out, size);
         return;
     }

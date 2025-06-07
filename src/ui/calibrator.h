@@ -1,6 +1,7 @@
 #pragma once
 
 #include "hw/hardware.h"
+#include "settings.h"
 #include "nocopy.h"
 
 namespace spotykach {
@@ -28,19 +29,7 @@ public:
         deviation //red
     };
 
-    struct Data {
-        Data() { memset(&offset, 0, sizeof(float) * Hardware::CV_LAST); }
-        ~Data() = default;
-
-        float offset[Hardware::CV_LAST];
-        infrasonic::CalibratedVOct::ReferenceReadings v_oct_a;
-        infrasonic::CalibratedVOct::ReferenceReadings v_oct_b;
-        uint8_t version = 1;
-
-        bool operator != (const Data& other) const { return true; }
-    };
-
-    Calibrator(Hardware& hw);
+    Calibrator(Hardware&, Settings&);
     ~Calibrator() = default;
 
     void init();
@@ -50,7 +39,6 @@ public:
 
     void collect();
 
-    void store();
     void apply_and_exit();
 
     float correct(Hardware::CvInputId id, const float input);
@@ -68,23 +56,19 @@ private:
     void _calibrate();
     void _collect_offset();
 
-    static constexpr uint8_t storage_version = 1;
-    static constexpr uint8_t data_version = 3;
     static constexpr uint8_t kMaxAvgCount = 50;
     static constexpr float kDeviationTolerance = 0.02f;
     
-    static constexpr char slug[4] = "cal";
-    daisy::PersistentStorage<Data, slug, storage_version> _storage;
     Hardware& _hw;
-    
+    Settings&           _settings;
+
     infrasonic::CalibratedVOct _voct_a;
     infrasonic::CalibratedVOct _voct_b;
 
-    Data    _data;
-    Data    _defaults;
-    Phase   _phase;
-    Step    _step;
-    State   _state;
+    Settings::Data      _defaults;
+    Phase               _phase;
+    Step                _step;
+    State               _state;
     Hardware::CvInputId _voctId;
     uint8_t _avg_count;
     float _average;

@@ -1,26 +1,22 @@
 #include "calibrator.h"
+#include "expose.h"
 
 using namespace spotykach;
 using namespace daisy;
 using namespace infrasonic;
 
-Calibrator::Calibrator(Hardware& hw):
+Calibrator::Calibrator(Hardware& hw, Settings& settings):
     _hw         { hw },
+    _settings   { settings },
     _phase      { Phase::idle },
     _step       { Step::neg3v },
     _state      { State::waiting },
     _voctId     { Hardware::CV_LAST }
-    {
-        
-    };
+    {};
 
-void Calibrator::init() {
-    _storage.Init(_hw.seed.qspi, _defaults, storage_version);
-
-    auto state = static_cast<int>(_storage.GetState());
-    _data = _storage.GetSettings();
-    if (state != 2 || _data.version != data_version) {
-        _data.version = data_version;
+void Calibrator::init() 
+{
+    if (!_settings.is_user_defined() || !_settings.is_current()) {
         _calibrate();
     }
     else {
@@ -29,7 +25,7 @@ void Calibrator::init() {
 }
 
 float Calibrator::correct(Hardware::CvInputId id, const float input) {
-    return input - _data.offset[id];
+    return input - _settings.data().offset[id];
 }
 
 void Calibrator::_calibrate() 
@@ -91,7 +87,8 @@ void Calibrator::collect()
     }
     avg /= static_cast<float>(kMaxAvgCount);
 
-    auto target = _voctId == Hardware::CV_V_OCT_A ? &(_data.v_oct_a) : &(_data.v_oct_b);
+    auto& data = _settings.data();
+    auto target = _voctId == Hardware::CV_V_OCT_A ? &(data.v_oct_a) : &(data.v_oct_b);
     auto defaults = _defaults.v_oct_a;
     switch (_step) {
         case Step::neg3v: 
@@ -136,21 +133,10 @@ void Calibrator::collect()
     }
 }
 
-void Calibrator::store() 
-{
-    if (_state == State::deviation) return;
-    _phase = Phase::storing;
-    
-    _storage.Save(_data);
-    //TODO warn not saved
-
-    apply_and_exit();
-}
-
 void Calibrator::apply_and_exit() 
 {
-    _voct_a.Init(_data.v_oct_a);
-    _voct_b.Init(_data.v_oct_b);
+    _voct_a.Init(_settings.data().v_oct_a);
+    _voct_b.Init(_settings.data().v_oct_b);
     _phase = Phase::idle;
 }
 
@@ -163,11 +149,14 @@ void Calibrator::_collect_offset() {
             avg += _hw.GetControlVoltageValue(Hardware::CvInputId(i), true);
             daisy::System::Delay(4);
         }
-        avg /= static_cast<float>(kMaxAvgCount);
+        avg = avg / static_cast<float>(kMaxAvgCount);
         if (std::abs(avg) > 0.03) {
             _state = State::deviation;
             return;
         }
-        _data.offset[i] = avg;
+        if (i == Hardware::CvInputId::CV_SIZE_POS_A) {
+            _average = avg;
+        }
+        _settings.data().offset[i] = avg;
     }
 }

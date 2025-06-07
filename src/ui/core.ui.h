@@ -19,7 +19,7 @@ namespace spotykach {
 
 class CoreUI {
 public:
-    CoreUI(Hardware& hw, Core& core);
+    CoreUI(Hardware&, Core&, Settings&);
     ~CoreUI() = default;
 
     void init();
