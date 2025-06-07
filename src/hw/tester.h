@@ -21,9 +21,9 @@ class Tester
                       daisy::AudioHandle::OutputBuffer out,
                       size_t                    size);
 
-    float CVOut() const { return _cv_out; }
+    inline float CVOut() const { return _cv_out; }
     
-    bool IsRunning() const { return _is_running; }
+    inline bool IsRunning() const { return _is_running; }
 
   private:
     NOCOPY(Tester)

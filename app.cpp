@@ -148,7 +148,7 @@ void AppImpl::Loop()
     while(true) {
         if (is_test_running()) {
             _test.Loop();
-            return;
+            continue;
         }
 
         _ui.process();

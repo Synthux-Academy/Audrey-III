@@ -56,54 +56,48 @@ void Tester::Run()
 
 void Tester::Loop()
 {
-    float cvphase = 0.0f;
+    static float cvphase = 0.0f;
 
-    while(true)
+    _hw.ProcessDigitalControls();
+    pot_monitor.Process();
+    processUIQueue();
+    processMidi();
+
+    // Every 500ms toggle MIDI note out and gate outs
+    if(midi_timer.HasPassedMs(500))
     {
-        _hw.ProcessDigitalControls();
-        pot_monitor.Process();
-        processUIQueue();
-        processMidi();
-
-        // Every 500ms toggle MIDI note out and gate outs
-        if(midi_timer.HasPassedMs(500))
+        midi_timer.Restart();
+        test_note_on = !test_note_on;
+        if(test_note_on)
         {
-            midi_timer.Restart();
-            test_note_on = !test_note_on;
-            if(test_note_on)
-            {
-                _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOn(0, 60, 127));
-            }
-            else
-            {
-                _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOff(0, 60, 64));
-            }
-            _hw.SetGateOutA(test_note_on);
-            _hw.SetGateOutB(test_note_on);
+            _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOn(0, 60, 127));
         }
-
-        // Modified libDaisy MIDI handlers require explicit call to transmit
-        // enqueued messages instead of blocking every time a message is sent
-        _hw.midi_uart.TransmitEnqueuedMessages();
-
-        // The LED refresh should run at least 200Hz for temporal dithering,
-        // but faster is better
-        if(led_timer.HasPassedMs(2))
+        else
         {
-            led_timer.Restart();
-            _hw.leds.Clear();
-
-            // uncomment this and comment out drawTestState()
-            // for rainbow cycle on all LEDs
-            // drawRainbowRoad();
-            drawTestState();
-            _hw.leds.Show();
-
-            // Piggy back on this timer for very rough CV output demo
-            cvphase += 1.0f / 500.0f;
-            cvphase -= floorf(cvphase);
-            _cv_out = sinf(cvphase * 2.0f * M_PI) * 0.5f + 0.5f;
+            _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOff(0, 60, 64));
         }
+        _hw.SetGateOutA(test_note_on);
+        _hw.SetGateOutB(test_note_on);
+    }
+
+    // Modified libDaisy MIDI handlers require explicit call to transmit
+    // enqueued messages instead of blocking every time a message is sent
+    _hw.midi_uart.TransmitEnqueuedMessages();
+
+    // The LED refresh should run at least 200Hz for temporal dithering,
+    // but faster is better
+    if(led_timer.HasPassedMs(2))
+    {
+        led_timer.Restart();
+        _hw.leds.Clear();
+
+        drawTestState();
+        _hw.leds.Show();
+
+        // Piggy back on this timer for very rough CV output demo
+        cvphase += 1.0f / 500.0f;
+        cvphase -= floorf(cvphase);
+        _cv_out = sinf(cvphase * 2.0f * M_PI) * 0.5f + 0.5f;
     }
 }
 
@@ -190,7 +184,7 @@ void Tester::drawRainbowRoad()
     }
 }
 
-void Tester ::drawTestState()
+void Tester::drawTestState()
 {
     // --- Gate I/O ---
     if(_hw.GetClockInputState())
@@ -312,8 +306,10 @@ void Tester ::drawTestState()
     }
 
     // Manual tempo tap switch
+    auto tapped = false;
     if(sr2.test(6))
     {
+        tapped = true;
         _hw.leds.Set(Hardware::LED_CLOCK_IN, 0xffffff, 1.0f);
     }
 
@@ -414,6 +410,9 @@ void Tester ::drawTestState()
             {
                 // Alt pads share the same touch electrode
                 _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
+                if (tapped) {
+                    _is_running = false;
+                }
             }
         }
     }
