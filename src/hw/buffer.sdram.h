@@ -14,20 +14,6 @@ static const uint32_t kChannelsCount        { 2 };
 static const uint32_t kSampleRate           { 48000 };
 static const uint32_t kSourceMaxSeconds     { 55 };
 
-static const size_t kSourceBufferLength = kSourceMaxSeconds * kSampleRate;
-
-static float DSY_SDRAM_BSS _srcBuf1L[kSourceBufferLength];
-static float DSY_SDRAM_BSS _srcBuf1R[kSourceBufferLength];
-
-static float DSY_SDRAM_BSS _srcBuf2L[kSourceBufferLength];
-static float DSY_SDRAM_BSS _srcBuf2R[kSourceBufferLength];
-
-// static float DSY_SDRAM_BSS _srcBuf3L[kSourceBufferLength];
-// static float DSY_SDRAM_BSS _srcBuf3R[kSourceBufferLength];
-
-static Event DSY_SDRAM_BSS _trackBufA[Track::kLength];
-static Event DSY_SDRAM_BSS _trackBufB[Track::kLength];
-
 class SDRAMBuffer {
 public:
     static SDRAMBuffer& pool() {
@@ -35,34 +21,20 @@ public:
         return instance;
     }
 
-    float* sourceBuffer() {
-        assert(_providedSourceBufCount < _srcBufsCount);
-        return _srcBufs[_providedSourceBufCount++];
-    };
+    float* testBuffer();
 
-    size_t sourceBufferSize() {
-        return kSourceBufferLength;
-    }
+    float* sourceBuffer();
+    size_t sourceBufferSize();
 
-    Event* track_buffer_a() const { return _trackBufA; }
-    Event* track_buffer_b() const { return _trackBufB; }
+    Event* track_buffer_a() const;
+    Event* track_buffer_b() const;
 
 private:
     NOCOPY(SDRAMBuffer)
 
-    SDRAMBuffer() {
-        auto srcbs = kSourceBufferLength * sizeof(float);
-        for (size_t i = 0; i < _srcBufsCount; i++) std::memset(_srcBufs[i], 0, srcbs);
-    };
+    SDRAMBuffer();
+    ~SDRAMBuffer() = default;
 
-    int _providedSourceBufCount { 0 };
-    static const int _srcBufsCount = kDecksCount * kBuffersPerDeckCount * kChannelsCount;
-    float* _srcBufs[_srcBufsCount] = {
-        _srcBuf1L,
-        _srcBuf1R,
-        _srcBuf2L,
-        _srcBuf2R
-    };
+    size_t _providedSourceBufCount { 0 };
 };
-
 };

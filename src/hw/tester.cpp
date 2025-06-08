@@ -4,6 +4,7 @@
 #include <bitset>
 #include "ui/color.h"
 #include "../common.h"
+#include "buffer.sdram.h"
 
 using namespace spotykach;
 using namespace daisy;
@@ -15,17 +16,6 @@ using spotykach::Hardware;
     StopwatchTimer log_timer;
     void           logDebugInfo();
 #endif
-
-// SD Card test stuff
-#define TEST_FILE_NAME "test_data"
-SdmmcHandler   sd;
-FatFSInterface fsi;
-FIL            SDFile;
-
-// USE ACTUAL BUFFER!
-// Simulate a one-minute 16bit stereo audio file at 48khz (about 11.5 MB)
-constexpr size_t             kAudioDataBytes = 11796480;
-static DSY_SDRAM_BSS uint8_t audiodata[kAudioDataBytes];
 
 Tester::Tester(Hardware& hw):
 _hw { hw }
@@ -53,7 +43,7 @@ void Tester::Run(std::function<void()> on_finish)
         osc[i].SetAmp(0.25f);
     }
     
-    //testSDCard();
+    testSDCard();
 }
 
 void Tester::Process()
@@ -421,90 +411,100 @@ void Tester::drawTestState()
     }
 }
 
-// void Tester::testSDCard()
-// {
-//     uint32_t len, byteswritten, bytesread;
+// SD Card test stuff
+#define TEST_FILE_NAME "test_data"
+SdmmcHandler   sd;
+FatFSInterface fsi;
+FIL            SDFile;
 
-//     for(size_t i = 0; i < kAudioDataBytes; i++)
-//     {
-//         audiodata[i] = rand() & 255;
-//     }
+void Tester::testSDCard()
+{
+    auto& pool = SDRAMBuffer::pool();
+    auto bytesize = pool.sourceBufferSize() * 4; //32bit flot -> 4 bytes
+    uint8_t* buf = reinterpret_cast<uint8_t*>(pool.testBuffer()); //as bytes
 
-//     // Init SD Card
-//     SdmmcHandler::Config sd_cfg;
-//     sd_cfg.Defaults();
-//     sd_cfg.speed = SdmmcHandler::Speed::STANDARD;
-//     sd_cfg.width = SdmmcHandler::BusWidth::BITS_1;
-//     sd.Init(sd_cfg);
+    uint32_t len, byteswritten, bytesread;
 
-//     // Links libdaisy i/o to fatfs driver.
-//     fsi.Init(FatFSInterface::Config::MEDIA_SD);
+    for(size_t i = 0; i < bytesize; i++)
+    {
+        buf[i] = rand() & 255;
+    }
 
-//     // Mount SD Card
-//     if(f_mount(&fsi.GetSDFileSystem(), "/", 1) != FR_OK) {}
+    // Init SD Card
+    SdmmcHandler::Config sd_cfg;
+    sd_cfg.Defaults();
+    sd_cfg.speed = SdmmcHandler::Speed::STANDARD;
+    sd_cfg.width = SdmmcHandler::BusWidth::BITS_1;
+    sd.Init(sd_cfg);
 
-//     uint32_t start = System::GetNow();
+    // Links libdaisy i/o to fatfs driver.
+    fsi.Init(FatFSInterface::Config::MEDIA_SD);
 
-//     // Open and write the test file to the SD Card.
-//     uint32_t offset = 0;
-//     Log::PrintLine(
-//         "Writing ~11.5MB (approx 60s stereo 16-bit audio) to file...");
-//     if(f_open(&SDFile, TEST_FILE_NAME, (FA_CREATE_ALWAYS) | (FA_WRITE))
-//        == FR_OK)
-//     {
-//         Log::PrintLine("Opened file for writing");
-//         // write in 32kB chunks
-//         while(offset < kAudioDataBytes)
-//         {
-//             len = std::min(kAudioDataBytes - offset, 32768ul);
-//             f_write(&SDFile, &audiodata[offset], len, (UINT*)&byteswritten);
-//             offset += 32768ul;
-//         }
-//     }
-//     else
-//     {
-//         Log::PrintLine("Failed to open file for writing");
-//         return;
-//     }
-//     f_close(&SDFile);
+    // Mount SD Card
+    if(f_mount(&fsi.GetSDFileSystem(), "/", 1) != FR_OK) {}
 
-//     uint32_t write_time = System::GetNow() - start;
-//     Log::PrintLine("Write took %u ms", write_time);
+    uint32_t start = System::GetNow();
 
-//     Log::PrintLine(
-//         "Reading ~11.5MB (approx 60s stereo 16-bit audio) from file...");
+    // Open and write the test file to the SD Card.
+    uint32_t offset = 0;
+    Log::PrintLine(
+        "Writing ~11.5MB (approx 60s stereo 16-bit audio) to file...");
+    if(f_open(&SDFile, TEST_FILE_NAME, (FA_CREATE_ALWAYS) | (FA_WRITE))
+       == FR_OK)
+    {
+        Log::PrintLine("Opened file for writing");
+        // write in 32kB chunks
+        while(offset < bytesize)
+        {
+            len = std::min(bytesize - offset, 32768ul);
+            f_write(&SDFile, &(buf[offset]), len, (UINT*)&byteswritten);
+            offset += 32768ul;
+        }
+    }
+    else
+    {
+        Log::PrintLine("Failed to open file for writing");
+        return;
+    }
+    f_close(&SDFile);
 
-//     // Read back the test file from the SD Card.
-//     offset = 0;
-//     start  = System::GetNow();
-//     if(f_open(&SDFile, TEST_FILE_NAME, FA_OPEN_EXISTING | FA_READ) == FR_OK)
-//     {
-//         Log::PrintLine("Opened file for reading");
-//         while(offset < kAudioDataBytes)
-//         {
-//             FRESULT res;
-//             res = f_read(&SDFile, &audiodata[offset], 32768, (UINT*)&bytesread);
-//             if(res != FR_OK)
-//             {
-//                 Log::PrintLine("Chunk read failed: %u", res);
-//                 break;
-//             }
-//             // Log::PrintLine("Read %u bytes in %u ms", bytesread, System::GetNow() - start);
-//             if(bytesread < 32768)
-//             {
-//                 break;
-//             }
-//             offset += bytesread;
-//         }
+    uint32_t write_time = System::GetNow() - start;
+    Log::PrintLine("Write took %u ms", write_time);
 
-//         uint32_t read_time = System::GetNow() - start;
-//         Log::PrintLine("Read took %u ms", read_time);
-//     }
-//     else
-//     {
-//         Log::PrintLine("Failed to open file for reading");
-//         return;
-//     }
+    Log::PrintLine(
+        "Reading ~11.5MB (approx 60s stereo 16-bit audio) from file...");
 
-//     f_close(&SDFile);
-// };
+    // Read back the test file from the SD Card.
+    offset = 0;
+    start  = System::GetNow();
+    if(f_open(&SDFile, TEST_FILE_NAME, FA_OPEN_EXISTING | FA_READ) == FR_OK)
+    {
+        Log::PrintLine("Opened file for reading");
+        while(offset < bytesize)
+        {
+            FRESULT res;
+            res = f_read(&SDFile, &buf[offset], 32768, (UINT*)&bytesread);
+            if(res != FR_OK)
+            {
+                Log::PrintLine("Chunk read failed: %u", res);
+                break;
+            }
+            // Log::PrintLine("Read %u bytes in %u ms", bytesread, System::GetNow() - start);
+            if(bytesread < 32768)
+            {
+                break;
+            }
+            offset += bytesread;
+        }
+
+        uint32_t read_time = System::GetNow() - start;
+        Log::PrintLine("Read took %u ms", read_time);
+    }
+    else
+    {
+        Log::PrintLine("Failed to open file for reading");
+        return;
+    }
+
+    f_close(&SDFile);
+};

@@ -1,7 +1,7 @@
 #include "core.h"
 #include "daisysp.h"
 #include <functional>
-#include "../hw/buffer.sdram.h"
+#include "hw/buffer.sdram.h"
 #include "expose.h"
 
 using namespace spotykach;

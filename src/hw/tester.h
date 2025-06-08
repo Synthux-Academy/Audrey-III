@@ -62,6 +62,6 @@ class Tester
     void drawRainbowRoad();
     void drawTestState();
 
-    // void testSDCard();
+    void testSDCard();
 };
 };
