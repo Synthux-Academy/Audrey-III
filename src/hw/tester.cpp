@@ -163,19 +163,6 @@ void Tester::processMidi()
     }
 }
 
-void Tester::drawRainbowRoad()
-{
-    const float t = System::GetNow() / 1000.f;
-
-    for(size_t i = 0; i < spotykach::Hardware::kNumLeds; i++)
-    {
-        float             phs = i / 32.0f;
-        float             h   = daisysp::fastmod1f(t * 0.2f + phs);
-        infrasonic::Color c   = infrasonic::Color::FromHSV(h * 255, 255, 255);
-        _hw.leds.Set(i, c.Hex(), 0.5f);
-    }
-}
-
 void Tester::drawTestState()
 {
     // --- Gate I/O ---
