@@ -247,7 +247,7 @@ float Hardware::GetAnalogControlValue(AnalogControlId id)
     return infrasonic::unitclamp(val);
 }
 
-float Hardware::GetControlVoltageValue(CvInputId id, const bool raw)
+float Hardware::GetControlVoltageValue(CvInputId id)
 {
     if (id >= CV_LAST) return 0.0f;
     return cvinputs_[id].Value();

@@ -694,6 +694,15 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
     }
 }
 
+uint32_t color_from_state(Calibrator::State state) {
+    switch (state) {
+        case Calibrator::State::collecting: return 0x0000ff; //blue
+        case Calibrator::State::deviation:  return 0xff0000; //red
+        case Calibrator::State::ok:         return 0x00ff00; //green
+        default: /* waiting */              return 0xffffff; //white
+    };
+};
+
 void CoreUI::_guide_calibration() {
     auto phase = _calibrator.phase();
     if (phase == Calibrator::Phase::storing) {
@@ -705,38 +714,17 @@ void CoreUI::_guide_calibration() {
     }
 
     auto brightness = 0.8;
-    switch (_calibrator.vOctId()) {
-        case Hardware::CvInputId::CV_V_OCT_A:
-            _hw.leds.Set(Hardware::LED_CYCLE_A, 0xffffff, brightness);
-            break;
-
-        case Hardware::CvInputId::CV_V_OCT_B:
-            _hw.leds.Set(Hardware::LED_CYCLE_B, 0xffffff, brightness);
-            break;
-
-        default: break;
+    auto step_led_id = Hardware::LED_LAST;
+    switch (_calibrator.step()) {
+        case Calibrator::Step::neg3v: step_led_id = Hardware::LED_REV_A; break;
+        case Calibrator::Step::neg1v: step_led_id = Hardware::LED_PLAY_A; break;
+        case Calibrator::Step::pos1v: step_led_id = Hardware::LED_PLAY_B; break;
+        case Calibrator::Step::pos3v: step_led_id = Hardware::LED_REV_B; break;
+    }
+    if (step_led_id != Hardware::LED_LAST) {
+        _hw.leds.Set(step_led_id, 0xffffff, brightness);
     }
 
-    uint32_t color = 0;
-    switch (_calibrator.state()) {
-        case Calibrator::State::waiting: color = 0xffffff; break; //white
-        case Calibrator::State::collecting: color = 0x0000ff; break; //blue
-        case Calibrator::State::deviation: color = 0xff0000; break; //red
-        case Calibrator::State::ok: color = 0x00ff00; break; //green
-    }
-
-    auto ledId = Hardware::LedId::LED_LAST;
-    if (_calibrator.vOctId() == Hardware::CvInputId::CV_LAST) {
-        ledId = Hardware::LED_CLOCK_IN;
-    }
-    else {
-        switch (_calibrator.step()) {
-            case Calibrator::Step::neg3v: ledId = Hardware::LED_REV_A; break;
-            case Calibrator::Step::neg1v: ledId = Hardware::LED_PLAY_A; break;
-            case Calibrator::Step::pos1v: ledId = Hardware::LED_PLAY_B; break;
-            case Calibrator::Step::pos3v: ledId = Hardware::LED_REV_B; break;
-        }
-    }
-
-    _hw.leds.Set(ledId, color, brightness);
-}
+    _hw.leds.Set(Hardware::LED_CYCLE_A, color_from_state(_calibrator.state_a()), brightness);
+    _hw.leds.Set(Hardware::LED_CYCLE_B, color_from_state(_calibrator.state_b()), brightness);    
+};

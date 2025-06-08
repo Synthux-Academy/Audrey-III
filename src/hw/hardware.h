@@ -142,7 +142,7 @@ class Hardware
     float GetAnalogControlValue(AnalogControlId id);
 
     // Bipolar -1.0 - 1.0 (nominally around 0.0)
-    float GetControlVoltageValue(CvInputId id, const bool raw = false);
+    float GetControlVoltageValue(CvInputId id);
 
     // Adapter for direct use as PotMonitor Backend
     inline float GetPotValue(uint16_t pot_id)

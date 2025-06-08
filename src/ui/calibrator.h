@@ -10,6 +10,7 @@ class Calibrator {
 public:
     enum class Phase: uint8_t {
         idle,
+        collecting_offset,
         calibrating,
         storing,
         error_storing
@@ -47,30 +48,28 @@ public:
 
     Step step() const { return _step; }
     Phase phase() const { return _phase; } 
-    State state() const { return _state; }
-    Hardware::CvInputId vOctId() const { return _voctId; }
+    State state_a() const { return _state[0]; }
+    State state_b() const { return _state[1]; }
 
 private:
     NOCOPY(Calibrator)
 
     void _calibrate();
     void _collect_offset();
+    void _collect(Hardware::CvInputId);
 
     static constexpr uint8_t kMaxAvgCount = 50;
     static constexpr float kDeviationTolerance = 0.02f;
     
     Hardware& _hw;
-    Settings&           _settings;
+    Settings& _settings;
 
     infrasonic::CalibratedVOct _voct_a;
     infrasonic::CalibratedVOct _voct_b;
 
-    Settings::Data      _defaults;
-    Phase               _phase;
-    Step                _step;
-    State               _state;
-    Hardware::CvInputId _voctId;
-    uint8_t _avg_count;
-    float _average;
+    Settings::Data  _defaults;
+    Phase           _phase;
+    Step            _step;
+    State           _state[2]; //Common/A and B
 };
 };
