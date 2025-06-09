@@ -39,6 +39,7 @@ class Tester
       write,
       read_queued,
       read,
+      failed,
       done
     };
 
