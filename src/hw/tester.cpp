@@ -47,6 +47,8 @@ void Tester::Run(std::function<void()> on_finish)
     if (_card_state == SDCardTestState::idle) {
         _card_state = SDCardTestState::write_queued;
     }
+
+    _hw.leds.SetBrightnessLimit(0.75f);
 }
 
 void Tester::Process()
@@ -174,21 +176,19 @@ void Tester::processMidi()
 
 void Tester::drawTestState()
 {
-    auto btns = 0.8f;
-
     switch(_card_state) {
         case SDCardTestState::write_queued: 
-            _hw.leds.Set(Hardware::LED_ORBIT_A, 0xff0000, btns);
-            _hw.leds.Set(Hardware::LED_ORBIT_B, 0xff0000, btns);
-            _hw.leds.Set(Hardware::LED_DRIFT_A, 0xff0000, btns);
-            _hw.leds.Set(Hardware::LED_DRIFT_B, 0xff0000, btns);
+            _hw.leds.Set(Hardware::LED_ORBIT_A, 0xff0000, 1.0f);
+            _hw.leds.Set(Hardware::LED_ORBIT_B, 0xff0000, 1.0f);
+            _hw.leds.Set(Hardware::LED_DRIFT_A, 0xff0000, 1.0f);
+            _hw.leds.Set(Hardware::LED_DRIFT_B, 0xff0000, 1.0f);
             return;
 
         case SDCardTestState::read_queued: 
-            _hw.leds.Set(Hardware::LED_ORBIT_A, 0x00ff00, btns);
-            _hw.leds.Set(Hardware::LED_ORBIT_B, 0x00ff00, btns);
-            _hw.leds.Set(Hardware::LED_DRIFT_A, 0x00ff00, btns);
-            _hw.leds.Set(Hardware::LED_DRIFT_B, 0x00ff00, btns);
+            _hw.leds.Set(Hardware::LED_ORBIT_A, 0x00ff00, 1.0f);
+            _hw.leds.Set(Hardware::LED_ORBIT_B, 0x00ff00, 1.0f);
+            _hw.leds.Set(Hardware::LED_DRIFT_A, 0x00ff00, 1.0f);
+            _hw.leds.Set(Hardware::LED_DRIFT_B, 0x00ff00, 1.0f);
             return;
         
         default: break;
