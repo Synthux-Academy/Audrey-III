@@ -33,6 +33,15 @@ class Tester
   private:
     NOCOPY(Tester)
 
+    enum class SDCardTestState: uint8_t {
+      idle,
+      write_queued,
+      write,
+      read_queued,
+      read,
+      done
+    };
+
     std::function<void()> _on_finish;
 
     Hardware&       _hw;
@@ -62,6 +71,8 @@ class Tester
     void drawRainbowRoad();
     void drawTestState();
 
-    void testSDCard();
+    SDCardTestState _card_state;
+    void testWrite();
+    void testRead();
 };
 };

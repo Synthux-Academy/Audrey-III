@@ -18,7 +18,8 @@ using spotykach::Hardware;
 #endif
 
 Tester::Tester(Hardware& hw):
-_hw { hw }
+_hw { hw },
+_card_state { SDCardTestState::idle }
 {}
 
 void Tester::Run(std::function<void()> on_finish)
@@ -43,7 +44,9 @@ void Tester::Run(std::function<void()> on_finish)
         osc[i].SetAmp(0.25f);
     }
     
-    testSDCard();
+    if (_card_state == SDCardTestState::idle) {
+        _card_state = SDCardTestState::write_queued;
+    }
 }
 
 void Tester::Process()
@@ -90,6 +93,12 @@ void Tester::Process()
         cvphase += 1.0f / 500.0f;
         cvphase -= floorf(cvphase);
         _cv_out = sinf(cvphase * 2.0f * M_PI) * 0.5f + 0.5f;
+
+        switch(_card_state) {
+            case SDCardTestState::write_queued: testWrite(); break;
+            case SDCardTestState::read_queued: testRead(); break;
+            default: break;
+        }
     }
 }
 
@@ -165,6 +174,27 @@ void Tester::processMidi()
 
 void Tester::drawTestState()
 {
+    auto btns = 0.8f;
+
+    switch(_card_state) {
+        case SDCardTestState::write_queued: 
+            _hw.leds.Set(Hardware::LED_ORBIT_A, 0xff0000, btns);
+            _hw.leds.Set(Hardware::LED_ORBIT_B, 0xff0000, btns);
+            _hw.leds.Set(Hardware::LED_DRIFT_A, 0xff0000, btns);
+            _hw.leds.Set(Hardware::LED_DRIFT_B, 0xff0000, btns);
+            return;
+
+        case SDCardTestState::read_queued: 
+            _hw.leds.Set(Hardware::LED_ORBIT_A, 0x00ff00, btns);
+            _hw.leds.Set(Hardware::LED_ORBIT_B, 0x00ff00, btns);
+            _hw.leds.Set(Hardware::LED_DRIFT_A, 0x00ff00, btns);
+            _hw.leds.Set(Hardware::LED_DRIFT_B, 0x00ff00, btns);
+            return;
+        
+        default: break;
+    }
+
+
     // --- Gate I/O ---
     if(_hw.GetClockInputState())
     {
@@ -404,13 +434,14 @@ SdmmcHandler   sd;
 FatFSInterface fsi;
 FIL            SDFile;
 
-void Tester::testSDCard()
-{
+void Tester::testWrite() {
+    _card_state = SDCardTestState::write;
+
     auto& pool = SDRAMBuffer::pool();
     auto bytesize = pool.sourceBufferSize() * 4; //32bit flot -> 4 bytes
     uint8_t* buf = reinterpret_cast<uint8_t*>(pool.testBuffer()); //as bytes
 
-    uint32_t len, byteswritten, bytesread;
+    uint32_t len, byteswritten;
 
     for(size_t i = 0; i < bytesize; i++)
     {
@@ -458,12 +489,24 @@ void Tester::testSDCard()
     uint32_t write_time = System::GetNow() - start;
     Log::PrintLine("Write took %u ms", write_time);
 
+    _card_state = SDCardTestState::read_queued;
+}
+
+void Tester::testRead() 
+{
+    _card_state = SDCardTestState::read;
+
+    auto& pool = SDRAMBuffer::pool();
+    auto bytesize = pool.sourceBufferSize() * 4; //32bit flot -> 4 bytes
+    uint8_t* buf = reinterpret_cast<uint8_t*>(pool.testBuffer()); //as bytes
+
     Log::PrintLine(
         "Reading ~11.5MB (approx 60s stereo 16-bit audio) from file...");
 
     // Read back the test file from the SD Card.
-    offset = 0;
-    start  = System::GetNow();
+    uint32_t bytesread;
+    uint32_t offset = 0;
+    uint32_t start  = System::GetNow();
     if(f_open(&SDFile, TEST_FILE_NAME, FA_OPEN_EXISTING | FA_READ) == FR_OK)
     {
         Log::PrintLine("Opened file for reading");
@@ -494,4 +537,6 @@ void Tester::testSDCard()
     }
 
     f_close(&SDFile);
-};
+
+    _card_state = SDCardTestState::done;
+}
