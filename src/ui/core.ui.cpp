@@ -132,7 +132,8 @@ void CoreUI::read_cv() {
     
     auto speed_mod_a = _calibrator.correctVOctA(_hw.GetControlVoltageValue(Hardware::CV_V_OCT_A));
     val.so_a = speed_mod_a;
-    deck_a.slices().pitch_speed_mod_in(_speed_map.bipolar_pitch2delta(speed_mod_a));
+    auto speed_delta_a = _speed_map.bipolar_pitch2delta(speed_mod_a);
+    deck_a.slices().pitch_speed_mod_in(speed_delta_a);
 
     auto& deck_b = _core.deck(Deck::B);
 
@@ -149,7 +150,8 @@ void CoreUI::read_cv() {
 
     auto speed_mod_b = _calibrator.correctVOctB(_hw.GetControlVoltageValue(Hardware::CV_V_OCT_B));
     val.so_b = speed_mod_b;
-    deck_b.slices().pitch_speed_mod_in(_speed_map.bipolar_pitch2delta(speed_mod_b));
+    auto speed_delta_b = _speed_map.bipolar_pitch2delta(speed_mod_b);
+    deck_b.slices().pitch_speed_mod_in(speed_delta_b);
 
     auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
     auto cor_mix_mod = _calibrator.correct(Hardware::CV_CROSSFADE, mix_mod);
