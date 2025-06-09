@@ -194,42 +194,42 @@ void AppImpl::_on_test_finish() {
 void AppImpl::logDebugInfo()
 {
     auto& v = Expose::values();
-    for (auto l: v.layer) {
-        if (l) {
-            Log::PrintLine("S %d %d %d %d %d %d %d %d L %d %d %d %d", v.vox[0], v.vox[1], v.vox[2], v.vox[3], v.vox[4], v.vox[5], v.vox[6], v.vox[7], v.layer[0], v.layer[1], v.layer[2], v.layer[3]);        
-            v.vox.fill(0);
-            v.layer.fill(0);
-            break;
-        }
-    }
+    // for (auto l: v.layer) {
+    //     if (l) {
+    //         Log::PrintLine("S %d %d %d %d %d %d %d %d L %d %d %d %d", v.vox[0], v.vox[1], v.vox[2], v.vox[3], v.vox[4], v.vox[5], v.vox[6], v.vox[7], v.layer[0], v.layer[1], v.layer[2], v.layer[3]);        
+    //         v.vox.fill(0);
+    //         v.layer.fill(0);
+    //         break;
+    //     }
+    // }
 
-    if (v.p1 != 0) {
-        Log::PrintLine("P1 %d", v.p1);
-        v.p1 = 0;
-    }
+    // if (v.p1 != 0) {
+    //     Log::PrintLine("P1 %d", v.p1);
+    //     v.p1 = 0;
+    // }
 
-    if (v.p2 != 0) {
-        Log::PrintLine("P2 %d", v.p2);
-        v.p2 = 0;
-    }
+    // if (v.p2 != 0) {
+    //     Log::PrintLine("P2 %d", v.p2);
+    //     v.p2 = 0;
+    // }
 
-    if (v.p3 > -2) {
-        Log::Print("P3 ");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p3));
-        v.p3 = -2;
-    }
+    // if (v.p3 > -2) {
+    //     Log::Print("P3 ");
+    //     Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p3));
+    //     v.p3 = -2;
+    // }
 
-    if (v.p4 > -2) {
-        Log::Print("P4 ");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p4));
-        v.p4 = -2;
-    }
+    // if (v.p4 > -2) {
+    //     Log::Print("P4 ");
+    //     Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p4));
+    //     v.p4 = -2;
+    // }
 
-    if (v.p5 > -2) {
-        Log::Print("P5 ");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p5));
-        v.p5 = -2;
-    }
+    // if (v.p5 > -2) {
+    //     Log::Print("P5 ");
+    //     Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p5));
+    //     v.p5 = -2;
+    // }
 
     Log::PrintLine("SPEED A");
     Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_a));

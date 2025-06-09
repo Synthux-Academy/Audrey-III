@@ -6,6 +6,7 @@
             "cppStandard": "gnu++17",
             "defines": [
                 "_DEBUG",
+                "DEBUG",
                 "UNICODE",
                 "_UNICODE",
                 "__arm__",
@@ -40,7 +41,7 @@
             "cppStandard": "gnu++17",
             "defines": [
                 "_DEBUG",
-                "DEBUG=1",
+                "DEBUG",
                 "UNICODE",
                 "_UNICODE",
                 "__arm__",
