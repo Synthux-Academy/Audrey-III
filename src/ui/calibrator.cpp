@@ -64,11 +64,12 @@ void Calibrator::collect()
 {
     if (_state[0] == State::collecting) return; //States are synchronized
     std::memset(&_state, int(State::collecting), 2 * sizeof(State));
-    _collect(Hardware::CV_V_OCT_A);
-    _collect(Hardware::CV_V_OCT_B);
+    auto res_a = _collect(Hardware::CV_V_OCT_A);
+    auto res_b = _collect(Hardware::CV_V_OCT_B);
+    if (res_a && res_b) next();
 }
 
-void Calibrator::_collect(Hardware::CvInputId id) {
+bool Calibrator::_collect(Hardware::CvInputId id) {
     auto state_idx = id == Hardware::CV_V_OCT_A ? 0 : 1;
 
     auto avg = 0.f;
@@ -89,6 +90,7 @@ void Calibrator::_collect(Hardware::CvInputId id) {
             else { 
                 target->neg3v = avg;
                 _state[state_idx] = State::ok; 
+                return true;
             }
             break;
 
@@ -99,6 +101,7 @@ void Calibrator::_collect(Hardware::CvInputId id) {
             else { 
                 target->neg1v = avg; 
                 _state[state_idx] = State::ok; 
+                return true;
             }
             break;
 
@@ -109,6 +112,7 @@ void Calibrator::_collect(Hardware::CvInputId id) {
             else { 
                 target->pos1v = avg; 
                 _state[state_idx] = State::ok; 
+                return true;
             }
             break;
 
@@ -119,9 +123,12 @@ void Calibrator::_collect(Hardware::CvInputId id) {
             else { 
                 target->pos3v = avg; 
                 _state[state_idx] = State::ok; 
+                return true;
             }
             break;
     }
+
+    return false;
 }
 
 

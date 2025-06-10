@@ -26,7 +26,6 @@ public:
     void process();
     void read_cv();
 
-    bool read_clock() { return false; }
     void show_rec();
 
     void set_lfo(const float a, const float b)  {
@@ -46,6 +45,7 @@ private:
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();
+    void _read_gate();
 
     void _on_pad_touch(Hardware::Pad pad);
     void _on_pad_release(Hardware::Pad pad);
@@ -59,7 +59,7 @@ private:
 
     Hardware& _hw;
     Core& _core;
-
+    Settings& _settings;
     Calibrator _calibrator;
 
     daisy::UiEventQueue _ui_queue;

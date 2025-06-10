@@ -51,6 +51,7 @@ class AppImpl {
 
     #if DEBUG
     StopwatchTimer _log_timer;
+    bool _log_enabled;
     void logDebugInfo();
     #endif
 
@@ -124,6 +125,10 @@ void AppImpl::Init()
     Log::StartLog(false);
 #if DEBUG
     _log_timer.Init();
+    std::bitset<8> sr2 = ~_hw.GetShiftRegState(1);
+    if (sr2.test(6)) {
+        _log_enabled = true;
+    }
 #endif
 
     StartTickCallback(TickCallback, 100);
@@ -136,10 +141,10 @@ void AppImpl::Init()
     audio.Start(AudioCallback);
 
     _settings.read();
-
     if (!_settings.is_current()) {
         auto on_test_finish = std::bind(&AppImpl::_on_test_finish, this);
         _test.Run(on_test_finish);
+        _log_enabled = true;
     }
 }
 
@@ -154,7 +159,7 @@ void AppImpl::Loop()
         _ui.process();
         _core.prepare();
         #if DEBUG
-        if(_log_timer.HasPassedMs(50))
+        if(_log_timer.HasPassedMs(250))
         {
             logDebugInfo();
             _log_timer.Restart();
@@ -231,6 +236,7 @@ void AppImpl::logDebugInfo()
     //     v.p5 = -2;
     // }
 
+    if (!_log_enabled) return;
     Log::PrintLine("SPEED A");
     Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_a));
     Log::PrintLine("SPEED B");

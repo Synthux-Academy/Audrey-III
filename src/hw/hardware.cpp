@@ -10,7 +10,7 @@ static constexpr Pin kLEDDataPin = seed::D17;
 static constexpr Pin kClockInputPin  = seed::D3;
 static constexpr Pin kGateAInputPin  = seed::D1;
 static constexpr Pin kGateAOutputPin = seed::D31;
-static constexpr Pin kGateBInputPin  = seed::D4;
+static constexpr Pin kGateBInputPin  = seed::D0;
 static constexpr Pin kGateBOutputPin = seed::D32;
 
 static constexpr Pin kSRDataPin  = seed::D27;

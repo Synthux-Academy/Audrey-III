@@ -9,6 +9,7 @@ using namespace daisy;
 CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw     { hw },
 _core   { core },
+_settings { settings },
 _calibrator { Calibrator(hw, settings) }
 {};
 
@@ -63,6 +64,7 @@ void CoreUI::process()
     _process_ui_queue();
     _process_midi();
     _process_switches();
+    _read_gate();
     
     // Every 500ms toggle MIDI note out and gate outs
     if(_midi_timer.HasPassedMs(500))
@@ -157,6 +159,24 @@ void CoreUI::read_cv() {
     auto cor_mix_mod = _calibrator.correct(Hardware::CV_CROSSFADE, mix_mod);
     val.cf = cor_mix_mod;
     _core.mix_mod_in(cor_mix_mod);
+}
+
+void CoreUI::_read_gate()
+{
+    static auto a_was_high = false;
+    if (_hw.GetGateInputAState()) {
+        if (!a_was_high && _calibrator.phase() == Calibrator::Phase::calibrating) {
+            _calibrator.collect();
+        }
+        a_was_high = true;
+    }
+    else {
+        a_was_high = false;
+    }
+
+    // if (_hw.GetGateInputBState()) {
+        
+    // }
 }
 
 void CoreUI::_process_ui_queue()
@@ -336,16 +356,14 @@ void CoreUI::_process_switches()
     if(sr2.test(6)) {
         if (_was_tapped) return;
         _was_tapped = true;
-        if (_is_alt_touched) {
-            if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-                _calibrator.apply_and_exit();
-            }
-            else {
-                _core.driver().toggle_external_sync();
-            }
+        if (_calibrator.phase() == Calibrator::Phase::calibrating) {
+            if (!_is_alt_touched) _settings.write();
+            _calibrator.apply_and_exit();
+            return;
         }
-        else if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-            //TODO store settings
+        
+        if (_is_alt_touched) {
+            _core.driver().toggle_external_sync();
         }
         else {
             _core.driver().tap();
@@ -373,16 +391,6 @@ void CoreUI::show_rec() {
 
 void CoreUI::_draw_leds() 
 {
-    // --- Gate I/O ---
-    // if(_hw.GetGateInputAState())
-    // {
-    //     _hw.leds.Set(Hardware::LED_GATE_OUT_A, 0xff0000, 1.0f);
-    // }
-    // if(_hw.GetGateInputBState())
-    // {
-    //     _hw.leds.Set(Hardware::LED_GATE_OUT_B, 0xff0000, 1.0f);
-    // }
-
     if (_calibrator.phase() != Calibrator::Phase::idle) {
         _guide_calibration();
         return;
