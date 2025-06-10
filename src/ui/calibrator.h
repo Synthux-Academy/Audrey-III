@@ -59,7 +59,7 @@ private:
     bool _collect(Hardware::CvInputId);
 
     static constexpr uint8_t kMaxAvgCount = 50;
-    static constexpr float kDeviationTolerance = 0.00333f; //~20cents 
+    static constexpr float kDeviationTolerance = 0.02f; //120cents 
     
     Hardware& _hw;
     Settings& _settings;
