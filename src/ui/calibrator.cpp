@@ -39,13 +39,16 @@ void Calibrator::_calibrate()
 void Calibrator::next() 
 {
     if (_state[0] == State::collecting || _state[0] == State::deviation || _state[1] == State::deviation) return;
+    auto went_next = false;
     switch (_step) {
-        case Step::neg3v: _step = Step::neg1v; break;
-        case Step::neg1v: _step = Step::pos1v; break;
-        case Step::pos1v: _step = Step::pos3v; break;
+        case Step::neg3v: _step = Step::neg1v; went_next = true; break;
+        case Step::neg1v: _step = Step::pos1v; went_next = true; break;
+        case Step::pos1v: _step = Step::pos3v; went_next = true; break;
         case Step::pos3v: break;
     }
-    std::memset(&_state, int(State::waiting), 2 * sizeof(State));
+    if (went_next) { 
+        std::memset(&_state, int(State::waiting), 2 * sizeof(State));
+    }
 }
 
 void Calibrator::previous() 
