@@ -1,12 +1,16 @@
 #pragma once
 
 #include "hw/hardware.h"
+#include "nocopy.h"
 
 namespace spotykach {
 
 class Settings {
 public:
     static constexpr uint8_t kDataVersion = 5;
+
+    Settings() = default;
+    ~Settings() = default;
 
     struct Data {
         Data() { memset(&offset, 0, sizeof(float) * Hardware::CV_LAST); }
@@ -49,6 +53,8 @@ public:
 
 
 private:
+    NOCOPY(Settings)
+
     static constexpr char slug[4] = "cal";
     static constexpr uint8_t storage_version = 1;
     daisy::PersistentStorage<Data, slug, storage_version> _storage;

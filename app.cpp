@@ -142,8 +142,9 @@ void AppImpl::Init()
 
     _settings.read();
     if (!_settings.is_current()) {
-        auto on_test_finish = std::bind(&AppImpl::_on_test_finish, this);
-        _test.Run(on_test_finish);
+        // auto on_test_finish = std::bind(&AppImpl::_on_test_finish, this);
+        // _test.Run(on_test_finish);
+        _on_test_finish();
         _log_enabled = true;
     }
 }
