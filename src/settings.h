@@ -23,7 +23,11 @@ public:
 
         bool operator != (const Data& other) const { return true; }
     };
-    
+
+    void init(Hardware& hw) {
+        _storage.Init(hw.seed.qspi, _data, storage_version);
+    }
+
     inline bool is_user_defined() 
     {
         return static_cast<int>(_storage.GetState()) == 2; //USER
