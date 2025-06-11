@@ -147,6 +147,9 @@ void AppImpl::Init()
         _test.Run(on_test_finish);
         _log_enabled = true;
     }
+    else {
+        _ui.calibrate();
+    }
 }
 
 void AppImpl::Loop()

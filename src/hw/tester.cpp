@@ -336,7 +336,7 @@ void Tester::drawTestState()
     const uint16_t ring_val_b
         = _hw.GetAnalogControlValue((Hardware::AnalogControlId)last_pot_moved_b)
           * Hardware::kNumLedsPerRing;
-    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
+    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i += 2)
     {
         // start at bottom, wrap clockwise
         uint16_t ledidx_a = Hardware::LED_RING_A;

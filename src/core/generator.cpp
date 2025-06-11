@@ -66,15 +66,7 @@ void Generator::set_shape(const float norm)
 void Generator::start_mod_in(const float value) 
 {
   if (!_start_mod_on) return;
-  auto v = value;
-  if (ref == 1) {
-    Expose::values().pm_a = value;
-  }
-  else {
-    Expose::values().pm_b = value;
-  }
-  
-  _start_mod_offset = v;
+  _start_mod_offset = value;
   if (std::abs(_start_mod_offset < 0.01)) {
     _start_mod_offset = 0.f;
   }
@@ -135,12 +127,6 @@ bool Generator::set_speed(const float speed)
 
 void Generator::pitch_speed_mod_in(const float value) { 
     _speed_mod_offset = value; 
-    if (ref == 1) {
-      Expose::values().so_a = value;
-    }
-    else {
-      Expose::values().so_b = value;
-    }
     if (std::abs(_speed_mod_offset) < 0.01) {
       _speed_mod_offset = 0.f;
     }
