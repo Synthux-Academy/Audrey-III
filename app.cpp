@@ -125,10 +125,6 @@ void AppImpl::Init()
     Log::StartLog(false);
 #if DEBUG
     _log_timer.Init();
-    std::bitset<8> sr2 = ~_hw.GetShiftRegState(1);
-    if (sr2.test(6)) {
-        _log_enabled = true;
-    }
 #endif
 
     StartTickCallback(TickCallback, 100);
