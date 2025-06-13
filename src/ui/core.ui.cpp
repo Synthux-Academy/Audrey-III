@@ -165,20 +165,19 @@ void CoreUI::read_cv() {
 
 void CoreUI::_read_gate()
 {
-    static auto a_was_high = false;
-    if (_hw.GetGateInputAState()) {
-        if (!a_was_high && _calibrator.phase() == Calibrator::Phase::calibrating) {
-            _calibrator.collect();
-        }
-        a_was_high = true;
+    auto a_high = _hw.GetGateInputAState();
+    if (a_high && !_gate_in.test(0)) {
+        auto e = make_event();
+        _core.deck(Deck::A).trigger(&e);
     }
-    else {
-        a_was_high = false;
+    _gate_in.set(0, a_high);
+    
+    auto b_high = _hw.GetGateInputBState();
+    if (b_high && !_gate_in.test(1)) {
+        auto e = make_event();
+        _core.deck(Deck::B).trigger(&e);
     }
-
-    // if (_hw.GetGateInputBState()) {
-        
-    // }
+    _gate_in.set(1, b_high);
 }
 
 void CoreUI::_process_ui_queue()

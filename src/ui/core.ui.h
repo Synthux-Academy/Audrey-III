@@ -91,6 +91,8 @@ private:
 
     bool _tempo_tap;
 
+    std::bitset<2> _gate_in;
+
     daisy::StopwatchTimer _led_timer;
     daisy::StopwatchTimer _midi_timer;
     uint16_t _last_pot_moved_a;
