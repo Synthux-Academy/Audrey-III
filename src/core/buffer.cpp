@@ -19,7 +19,7 @@ void Buffer::set_recording(const bool is_rec_on) {
     _win.set_recording(is_rec_on);
 };
 
-void Buffer::read(size_t frame, float& out0, float& out1) {
+void Buffer::read(const float frame, float& out0, float& out1) {
     float win_out[2];
     _win.read(frame, win_out[0], win_out[1]);
     out0 += win_out[0];

@@ -14,7 +14,7 @@ class Buffer {
   
     void init(float **buf, const size_t length);
 
-    void read(size_t frame, float& out0, float& out1);
+    void read(const float frame, float& out0, float& out1);
     void write(const float in0, const float in1);
     void clear();
 
