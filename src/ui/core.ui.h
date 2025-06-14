@@ -92,14 +92,10 @@ private:
     bool _tempo_tap;
 
     std::bitset<2> _gate_in;
+    daisy::StopwatchTimer _gate_a_timer;
+    daisy::StopwatchTimer _gate_b_timer;
 
     daisy::StopwatchTimer _led_timer;
-    daisy::StopwatchTimer _midi_timer;
-    uint16_t _last_pot_moved_a;
-    uint16_t _last_pot_moved_b;
-    bool    _test_note_on;
-    bool    _midi_in_note_on;
-    uint8_t _midi_in_nn;
 
     SpeedMap<60> _speed_map;
 

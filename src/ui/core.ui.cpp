@@ -17,7 +17,6 @@ void CoreUI::init() {
     _hw.StartAdcs();
 
     _led_timer.Init();
-    _midi_timer.Init();
     _blink_timer.Init();
     _rotate_play_timer.Init();
     _play_inc_a = 15;
@@ -25,8 +24,6 @@ void CoreUI::init() {
 
     _hold_clear_a.init();
     _hold_clear_b.init();
-
-    _test_note_on = false;
 
     _deck_a_mix.Set(.5f);
     _deck_b_mix.Set(.5f);
@@ -37,8 +34,6 @@ void CoreUI::init() {
     _click_mix.Set(0.f);
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
-    _last_pot_moved_a = 0;
-    _last_pot_moved_b = 0;
 
     using namespace std::placeholders;
     auto on_touch = std::bind(&CoreUI::_on_pad_touch, this, _1);
@@ -65,23 +60,6 @@ void CoreUI::process()
     _process_midi();
     _process_switches();
     _read_gate();
-    
-    // Every 500ms toggle MIDI note out and gate outs
-    if(_midi_timer.HasPassedMs(500))
-    {
-        _midi_timer.Restart();
-        _test_note_on = !_test_note_on;
-        if(_test_note_on)
-        {
-            _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOn(0, 60, 127));
-        }
-        else
-        {
-            _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOff(0, 60, 64));
-        }
-        _hw.SetGateOutA(_test_note_on);
-        _hw.SetGateOutB(_test_note_on);
-    }
 
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
@@ -270,12 +248,6 @@ void CoreUI::_process_ui_queue()
                     _core.set_mix(val);
                     break;
             }
-
-            //LEDs
-            if (event.asPotMoved.id <= Hardware::CTRL_ENV_A)
-                _last_pot_moved_a = event.asPotMoved.id;
-            else if (event.asPotMoved.id <= Hardware::CTRL_ENV_B)
-                _last_pot_moved_b = event.asPotMoved.id;
         }
     }
 }
@@ -285,22 +257,22 @@ void CoreUI::_process_midi()
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents())
     {
-        auto event = _hw.midi_uart.PopEvent();
-        switch(event.type)
-        {
-            case MidiMessageType::NoteOn:
-                _midi_in_note_on = true;
-                _midi_in_nn      = event.AsNoteOn().note;
-                break;
+        // auto event = _hw.midi_uart.PopEvent();
+        // switch(event.type)
+        // {
+        //     case MidiMessageType::NoteOn:
+        //         _midi_in_note_on = true;
+        //         _midi_in_nn      = event.AsNoteOn().note;
+        //         break;
 
-            case MidiMessageType::NoteOff:
-                if(event.AsNoteOff().note == _midi_in_nn) {
-                    _midi_in_note_on = false;
-                }
-                break;
+        //     case MidiMessageType::NoteOff:
+        //         if(event.AsNoteOff().note == _midi_in_nn) {
+        //             _midi_in_note_on = false;
+        //         }
+        //         break;
 
-            default: break;
-        }
+        //     default: break;
+        // }
     }
 }
 
