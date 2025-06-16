@@ -34,7 +34,7 @@ public:
         _lfo_b = b;
     }
 
-    void calibrate();
+    void calibrate(const bool recalibrate);
 
 private:
     NOCOPY(CoreUI)

@@ -47,8 +47,8 @@ void CoreUI::init() {
     _speed_map.init();
 };
 
-void CoreUI::calibrate() {
-    _calibrator.init();
+void CoreUI::calibrate(const bool recalibrate) {
+    _calibrator.init(recalibrate);
 }
 
 void CoreUI::process() 
@@ -336,7 +336,7 @@ void CoreUI::_process_switches()
         if (_was_tapped) return;
         _was_tapped = true;
         if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-            if (!_is_alt_touched) _settings.write();
+            if (!_is_alt_touched && _calibrator.is_done()) _settings.write();
             _calibrator.apply_and_exit();
             return;
         }

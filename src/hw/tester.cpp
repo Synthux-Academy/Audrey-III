@@ -437,6 +437,7 @@ void Tester::drawTestState()
 
 // SD Card test stuff
 #define TEST_FILE_NAME "test_data"
+#define TEST_FLAG_FILE_NAME "testme"
 SdmmcHandler   sd;
 FatFSInterface fsi;
 FIL            SDFile;
@@ -454,19 +455,6 @@ void Tester::testWrite() {
     {
         buf[i] = rand() & 255;
     }
-
-    // Init SD Card
-    SdmmcHandler::Config sd_cfg;
-    sd_cfg.Defaults();
-    sd_cfg.speed = SdmmcHandler::Speed::STANDARD;
-    sd_cfg.width = SdmmcHandler::BusWidth::BITS_1;
-    sd.Init(sd_cfg);
-
-    // Links libdaisy i/o to fatfs driver.
-    fsi.Init(FatFSInterface::Config::MEDIA_SD);
-
-    // Mount SD Card
-    if(f_mount(&fsi.GetSDFileSystem(), "/", 1) != FR_OK) {}
 
     uint32_t start = System::GetNow();
 
@@ -548,4 +536,30 @@ void Tester::testRead()
     f_close(&SDFile);
 
     _card_state = SDCardTestState::done;
+}
+
+
+bool Tester::ShouldTest() {
+    // Init SD Card
+    SdmmcHandler::Config sd_cfg;
+    sd_cfg.Defaults();
+    sd_cfg.speed = SdmmcHandler::Speed::STANDARD;
+    sd_cfg.width = SdmmcHandler::BusWidth::BITS_1;
+    sd.Init(sd_cfg);
+
+    // Links libdaisy i/o to fatfs driver.
+    fsi.Init(FatFSInterface::Config::MEDIA_SD);
+
+    // Mount SD Card
+    if(f_mount(&fsi.GetSDFileSystem(), "/", 1) != FR_OK) {
+        volatile auto a = false;
+    }
+
+    auto should_test = false;
+    auto res = f_open(&SDFile, TEST_FLAG_FILE_NAME, FA_OPEN_EXISTING | FA_READ);
+    if (res == FR_OK) {
+        should_test = true;
+    }
+    f_close(&SDFile);
+    return should_test;
 }

@@ -33,11 +33,6 @@ public:
         return static_cast<int>(_storage.GetState()) == 2; //USER
     }
 
-    inline bool is_current() 
-    {
-        return is_user_defined() && _data.version == kDataVersion;
-    }
-
     inline Data& data() { 
         return _data; 
     }
@@ -49,10 +44,9 @@ public:
 
     bool write() 
     {
-        _data.version = kDataVersion;
         _storage.Save(_data);
         read();
-        return is_current();
+        return is_user_defined();
     }
 
 

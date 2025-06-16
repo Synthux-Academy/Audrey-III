@@ -33,7 +33,7 @@ public:
     Calibrator(Hardware&, Settings&);
     ~Calibrator() = default;
 
-    void init();
+    void init(const bool calibrate);
 
     void next();
     void previous();
@@ -50,6 +50,10 @@ public:
     Phase phase() const { return _phase; } 
     State state_a() const { return _state[0]; }
     State state_b() const { return _state[1]; }
+
+    bool is_done() {
+        return _phase == Phase::calibrating && _step == Step::pos3v && _state[0] == State::ok && _state[1] == State::ok;
+    }
 
 private:
     NOCOPY(Calibrator)

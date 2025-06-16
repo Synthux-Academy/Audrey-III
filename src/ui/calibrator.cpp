@@ -13,9 +13,9 @@ Calibrator::Calibrator(Hardware& hw, Settings& settings):
     _state      { State::waiting }
     {};
 
-void Calibrator::init() 
+void Calibrator::init(const bool calibrate) 
 {
-    if (!_settings.is_user_defined() || !_settings.is_current()) {
+    if (calibrate) {
         if (_phase != Phase::idle) return;
         _collect_offset();
         _calibrate();
@@ -55,7 +55,7 @@ void Calibrator::previous()
 {
     if (_state[0] == State::collecting) return;
     switch (_step) {
-        case Step::neg3v: init(); break;
+        case Step::neg3v: init(true); break;
         case Step::neg1v: _step = Step::neg3v; break;
         case Step::pos1v: _step = Step::neg1v; break;
         case Step::pos3v: _step = Step::pos1v; break;

@@ -15,6 +15,8 @@ class Tester
     Tester(Hardware&);
     ~Tester() = default;
 
+    bool ShouldTest();
+
     void Run(std::function<void()> on_finish);
     void Process();
 
