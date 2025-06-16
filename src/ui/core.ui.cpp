@@ -43,7 +43,7 @@ void CoreUI::init() {
 
     auto on_tick = std::bind(&CoreUI::_on_tick, this);
     _core.driver().set_on_tick(on_tick);
-    
+
     _speed_map.init();
 };
 
@@ -59,7 +59,7 @@ void CoreUI::process()
     _process_ui_queue();
     _process_midi();
     _process_switches();
-    _read_gate();
+    _process_gate_in();
 
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
@@ -141,21 +141,27 @@ void CoreUI::read_cv() {
     _core.mix_mod_in(cor_mix_mod);
 }
 
-void CoreUI::_read_gate()
+void CoreUI::_process_gate_in()
 {
     auto a_high = _hw.GetGateInputAState();
     if (a_high && !_gate_in.test(0)) {
+        _gate_a_interval.start();
+    }
+    _gate_in.set(0, a_high);
+    if (_gate_a_interval.is_passed() && _gate_in.test(0)) {
         auto e = make_event();
         _core.deck(Deck::A).trigger(&e);
     }
-    _gate_in.set(0, a_high);
     
     auto b_high = _hw.GetGateInputBState();
     if (b_high && !_gate_in.test(1)) {
-        auto e = make_event();
-        _core.deck(Deck::B).trigger(&e);
+        _gate_b_interval.start();
     }
     _gate_in.set(1, b_high);
+    if (_gate_b_interval.is_passed() && _gate_in.test(1)) {
+        auto e = make_event();
+        _core.deck(Deck::B).trigger(&e);
+    } 
 }
 
 void CoreUI::_process_ui_queue()

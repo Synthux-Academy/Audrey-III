@@ -14,6 +14,7 @@
 #include "mvalue.h"
 #include "speed.map.h"
 #include "calibrator.h"
+#include "time.iterval.h"
 
 namespace spotykach { 
 
@@ -45,7 +46,7 @@ private:
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();
-    void _read_gate();
+    void _process_gate_in();
 
     void _on_pad_touch(Hardware::Pad pad);
     void _on_pad_release(Hardware::Pad pad);
@@ -92,8 +93,8 @@ private:
     bool _tempo_tap;
 
     std::bitset<2> _gate_in;
-    daisy::StopwatchTimer _gate_a_timer;
-    daisy::StopwatchTimer _gate_b_timer;
+    TimeInterval<8> _gate_a_interval;
+    TimeInterval<8> _gate_b_interval;
 
     daisy::StopwatchTimer _led_timer;
 

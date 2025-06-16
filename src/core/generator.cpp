@@ -145,6 +145,8 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
   auto& s = _slices[vox_idx];
   auto buf_length = _buffer->length();
   
+  _increment = _target_increment;
+
   s.set_start(_start);
   s.set_playhead_increment(_target_increment);
   s.set_envelope_increment(_target_increment);
