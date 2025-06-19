@@ -308,7 +308,7 @@ void CoreUI::_process_switches()
     else _core.set_lfo_a_type(LFO::Type::random);
 
     // Mode A switch
-    if(sr1.test(6))         deck_a.set_mode(Mode::Poly); //Drift
+    if(sr1.test(6))         deck_a.set_mode(Mode::Chord);
     else if(sr1.test(7))    deck_a.set_mode(Mode::Mono);
     else                    deck_a.set_mode(Mode::Poly);
 
@@ -322,7 +322,7 @@ void CoreUI::_process_switches()
     else _core.set_lfo_b_type(LFO::Type::sine); //sine
 
     // Mode B switch
-    if(sr2.test(2))         deck_b.set_mode(Mode::Poly); //Drift
+    if(sr2.test(2))         deck_b.set_mode(Mode::Chord);
     else if(sr2.test(3))    deck_b.set_mode(Mode::Mono);
     else                    deck_b.set_mode(Mode::Poly);
 
