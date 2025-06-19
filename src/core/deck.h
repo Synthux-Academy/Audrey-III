@@ -110,6 +110,7 @@ private:
     void _resolve_in_out_mix();
     
     void _resolve_length();
+    void _quantize_length(const float);
     
     void _resolve_playhead();
     void _do_play();
@@ -122,7 +123,7 @@ private:
     void _on_slice_stop(const uint8_t vox_idx);
 
     std::array<daisysp::Svf, 2> _fltr;
-    Dispatcher<Generator::kSlicesCount> _dispatcher;
+    Dispatcher<Generator::kVoxCount> _dispatcher;
     Detector        _detector;
     Buffer          _buffer;
     XFade           _inout_mix;

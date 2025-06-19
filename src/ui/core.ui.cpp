@@ -286,12 +286,6 @@ void CoreUI::_process_switches()
     auto& deck_a = _core.deck(Deck::A);
     auto& deck_b = _core.deck(Deck::B);
 
-    // If boot button held for 3s, reset into bootloader mode for update
-    if (_hw.GetBootButtonHeldTime() >= 3000)
-    {
-        System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
-    }
-
     // construct into 8-bit set from inverted bitmask state
     // (all inputs are inverted due to pullups)
     std::bitset<8> sr1 = ~_hw.GetShiftRegState(0);

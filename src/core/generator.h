@@ -21,7 +21,7 @@ public:
     Count
   };
 
-  static constexpr uint8_t kSlicesCount = 4;
+  static constexpr uint8_t kVoxCount = 4;
 
   Generator();
   ~Generator() = default;
@@ -77,7 +77,7 @@ private:
   int32_t _start_offset();
 
   Buffer* _buffer;
-  std::array<Slice, kSlicesCount> _slices;
+  std::array<Slice, kVoxCount> _slices;
 
   float _start;
   float _start_mod_offset;

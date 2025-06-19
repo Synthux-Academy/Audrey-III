@@ -3,13 +3,15 @@
 
 using namespace spotykach;
 
-Drifter::Drifter(Generator& gen, Dispatcher<Generator::kSlicesCount>& dis):
+Drifter::Drifter(Generator& gen, Dispatcher<Generator::kVoxCount>& dis):
 _generator  { gen },
 _dispatcher { dis } 
 {
     std::memset(_event.data(), 0, sizeof(Event) * kLayerCount);
     _start.fill(0.f);
     _length.fill(1.f);
+    _vox_to_layer.fill(kNone);
+    _layer_to_vox.fill(kNone);
 };
 
 void Drifter::layer(const Event* event, const uint8_t vox_idx) {
@@ -35,14 +37,18 @@ void Drifter::layer(const Event* event, const uint8_t vox_idx) {
     }
 };
 
-void Drifter::set_drift(const float start) {
-    _start[0] = 0;
-    _start[1] = .1f + .3f * start;
-    _start[2] = .2f + .4f * start;
+void Drifter::set_drift(const float drift) 
+{
+    _start[0] = drift;
+    _start[1] = 1.1f * drift;
+    _start[2] = 1.45f * drift;
+    //TODO set to generator
 };
 
-void Drifter::set_length(const float length) {
+void Drifter::set_length(const float length) 
+{
     _length[0] = length;
     _length[1] = 0.5 * length;
     _length[2] = 0.3 * length;
+    //TODO set to generator
 };

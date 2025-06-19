@@ -185,22 +185,31 @@ void Deck::set_length(const float norm_length)
     _norm_length = norm_length;
     _resolve_length();
 };
-
 void Deck::length_mod_in(const float val) {
     if (!_length_mod_on) return;
     _length_mod = val;
     _resolve_length();
 }
-
 void Deck::_resolve_length() {
-    auto sliced = _mode == Mode::Poly;
-    auto norm_length = 1.f;
-    norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
+    auto norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
+    switch (_mode) {
+        case Mode::Mono:
+            _generator.set_length(norm_length, false);
+            break;
 
-    _generator.set_length(norm_length, sliced);
+        case Mode::Poly:
+            _generator.set_length(norm_length, true);
+            _quantize_length(norm_length);
+            break;
 
-    if (!(sliced && _max_loop_ticks > 0)) return;
-
+        case Mode::Chord: 
+            _drifter.set_length(norm_length); 
+            break;
+    }
+}
+void Deck::_quantize_length(const float norm_length) 
+{
+    if (_max_loop_ticks == 0) return;
     auto loop_ticks = static_cast<uint16_t>(std::round(norm_length * _max_loop_ticks));
     if (_max_loop_ticks > 0) loop_ticks = std::max(static_cast<uint16_t>(1), loop_ticks);
     if (!is_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
