@@ -551,9 +551,7 @@ bool Tester::ShouldTest() {
     fsi.Init(FatFSInterface::Config::MEDIA_SD);
 
     // Mount SD Card
-    if(f_mount(&fsi.GetSDFileSystem(), "/", 1) != FR_OK) {
-        volatile auto a = false;
-    }
+    if (f_mount(&fsi.GetSDFileSystem(), "/", 1) != FR_OK) {}
 
     auto should_test = false;
     auto res = f_open(&SDFile, TEST_FLAG_FILE_NAME, FA_OPEN_EXISTING | FA_READ);

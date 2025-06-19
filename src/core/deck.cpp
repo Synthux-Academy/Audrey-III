@@ -22,7 +22,7 @@ _max_loop_ticks      { 0 },
 _loop_ticks          { 0 },
 _through_loop_ticks  { 0 },
 _active_slices_count { 0 },
-_mode                { Mode::Loop },
+_mode                { Mode::Mono },
 _is_armed            { false },
 _is_play_queued      { false },
 _is_record_queued    { false },
@@ -68,7 +68,7 @@ void Deck::set_mode(const Mode new_mode)
 
     Event e;
     switch (_mode) {
-        case Mode::Loop:
+        case Mode::Mono:
             _resolve_length();
             _dispatcher.set_mode(DispatcherMode::Mono);
             _generator.set_snap_step(0.f);
@@ -80,7 +80,7 @@ void Deck::set_mode(const Mode new_mode)
             }
             break;
 
-        case Mode::Slice:
+        case Mode::Poly:
             if (is_overdubbing()) _set_buf_armed(false);
             _set_grid();
             _resolve_length();
@@ -91,7 +91,7 @@ void Deck::set_mode(const Mode new_mode)
             _generator.apply_pitch();
             break;
         
-        case Mode::Drift:   
+        case Mode::Chord:   
             _resolve_length();
             _dispatcher.set_mode(DispatcherMode::Chord);
             _generator.set_speed_mode(SpeedMode::Tape);
@@ -108,13 +108,13 @@ void Deck::set_mode(const Mode new_mode)
 void Deck::trigger(Event* event, const bool ephemeral, const bool hold) 
 {
     if (_track.is_recording() && !ephemeral) {
-        if (_mode == Mode::Slice && _track.is_empty()) {
+        if (_mode == Mode::Poly && _track.is_empty()) {
             _dispatcher.all_off();
         }
         _track.add_event(event);
     }
 
-    if (_mode == Mode::Drift) {
+    if (_mode == Mode::Chord) {
         _dispatcher.all_off();
         _drifter.layer(event);
     }
@@ -128,13 +128,13 @@ void Deck::toggle_recording() {
         _set_buf_armed(false);
     }
     else if (is_playing()) { // playing, not recording
-        if (_mode != Mode::Slice) { //no overdub in slice mode
+        if (_mode != Mode::Poly) { //no overdub in slice mode
             _is_armed = true;
             _start_recording();
         }
     }
     else if (is_recording()) { //recording, not playing
-        if (_mode == Mode::Loop) {
+        if (_mode == Mode::Mono) {
             _resolve_length();
             toggle_play();
             _is_cut_queued = true;
@@ -151,12 +151,12 @@ void Deck::_set_buf_armed(const bool on)
     if (on) {
         _buffer.shift_window();
         switch (_mode) {
-            case Mode::Loop: _detector.set_armed(true); break;
-            case Mode::Slice: _is_record_queued = true; break;
-            case Mode::Drift: break;
+            case Mode::Mono: _detector.set_armed(true); break;
+            case Mode::Poly: _is_record_queued = true; break;
+            case Mode::Chord: break;
         }
     }
-    else if (_mode == Mode::Loop) {
+    else if (_mode == Mode::Mono) {
         _stop_recording();
         _resolve_length();
     }  
@@ -194,7 +194,7 @@ void Deck::length_mod_in(const float val) {
 }
 
 void Deck::_resolve_length() {
-    auto sliced = _mode == Mode::Slice;
+    auto sliced = _mode == Mode::Poly;
     auto norm_length = 1.f;
     // if (!is_overdubbing()) norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
     norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
@@ -220,7 +220,7 @@ void Deck::_resolve_playhead() {
 void Deck::tick(const bool common_tick, const bool quarter) 
 {
     if (common_tick) {
-        if (_mode == Mode::Slice && quarter) {
+        if (_mode == Mode::Poly && quarter) {
             _clock_recording();
             _play_if_pending();
         }
@@ -285,7 +285,7 @@ void Deck::toggle_play()
             return;
         }
 
-        if (!_track.is_empty() || _mode == Mode::Slice) {
+        if (!_track.is_empty() || _mode == Mode::Poly) {
             _is_play_queued = true;
             return;
         }
@@ -316,7 +316,7 @@ void Deck::clear_sequence() {
     _track.set_recording(false);
     _track.clear();
     _dispatcher.all_off();
-    if (_mode == Mode::Slice && _is_playing) {
+    if (_mode == Mode::Poly && _is_playing) {
         auto e = make_event();
         trigger(&e, true, true);
     }
@@ -325,16 +325,16 @@ void Deck::clear_sequence() {
 void Deck::_do_play() {
     Event e;
     switch (_mode) {
-        case Mode::Loop: 
+        case Mode::Mono: 
             e = make_event();
             _dispatcher.event_on(&e);    
             break;
 
-        case Mode::Slice: 
+        case Mode::Poly: 
             // going to be triggered from _internal_event
             break;
 
-        case Mode::Drift:
+        case Mode::Chord:
             e = make_event();
             _drifter.layer(&e);
             break;
@@ -359,7 +359,7 @@ void Deck::process(const float in0, const float in1, float& out0, float& out1)
 
     _generator.process(bus[0], bus[1]);
 
-    if (_mode == Mode::Loop) {
+    if (_mode == Mode::Mono) {
         for (size_t i = 0; i < _fltr.size(); i++) {
             _fltr[i].Process(bus[i]);
             bus[i] = _fltr[i].Low();
@@ -393,7 +393,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
     if (track_tick) event = _track.event();
 
     // Clocked //////////////////////////////////////
-    if (_mode == Mode::Slice && common_tick) {
+    if (_mode == Mode::Poly && common_tick) {
         if (++_through_loop_ticks >= _max_loop_ticks) {
             _through_loop_ticks = 0;
         }
@@ -424,14 +424,14 @@ void Deck::_on_slice_stop(const uint8_t vox_idx)
     if (!_is_playing) return;
     Event e;
     switch (_mode) {
-        case Mode::Loop:
+        case Mode::Mono:
             e = make_event();
             _dispatcher.event_on(&e);
             break;
         
-        case Mode::Slice: break;
+        case Mode::Poly: break;
 
-        case Mode::Drift:
+        case Mode::Chord:
             e = make_event();
             _drifter.layer(&e, vox_idx);
             break;

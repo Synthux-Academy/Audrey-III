@@ -5,9 +5,8 @@
 namespace spotykach {
 
 enum Mode: uint8_t {
-    Loop,
-    Slice, 
-    Drift
+    Mono,
+    Poly, 
+    Chord
 };
-
 };

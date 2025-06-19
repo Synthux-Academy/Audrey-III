@@ -187,7 +187,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_A:
-                    if (deck_a.mode() == Mode::Drift) {
+                    if (deck_a.mode() == Mode::Chord) {
                         deck_a.drifter().set_drift(val);
                     }
                     else deck_a.slices().set_start(val);
@@ -201,7 +201,7 @@ void CoreUI::_process_ui_queue()
                     if (_is_alt_touched) {
                         val = _speed_map.norm2speed(val);
                     }
-                    if (deck_a.mode() == Mode::Slice) deck_a.slices().set_pitch(val);
+                    if (deck_a.mode() == Mode::Poly) deck_a.slices().set_pitch(val);
                     else _middle_pitch_a = deck_a.slices().set_speed(val);
                     break;
 
@@ -224,7 +224,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_B: 
-                    if (deck_b.mode() == Mode::Drift) {
+                    if (deck_b.mode() == Mode::Chord) {
                         deck_b.drifter().set_drift(val);
                     }
                     else deck_b.slices().set_start(val, _is_alt_touched);
@@ -238,7 +238,7 @@ void CoreUI::_process_ui_queue()
                     if (_is_alt_touched) {
                         val = _speed_map.norm2speed(val);
                     }
-                    if (deck_b.mode() == Mode::Slice) deck_b.slices().set_pitch(val);
+                    if (deck_b.mode() == Mode::Poly) deck_b.slices().set_pitch(val);
                     else _middle_pitch_b = deck_b.slices().set_speed(val);
                     break;
 
@@ -309,9 +309,9 @@ void CoreUI::_process_switches()
     else _core.set_lfo_a_type(LFO::Type::random);
 
     // Mode A switch
-    if(sr1.test(6))         deck_a.set_mode(Mode::Slice); //Drift
-    else if(sr1.test(7))    deck_a.set_mode(Mode::Loop);
-    else                    deck_a.set_mode(Mode::Slice);
+    if(sr1.test(6))         deck_a.set_mode(Mode::Poly); //Drift
+    else if(sr1.test(7))    deck_a.set_mode(Mode::Mono);
+    else                    deck_a.set_mode(Mode::Poly);
 
     // Size/Pos A switch
     deck_a.slices().set_start_mod_on(sr1.test(5) || !sr1.test(4));
@@ -323,9 +323,9 @@ void CoreUI::_process_switches()
     else _core.set_lfo_b_type(LFO::Type::sine); //sine
 
     // Mode B switch
-    if(sr2.test(2))         deck_b.set_mode(Mode::Slice); //Drift
-    else if(sr2.test(3))    deck_b.set_mode(Mode::Loop);
-    else                    deck_b.set_mode(Mode::Slice);
+    if(sr2.test(2))         deck_b.set_mode(Mode::Poly); //Drift
+    else if(sr2.test(3))    deck_b.set_mode(Mode::Mono);
+    else                    deck_b.set_mode(Mode::Poly);
 
     // Size/Pos B switch
     deck_b.slices().set_start_mod_on(sr2.test(1) || !sr2.test(0));
@@ -377,8 +377,8 @@ void CoreUI::_draw_leds()
 
     int mode_color_a;
     switch (_core.deck(Deck::A).mode()) {
-        case Mode::Slice: mode_color_a = kSliceColor; break;
-        case Mode::Drift: mode_color_a = kDriftColor; break;
+        case Mode::Poly: mode_color_a = kSliceColor; break;
+        case Mode::Chord: mode_color_a = kDriftColor; break;
         default: mode_color_a = kReelColor; break;
     }
     _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, 0.25f);
@@ -390,8 +390,8 @@ void CoreUI::_draw_leds()
 
     int mode_color_b;
     switch (_core.deck(Deck::B).mode()) {
-        case Mode::Slice: mode_color_b = kSliceColor; break;
-        case Mode::Drift: mode_color_b = kDriftColor; break;
+        case Mode::Poly: mode_color_b = kSliceColor; break;
+        case Mode::Chord: mode_color_b = kDriftColor; break;
         default: mode_color_b = kReelColor; break;
     }
     _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, 0.25f);
