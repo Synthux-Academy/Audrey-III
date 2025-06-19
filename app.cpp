@@ -156,7 +156,7 @@ void AppImpl::Loop()
         {
             System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
         }
-        
+
         if (is_test_running()) {
             _test.Process();
             continue;
@@ -164,6 +164,7 @@ void AppImpl::Loop()
 
         _ui.process();
         _core.prepare();
+        
         #if DEBUG
         if(_log_timer.HasPassedMs(250))
         {
