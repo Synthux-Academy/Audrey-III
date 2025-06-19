@@ -93,8 +93,8 @@ private:
     bool _tempo_tap;
 
     std::bitset<2> _gate_in;
-    TimeInterval<8> _gate_a_interval;
-    TimeInterval<8> _gate_b_interval;
+    TimeInterval<8/*ms*/> _gate_a_latency;
+    TimeInterval<8/*ms*/> _gate_b_latency;
 
     daisy::StopwatchTimer _led_timer;
 

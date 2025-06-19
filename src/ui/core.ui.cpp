@@ -47,10 +47,6 @@ void CoreUI::init() {
     _speed_map.init();
 };
 
-void CoreUI::calibrate(const bool recalibrate) {
-    _calibrator.init(recalibrate);
-}
-
 void CoreUI::process() 
 {
     _hw.ProcessDigitalControls();
@@ -142,23 +138,23 @@ void CoreUI::read_cv() {
 }
 
 void CoreUI::_process_gate_in()
-{
+{ 
     auto a_high = _hw.GetGateInputAState();
     if (a_high && !_gate_in.test(0)) {
-        _gate_a_interval.start();
+        _gate_a_latency.start();
     }
     _gate_in.set(0, a_high);
-    if (_gate_a_interval.is_passed() && _gate_in.test(0)) {
+    if (_gate_a_latency.is_passed() && _gate_in.test(0)) {
         auto e = make_event();
         _core.deck(Deck::A).trigger(&e);
     }
     
     auto b_high = _hw.GetGateInputBState();
     if (b_high && !_gate_in.test(1)) {
-        _gate_b_interval.start();
+        _gate_b_latency.start();
     }
     _gate_in.set(1, b_high);
-    if (_gate_b_interval.is_passed() && _gate_in.test(1)) {
+    if (_gate_b_latency.is_passed() && _gate_in.test(1)) {
         auto e = make_event();
         _core.deck(Deck::B).trigger(&e);
     } 
@@ -660,12 +656,6 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         default: break;
     }
 };
-
-void CoreUI::_on_tick() 
-{
-    _led_on = true;
-}
-
 void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
 {
     auto& deck = _core.deck(ref);
@@ -683,6 +673,14 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
     }
 }
 
+void CoreUI::_on_tick() 
+{
+    _led_on = true;
+}
+
+void CoreUI::calibrate(const bool recalibrate) {
+    _calibrator.init(recalibrate);
+}
 uint32_t color_from_state(Calibrator::State state) {
     switch (state) {
         case Calibrator::State::collecting: return 0x0000ff; //blue
@@ -691,7 +689,6 @@ uint32_t color_from_state(Calibrator::State state) {
         default: /* waiting */              return 0xffffff; //white
     };
 };
-
 void CoreUI::_guide_calibration() {
     auto phase = _calibrator.phase();
     if (phase == Calibrator::Phase::storing) {
