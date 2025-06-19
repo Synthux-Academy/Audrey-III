@@ -90,6 +90,7 @@ void CoreUI::process()
     }
 };
 
+// Inputs ///////////////////////////////////
 void CoreUI::read_cv() {
     auto& deck_a = _core.deck(Deck::A);
 
@@ -136,7 +137,6 @@ void CoreUI::read_cv() {
     val.cf = cor_mix_mod;
     _core.mix_mod_in(cor_mix_mod);
 }
-
 void CoreUI::_process_gate_in()
 { 
     auto a_high = _hw.GetGateInputAState();
@@ -160,6 +160,7 @@ void CoreUI::_process_gate_in()
     } 
 }
 
+// Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
     auto& deck_a = _core.deck(Deck::A); 
@@ -254,6 +255,7 @@ void CoreUI::_process_ui_queue()
     }
 }
 
+// MIDI /////////////////////////////////////
 void CoreUI::_process_midi()
 {
     _hw.midi_uart.Listen();
@@ -278,6 +280,7 @@ void CoreUI::_process_midi()
     }
 }
 
+// Switchess ////////////////////////////////
 void CoreUI::_process_switches() 
 {
     auto& deck_a = _core.deck(Deck::A);
@@ -353,6 +356,7 @@ void CoreUI::_process_switches()
     }
 }
 
+// LEDs /////////////////////////////////////
 void CoreUI::show_rec() {
     static auto led_count = 0;
     if (_led_on) {
@@ -363,7 +367,10 @@ void CoreUI::show_rec() {
         }
     }
 }
-
+void CoreUI::_on_tick() 
+{
+    _led_on = true;
+}
 void CoreUI::_draw_leds() 
 {
     if (_calibrator.phase() != Calibrator::Phase::idle) {
@@ -560,6 +567,7 @@ void CoreUI::_draw_leds()
     }
 }
 
+// PADs /////////////////////////////////////
 void CoreUI::_on_pad_touch(Hardware::Pad pad) 
 {
     auto& driver = _core.driver();
@@ -673,11 +681,7 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
     }
 }
 
-void CoreUI::_on_tick() 
-{
-    _led_on = true;
-}
-
+// Calibration //////////////////////////////
 void CoreUI::calibrate(const bool recalibrate) {
     _calibrator.init(recalibrate);
 }
