@@ -12,7 +12,7 @@ static const uint32_t kDecksCount           { 2 };
 static const uint32_t kBuffersPerDeckCount  { 1 };
 static const uint32_t kChannelsCount        { 2 };
 static const uint32_t kSampleRate           { 48000 };
-static const uint32_t kSourceMaxSeconds     { 55 };
+static const uint32_t kSourceMaxSeconds     { 42 };
 
 class SDRAMBuffer {
 public:

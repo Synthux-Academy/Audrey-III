@@ -14,7 +14,7 @@ _dispatcher { dis }
 
 void Drifter::layer(const Event* event, const uint8_t vox_idx) {
     for (uint8_t l = 0; l < kLayerCount; l++) {
-        if (vox_idx == kAnyVox || _vox_2_layer[vox_idx] == l) {
+        if (vox_idx == kAnyVox || _vox_to_layer[vox_idx] == l) {
             auto& e = _event[l];
             e.on = event->on;
             e.sustain = event->sustain;
@@ -24,10 +24,10 @@ void Drifter::layer(const Event* event, const uint8_t vox_idx) {
             e.p2_on = true;
             e.hold = l == 0; // always hold the first layer
             auto vox = _dispatcher.event_on(&e);
-            _vox_2_layer[vox] = l;
-            _layer_2_vox[l] = vox;
+            _vox_to_layer[vox] = l;
+            _layer_to_vox[l] = vox;
             Expose::values().vox[vox] = 1;
-            Expose::values().layer[_vox_2_layer[vox]] = 1;
+            Expose::values().layer[_vox_to_layer[vox]] = 1;
         }
         else {
             _event[l].on = false;

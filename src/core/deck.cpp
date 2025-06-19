@@ -182,7 +182,6 @@ void Deck::set_tempo(const float value)
 
 void Deck::set_length(const float norm_length) 
 {
-    // _norm_length = is_overdubbing() ? 1.f : norm_length;
     _norm_length = norm_length;
     _resolve_length();
 };
@@ -196,7 +195,6 @@ void Deck::length_mod_in(const float val) {
 void Deck::_resolve_length() {
     auto sliced = _mode == Mode::Poly;
     auto norm_length = 1.f;
-    // if (!is_overdubbing()) norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
     norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
 
     _generator.set_length(norm_length, sliced);

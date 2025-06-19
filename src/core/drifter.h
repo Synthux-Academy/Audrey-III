@@ -15,10 +15,10 @@ public:
     ~Drifter() = default;
 
     float start(const uint8_t layer_idx) const { return _start[layer_idx]; }
-    void set_drift(const float start);
+    void set_drift(const float);
 
     float length(const uint8_t layer_idx) const { return _length[layer_idx]; }
-    void set_length(const float length);
+    void set_length(const float);
 
     void layer(const Event* event, const uint8_t vox_idx = kAnyVox);
 
@@ -30,8 +30,8 @@ private:
     std::array<float, kLayerCount> _start;
     std::array<float, kLayerCount> _length;
 
-    std::array<uint8_t, Generator::kSlicesCount> _vox_2_layer;
-    std::array<uint8_t, kLayerCount> _layer_2_vox;
+    std::array<uint8_t, Generator::kSlicesCount> _vox_to_layer;
+    std::array<uint8_t, kLayerCount> _layer_to_vox;
 };
 
 };

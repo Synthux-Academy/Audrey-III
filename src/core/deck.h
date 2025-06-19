@@ -122,6 +122,7 @@ private:
     void _on_slice_stop(const uint8_t vox_idx);
 
     std::array<daisysp::Svf, 2> _fltr;
+    Dispatcher<Generator::kSlicesCount> _dispatcher;
     Detector        _detector;
     Buffer          _buffer;
     XFade           _inout_mix;
@@ -129,7 +130,6 @@ private:
     Divider         _pattern_divider;
     Track           _track;
     Drifter         _drifter;
-    Dispatcher<Generator::kSlicesCount> _dispatcher;
     
     float _tempo;
     float _record_tempo;
