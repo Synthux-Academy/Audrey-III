@@ -14,11 +14,11 @@ public:
     Drifter(Generator&, Dispatcher<Generator::kVoxCount>&);
     ~Drifter() = default;
 
-    float start(const uint8_t vox_idx) const;
-    void set_drift(const float);
+    void set_start(const float);
+    void set_start_offset(const float);
 
-    float length(const uint8_t vox_idx) const;
-    void set_length(const float);
+    void set_size(const float);
+    void set_size_offset(const float);
 
     void layer(const Event* event, const uint8_t vox_idx = kAnyVox);
 

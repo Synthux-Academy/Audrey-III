@@ -37,18 +37,39 @@ void Drifter::layer(const Event* event, const uint8_t vox_idx) {
     }
 };
 
-void Drifter::set_drift(const float drift) 
+float __start_at_idx(const float start, const uint8_t idx)
 {
-    _start[0] = drift;
-    _start[1] = 1.1f * drift;
-    _start[2] = 1.45f * drift;
-    //TODO set to generator
+    if (idx == 1) return 1.1f * start;
+    if (idx == 2) return 1.45f * start;
+    return start;
+}
+
+void Drifter::set_start(const float value) 
+{
+    for (auto i = 0; i < Generator::kVoxCount; i++) {
+        _start[i] = __start_at_idx(value, i);
+        _generator.set_vox_start(_start[i], i);
+    }
 };
 
-void Drifter::set_length(const float length) 
+void Drifter::set_start_offset(const float value)
 {
-    _length[0] = length;
-    _length[1] = 0.5 * length;
-    _length[2] = 0.3 * length;
-    //TODO set to generator
+    for (auto i = 0; i < Generator::kVoxCount - 1; i++) {
+        _generator.set_vox_start_offset(__start_at_idx(value, i), i);
+    }
+}
+
+float __size_at_idx(const float size, const uint8_t idx)
+{
+    if (idx == 1) return 0.5 * size;
+    if (idx == 2) return 0.3 * size;
+    return size;
+}
+
+void Drifter::set_size(const float size) 
+{
+    for (auto i = 0; i < Generator::kVoxCount - 1; i++) {
+        _length[i] = __size_at_idx(size, i);
+        
+    }
 };

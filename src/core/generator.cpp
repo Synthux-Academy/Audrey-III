@@ -4,9 +4,6 @@
 using namespace spotykach;
 
 Generator::Generator():
-
-_start            { 0.f },
-_length           { kSliceMinSize },
 _snap_step        { 1 },
 _increment        { 1.f },
 _target_increment { 1.f },
@@ -23,6 +20,10 @@ void Generator::init(Buffer* buffer)
     s.init(buffer, cnt);
     cnt ++;
   }
+  _norm_start.fill(0);
+  _norm_start_offset.fill(0);
+  _norm_size.fill(kSliceMinSize);
+  _norm_size_offset.fill(0);
 };
 
 void Generator::set_on_slice_stop(std::function<void(const uint8_t)>&& on_slice_stop) 
@@ -41,35 +42,46 @@ inline size_t __snap(T& value, const uint32_t step) {
 
 void Generator::set_start(const float value, const bool snap) 
 {
-  auto start = value * _buffer->length();
-  if (snap) __snap(start, _snap_step);
-  _start = start;
+  _norm_start.fill(value);
   if (!_discrete_param) {
-    for (auto& s: _slices) s.set_start(_start);
+    auto start = value * _buffer->length();
+    if (snap) __snap(start, _snap_step);
+    for (auto& s: _slices) s.set_start(start);
   }
 };
 
-void Generator::set_length(float norm, const bool snap) 
+void Generator::set_vox_start(const float start, const uint8_t idx) 
+{
+  _norm_start[idx] = start;
+  if (!_discrete_param) {
+    _slices[idx].set_start(start * _buffer->length());
+  }
+}
+
+void Generator::set_start_offset(const float value)
+{
+  _norm_start_offset.fill(value);
+}
+
+void Generator::set_vox_start_offset(const float value, const uint8_t idx) 
+{
+  _norm_start_offset[idx] = value;
+}
+
+void Generator::set_size(float norm, const bool snap) 
 {
   if (!snap) norm *= norm;
-  auto length = static_cast<size_t>(norm * _buffer->length()); 
-  if (snap) __snap(length, _snap_step);
-  for (auto& s: _slices) s.set_length(std::max(length, kSliceMinSize));
-  _length = length;
+  auto size = static_cast<size_t>(norm * _buffer->length()); 
+  if (snap) __snap(size, _snap_step);
+  for (auto i = 0; i < kVoxCount; i++) {
+    _slices[i].set_length(std::max(size, kSliceMinSize));
+    _norm_size[i] = size;
+  }
 }
 
 void Generator::set_shape(const float norm) 
 {
   for (auto& s: _slices) s.set_shape(norm);
-}
-
-void Generator::start_mod_in(const float value) 
-{
-  if (!_start_mod_on) return;
-  _start_mod_offset = value;
-  if (std::abs(_start_mod_offset < 0.01)) {
-    _start_mod_offset = 0.f;
-  }
 }
 
 void Generator::set_speed_mode(const SpeedMode mode) 
@@ -143,32 +155,32 @@ void Generator::set_reverse(const bool value)
 void Generator::trigger(const uint8_t vox_idx, const Event* event) 
 {
   auto& s = _slices[vox_idx];
-  auto buf_length = _buffer->length();
+  auto buf_size = _buffer->length();
   
   _increment = _target_increment;
 
-  s.set_start(_start);
+  s.set_start(_norm_start[vox_idx] * buf_size);
   s.set_playhead_increment(_target_increment);
   s.set_envelope_increment(_target_increment);
   
   if (event->p1_on) {
-    s.set_start(event->p1 * static_cast<float>(buf_length));
+    s.set_start(event->p1 * static_cast<float>(buf_size));
   }
 
   if (event->p2_on) {
-    auto length = static_cast<size_t>(event->p2 * buf_length);
+    auto length = static_cast<size_t>(event->p2 * buf_size);
     s.set_length(length);
   }
 
-  s.set_start_offset(_start_offset());
+  s.set_start_offset(_start_offset(vox_idx));
   s.set_playhead_increment_offset(_speed_mod_offset);
   
   s.trigger(event->sustain);
 };
 
-int32_t Generator::_start_offset() 
+int32_t Generator::_start_offset(const uint8_t idx) 
 {
-  auto mod_offset = _start_mod_offset * _buffer->length();
+  auto mod_offset = _norm_start_offset[idx] * _buffer->length();
   __snap(mod_offset, _snap_step);
   return mod_offset;
 }

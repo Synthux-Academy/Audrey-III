@@ -180,15 +180,51 @@ void Deck::set_tempo(const float value)
     }
 };
 
+// Start //////////////////////////////////////////
+void Deck::set_start(const float val) 
+{
+    _norm_start = val;
+    _resolve_start();
+}
+void Deck::set_start_mod_on(const bool on)
+{
+    _start_mod_on = on;
+    if (!on) {
+        _start_mod = 0.f;
+        _resolve_start();
+    }
+}
+void Deck::start_mod_in(const float val)
+{
+    if (!_start_mod_on) return;
+    _start_mod = val;
+    if (std::abs(_start_mod < 0.002)) _start_mod = 0.f;
+    _resolve_start();
+}
+void Deck::_resolve_start() 
+{
+    
+}
+
+// Length /////////////////////////////////////////
 void Deck::set_length(const float norm_length) 
 {
     _norm_length = norm_length;
     _resolve_length();
 };
-void Deck::length_mod_in(const float val) {
+void Deck::length_mod_in(const float val) 
+{
     if (!_length_mod_on) return;
     _length_mod = val;
     _resolve_length();
+}
+void Deck::set_length_mod_on(const bool on) 
+{ 
+    _length_mod_on = on; 
+    if (!on) {
+        _length_mod = 0.f;
+        _resolve_length();
+    }
 }
 void Deck::_resolve_length() {
     auto norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);

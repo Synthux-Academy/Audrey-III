@@ -13,6 +13,7 @@ namespace spotykach {
 class Generator {
 
 friend class Deck;
+friend class Drifter;
 
 public:
   enum Param {
@@ -30,15 +31,9 @@ public:
 
   void init(Buffer*);
 
-  void set_start(const float, const bool snap = false);
-  float start() { return static_cast<float>(_start); }
-  void start_mod_in(const float);
-  void set_start_mod_on(const bool on) 
-  {
-    _start_mod_on = on;
-    if (!on) _start_mod_offset = 0.f;
-  }
-  
+  void set_start(const float val, const uint8_t vox_idx);
+
+  // float start() { return static_cast<float>(_start); }
   void pitch_speed_mod_in(const float value);
   
   void set_shape(const float);
@@ -66,7 +61,12 @@ public:
   void process(float& out0, float& out1);
 
 protected:
-  void set_length(float, const bool);
+  void set_start(const float, const bool snap = false);
+  void set_vox_start(const float, const uint8_t idx); 
+  void set_start_offset(const float);
+  void set_vox_start_offset(const float, const uint8_t idx);
+
+  void set_size(float, const bool);
   void set_snap_step(const float value) { _snap_step = value; }
   void apply_pitch() { set_pitch(_norm_pitch_speed); }
   void trigger(const uint8_t vox_idx, const Event* event);
@@ -74,15 +74,16 @@ protected:
 private:
   NOCOPY(Generator)
 
-  int32_t _start_offset();
+  int32_t _start_offset(const uint8_t);
 
   Buffer* _buffer;
   std::array<Slice, kVoxCount> _slices;
 
-  float _start;
-  float _start_mod_offset;
+  std::array<float, kVoxCount> _norm_start;
+  std::array<float, kVoxCount> _norm_start_offset;
 
-  size_t _length;
+  std::array<float, kVoxCount> _norm_size;
+  std::array<float, kVoxCount> _norm_size_offset;
   
   size_t _snap_step;
 
@@ -98,6 +99,5 @@ private:
 
   bool _reverse;
   bool _discrete_param;
-  bool _start_mod_on;
 };
 };
