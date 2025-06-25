@@ -67,6 +67,10 @@ protected:
   void set_vox_start_offset(const float, const uint8_t idx);
 
   void set_size(float, const bool);
+  void set_vox_size(const float, const uint8_t idx);
+  void set_size_offset(const float);
+  void set_vox_size_offset(const float, const uint8_t idx);
+  
   void set_snap_step(const float value) { _snap_step = value; }
   void apply_pitch() { set_pitch(_norm_pitch_speed); }
   void trigger(const uint8_t vox_idx, const Event* event);
@@ -74,7 +78,8 @@ protected:
 private:
   NOCOPY(Generator)
 
-  int32_t _start_offset(const uint8_t);
+  size_t _abs_start(const uint8_t);
+  size_t _abs_size(const uint8_t);
 
   Buffer* _buffer;
   std::array<Slice, kVoxCount> _slices;

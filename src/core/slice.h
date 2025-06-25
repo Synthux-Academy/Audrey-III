@@ -26,8 +26,7 @@ class Slice {
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
     _start              { 0.f },
-    _start_offset       { 0.f },
-    _length             { kSliceMinSize },
+    _size               { kSliceMinSize },
     _slope_counter      { 0 },
     _speed_mode         { SpeedMode::Tape },
     _state              { State::idle },
@@ -156,16 +155,11 @@ class Slice {
       _start = value; 
     }
 
-    void set_start_offset(const float value) 
-    { 
-      _start_offset = value; 
-    }
-
-    void set_length(const size_t length) 
+    void set_size(const int32_t size) 
     {
       if (_last_window) return;
-      _length = length;
-      _env.set_length(length);
+      _size = size;
+      _env.set_length(size);
       _set_decay_start();
     }
 
@@ -185,7 +179,7 @@ private:
               if (is_first) {
                 position.set(Window::Position::start);
               }
-              if (playhead >= static_cast<float>(_length) - _window_margin) {
+              if (playhead >= static_cast<float>(_size) - _window_margin) {
                 position.set(Window::Position::end);
                 _last_window = true;
               }
@@ -201,8 +195,8 @@ private:
               w.activate(
                 playhead, 
                 _playhead_increment + _playhead_increment_offset, 
-                _start + _start_offset, 
-                _length, 
+                _start, 
+                _size, 
                 _is_reverse);
               
               return;
@@ -219,7 +213,10 @@ private:
     }
 
     void _set_decay_start() {
-      _decay_start = _length - kSliceSlope * _playhead_increment;
+      auto decay_length = kSliceSlope * _playhead_increment;
+      if (decay_length < _size) {
+        _decay_start = _size - kSliceSlope * _playhead_increment;
+      }
     }
 
     void _stop() 
@@ -264,8 +261,9 @@ private:
     float _window_margin;
     float _start;
     float _start_offset;
+    int32_t _size;
+    int32_t _size_offset;
     float _decay_start;
-    size_t _length;
     int16_t _slope_counter;
     SpeedMode _speed_mode;
     State _state;

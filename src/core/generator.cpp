@@ -40,16 +40,15 @@ inline size_t __snap(T& value, const uint32_t step) {
   return value;
 }
 
-void Generator::set_start(const float value, const bool snap) 
+void Generator::set_start(const float norm, const bool snap) 
 {
-  _norm_start.fill(value);
+  _norm_start.fill(norm);
   if (!_discrete_param) {
-    auto start = value * _buffer->length();
+    auto start = norm * _buffer->length();
     if (snap) __snap(start, _snap_step);
     for (auto& s: _slices) s.set_start(start);
   }
 };
-
 void Generator::set_vox_start(const float start, const uint8_t idx) 
 {
   _norm_start[idx] = start;
@@ -57,12 +56,10 @@ void Generator::set_vox_start(const float start, const uint8_t idx)
     _slices[idx].set_start(start * _buffer->length());
   }
 }
-
 void Generator::set_start_offset(const float value)
 {
   _norm_start_offset.fill(value);
 }
-
 void Generator::set_vox_start_offset(const float value, const uint8_t idx) 
 {
   _norm_start_offset[idx] = value;
@@ -71,12 +68,25 @@ void Generator::set_vox_start_offset(const float value, const uint8_t idx)
 void Generator::set_size(float norm, const bool snap) 
 {
   if (!snap) norm *= norm;
-  auto size = static_cast<size_t>(norm * _buffer->length()); 
-  if (snap) __snap(size, _snap_step);
-  for (auto i = 0; i < kVoxCount; i++) {
-    _slices[i].set_length(std::max(size, kSliceMinSize));
-    _norm_size[i] = size;
+  _norm_size.fill(norm);
+
+  if (!_discrete_param) {
+    auto size = static_cast<size_t>(norm * _buffer->length()); 
+    if (snap) __snap(size, _snap_step);
+    for (auto& s: _slices) s.set_size(std::max(size, kSliceMinSize));
   }
+}
+void Generator::set_vox_size(const float, const uint8_t idx) 
+{
+  
+}
+void Generator::set_size_offset(const float) 
+{
+
+}
+void Generator::set_vox_size_offset(const float, const uint8_t idx)
+{
+  
 }
 
 void Generator::set_shape(const float norm) 
@@ -159,30 +169,41 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
   
   _increment = _target_increment;
 
-  s.set_start(_norm_start[vox_idx] * buf_size);
+  s.set_start(_abs_start(vox_idx));
+
+  s.set_size(_abs_size(vox_idx));
+
   s.set_playhead_increment(_target_increment);
   s.set_envelope_increment(_target_increment);
+  s.set_playhead_increment_offset(_speed_mod_offset);
   
+  // TODO: define override order, something like knob-over-cv-over-MIDI-over-event.
   if (event->p1_on) {
     s.set_start(event->p1 * static_cast<float>(buf_size));
   }
 
   if (event->p2_on) {
-    auto length = static_cast<size_t>(event->p2 * buf_size);
-    s.set_length(length);
+    auto size = static_cast<size_t>(event->p2 * buf_size);
+    s.set_size(size);
   }
-
-  s.set_start_offset(_start_offset(vox_idx));
-  s.set_playhead_increment_offset(_speed_mod_offset);
   
   s.trigger(event->sustain);
 };
 
-int32_t Generator::_start_offset(const uint8_t idx) 
+size_t Generator::_abs_start(const uint8_t idx) 
 {
-  auto mod_offset = _norm_start_offset[idx] * _buffer->length();
-  __snap(mod_offset, _snap_step);
-  return mod_offset;
+  auto start = static_cast<int32_t>(_norm_start[idx] + _norm_start_offset[idx]) * _buffer->length();
+  start = std::max(start, 0ul);
+  __snap(start, _snap_step);
+  return start;
+}
+
+size_t Generator::_abs_size(const uint8_t idx)
+{
+  auto size = static_cast<int32_t>((_norm_size[idx] + _norm_size_offset[idx]) * _buffer->length());
+  size = std::max(size, (int32_t)kSliceMinSize);
+  __snap(size, _snap_step);
+  return size;
 }
 
 void Generator::stop(uint8_t slice_idx) 

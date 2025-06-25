@@ -11,8 +11,8 @@ _pattern_divider     { Divider(kPPQN, Every::_32th) },
 _drifter             { Drifter(_generator, _dispatcher) },
 _tempo               { 0.43f },
 _record_tempo        { 0.f },
-_norm_length         { 1.f },
-_length_mod          { 0.f },
+_norm_size           { 1.f },
+_norm_size_mod       { 0.f },
 _start_step_kof      { 1.f },
 _in_out_mix          { .5f },
 _in_out_mix_offset   { 0.f },
@@ -69,7 +69,7 @@ void Deck::set_mode(const Mode new_mode)
     Event e;
     switch (_mode) {
         case Mode::Mono:
-            _resolve_length();
+            _resolve_size();
             _dispatcher.set_mode(DispatcherMode::Mono);
             _generator.set_snap_step(0.f);
             _generator.set_speed_mode(SpeedMode::Tape);
@@ -83,7 +83,7 @@ void Deck::set_mode(const Mode new_mode)
         case Mode::Poly:
             if (is_overdubbing()) _set_buf_armed(false);
             _set_grid();
-            _resolve_length();
+            _resolve_size();
             _resolve_playhead();
             _dispatcher.set_mode(DispatcherMode::Poly);
             _generator.set_speed_mode(SpeedMode::Digital);
@@ -92,7 +92,7 @@ void Deck::set_mode(const Mode new_mode)
             break;
         
         case Mode::Chord:   
-            _resolve_length();
+            _resolve_size();
             _dispatcher.set_mode(DispatcherMode::Chord);
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
@@ -135,7 +135,7 @@ void Deck::toggle_recording() {
     }
     else if (is_recording()) { //recording, not playing
         if (_mode == Mode::Mono) {
-            _resolve_length();
+            _resolve_size();
             toggle_play();
             _is_cut_queued = true;
         }
@@ -158,7 +158,7 @@ void Deck::_set_buf_armed(const bool on)
     }
     else if (_mode == Mode::Mono) {
         _stop_recording();
-        _resolve_length();
+        _resolve_size();
     }  
 };
 
@@ -183,70 +183,67 @@ void Deck::set_tempo(const float value)
 // Start //////////////////////////////////////////
 void Deck::set_start(const float val) 
 {
-    _norm_start = val;
-    _resolve_start();
+    switch (_mode) {
+        case Mode::Chord: _drifter.set_start(val); break;
+        default: _generator.set_start(val);
+    }   
 }
 void Deck::set_start_mod_on(const bool on)
 {
+    if (_start_mod_on && !on) start_mod_in(0);
     _start_mod_on = on;
-    if (!on) {
-        _start_mod = 0.f;
-        _resolve_start();
-    }
 }
 void Deck::start_mod_in(const float val)
 {
     if (!_start_mod_on) return;
-    _start_mod = val;
-    if (std::abs(_start_mod < 0.002)) _start_mod = 0.f;
-    _resolve_start();
-}
-void Deck::_resolve_start() 
-{
-    
+    auto norm_start_mod = std::abs(val) < 0.002 ? 0 : val;
+    switch (_mode) {
+        case Mode::Chord: _drifter.set_start_offset(val); break;
+        default: _generator.set_start_offset(val);
+    }
 }
 
 // Length /////////////////////////////////////////
-void Deck::set_length(const float norm_length) 
+void Deck::set_size(const float norm_size) 
 {
-    _norm_length = norm_length;
-    _resolve_length();
+    _norm_size = norm_size;
+    _resolve_size();
 };
-void Deck::length_mod_in(const float val) 
+void Deck::size_mod_in(const float val) 
 {
-    if (!_length_mod_on) return;
-    _length_mod = val;
-    _resolve_length();
+    if (!_size_mod_on) return;
+    _norm_size_mod = val;
+    _resolve_size();
 }
-void Deck::set_length_mod_on(const bool on) 
+void Deck::set_size_mod_on(const bool on) 
 { 
-    _length_mod_on = on; 
-    if (!on) {
-        _length_mod = 0.f;
-        _resolve_length();
-    }
+    if (_size_mod_on && !on) size_mod_in(0);
+    _size_mod_on = on;
 }
-void Deck::_resolve_length() {
-    auto norm_length = std::clamp(_norm_length + _length_mod, 0.f, 1.f);
+void Deck::_resolve_size() 
+{
     switch (_mode) {
         case Mode::Mono:
-            _generator.set_length(norm_length, false);
+            _generator.set_size(_norm_size, false);
+            _generator.set_size_offset(_norm_size_mod);    
             break;
 
         case Mode::Poly:
-            _generator.set_length(norm_length, true);
-            _quantize_length(norm_length);
+            _generator.set_size(_norm_size, true);
+            _generator.set_size_offset(_norm_size_mod);
+            _quantize_loop(std::clamp(_norm_size + _norm_size_mod, 0.f, 1.f));
             break;
 
-        case Mode::Chord: 
-            _drifter.set_length(norm_length); 
+        case Mode::Chord:
+            _drifter.set_size(_norm_size); 
+            _drifter.set_size_offset(_norm_size_mod);
             break;
     }
 }
-void Deck::_quantize_length(const float norm_length) 
+void Deck::_quantize_loop(const float norm_size) 
 {
     if (_max_loop_ticks == 0) return;
-    auto loop_ticks = static_cast<uint16_t>(std::round(norm_length * _max_loop_ticks));
+    auto loop_ticks = static_cast<uint16_t>(std::round(norm_size * _max_loop_ticks));
     if (_max_loop_ticks > 0) loop_ticks = std::max(static_cast<uint16_t>(1), loop_ticks);
     if (!is_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
         _adjust_count = true;
@@ -290,12 +287,12 @@ void Deck::_clock_recording()
         if (!is_armed()) {
             _stop_recording();
             _set_grid();
-            _resolve_length();
+            _resolve_size();
         }
         else if (_is_record_queued) {
             _is_cut_queued = true;
             _set_grid();
-            _resolve_length();
+            _resolve_size();
             _is_record_queued = false;
         }    
     }

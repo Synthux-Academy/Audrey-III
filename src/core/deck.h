@@ -49,10 +49,6 @@ public:
     bool is_empty() const { return _buffer.is_empty(); }
 
     void clear_sequence();
-
-    void set_length(const float);
-    void set_length_mod_on(const bool on);
-    void length_mod_in(const float);
     
     void tick(const bool common_tick, const bool quarter);
     void trigger(Event *, const bool ephemeral = false, const bool hold = false);
@@ -60,6 +56,10 @@ public:
     void set_start(const float);
     void start_mod_in(const float);
     void set_start_mod_on(const bool);
+
+    void set_size(const float);
+    void size_mod_in(const float);
+    void set_size_mod_on(const bool on);
 
     void set_tempo(const float);
     void set_record_tempo(const float value) { _record_tempo = value; }
@@ -107,11 +107,9 @@ private:
     void _set_buf_armed(const bool val);
 
     void _resolve_in_out_mix();
-    
-    void _resolve_start();
 
-    void _resolve_length();
-    void _quantize_length(const float);
+    void _resolve_size();
+    void _quantize_loop(const float);
     
     void _resolve_playhead();
     void _do_play();
@@ -136,12 +134,11 @@ private:
     float _tempo;
     float _record_tempo;
     
-    float _norm_start;
-    float _start_mod;
     float _start_step_kof;
 
-    float _norm_length;
-    float _length_mod;
+    float _norm_size;
+    float _norm_size_mod;
+    float _size_mod_on;
 
     float _in_out_mix;
     float _in_out_mix_offset;
