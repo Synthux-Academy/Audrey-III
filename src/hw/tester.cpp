@@ -48,7 +48,7 @@ void Tester::Run(std::function<void()> on_finish)
         _card_state = SDCardTestState::write_queued;
     }
 
-    _hw.leds.SetBrightnessLimit(0.9f);
+    // _hw.leds.SetBrightnessLimit(0.75f);
 }
 
 void Tester::Process()
@@ -336,7 +336,9 @@ void Tester::drawTestState()
     const uint16_t ring_val_b
         = _hw.GetAnalogControlValue((Hardware::AnalogControlId)last_pot_moved_b)
           * Hardware::kNumLedsPerRing;
-    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i += 2)
+    auto inc = 1;
+    auto counter = 0;
+    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i += 1)
     {
         // start at bottom, wrap clockwise
         uint16_t ledidx_a = Hardware::LED_RING_A;
@@ -355,14 +357,24 @@ void Tester::drawTestState()
             ledidx_b += Hardware::kNumLedsPerRing - 1;
             ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
         }
+        auto b = 1.f;
         if(ring_val_a > i)
         {
-            _hw.leds.Set(ledidx_a, 0x00ff00, 0.5f);
+            _hw.leds.Set(ledidx_a, 0x00ff00, b);
         }
         if(ring_val_b > i)
         {
-            _hw.leds.Set(ledidx_b, 0x00ff00, 0.5f);
+            _hw.leds.Set(ledidx_b, 0x00ff00, b);
         }
+        counter ++;
+        if (inc == 3) {
+            inc = 1;
+        }
+        if (counter == 2) {
+            inc = 3;
+            counter = 0;
+        }
+        
     }
 
     // Spotykach Slider
