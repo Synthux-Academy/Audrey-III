@@ -48,7 +48,7 @@ void Tester::Run(std::function<void()> on_finish)
         _card_state = SDCardTestState::write_queued;
     }
 
-    _hw.leds.SetBrightnessLimit(0.75f);
+    _hw.leds.SetBrightnessLimit(0.9f);
 }
 
 void Tester::Process()
