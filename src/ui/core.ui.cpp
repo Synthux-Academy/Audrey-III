@@ -104,8 +104,8 @@ void CoreUI::read_cv() {
     auto pos_size_mod_a = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
     auto cor_pos_size_mod_a = _calibrator.correct(Hardware::CV_SIZE_POS_A, pos_size_mod_a);
     val.pm_a = cor_pos_size_mod_a;
-    deck_a.length_mod_in(cor_pos_size_mod_a);
-    deck_a.slices().start_mod_in(cor_pos_size_mod_a);
+    deck_a.size_mod_in(cor_pos_size_mod_a);
+    deck_a.start_mod_in(cor_pos_size_mod_a);
     
     volatile auto raw_cv_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
     volatile auto voct_a = _calibrator.correctVOctA(raw_cv_a);
@@ -123,8 +123,8 @@ void CoreUI::read_cv() {
     auto pos_size_mod_b = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
     auto cor_pos_size_mod_b = _calibrator.correct(Hardware::CV_SIZE_POS_B, pos_size_mod_b);
     val.pm_b = cor_pos_size_mod_b;
-    deck_b.length_mod_in(cor_pos_size_mod_b);
-    deck_b.slices().start_mod_in(cor_pos_size_mod_b);
+    deck_b.size_mod_in(cor_pos_size_mod_b);
+    deck_b.start_mod_in(cor_pos_size_mod_b);
 
     auto raw_cv_b = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
     auto voct_b = _calibrator.correctVOctB(raw_cv_b);
@@ -180,14 +180,11 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_A:
-                    deck_a.set_length(val);
+                    deck_a.set_size(val);
                     break;
 
                 case Hardware::CTRL_POS_A:
-                    if (deck_a.mode() == Mode::Chord) {
-                        deck_a.drifter().set_drift(val);
-                    }
-                    else deck_a.slices().set_start(val);
+                    deck_a.set_start(val);
                     break;
 
                 case Hardware::CTRL_ENV_A: 
@@ -217,14 +214,11 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_SIZE_B: 
-                    deck_b.set_length(val);
+                    deck_b.set_size(val);
                     break;
 
                 case Hardware::CTRL_POS_B: 
-                    if (deck_b.mode() == Mode::Chord) {
-                        deck_b.drifter().set_drift(val);
-                    }
-                    else deck_b.slices().set_start(val, _is_alt_touched);
+                    deck_b.set_start(val);
                     break;
 
                 case Hardware::CTRL_ENV_B: 
@@ -307,8 +301,8 @@ void CoreUI::_process_switches()
     else                    deck_a.set_mode(Mode::Poly);
 
     // Size/Pos A switch
-    deck_a.slices().set_start_mod_on(sr1.test(5) || !sr1.test(4));
-    deck_a.set_length_mod_on(sr1.test(4) || !sr1.test(5));
+    deck_a.set_start_mod_on(sr1.test(5) || !sr1.test(4));
+    deck_a.set_size_mod_on(sr1.test(4) || !sr1.test(5));
 
     // Mod B Type switch
     if(sr2.test(4)) _core.set_lfo_b_type(LFO::Type::saw); //saw
@@ -321,8 +315,8 @@ void CoreUI::_process_switches()
     else                    deck_b.set_mode(Mode::Poly);
 
     // Size/Pos B switch
-    deck_b.slices().set_start_mod_on(sr2.test(1) || !sr2.test(0));
-    deck_b.set_length_mod_on(sr2.test(0) || !sr2.test(1));
+    deck_b.set_start_mod_on(sr2.test(1) || !sr2.test(0));
+    deck_b.set_size_mod_on(sr2.test(0) || !sr2.test(1));
 
     // Manual tempo tap switch
     if(sr2.test(6)) {

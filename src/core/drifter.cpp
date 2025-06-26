@@ -70,6 +70,13 @@ void Drifter::set_size(const float size)
 {
     for (auto i = 0; i < Generator::kVoxCount - 1; i++) {
         _length[i] = __size_at_idx(size, i);
-        
+        _generator.set_vox_size(size, i);
+    }
+};
+
+void Drifter::set_size_offset(const float offset) 
+{
+    for (auto i = 0; i < Generator::kVoxCount - 1; i++) {
+        _generator.set_vox_size_offset(offset, i);
     }
 };
