@@ -251,7 +251,8 @@ void Deck::_quantize_loop(const float norm_size)
     _loop_ticks = loop_ticks;
 }
 
-void Deck::_resolve_playhead() {
+void Deck::_resolve_playhead() 
+{
     auto count = _max_loop_ticks * static_cast<float>(_buffer.read_head()) / static_cast<float>(_buffer.length());
     _loop_tick_count = count;
     _through_loop_ticks = count;
@@ -303,7 +304,8 @@ void Deck::_clock_recording()
     }
 };
 
-void Deck::_set_grid() {
+void Deck::_set_grid() 
+{
     _record_tempo = _tempo;
     _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.length() * _tempo / 2880000.f)) * 4; //4PPQN
     _loop_tick_count = -1;

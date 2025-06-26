@@ -62,7 +62,7 @@ public:
 
 protected:
   void set_start(const float, const bool snap = false);
-  void set_vox_start(const float, const uint8_t idx); 
+  void set_vox_start(const float, const uint8_t idx);
   void set_start_offset(const float);
   void set_vox_start_offset(const float, const uint8_t idx);
 

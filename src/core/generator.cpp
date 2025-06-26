@@ -55,15 +55,15 @@ void Generator::set_vox_start(const float start, const uint8_t idx)
   if (!_discrete_param) {
     _slices[idx].set_start(start * _buffer->length());
   }
-}
+};
 void Generator::set_start_offset(const float value)
 {
   _norm_start_offset.fill(value);
-}
+};
 void Generator::set_vox_start_offset(const float value, const uint8_t idx) 
 {
   _norm_start_offset[idx] = value;
-}
+};
 
 void Generator::set_size(float norm, const bool snap) 
 {
@@ -76,17 +76,17 @@ void Generator::set_size(float norm, const bool snap)
     for (auto& s: _slices) s.set_size(std::max(size, kSliceMinSize));
   }
 }
-void Generator::set_vox_size(const float, const uint8_t idx) 
+void Generator::set_vox_size(const float size, const uint8_t idx) 
 {
-  
+  _norm_size[idx] = size;
 }
-void Generator::set_size_offset(const float) 
+void Generator::set_size_offset(const float offset) 
 {
-
+  _norm_size_offset.fill(offset); 
 }
-void Generator::set_vox_size_offset(const float, const uint8_t idx)
+void Generator::set_vox_size_offset(const float offset, const uint8_t idx)
 {
-  
+  _norm_size_offset[idx] = offset;
 }
 
 void Generator::set_shape(const float norm) 
