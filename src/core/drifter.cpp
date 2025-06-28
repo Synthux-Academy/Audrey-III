@@ -22,7 +22,6 @@ void Drifter::layer(const Event* event, const uint8_t vox_idx) {
             e.on = event->on;
             e.sustain = event->sustain;
             e.hold = l == 0; // always hold the first layer
-            // if (l != 1) return;
             auto vox = _dispatcher.event_on(&e);
             _vox_to_layer[vox] = l;
             _layer_to_vox[l] = vox;
