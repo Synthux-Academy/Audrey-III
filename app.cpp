@@ -205,14 +205,14 @@ void AppImpl::_on_test_finish() {
 void AppImpl::logDebugInfo()
 {
     auto& v = Expose::values();
-    for (auto l: v.layer) {
-        if (l) {
-            Log::PrintLine("S %d %d %d %d L %d %d %d", v.vox[0], v.vox[1], v.vox[2], v.vox[3], v.layer[0], v.layer[1], v.layer[2]);        
-            v.vox.fill(0);
-            v.layer.fill(0);
-            break;
-        }
-    }
+    // for (auto l: v.layer) {
+    //     if (l) {
+    //         Log::PrintLine("S %d %d %d %d L %d %d %d", v.vox[0], v.vox[1], v.vox[2], v.vox[3], v.layer[0], v.layer[1], v.layer[2]);        
+    //         v.vox.fill(0);
+    //         v.layer.fill(0);
+    //         break;
+    //     }
+    // }
 
     if (_log_enabled) {
         Log::PrintLine("SPEED A");

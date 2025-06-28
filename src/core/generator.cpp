@@ -203,7 +203,6 @@ size_t Generator::_abs_size(const uint8_t idx)
   auto size = static_cast<int32_t>((_norm_size[idx] + _norm_size_offset[idx]) * _buffer->length());
   size = std::max(size, (int32_t)kSliceMinSize);
   __snap(size, _snap_step);
-  IP1(size)
   return size;
 }
 

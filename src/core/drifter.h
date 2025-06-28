@@ -3,6 +3,7 @@
 #include <array>
 #include "generator.h"
 #include "dispatcher.h"
+#include "nocopy.h"
 
 namespace spotykach {
 
@@ -23,6 +24,8 @@ public:
     void layer(const Event* event, const uint8_t vox_idx = kAnyVox);
 
 private:
+    NOCOPY(Drifter)
+
     static constexpr uint8_t kNone = 0xfe;
 
     Generator& _generator;
