@@ -73,7 +73,7 @@ void Deck::set_mode(const Mode new_mode)
         case Mode::Mono:
             _dispatcher.set_mode(DispatcherMode::Mono);
             _generator.set_snap_step(0.f);
-            _set_size();
+            _generator.set_size(_norm_size);
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
             if (_is_playing) {
@@ -85,7 +85,7 @@ void Deck::set_mode(const Mode new_mode)
         case Mode::Poly:
             if (is_overdubbing()) _set_buf_armed(false);
             _set_grid();
-            _set_size();
+            _generator.set_size(_norm_size);
             _resolve_playhead();
             _dispatcher.set_mode(DispatcherMode::Poly);
             _generator.set_speed_mode(SpeedMode::Digital);
@@ -96,7 +96,7 @@ void Deck::set_mode(const Mode new_mode)
         case Mode::Chord:
             _dispatcher.set_mode(DispatcherMode::Chord);
             _generator.set_snap_step(0.f);
-            _set_size();
+            _drifter.set_size(_norm_size);
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
             _generator.apply_pitch();
