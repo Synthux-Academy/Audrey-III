@@ -192,8 +192,8 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
 
 size_t Generator::_abs_start(const uint8_t idx) 
 {
-  auto start = static_cast<int32_t>(_norm_start[idx] + _norm_start_offset[idx]) * _buffer->length();
-  start = std::max(start, 0ul);
+  auto start = static_cast<int32_t>((_norm_start[idx] + _norm_start_offset[idx]) * _buffer->length());
+  start = std::max(start, 0l);
   __snap(start, _snap_step);
   return start;
 }
