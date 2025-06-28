@@ -6,14 +6,16 @@
 
 using namespace spotykach;
 
+
 Deck::Deck():
 _pattern_divider     { Divider(kPPQN, Every::_32th) },
 _drifter             { Drifter(_generator, _dispatcher) },
 _tempo               { 0.43f },
 _record_tempo        { 0.f },
+_start_step_kof      { 1.f },
 _norm_size           { 1.f },
 _norm_size_mod       { 0.f },
-_start_step_kof      { 1.f },
+_size_mod_on         { false },
 _in_out_mix          { .5f },
 _in_out_mix_offset   { 0.f },
 _feedback            { kDefaultFeedback },
@@ -134,7 +136,7 @@ void Deck::toggle_recording() {
         }
     }
     else if (is_recording()) { //recording, not playing
-        if (_mode == Mode::Mono) {
+        if (_mode == Mode::Mono || _mode == Mode::Chord) {
             _resolve_size();
             toggle_play();
             _is_cut_queued = true;
@@ -153,10 +155,10 @@ void Deck::_set_buf_armed(const bool on)
         switch (_mode) {
             case Mode::Mono: _detector.set_armed(true); break;
             case Mode::Poly: _is_record_queued = true; break;
-            case Mode::Chord: break;
+            case Mode::Chord: _detector.set_armed(true); break;
         }
     }
-    else if (_mode == Mode::Mono) {
+    else if (_mode == Mode::Mono || _mode == Mode::Chord) {
         _stop_recording();
         _resolve_size();
     }  
@@ -198,8 +200,8 @@ void Deck::start_mod_in(const float val)
     if (!_start_mod_on) return;
     auto norm_start_mod = std::abs(val) < 0.002 ? 0 : val;
     switch (_mode) {
-        case Mode::Chord: _drifter.set_start_offset(val); break;
-        default: _generator.set_start_offset(val);
+        case Mode::Chord: _drifter.set_start_offset(norm_start_mod); break;
+        default: _generator.set_start_offset(norm_start_mod);
     }
 }
 
@@ -487,7 +489,7 @@ void Deck::_on_dispatcher_event_on(const uint8_t vox_idx, const Event* event)
 
 void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 
 {
-    _generator.stop(slice_idx);
+    //_generator.stop(slice_idx);
 };
 
 ///////////////////////////////////////////////////////////////////////////////////
