@@ -61,12 +61,12 @@ public:
   void process(float& out0, float& out1);
 
 protected:
-  void set_start(const float, const bool snap = false);
+  void set_start(const float);
   void set_vox_start(const float, const uint8_t idx);
   void set_start_offset(const float);
   void set_vox_start_offset(const float, const uint8_t idx);
 
-  void set_size(float, const bool);
+  void set_size(float);
   void set_vox_size(const float, const uint8_t idx);
   void set_size_offset(const float);
   void set_vox_size_offset(const float, const uint8_t idx);

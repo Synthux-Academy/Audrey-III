@@ -40,12 +40,12 @@ inline size_t __snap(T& value, const uint32_t step) {
   return value;
 }
 
-void Generator::set_start(const float norm, const bool snap) 
+void Generator::set_start(const float norm) 
 {
   _norm_start.fill(norm);
   if (!_discrete_param) {
     auto start = norm * _buffer->length();
-    if (snap) __snap(start, _snap_step);
+    __snap(start, _snap_step);
     for (auto& s: _slices) s.set_start(start);
   }
 };
@@ -65,14 +65,14 @@ void Generator::set_vox_start_offset(const float value, const uint8_t idx)
   _norm_start_offset[idx] = value;
 };
 
-void Generator::set_size(float norm, const bool snap) 
+void Generator::set_size(float norm) 
 {
-  if (!snap) norm *= norm;
+  if (!(_snap_step > 0)) norm *= norm;
   _norm_size.fill(norm);
 
   if (!_discrete_param) {
     auto size = static_cast<size_t>(norm * _buffer->length()); 
-    if (snap) __snap(size, _snap_step);
+    __snap(size, _snap_step);
     for (auto& s: _slices) s.set_size(std::max(size, kSliceMinSize));
   }
 }
@@ -203,6 +203,7 @@ size_t Generator::_abs_size(const uint8_t idx)
   auto size = static_cast<int32_t>((_norm_size[idx] + _norm_size_offset[idx]) * _buffer->length());
   size = std::max(size, (int32_t)kSliceMinSize);
   __snap(size, _snap_step);
+  IP1(size)
   return size;
 }
 

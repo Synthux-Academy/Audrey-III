@@ -103,12 +103,12 @@ private:
     void _start_recording();
     void _stop_recording();
     void _clock_recording();
-    void _set_grid();
     void _set_buf_armed(const bool val);
-
+    void _set_grid();
+    void _set_size();
+    
     void _resolve_in_out_mix();
 
-    void _resolve_size();
     void _quantize_loop(const float);
     
     void _resolve_playhead();
