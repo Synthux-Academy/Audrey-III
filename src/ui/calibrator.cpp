@@ -33,7 +33,7 @@ void Calibrator::_calibrate()
 {
     _phase = Phase::calibrating;
     _step = Step::neg3v;
-    std::memset(&_state, int(State::waiting), 2 * sizeof(State));
+    _wait();
 }
 
 void Calibrator::next() 
@@ -46,9 +46,7 @@ void Calibrator::next()
         case Step::pos1v: _step = Step::pos3v; went_next = true; break;
         case Step::pos3v: break;
     }
-    if (went_next) { 
-        std::memset(&_state, int(State::waiting), 2 * sizeof(State));
-    }
+    if (went_next) _wait();
 }
 
 void Calibrator::previous() 
@@ -60,21 +58,23 @@ void Calibrator::previous()
         case Step::pos1v: _step = Step::neg1v; break;
         case Step::pos3v: _step = Step::pos1v; break;
     }
-    std::memset(&_state, int(State::waiting), 2 * sizeof(State));
+    _wait();
 }
 
 void Calibrator::collect() 
 {
-    if (_state[0] == State::collecting) return; //States are synchronized
-    std::memset(&_state, int(State::collecting), 2 * sizeof(State));
-    auto res_a = _collect(Hardware::CV_V_OCT_A);
-    auto res_b = _collect(Hardware::CV_V_OCT_B);
-    if (res_a && res_b) next();
+    if (_state[0] != State::ok && _state[0] != State::collecting) {
+        _collect(Hardware::CV_V_OCT_A);
+    }
+    if (_state[1] != State::ok && _state[1] != State::collecting) {
+        _collect(Hardware::CV_V_OCT_B);
+    }
+    if (_state[0] == State::ok && _state[1] == State::ok) next();
 }
 
-bool Calibrator::_collect(Hardware::CvInputId id) {
+void Calibrator::_collect(Hardware::CvInputId id) {
     auto state_idx = id == Hardware::CV_V_OCT_A ? 0 : 1;
-
+    _state[state_idx] = State::collecting;
     auto avg = 0.f;
     for (int i = 0; i < kMaxAvgCount; i++) {
         avg += _hw.GetControlVoltageValue(id);
@@ -93,7 +93,6 @@ bool Calibrator::_collect(Hardware::CvInputId id) {
             else { 
                 target->neg3v = avg;
                 _state[state_idx] = State::ok; 
-                return true;
             }
             break;
 
@@ -103,8 +102,7 @@ bool Calibrator::_collect(Hardware::CvInputId id) {
             }
             else { 
                 target->neg1v = avg; 
-                _state[state_idx] = State::ok; 
-                return true;
+                _state[state_idx] = State::ok;
             }
             break;
 
@@ -115,7 +113,6 @@ bool Calibrator::_collect(Hardware::CvInputId id) {
             else { 
                 target->pos1v = avg; 
                 _state[state_idx] = State::ok; 
-                return true;
             }
             break;
 
@@ -126,12 +123,9 @@ bool Calibrator::_collect(Hardware::CvInputId id) {
             else { 
                 target->pos3v = avg; 
                 _state[state_idx] = State::ok; 
-                return true;
             }
             break;
     }
-
-    return false;
 }
 
 
@@ -158,4 +152,9 @@ void Calibrator::_collect_offset() {
         }
         _settings.data().offset[i] = avg;
     }
+}
+
+void Calibrator::_wait() 
+{
+    std::memset(&_state, int(State::waiting), 2 * sizeof(State));
 }

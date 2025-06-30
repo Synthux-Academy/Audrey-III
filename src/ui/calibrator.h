@@ -60,7 +60,8 @@ private:
 
     void _calibrate();
     void _collect_offset();
-    bool _collect(Hardware::CvInputId);
+    void _collect(Hardware::CvInputId);
+    void _wait();
 
     static constexpr uint8_t kMaxAvgCount = 50;
     static constexpr float kDeviationTolerance = 0.02f; //120cents 
