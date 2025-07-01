@@ -44,8 +44,9 @@ float __start_at_idx(const float start, const uint8_t layer_idx)
 void Drifter::set_start(const float value) 
 {
     for (auto i = 0; i < kLayerCount; i++) {
-        _start[i] = __start_at_idx(value, i);
         auto vox_idx = _layer_to_vox[i];
+        if (vox_idx == kNone) continue;
+        _start[i] = __start_at_idx(value, i);
         _generator.set_vox_start(_start[vox_idx], vox_idx);
     }
 };
@@ -53,20 +54,22 @@ void Drifter::set_start(const float value)
 void Drifter::set_start_offset(const float value)
 {
     for (auto i = 0; i < kLayerCount; i++) {
+        if (_layer_to_vox[i] == kNone) continue;
         _generator.set_vox_start_offset(__start_at_idx(value, i), _layer_to_vox[i]);
     }
 }
 
 float __size_at_idx(const float size, const uint8_t layer_idx)
 {
-    if (layer_idx == 1) return 0.5 * size;
-    if (layer_idx == 2) return 0.3 * size;
+    if (layer_idx == 1) return .62f * size;
+    if (layer_idx == 2) return .38f * size;
     return size;
 }
 
 void Drifter::set_size(const float size) 
 {
     for (auto i = 0; i < kLayerCount; i++) {
+        if (_layer_to_vox[i] == kNone) continue;
         _length[i] = __size_at_idx(size, i);
         _generator.set_vox_size(size, _layer_to_vox[i]);
     }
@@ -75,6 +78,7 @@ void Drifter::set_size(const float size)
 void Drifter::set_size_offset(const float offset) 
 {
     for (auto i = 0; i < kLayerCount; i++) {
+        if (_layer_to_vox[i] == kNone) continue;
         _generator.set_vox_size_offset(offset, _layer_to_vox[i]);
     }
 };
