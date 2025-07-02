@@ -32,8 +32,6 @@ private:
     Dispatcher<Generator::kVoxCount>& _dispatcher;
 
     std::array<Event, kLayerCount> _event;
-    std::array<float, kLayerCount> _start;
-    std::array<float, kLayerCount> _length;
 
     std::array<uint8_t, Generator::kVoxCount> _vox_to_layer;
     std::array<uint8_t, kLayerCount> _layer_to_vox;

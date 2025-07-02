@@ -166,26 +166,19 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
 {
   auto& s = _slices[vox_idx];
   auto buf_size = _buffer->length();
-  
-  _increment = _target_increment;
 
+  // TODO: define override order, something like knob-over-cv-over-MIDI-over-event.
+  if (event->p1_on) { _norm_start[vox_idx] = event->p1; }
   s.set_start(_abs_start(vox_idx));
 
+  if (event->p2_on) { _norm_size[vox_idx] = event->p2; }
   s.set_size(_abs_size(vox_idx));
 
-  s.set_playhead_increment(_target_increment);
-  s.set_envelope_increment(_target_increment);
-  s.set_playhead_increment_offset(_speed_mod_offset);
-  
-  // TODO: define override order, something like knob-over-cv-over-MIDI-over-event.
-  if (event->p1_on) {
-    s.set_start(event->p1 * static_cast<float>(buf_size));
-  }
+  _increment = _target_increment;
 
-  if (event->p2_on) {
-    auto size = static_cast<size_t>(event->p2 * buf_size);
-    s.set_size(size);
-  }
+  s.set_playhead_increment(_increment);
+  s.set_envelope_increment(_increment);
+  s.set_playhead_increment_offset(_speed_mod_offset);
   
   s.trigger(event->sustain);
 };

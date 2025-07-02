@@ -43,6 +43,10 @@ public:
         _release_event(event);
     }
 
+    void vox_off(const uint8_t vox) {
+        _release_event_at(vox);
+    }
+
     void release_holding() {
         if (_holding_index != kNone) _release_event_at(_holding_index);
     }
