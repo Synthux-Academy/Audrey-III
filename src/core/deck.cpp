@@ -102,7 +102,7 @@ void Deck::set_mode(const Mode new_mode)
             _generator.apply_pitch();
             if (_is_playing) {
                 e = make_event();
-                _dispatcher.event_on(&e);
+                _drifter.layer(&e);
             }
             break;
     }

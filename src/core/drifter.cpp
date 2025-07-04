@@ -33,7 +33,6 @@ void Drifter::layer(const Event* event, const uint8_t vox_idx) {
 
             if (vox_idx != kAnyVox) {
                 _vox_to_layer[vox_idx] = kNone;
-                _layer_to_vox[l] = kNone;
                 _dispatcher.vox_off(vox_idx);
             }
         }

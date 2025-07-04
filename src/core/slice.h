@@ -6,6 +6,7 @@
 #include "window.h"
 #include "buffer.h"  
 #include "adenv.h"
+#include "xfade.h"
 #include "config.h"
 #include "nocopy.h"
 #include "expose.h"
@@ -37,6 +38,7 @@ class Slice {
     void init(Buffer* buffer, const uint8_t vox_idx) {
         _buffer = buffer;
         _vox_idx = vox_idx;
+        _xfade.SetStage(.5f);
     }
 
     uint8_t idx() { return _vox_idx; }
@@ -114,6 +116,7 @@ class Slice {
         att *= _env.process(_envelope_increment);
         out0 *= att;
         out1 *= att;
+        // _xfade.Process(out0, 0, 0, out1, out0, out1);
       }
     }
 
@@ -166,6 +169,11 @@ class Slice {
     void set_shape(const float shape) 
     {
       _env.set_shape(shape);
+    }
+
+    void set_pan(const float pan)
+    {
+      _xfade.SetStage(pan);
     }
 
 private:
@@ -228,6 +236,7 @@ private:
       _state = State::idle;
       _last_window = false;
       _env.reset();
+      _xfade.SetStage(.5f);
       for (auto& w: _wins) w.deactivate();
       if (_is_pending) {
         _do_trigger();
@@ -249,6 +258,7 @@ private:
     };
 
     ADEnvelope _env;
+    XFade _xfade;
     Buffer* _buffer;
     std::array<Window, 2> _wins;
     std::function<void(const uint8_t)> _on_stop;
