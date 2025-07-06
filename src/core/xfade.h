@@ -4,7 +4,7 @@
 namespace spotykach {
 
 // The square law crossfade
-// adopted from Will. C. Pirkle "Designing Software Synthesizer Plugins in C++".
+// Adopted from Will. C. Pirkle "Designing Software Synthesizer Plugins in C++".
 class XFade {
 public:
   XFade():

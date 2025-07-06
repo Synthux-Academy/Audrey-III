@@ -28,7 +28,7 @@ private:
 
   void _make_shape();
 
-  // Derived from Stages by Emilie Gillet ///////
+  // Derived (not copied) from Stages by Emilie Gillet ///////
   float _amp_attack(const float ph) {
     return ph / (1.f + kCurveCof * (1.f - ph));
   }
