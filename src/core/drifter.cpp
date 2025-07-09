@@ -6,7 +6,9 @@ using namespace spotykach;
 
 Drifter::Drifter(Generator& gen, Dispatcher<Generator::kVoxCount>& dis):
 _generator  { gen },
-_dispatcher { dis } 
+_dispatcher { dis },
+_start      { 0.f },
+_size       { 1.f }
 {
     std::memset(_event.data(), 0, sizeof(Event) * kLayerCount);
     for (auto& e: _event) {
@@ -42,34 +44,35 @@ void Drifter::layer(const Event* event, const uint8_t vox_idx) {
     }
 };
 
-float __start_at_idx(const float start, const uint8_t layer_idx)
-{
-    if (layer_idx == 1) return 1.1f * start;
-    if (layer_idx == 2) return 1.45f * start;
-    return start;
-}
-
 void Drifter::set_start(float start) 
 {
-    for (auto l = 0; l < kLayerCount; l++) {
-        _event[l].p1 = __start_at_idx(start, l);
-    }
-    for (auto i = 0; i < Generator::kVoxCount; i++) {
-        if (_vox_to_layer[i] != kNone) {
-            _generator.set_vox_start(_event[_vox_to_layer[i]].p1, i);
-        }
-        else {
-            _generator.set_vox_start(start, i);
-        }
-    }
+    _start = start;
+    _resolve_layers();
 };
 
 void Drifter::set_start_offset(const float value)
 {
-    for (auto i = 0; i < kLayerCount; i++) {
-        if (_layer_to_vox[i] == kNone) continue;
-        _generator.set_vox_start_offset(__start_at_idx(value, i), _layer_to_vox[i]);
-    }
+    _start_offset = value;
+    _resolve_layers_offset();
+}
+
+void Drifter::set_size(float size) 
+{
+    _size = size;
+    _resolve_layers();
+};
+
+void Drifter::set_size_offset(const float offset) 
+{
+    _size_offset = offset;
+    _resolve_layers_offset();
+};
+
+float __start_kof_at_idx(const float start, const uint8_t layer_idx) 
+{
+    if (layer_idx == 1) return 0.02f + 0.36f * start;
+    if (layer_idx == 2) return 0.05f + 0.57f * start;
+    return start;
 }
 
 float __size_at_idx(const float size, const uint8_t layer_idx)
@@ -79,25 +82,31 @@ float __size_at_idx(const float size, const uint8_t layer_idx)
     return size;
 }
 
-void Drifter::set_size(float size) 
-{
+void Drifter::_resolve_layers() {
     for (auto l = 0; l < kLayerCount; l++) {
-        _event[l].p2 = __size_at_idx(size, l); 
+        auto& e = _event[l];
+        e.p1 = _size * __start_kof_at_idx(_start, l);
+        e.p2 = __size_at_idx(_size, l); 
     }
     for (auto i = 0; i < Generator::kVoxCount; i++) {
         if (_vox_to_layer[i] != kNone) {
-            _generator.set_vox_size(_event[_vox_to_layer[i]].p2, i);
+            auto& e = _event[_vox_to_layer[i]];
+            _generator.set_vox_start(e.p1, i);
+            _generator.set_vox_size(e.p2, i);
         }
         else {
-            _generator.set_vox_size(size, i); 
+            _generator.set_vox_start(_start, i);
+            _generator.set_vox_size(_size, i); 
         }
     }
-};
+}
 
-void Drifter::set_size_offset(const float offset) 
+void Drifter::_resolve_layers_offset()
 {
     for (auto i = 0; i < kLayerCount; i++) {
         if (_layer_to_vox[i] == kNone) continue;
-        _generator.set_vox_size_offset(offset, _layer_to_vox[i]);
+        auto kof = __start_kof_at_idx(_start_offset, i);
+        _generator.set_vox_start_offset(kof * _size_offset, _layer_to_vox[i]);
+        _generator.set_vox_size_offset(_size_offset, _layer_to_vox[i]);
     }
-};
+}

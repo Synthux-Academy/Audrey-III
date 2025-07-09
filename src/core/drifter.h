@@ -26,6 +26,9 @@ public:
 private:
     NOCOPY(Drifter)
 
+    void _resolve_layers();
+    void _resolve_layers_offset();
+
     static constexpr uint8_t kNone = 0xfe;
 
     Generator& _generator;
@@ -35,6 +38,12 @@ private:
 
     std::array<uint8_t, Generator::kVoxCount> _vox_to_layer;
     std::array<uint8_t, kLayerCount> _layer_to_vox;
+
+    float _start;
+    float _start_offset;
+
+    float _size;
+    float _size_offset;
 };
 
 };
