@@ -165,7 +165,6 @@ void Generator::set_reverse(const bool value)
 void Generator::trigger(const uint8_t vox_idx, const Event* event) 
 {
   auto& s = _slices[vox_idx];
-  auto buf_size = _buffer->length();
 
   // TODO: define override order, something like knob-over-cv-over-MIDI-over-event.
   if (event->p1_on) { _norm_start[vox_idx] = event->p1; }

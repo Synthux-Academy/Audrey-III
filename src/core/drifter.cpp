@@ -1,20 +1,21 @@
 #include "drifter.h"
 #include <cstring>
+#include "config.h"
 #include "expose.h"
 
 using namespace spotykach;
 
 float __start_at_idx(const float start, const uint8_t layer_idx) 
 {
-    if (layer_idx == 1) return .02f + .36f * start;
-    if (layer_idx == 2) return .05f + .57f * start;
+    if (layer_idx == 1) return kDriftStartOffsetL1 + kDriftStartKofL1 * start;
+    if (layer_idx == 2) return kDriftStartOffsetL2 + kDriftStartKofL2 * start;
     return start;
 }
 
 float __size_at_idx(const float size, const uint8_t layer_idx)
 {
-    if (layer_idx == 1) return .62f * size;
-    if (layer_idx == 2) return .38f * size;
+    if (layer_idx == 1) return kDriftSizeKofL1 * size;
+    if (layer_idx == 2) return kDriftSizeKofL2 * size;
     return size;
 }
 
