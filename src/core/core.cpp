@@ -32,11 +32,11 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     auto size = pool.sourceBufferSize();
 
     static float* buf_a[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
-    deck(Deck::A).init(sample_rate, buf_a, size);
+    deck(Deck::A).init(sample_rate, buf_a, size, pool.slices_a());
     deck(Deck::A).track().init(pool.track_buffer_a());
 
     static float* buf_b[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
-    deck(Deck::B).init(sample_rate, buf_b, size);
+    deck(Deck::B).init(sample_rate, buf_b, size, pool.slices_b());
     deck(Deck::B).track().init(pool.track_buffer_b());
 };
 

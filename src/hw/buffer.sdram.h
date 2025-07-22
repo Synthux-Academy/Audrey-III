@@ -29,6 +29,9 @@ public:
     Event* track_buffer_a() const;
     Event* track_buffer_b() const;
 
+    size_t* slices_a() const;
+    size_t* slices_b() const;
+
 private:
     NOCOPY(SDRAMBuffer)
 

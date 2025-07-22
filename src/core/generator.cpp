@@ -4,7 +4,6 @@
 using namespace spotykach;
 
 Generator::Generator():
-_snap_step        { 1 },
 _increment        { 1.f },
 _target_increment { 1.f },
 _speed            { 1.f },
@@ -12,9 +11,10 @@ _speed_mode       { SpeedMode::Tape },
 _reverse          { false }
 {};
 
-void Generator::init(Buffer* buffer) 
+void Generator::init(Buffer* buffer, size_t* slice_points) 
 {
   _buffer = buffer;
+  _slice_points = slice_points;
   uint8_t cnt = 0;
   for (auto& s: _slices) {
     s.init(buffer, cnt);
@@ -32,7 +32,7 @@ void Generator::set_on_slice_stop(std::function<void(const uint8_t)>&& on_slice_
 }
 
 template<typename T>
-inline size_t __snap(T& value, const uint32_t step) {
+inline size_t __snap(T& value) {
   if (step > 0.f) {
     auto fraction = static_cast<int32_t>(value / step);
     return step * fraction; 
@@ -45,7 +45,7 @@ void Generator::set_start(const float norm)
   _norm_start.fill(norm);
   if (!_discrete_param) {
     auto start = norm * _buffer->length();
-    __snap(start, _snap_step);
+    if (_snap_to_slice) __snap(start);
     for (auto& s: _slices) s.set_start(start);
   }
 };
@@ -67,12 +67,12 @@ void Generator::set_vox_start_offset(const float value, const uint8_t idx)
 
 void Generator::set_size(float norm) 
 {
-  if (!(_snap_step > 0)) norm *= norm;
+  if (!_snap_to_slice) norm *= norm;
   _norm_size.fill(norm);
 
   if (!_discrete_param) {
     auto size = static_cast<size_t>(norm * _buffer->length()); 
-    __snap(size, _snap_step);
+    if (_snap_to_slice) __snap(size);
     for (auto& s: _slices) s.set_size(std::max(size, kSliceMinSize));
   }
 }
@@ -87,6 +87,37 @@ void Generator::set_size_offset(const float offset)
 void Generator::set_vox_size_offset(const float offset, const uint8_t idx)
 {
   _norm_size_offset[idx] = offset;
+}
+
+void Generator::slice() 
+{
+  if (_current_slice_idx < kMaxSliceCount) {
+    auto p = _slice_points + _current_slice_idx;
+    *p = _buffer->read_head();
+    _current_slice_idx ++;
+  }
+}
+
+void Generator::auto_slice(const size_t slice_size)
+{
+  size_t point = 0;
+  size_t slice_idx;
+  while (point < _buffer->length() && slice_idx < kMaxSliceCount) {
+    auto p = _slice_points + slice_idx;
+    *p = point;
+    slice_idx ++;
+    point += slice_size;
+  }
+}
+
+void Generator::clear_slices()
+{
+  size_t slice_idx;
+  while (slice_idx < kMaxSliceCount) {
+    auto p = _slice_points + slice_idx;
+    *p = 0;
+    slice_idx ++;
+  }
 }
 
 void Generator::set_shape(const float norm) 
@@ -148,11 +179,11 @@ bool Generator::set_speed(const float speed)
 };
 
 void Generator::pitch_speed_mod_in(const float value) { 
-    _speed_mod_offset = value; 
-    if (std::abs(_speed_mod_offset) < 0.01) {
-      _speed_mod_offset = 0.f;
-    }
+  _speed_mod_offset = value; 
+  if (std::abs(_speed_mod_offset) < 0.01) {
+    _speed_mod_offset = 0.f;
   }
+}
 
 void Generator::set_reverse(const bool value) 
 {
@@ -186,7 +217,7 @@ size_t Generator::_abs_start(const uint8_t idx)
 {
   auto start = static_cast<int32_t>((_norm_start[idx] + _norm_start_offset[idx]) * _buffer->length());
   start = std::max(start, 0l);
-  __snap(start, _snap_step);
+  if (_snap_to_slice) __snap(start);
   return start;
 }
 
@@ -194,7 +225,7 @@ size_t Generator::_abs_size(const uint8_t idx)
 {
   auto size = static_cast<int32_t>((_norm_size[idx] + _norm_size_offset[idx]) * _buffer->length());
   size = std::max(size, (int32_t)kSliceMinSize);
-  __snap(size, _snap_step);
+  if (_snap_to_slice) __snap(size);
   return size;
 }
 

@@ -36,12 +36,12 @@ _adjust_count        { false }
     //
 };
 
-void Deck::init(const float sample_rate, float **buf_a, const size_t size) 
+void Deck::init(const float sample_rate, float **buf, const size_t size, size_t *slices) 
 {
     _start_step_kof = 15.f * sample_rate;
 
-    _buffer.init(buf_a, size);
-    _generator.init(&_buffer);
+    _buffer.init(buf, size);
+    _generator.init(&_buffer, slices);
     _generator.ref = ref;
 
     for (auto& f: _fltr) {
@@ -72,10 +72,10 @@ void Deck::set_mode(const Mode new_mode)
     switch (_mode) {
         case Mode::Mono:
             _dispatcher.set_mode(DispatcherMode::Mono);
-            _generator.set_snap_step(0.f);
             _generator.set_size(_norm_size);
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
+            _generator.set_snap_to_slice(false);
             if (_is_playing) {
                 e = make_event();
                 _dispatcher.event_on(&e);
@@ -91,15 +91,16 @@ void Deck::set_mode(const Mode new_mode)
             _generator.set_speed_mode(SpeedMode::Digital);
             _generator.apply_speed();
             _generator.apply_pitch();
+            _generator.set_snap_to_slice(true);
             break;
         
         case Mode::Chord:
             _dispatcher.set_mode(DispatcherMode::Chord);
-            _generator.set_snap_step(0.f);
             _drifter.set_size(_norm_size);
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
             _generator.apply_pitch();
+            _generator.set_snap_to_slice(false);
             if (_is_playing) {
                 e = make_event();
                 _drifter.layer(&e);
@@ -126,7 +127,8 @@ void Deck::trigger(Event* event, const bool ephemeral, const bool hold)
     }
 };
 
-void Deck::toggle_recording() {
+void Deck::toggle_recording() 
+{
     if (is_overdubbing()) { // playing + recording
         _set_buf_armed(false);
     }
@@ -165,7 +167,8 @@ void Deck::_set_buf_armed(const bool on)
     }  
 };
 
-void Deck::_start_recording() {
+void Deck::_start_recording() 
+{
     _buffer.set_recording(true);
 }
 
@@ -221,7 +224,6 @@ void Deck::_set_size()
         default: _generator.set_size(_norm_size);
     }
 }
-
 
 void Deck::size_mod_in(const float val) 
 {
@@ -318,7 +320,7 @@ void Deck::_set_grid()
     _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.length() * _tempo / 2880000.f)) * 4; //4PPQN
     _loop_tick_count = -1;
     _through_loop_ticks = -1;
-    _generator.set_snap_step(_start_step_kof / _tempo);
+    _generator.auto_slice(_start_step_kof / _tempo);
 }
 
 void Deck::toggle_play() 

@@ -23,13 +23,14 @@ public:
   };
 
   static constexpr uint8_t kVoxCount = 4;
+  static constexpr uint8_t kMaxSliceCount = 32;
 
   Generator();
   ~Generator() = default;
 
   uint8_t ref;
 
-  void init(Buffer*);
+  void init(Buffer*, size_t* slice_points);
 
   void set_start(const float val, const uint8_t vox_idx);
 
@@ -42,6 +43,11 @@ public:
 
   bool set_speed(const float);
   void apply_speed() { set_speed(_norm_pitch_speed); }
+
+  void slice();
+  void auto_slice(const size_t slice_size);
+  void clear_slices();
+  void set_snap_to_slice(const bool value) { _snap_to_slice = value; }
 
   // If set to true, start, size and pitch are applied 
   // once at the beginning of the slice
@@ -70,8 +76,7 @@ protected:
   void set_vox_size(const float, const uint8_t idx);
   void set_size_offset(const float);
   void set_vox_size_offset(const float, const uint8_t idx);
-  
-  void set_snap_step(const float value) { _snap_step = value; }
+
   void apply_pitch() { set_pitch(_norm_pitch_speed); }
   void trigger(const uint8_t vox_idx, const Event* event);
 
@@ -89,8 +94,9 @@ private:
 
   std::array<float, kVoxCount> _norm_size;
   std::array<float, kVoxCount> _norm_size_offset;
-  
-  size_t _snap_step;
+
+  size_t* _slice_points;
+  uint8_t _current_slice_idx;
 
   float _norm_pitch_speed;
 
@@ -104,5 +110,6 @@ private:
 
   bool _reverse;
   bool _discrete_param;
+  bool _snap_to_slice;
 };
 };

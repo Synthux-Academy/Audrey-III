@@ -10,6 +10,10 @@ static float DSY_SDRAM_BSS _srcBuf1R[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf2L[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf2R[kSourceBufferLength];
 
+static size_t DSY_SDRAM_BSS _slices_a[32];
+static size_t DSY_SDRAM_BSS _slices_b[32];
+
+
 // static float DSY_SDRAM_BSS _srcBuf3L[kSourceBufferLength];
 // static float DSY_SDRAM_BSS _srcBuf3R[kSourceBufferLength];
 
@@ -56,4 +60,14 @@ Event* SDRAMBuffer::track_buffer_a() const
 Event* SDRAMBuffer::track_buffer_b() const 
 { 
     return _trackBufB; 
+}
+
+size_t* SDRAMBuffer::slices_a() const
+{
+    return _slices_a;
+}
+
+size_t* SDRAMBuffer::slices_b() const
+{
+    return _slices_b;
 }
