@@ -31,4 +31,7 @@ namespace spotykach {
     static constexpr float kDriftStartKofL2 = .57f;
     static constexpr float kDriftSizeKofL1 = .62f;
     static constexpr float kDriftSizeKofL2 = .38f;
+
+    // Slice points ..................................
+    static constexpr uint8_t kMaxSlicePointCount = 32;
 }

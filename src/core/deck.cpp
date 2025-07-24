@@ -38,7 +38,7 @@ _adjust_count        { false }
 
 void Deck::init(const float sample_rate, float **buf, const size_t size, size_t *slices) 
 {
-    _start_step_kof = 15.f * sample_rate;
+    _start_step_kof = 30.f * sample_rate; // 1/8
 
     _buffer.init(buf, size);
     _generator.init(&_buffer, slices);
@@ -220,8 +220,18 @@ void Deck::set_size(const float norm_size)
 void Deck::_set_size() 
 {
     switch (_mode) {
-        case Mode::Chord: _drifter.set_size(_norm_size); break;
-        default: _generator.set_size(_norm_size);
+        case Mode::Mono:
+            _generator.set_size(_norm_size);
+            break;
+
+        case Mode::Poly: 
+            _quantize_loop(_norm_size);
+            _generator.set_size(_norm_size);
+            break;
+
+        case Mode::Chord: 
+            _drifter.set_size(_norm_size); 
+            break;
     }
 }
 
@@ -320,7 +330,7 @@ void Deck::_set_grid()
     _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.length() * _tempo / 2880000.f)) * 4; //4PPQN
     _loop_tick_count = -1;
     _through_loop_ticks = -1;
-    _generator.auto_slice(_start_step_kof / _tempo);
+    _generator.auto_slice(_start_step_kof / _tempo, _max_loop_ticks);
 }
 
 void Deck::toggle_play() 
@@ -497,7 +507,9 @@ void Deck::_on_dispatcher_event_on(const uint8_t vox_idx, const Event* event)
 
 void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 
 {
-    //_generator.stop(slice_idx);
+    if (_mode != Mode::Chord) {
+        _generator.stop(slice_idx);
+    }
 };
 
 ///////////////////////////////////////////////////////////////////////////////////

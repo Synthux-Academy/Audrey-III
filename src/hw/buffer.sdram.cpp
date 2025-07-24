@@ -10,8 +10,8 @@ static float DSY_SDRAM_BSS _srcBuf1R[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf2L[kSourceBufferLength];
 static float DSY_SDRAM_BSS _srcBuf2R[kSourceBufferLength];
 
-static size_t DSY_SDRAM_BSS _slices_a[32];
-static size_t DSY_SDRAM_BSS _slices_b[32];
+static size_t DSY_SDRAM_BSS _slices_a[kMaxSlicePointCount];
+static size_t DSY_SDRAM_BSS _slices_b[kMaxSlicePointCount];
 
 
 // static float DSY_SDRAM_BSS _srcBuf3L[kSourceBufferLength];
