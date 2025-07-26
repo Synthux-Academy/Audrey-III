@@ -40,41 +40,51 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     deck(Deck::B).track().init(pool.track_buffer_b());
 };
 
-void Core::set_lfo_a_type(const LFO::Type type) {
+void Core::set_lfo_a_type(const LFO::Type type) 
+{
     _lfo_a.set_type(type);
 }
 
-void Core::set_lfo_a_freq_norm(const float norm_val) {
+void Core::set_lfo_a_freq_norm(const float norm_val) 
+{
     _lfo_a.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
 }
 
-void Core::set_lfo_a_amp_norm(const float norm_val) {
+void Core::set_lfo_a_amp_norm(const float norm_val) 
+{
     _lfo_a.set_glow(norm_val);
 }
 
-void Core::set_lfo_b_type(const LFO::Type type) {
+void Core::set_lfo_b_type(const LFO::Type type) 
+{
     _lfo_b.set_type(type);
 }
 
-void Core::set_lfo_b_freq_norm(const float norm_val) {
+void Core::set_lfo_b_freq_norm(const float norm_val) 
+{
     _lfo_b.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
 }
 
-void Core::set_lfo_b_amp_norm(const float norm_val) {
+void Core::set_lfo_b_amp_norm(const float norm_val) 
+{
     _lfo_b.set_glow(norm_val);
 }
 
-void Core::process_lfo(float& out_a, float& out_b) {
+void Core::process_lfo(float& out_a, float& out_b) 
+{
     out_a = _lfo_a.process();
     out_b = _lfo_b.process();
 }
 
-void Core::prepare() {
+void Core::prepare() 
+{
     // auto lfo_1_freq = _driver.tempo() * 0.001041666667f * round(_lfo_1_norm_freq * 100.f);
     // _lfo_a.set_freq(lfo_1_freq); // tempo / 240
 }
 
 void Core::process(const float* const* in, float** out, size_t size) {
+    float in_a[2] = { 0, 0 };
+    float in_b[2] = { 0, 0 };
     float out_a[2] = { 0, 0 };
     float out_b[2] = { 0, 0 };
     auto& deck_a = deck(Deck::A);
@@ -82,22 +92,38 @@ void Core::process(const float* const* in, float** out, size_t size) {
 
     _resolve_mix();
 
+    auto stereo = _route != Route::DoubleMono;
+
     for (size_t i = 0; i < size; i++) {
-        //TODO: Hardcoded to stereo
-        if (_source[Deck::A] == Deck::Source::internal) {
-            deck_b.process(in[0][i], in[1][i], out_b[0], out_b[1]);
-            deck_a.process(out_b[0], out_b[1], out_a[0], out_a[1]);
-        }
-        else if (_source[Deck::B] == Deck::Source::internal) {
-            deck_a.process(in[0][i], in[1][i], out_a[0], out_a[1]);
-            deck_b.process(out_a[0], out_a[1], out_b[0], out_b[1]);
+        if (stereo) {
+            in_a[0] = in_b[0] = in[0][i];
+            in_a[1] = in_b[1] = in[1][i];
         }
         else {
-            deck_a.process(in[0][i], in[1][i], out_a[0], out_a[1]);
-            deck_b.process(in[0][i], in[1][i], out_b[0], out_b[1]);
+            in_a[0] = in_a[1] = in[0][i];
+            in_b[0] = in_b[1] = in[1][i];
         }
 
-        _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
+        deck_a.process_out(in_a[0], in_a[1], out_a[0], out_a[1]);
+        deck_b.process_out(in_b[0], in_b[1], out_b[0], out_b[1]);
+
+        switch (_source[Deck::A]) {
+            case Deck::Source::internal: deck_a.process_in(out_b[0], out_b[1], out_a[0], out_a[1]); break;
+            case Deck::Source::external: deck_a.process_in(in_a[0], in_a[1], out_a[0], out_a[1]); break;
+        }
+        
+        switch (_source[Deck::B]) {
+            case Deck::Source::internal: deck_b.process_in(out_a[0], out_a[1], out_b[0], out_b[1]); break;
+            case Deck::Source::external: deck_b.process_in(in_b[0], in_b[1], out_b[0], out_b[1]); break;
+        }
+
+        if (stereo) {
+            _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
+        }
+        else {
+            _bus[0] = (out_a[0] + out_a[1]) * .75f;
+            _bus[1] = (out_b[0] + out_b[1]) * .75f;
+        }
         
         auto click = _click.process() * _click_mix;
         
