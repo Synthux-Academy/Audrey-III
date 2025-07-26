@@ -31,7 +31,7 @@ _is_record_queued    { false },
 _is_playing          { false },
 _adjust_count        { false }
 {
-    //Because mode is Loop
+    // Default mode
     _dispatcher.set_mode(DispatcherMode::Mono); 
     //
 };
@@ -280,10 +280,15 @@ void Deck::_resolve_playhead()
 
 void Deck::tick(const bool common_tick, const bool quarter) 
 {
-    if (common_tick) {
-        if (_mode == Mode::Poly && quarter) {
-            _clock_recording();
-            _play_if_pending();
+    if (common_tick && quarter) {
+        switch (_mode) {
+            case Mode::Poly:
+                _clock_recording();
+                _play_if_pending();
+                break;
+
+            default:
+                if (!_track.is_empty()) _play_if_pending();
         }
     }
 
@@ -378,16 +383,23 @@ void Deck::clear_sequence() {
     _track.set_recording(false);
     _track.clear();
     _dispatcher.all_off();
-    if (_mode == Mode::Poly && _is_playing) {
+    if (_is_playing) {
         auto e = make_event();
-        trigger(&e, true, true);
+        trigger(&e, true, _mode == Mode::Poly);
     }
 }
 
 void Deck::_do_play() {
+
+
+    if (!_track.is_empty()) {
+        // going to be triggered from _internal_event
+        return;
+    }
+
     Event e;
     switch (_mode) {
-        case Mode::Mono: 
+        case Mode::Mono:
             e = make_event();
             _dispatcher.event_on(&e);    
             break;
@@ -505,10 +517,10 @@ void Deck::_on_dispatcher_event_on(const uint8_t vox_idx, const Event* event)
     _generator.trigger(vox_idx, event);
 };
 
-void Deck::_on_dispatcher_event_off(const uint8_t slice_idx) 
+void Deck::_on_dispatcher_event_off(const uint8_t vox_idx) 
 {
     if (_mode != Mode::Chord) {
-        _generator.stop(slice_idx);
+        _generator.stop(vox_idx);
     }
 };
 
