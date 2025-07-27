@@ -25,17 +25,17 @@ public:
     _loop_start   { 0 },
     _loop_length  { 0 },
     _iterator     { 0 },
-    _is_active    { false }
+    _is_active    { false },
+    _is_reverse   { false }
     {}
 
-    void activate(float start, float increment, float loop_start, size_t loop_length, bool reverse) {
+    void activate(float start, float increment, float loop_start, size_t loop_length) {
         _start = start;
         _playhead = start;
         _loop_start = loop_start;
         _loop_length = loop_length;
         _increment = increment;
         _iterator = 0;
-        _is_reverse = reverse;
         _is_active = true;
     }
 
@@ -46,6 +46,14 @@ public:
     void deactivate() {
       _is_active = false;
       _iterator = 0;
+    }
+
+    void set_reverse(const bool reverse)
+    {
+      if (reverse != _is_reverse) {
+        _playhead = _loop_length - _playhead;
+        _is_reverse = reverse;
+      }
     }
 
     void set_position(const std::bitset<Position::options> p) {

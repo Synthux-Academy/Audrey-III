@@ -150,6 +150,7 @@ class Slice {
         if (!value && _state == State::decay) {
           _state = State::sustain;
         }
+        for (auto& w: _wins) w.set_reverse(_is_reverse);
       }
     }
 
@@ -204,8 +205,7 @@ private:
                 playhead, 
                 _playhead_increment + _playhead_increment_offset, 
                 _start, 
-                _size, 
-                _is_reverse);
+                _size);
               
               return;
           }
