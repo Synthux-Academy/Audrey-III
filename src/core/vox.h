@@ -18,9 +18,9 @@ enum class SpeedMode: uint8_t {
   Digital //speed and pitch independent
 };
 
-class Slice {
+class Vox {
   public:
-    Slice():
+    Vox():
     _buffer             { nullptr },
     _on_stop            { nullptr },
     _fade_curve         { Hann<kSliceSlope>::curve },
@@ -178,7 +178,7 @@ class Slice {
     }
 
 private:
-    NOCOPY(Slice)
+    NOCOPY(Vox)
 
     void _activate(float playhead, const bool is_first = false) 
     {

@@ -4,7 +4,7 @@
 #include <bitset>
 #include <functional>
 #include "buffer.h"
-#include "slice.h"
+#include "vox.h"
 #include "event.h"
 #include "nocopy.h"
 
@@ -87,7 +87,7 @@ private:
   size_t _snap(const float norm_value);
 
   Buffer* _buffer;
-  std::array<Slice, kVoxCount> _slices;
+  std::array<Vox, kVoxCount> _voxs;
 
   std::array<float, kVoxCount> _norm_start;
   std::array<float, kVoxCount> _norm_start_offset;

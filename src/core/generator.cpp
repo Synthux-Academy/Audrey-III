@@ -18,8 +18,8 @@ void Generator::init(Buffer* buffer, size_t* slice_points)
   _buffer = buffer;
   _slice_points = slice_points;
   uint8_t cnt = 0;
-  for (auto& s: _slices) {
-    s.init(buffer, cnt);
+  for (auto& v: _vox) {
+    v.init(buffer, cnt);
     cnt ++;
   }
   _norm_start.fill(0);
@@ -30,7 +30,7 @@ void Generator::init(Buffer* buffer, size_t* slice_points)
 
 void Generator::set_on_slice_stop(std::function<void(const uint8_t)>&& on_slice_stop) 
 {
-  for (auto& s: _slices) s.set_on_stop(std::move(on_slice_stop));
+  for (auto& v: _vox) v.set_on_stop(std::move(on_slice_stop));
 }
 
 void Generator::set_start(const float norm) 
@@ -38,12 +38,12 @@ void Generator::set_start(const float norm)
   _norm_start.fill(norm);
   auto start = norm * _buffer->length();
   if (_snap_to_slice) _snap(start);
-  for (auto& s: _slices) s.set_start(start);
+  for (auto& v: _vox) v.set_start(start);
 };
 void Generator::set_vox_start(const float start, const uint8_t idx) 
 {
   _norm_start[idx] = start;
-  _slices[idx].set_start(start * _buffer->length());
+  _vox[idx].set_start(start * _buffer->length());
 };
 void Generator::set_start_offset(const float value)
 {
@@ -52,7 +52,7 @@ void Generator::set_start_offset(const float value)
 void Generator::set_vox_start_offset(const float value, const uint8_t idx) 
 {
   _norm_start_offset[idx] = value;
-  _slices[idx].set_start(_abs_start(idx));
+  _vox[idx].set_start(_abs_start(idx));
 };
 
 void Generator::set_size(float norm) 
@@ -61,7 +61,7 @@ void Generator::set_size(float norm)
   _norm_size.fill(norm);
 
   auto size = static_cast<size_t>(norm * _buffer->length()); 
-  for (auto& s: _slices) s.set_size(std::max(size, kSliceMinSize));
+  for (auto& v: _vox) v.set_size(std::max(size, kSliceMinSize));
 }
 void Generator::set_vox_size(const float size, const uint8_t idx) 
 {
@@ -74,7 +74,7 @@ void Generator::set_size_offset(const float offset)
 void Generator::set_vox_size_offset(const float offset, const uint8_t idx)
 {
   _norm_size_offset[idx] = offset;
-  _slices[idx].set_size(_abs_size(idx));
+  _vox[idx].set_size(_abs_size(idx));
 }
 
 void Generator::slice() 
@@ -102,13 +102,13 @@ void Generator::clear_slices()
 
 void Generator::set_shape(const float norm) 
 {
-  for (auto& s: _slices) s.set_shape(norm);
+  for (auto& v: _vox) v.set_shape(norm);
 }
 
 void Generator::set_speed_mode(const SpeedMode mode) 
 {
   _speed_mode = mode;
-  for (auto& s: _slices) s.set_speed_mode(mode);
+  for (auto& v: _vox) v.set_speed_mode(mode);
 }
 
 //Map for pitch and speed
@@ -139,16 +139,16 @@ bool Generator::set_speed(const float speed)
     case SpeedMode::Tape: {
       _norm_pitch_speed = speed;
       _target_increment = mapped_value(speed);
-      for (auto& s: _slices) { s.set_playhead_shift(0.f); }
+      for (auto& v: _vox) { v.set_playhead_shift(0.f); }
       return std::abs(_target_increment - 1.f) < .002f;
     }
 
     case SpeedMode::Digital: {
         auto shift = speed < 0.02 ? -kWindowHalf : kWindowSize * speed - kWindowHalf;
         auto envelope_increment = 2.f * speed;
-        for (auto& s: _slices) {
-          s.set_playhead_shift(shift);
-          s.set_envelope_increment(envelope_increment);
+        for (auto& v: _vox) {
+          v.set_playhead_shift(shift);
+          v.set_envelope_increment(envelope_increment);
         }
         return 1.f;
     }
@@ -168,29 +168,29 @@ void Generator::pitch_speed_mod_in(const float value) {
 void Generator::set_reverse(const bool value) 
 {
   _reverse = value;
-  for (auto& s: _slices) {
-    s.set_reverse(value);
+  for (auto& v: _vox) {
+    v.set_reverse(value);
   }
 };
 
 void Generator::trigger(const uint8_t vox_idx, const Event* event) 
 {
-  auto& s = _slices[vox_idx];
+  auto& v = _vox[vox_idx];
 
   // TODO: define override order, something like knob-over-cv-over-MIDI-over-event.
   if (event->p1_on) { _norm_start[vox_idx] = event->p1; }
-  s.set_start(_abs_start(vox_idx));
+  v.set_start(_abs_start(vox_idx));
 
   if (event->p2_on) { _norm_size[vox_idx] = event->p2; }
-  s.set_size(_abs_size(vox_idx));
+  v.set_size(_abs_size(vox_idx));
 
   _increment = _target_increment;
 
-  s.set_playhead_increment(_increment);
-  s.set_envelope_increment(_increment);
-  s.set_playhead_increment_offset(_speed_mod_offset);
+  v.set_playhead_increment(_increment);
+  v.set_envelope_increment(_increment);
+  v.set_playhead_increment_offset(_speed_mod_offset);
   
-  s.trigger(event->sustain);
+  v.trigger(event->sustain);
 };
 
 size_t Generator::_abs_start(const uint8_t idx) 
@@ -220,10 +220,10 @@ size_t Generator::_snap(const float norm_value)
   }
 }
 
-void Generator::stop(uint8_t slice_idx) 
+void Generator::stop(uint8_t vox_idx) 
 {
-  auto& s = _slices[slice_idx];
-  if (s.is_playing()) s.stop();
+  auto& v = _vox[vox_idx];
+  if (v.is_playing()) v.stop();
 }
 
 void Generator::process(float& out0, float& out1) 
@@ -244,14 +244,14 @@ void Generator::process(float& out0, float& out1)
   
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
-  for (auto& s: _slices) {
+  for (auto& v: _vox) {
     if (set_increment) {
-      s.set_playhead_increment(_increment);
-      s.set_envelope_increment(_increment);
+      v.set_playhead_increment(_increment);
+      v.set_envelope_increment(_increment);
     }
 
-    if (s.is_playing()) {
-      s.process(s_out0, s_out1);
+    if (v.is_playing()) {
+      v.process(s_out0, s_out1);
       out0 += s_out0;
       out1 += s_out1;
     }
