@@ -36,18 +36,14 @@ void Generator::set_on_slice_stop(std::function<void(const uint8_t)>&& on_slice_
 void Generator::set_start(const float norm) 
 {
   _norm_start.fill(norm);
-  if (!_discrete_param) {
-    auto start = norm * _buffer->length();
-    if (_snap_to_slice) _snap(start);
-    for (auto& s: _slices) s.set_start(start);
-  }
+  auto start = norm * _buffer->length();
+  if (_snap_to_slice) _snap(start);
+  for (auto& s: _slices) s.set_start(start);
 };
 void Generator::set_vox_start(const float start, const uint8_t idx) 
 {
   _norm_start[idx] = start;
-  if (!_discrete_param) {
-    _slices[idx].set_start(start * _buffer->length());
-  }
+  _slices[idx].set_start(start * _buffer->length());
 };
 void Generator::set_start_offset(const float value)
 {
@@ -56,6 +52,7 @@ void Generator::set_start_offset(const float value)
 void Generator::set_vox_start_offset(const float value, const uint8_t idx) 
 {
   _norm_start_offset[idx] = value;
+  _slices[idx].set_start(_abs_start(idx));
 };
 
 void Generator::set_size(float norm) 
@@ -63,10 +60,8 @@ void Generator::set_size(float norm)
   if (!_snap_to_slice) norm *= norm;
   _norm_size.fill(norm);
 
-  if (!_discrete_param) {
-    auto size = static_cast<size_t>(norm * _buffer->length()); 
-    for (auto& s: _slices) s.set_size(std::max(size, kSliceMinSize));
-  }
+  auto size = static_cast<size_t>(norm * _buffer->length()); 
+  for (auto& s: _slices) s.set_size(std::max(size, kSliceMinSize));
 }
 void Generator::set_vox_size(const float size, const uint8_t idx) 
 {
@@ -79,6 +74,7 @@ void Generator::set_size_offset(const float offset)
 void Generator::set_vox_size_offset(const float offset, const uint8_t idx)
 {
   _norm_size_offset[idx] = offset;
+  _slices[idx].set_size(_abs_size(idx));
 }
 
 void Generator::slice() 
@@ -249,7 +245,7 @@ void Generator::process(float& out0, float& out1)
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
   for (auto& s: _slices) {
-    if (set_increment && !_discrete_param) {
+    if (set_increment) {
       s.set_playhead_increment(_increment);
       s.set_envelope_increment(_increment);
     }

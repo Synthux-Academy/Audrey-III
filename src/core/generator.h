@@ -48,9 +48,9 @@ public:
   void clear_slices();
   void set_snap_to_slice(const bool value) { _snap_to_slice = value; }
 
-  // If set to true, start, size and pitch are applied 
+  // If set to false (default), start, size and V/Oct are applied 
   // once at the beginning of the slice
-  void set_discrete_param(const bool value) { _discrete_param = value; }
+  void set_continuous_cv(const bool value) { _cont_cv = value; }
 
   float increment() const { return _increment; }
 
@@ -113,6 +113,6 @@ private:
   SpeedMode _speed_mode;
 
   bool _reverse;
-  bool _discrete_param;
+  bool _cont_cv;
 };
 };
