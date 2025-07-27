@@ -120,7 +120,7 @@ private:
     void _on_dispatcher_event_on(const uint8_t slice_idx, const Event* event);
     void _on_dispatcher_event_off(const uint8_t slice_idx);
     
-    void _on_slice_stop(const uint8_t vox_idx);
+    void _on_vox_stop(const uint8_t vox_idx);
 
     std::array<daisysp::Svf, 2> _fltr;
     Dispatcher<Generator::kVoxCount> _dispatcher;

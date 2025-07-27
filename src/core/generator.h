@@ -61,7 +61,7 @@ public:
   void set_reverse(const bool);
 
   void stop(uint8_t slice_idx);
-  void set_on_slice_stop(std::function<void(const uint8_t)>&&);
+  void set_on_vox_stop(std::function<void(const uint8_t)>&&);
 
   void process(float& out0, float& out1);
 
