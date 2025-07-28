@@ -46,7 +46,10 @@ public:
 
   float mix() const { return _xfade.Stage(); }
   void set_mix(const float value) { _mix = value; }
-  void mix_mod_in(const float value) { _mix_mod = value; }
+  void mix_mod_in(const float value) { 
+    if (value < 0.01) _mix_mod = 0.f;
+    else _mix_mod = value; 
+  }
 
   void set_route(const Route val) { _route = val; }
   Route route() const { return _route; }

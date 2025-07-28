@@ -187,7 +187,7 @@ void Deck::set_tempo(const float value)
 };
 
 // Start //////////////////////////////////////////
-void Deck::set_start(const float val) 
+void Deck::set_start(const float val)
 {
     switch (_mode) {
         case Mode::Chord: _drifter.set_start(val); break;
