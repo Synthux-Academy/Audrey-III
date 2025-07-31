@@ -25,12 +25,12 @@ namespace spotykach {
     static constexpr float kDefaultFeedback = 0.891; //-0.5dB
 
     // Drift .........................................
-    static constexpr float kDriftStartOffsetL1 = .02f;
-    static constexpr float kDriftStartOffsetL2 = .05f;
-    static constexpr float kDriftStartKofL1 = .36f;
-    static constexpr float kDriftStartKofL2 = .57f;
-    static constexpr float kDriftSizeKofL1 = .62f;
-    static constexpr float kDriftSizeKofL2 = .38f;
+    static constexpr float kDriftStartOffsetL1  = .08f;
+    static constexpr float kDriftStartOffsetL2  = .15f;
+    static constexpr float kDriftStartKofL1     = 1.42f;
+    static constexpr float kDriftStartKofL2     = 1.85f;
+    static constexpr float kDriftSizeKofL1      = .62f;
+    static constexpr float kDriftSizeKofL2      = .38f;
 
     // Slice points ..................................
     static constexpr uint8_t kMaxSlicePointCount = 32;
