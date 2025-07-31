@@ -138,7 +138,7 @@ void AppImpl::Init()
 
     _settings.init(_hw);
     _settings.read();
-    if (_test.ShouldTest() || !_settings.is_user_defined()) {
+    if (_test.ShouldTest()) {
         auto on_test_finish = std::bind(&AppImpl::_on_test_finish, this);
         _test.Run(on_test_finish);
         _log_enabled = true;
