@@ -16,10 +16,10 @@ public:
     ~Drifter() = default;
 
     void set_start(const float);
-    void set_start_offset(const float);
+    void set_start_offset(float);
 
     void set_size(const float);
-    void set_size_offset(const float);
+    void set_size_offset(float);
 
     void layer(const Event* event, const uint8_t vox_idx = kAnyVox);
 

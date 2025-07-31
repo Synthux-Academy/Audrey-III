@@ -242,7 +242,7 @@ float Hardware::GetAnalogControlValue(AnalogControlId id)
     if(id >= CTRL_LAST)
         return 0.0f;
     float val
-        = infrasonic::map(controls_[id].Value(), 0.1f, 0.92f, 0.0f, 1.0f);
+        = infrasonic::map(controls_[id].Value(), 0.08f, 0.92f, 0.0f, 1.0f);
     return infrasonic::unitclamp(val);
 }
 

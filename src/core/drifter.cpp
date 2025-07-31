@@ -66,8 +66,9 @@ void Drifter::set_start(float start)
     _resolve_layers();
 };
 
-void Drifter::set_start_offset(const float value)
+void Drifter::set_start_offset(float value)
 {
+    if (std::abs(value) < 0.01) value = 0;
     for (auto i = 0; i < kLayerCount; i++) {
         if (_layer_to_vox[i] == kNone) continue;
         _generator.set_vox_start_offset(__start_at_idx(value, i), _layer_to_vox[i]);
@@ -80,8 +81,9 @@ void Drifter::set_size(float size)
     _resolve_layers();
 };
 
-void Drifter::set_size_offset(const float value) 
+void Drifter::set_size_offset(float value) 
 {
+    if (std::abs(value) < 0.01) value = 0;
     for (auto i = 0; i < kLayerCount; i++) {
         if (_layer_to_vox[i] == kNone) continue;
         _generator.set_vox_size_offset(__size_at_idx(value, i), _layer_to_vox[i]);
