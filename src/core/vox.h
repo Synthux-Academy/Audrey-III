@@ -78,7 +78,7 @@ class Vox {
           break;
 
         case State::decay:
-          if (--_slope_counter == 0) {
+          if (--_slope_counter <= 0) {
             _stop();
             return;
           }
@@ -274,7 +274,7 @@ private:
     int32_t _size;
     int32_t _size_offset;
     float _decay_start;
-    int16_t _slope_counter;
+    int32_t _slope_counter;
     SpeedMode _speed_mode;
     State _state;
     uint8_t _vox_idx;
