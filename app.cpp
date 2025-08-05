@@ -51,9 +51,9 @@ class AppImpl {
 
     #if DEBUG
     StopwatchTimer _log_timer;
-    bool _log_enabled;
     void logDebugInfo();
     #endif
+    bool _log_enabled;
 
     Core        _core;
     CoreUI      _ui;
