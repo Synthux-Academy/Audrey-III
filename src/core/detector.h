@@ -8,12 +8,12 @@ class Detector {
 public:
   Detector();
 
-  bool is_armed() { return _is_armed; }
+  bool is_active() { return _is_armed || _is_open; }
+  bool is_open() { return _is_open && !_will_close; }
+
   void set_armed(const bool armed);
 
   void set_treshold(const float value);
-
-  bool is_open() { return _is_open && !_will_close; }
 
   void process(const float in0, const float in1, float& out0, float& out1);
 
