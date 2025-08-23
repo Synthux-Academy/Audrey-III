@@ -9,7 +9,7 @@ public:
   Detector();
 
   bool is_active() { return _is_armed || _is_open; }
-  bool is_open() { return _is_open && !_will_close; }
+  bool is_open() { return _is_open && !_will_close && !_is_closing; }
 
   void set_armed(const bool armed);
 
@@ -32,6 +32,7 @@ private:
   bool    _is_armed;
   bool    _is_open;
   bool    _will_close;
+  bool    _is_closing;
 };
 };
 

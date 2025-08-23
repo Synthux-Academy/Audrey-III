@@ -422,7 +422,7 @@ void Deck::_resolve_in_out_mix() {
 ///////////////////////////////////////////////////////////////////////////////////
 // PROCESS ////////////////////////////////////////////////////////////////////////
 
-void Deck::process_out(const float in0, const float in1, float& out0, float& out1) 
+void Deck::process_out(const float in0, const float in1, float& out0, float& out1, float& fb0, float& fb1) 
 {
     float bus[2] = { 0.f, 0.f};
 
@@ -439,6 +439,8 @@ void Deck::process_out(const float in0, const float in1, float& out0, float& out
             bus[i] = _fltr[i].Low();
         }
     }
+    fb0 = bus[0];
+    fb1 = bus[1];
 
     _resolve_in_out_mix();
     _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);
@@ -450,7 +452,9 @@ void Deck::process_in(const float in0, const float in1, const float fb0, const f
     auto src1 = in1;
     if (_detector.is_active()) {
         _detector.process(in0, in1, src0, src1);
-        if (_detector.is_open()) _start_recording();
+        if (_detector.is_open()) {
+            _start_recording();
+        }
     }
     _buffer.write(src0 + fb0 * _feedback, src1 + fb1 * _feedback);
 }

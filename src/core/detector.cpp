@@ -10,7 +10,9 @@ _write_head    { 0 },
 _read_head     { 0 },
 _is_armed      { false },
 _is_open       { false },
-_will_close    { false } {
+_will_close    { false },
+_is_closing    { false }
+{
     _buffer_0.fill(0);
     _buffer_1.fill(0);
 };
@@ -22,6 +24,10 @@ void Detector::set_armed(const bool armed) {
         _read_head = 0;
         _average = 0;
         _will_close = false;
+        _is_closing = false;
+    } 
+    else if (!armed && _is_armed) {
+      _will_close = _is_open;
     }
     _is_armed = armed;
 };
@@ -41,14 +47,15 @@ void Detector::process(const float in0, const float in1, float& out0, float& out
         _read_head = 0;
         
         // If it's the last cycle, close the gate.
-        if (_will_close) {
+        if (_is_closing) {
           _is_open = false;
-          _will_close = false;
+          _is_closing = false;
         }
-        else if (!_is_armed) {
+        else if (_will_close) {
           // After recording is set to off, we do one more cycle, so the 
           // downstream Buffer has a time to fade out.
-          _will_close = true;
+          _is_closing = true;
+          _will_close = false;
         }
       }
     }
@@ -57,7 +64,7 @@ void Detector::process(const float in0, const float in1, float& out0, float& out
         out1 = 0;
     }
 
-    if (!_is_armed && !_will_close) {
+    if (!_is_armed && !_is_closing) {
       return;
     }
     

@@ -34,7 +34,7 @@ public:
     uint8_t ref;
 
     void init(const float sample_rate, float **buf_a, const size_t size, size_t *slices);
-    void process_out(const float in0, const float in1, float& out0, float& out1);
+    void process_out(const float in0, const float in1, float& out0, float& out1, float& fb0, float& fb1);
     void process_in(const float in0, const float in1, const float fb0, const float fb1);
 
     bool is_active() const { return _is_playing || _is_armed || _is_play_queued || _track.is_recording(); }

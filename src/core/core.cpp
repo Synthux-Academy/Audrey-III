@@ -131,6 +131,8 @@ void Core::process(const float* const* in, float** out, size_t size)
     float in_b[2] = { 0, 0 };
     float out_a[2] = { 0, 0 };
     float out_b[2] = { 0, 0 };
+    float fb_a[2] = { 0, 0 };
+    float fb_b[2] = { 0, 0 };
     auto& deck_a = deck(Deck::A);
     auto& deck_b = deck(Deck::B);
 
@@ -148,17 +150,17 @@ void Core::process(const float* const* in, float** out, size_t size)
             in_b[0] = in_b[1] = in[1][i];
         }
 
-        deck_a.process_out(in_a[0], in_a[1], out_a[0], out_a[1]);
-        deck_b.process_out(in_b[0], in_b[1], out_b[0], out_b[1]);
+        deck_a.process_out(in_a[0], in_a[1], out_a[0], out_a[1], fb_a[0], fb_a[1]);
+        deck_b.process_out(in_b[0], in_b[1], out_b[0], out_b[1], fb_b[0], fb_b[1]);
 
         switch (_source[Deck::A]) {
-            case Deck::Source::internal: deck_a.process_in(out_b[0], out_b[1], out_a[0], out_a[1]); break;
-            case Deck::Source::external: deck_a.process_in(in_a[0], in_a[1], out_a[0], out_a[1]); break;
+            case Deck::Source::internal: deck_a.process_in(out_b[0], out_b[1], fb_a[0], fb_a[1]); break;
+            case Deck::Source::external: deck_a.process_in(in_a[0], in_a[1], fb_a[0], fb_a[1]); break;
         }
         
         switch (_source[Deck::B]) {
-            case Deck::Source::internal: deck_b.process_in(out_a[0], out_a[1], out_b[0], out_b[1]); break;
-            case Deck::Source::external: deck_b.process_in(in_b[0], in_b[1], out_b[0], out_b[1]); break;
+            case Deck::Source::internal: deck_b.process_in(out_a[0], out_a[1], fb_b[0], fb_b[1]); break;
+            case Deck::Source::external: deck_b.process_in(in_b[0], in_b[1], fb_b[0], fb_b[1]); break;
         }
 
         if (_mod_a_type == ModType::Follow) {
