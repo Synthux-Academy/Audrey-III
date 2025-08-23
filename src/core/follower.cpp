@@ -20,14 +20,14 @@ void Follower::set_amp(const float val)
 	_amp = val;
 }
 
-void Follower::process(float in)
+void Follower::process(const float in)
 {
 	//mean-square
 
-	in *= in;
+	auto sqin = in * in;
 
-	auto mult = in > _value ? _attack_ms : _release_ms;
-	auto value = mult * (_value - in) + in;
+	auto mult = sqin > _value ? _attack_ms : _release_ms;
+	auto value = mult * (_value - sqin) + sqin;
 	
 	if ((value > 0.f 
 		&& value <= 1.175494351e-38f)

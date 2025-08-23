@@ -9,7 +9,7 @@ public:
 
     void set_speed(const float ms);
     void set_amp(const float val);
-    void process(float in);
+    void process(const float in);
     float value() const { return _value * _amp; }
 
 private:
