@@ -15,8 +15,7 @@ public:
         sine,
         square,
         saw,
-        random,
-        follow
+        random
     };
 
     LFO() = default;
@@ -60,7 +59,6 @@ private:
             case Type::saw: return _osc.Process();
             case Type::square: return _osc.Process();
             case Type::random: return _random.process();
-            case Type::follow: return _random.process();
             default: return _sine.process();
         }
      } 

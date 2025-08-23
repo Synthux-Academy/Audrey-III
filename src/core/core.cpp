@@ -8,8 +8,8 @@ using namespace spotykach;
 using namespace daisysp;
 
 Core::Core():
-_driver             { Driver(&(_decks[Deck::A]), &(_decks[Deck::B]), _click) },     
-_dice               { std::uniform_int_distribution<uint8_t>(0, 100) }
+_driver { Driver(&(_decks[Deck::A]), &(_decks[Deck::B]), _click) },     
+_dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
 {
     _source.fill(Deck::Source::external);
     _reverb_in.fill(0);
@@ -40,29 +40,55 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     deck(Deck::B).track().init(pool.track_buffer_b());
 };
 
+void Core::set_mod_a_type(const ModType type)
+{
+    _mod_a_type = type;
+};
+  
+void Core::set_mod_b_type(const ModType type)
+{
+    _mod_b_type = type;
+};
+
 void Core::set_lfo_a_type(const LFO::Type type) 
 {
     _lfo_a.set_type(type);
-}
+};
 
 void Core::set_lfo_a_freq_norm(const float norm_val) 
 {
-    _lfo_a.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
-}
+    switch (_mod_a_type) {
+        case ModType::LFO: 
+            _lfo_a.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin); 
+            break;
+
+        case ModType::Follow: 
+            _follow_a.set_speed(norm_val); 
+            break;
+    }
+};
 
 void Core::set_lfo_a_amp_norm(const float norm_val) 
 {
     _lfo_a.set_glow(norm_val);
-}
+};
 
 void Core::set_lfo_b_type(const LFO::Type type) 
 {
     _lfo_b.set_type(type);
-}
+};
 
 void Core::set_lfo_b_freq_norm(const float norm_val) 
 {
-    _lfo_b.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
+    switch (_mod_b_type) {
+        case ModType::LFO: 
+            _lfo_b.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin); 
+            break;
+
+        case ModType::Follow: 
+            _follow_b.set_speed(norm_val); 
+            break;
+    }
 }
 
 void Core::set_lfo_b_amp_norm(const float norm_val) 
@@ -70,10 +96,27 @@ void Core::set_lfo_b_amp_norm(const float norm_val)
     _lfo_b.set_glow(norm_val);
 }
 
-void Core::process_lfo(float& out_a, float& out_b) 
+void Core::process_mod(float& out_a, float& out_b) 
 {
-    out_a = _lfo_a.process();
-    out_b = _lfo_b.process();
+    switch (_mod_a_type) {
+        case ModType::Follow:
+            out_a = _follow_a.value();
+            break;
+
+        case ModType::LFO:
+            out_a = _lfo_a.process();
+            break;
+    }
+
+    switch (_mod_b_type) {
+        case ModType::Follow:
+            out_b = _follow_b.value();
+            break;
+
+        case ModType::LFO:
+            out_b = _lfo_b.process();
+            break;
+    }
 }
 
 void Core::prepare() 
@@ -82,7 +125,8 @@ void Core::prepare()
     // _lfo_a.set_freq(lfo_1_freq); // tempo / 240
 }
 
-void Core::process(const float* const* in, float** out, size_t size) {
+void Core::process(const float* const* in, float** out, size_t size) 
+{
     float in_a[2] = { 0, 0 };
     float in_b[2] = { 0, 0 };
     float out_a[2] = { 0, 0 };
@@ -115,6 +159,14 @@ void Core::process(const float* const* in, float** out, size_t size) {
         switch (_source[Deck::B]) {
             case Deck::Source::internal: deck_b.process_in(out_a[0], out_a[1], out_b[0], out_b[1]); break;
             case Deck::Source::external: deck_b.process_in(in_b[0], in_b[1], out_b[0], out_b[1]); break;
+        }
+
+        if (_mod_a_type == ModType::Follow) {
+            _follow_a.process(out_a[0]);
+        }
+
+        if (_mod_b_type == ModType::Follow) {
+            _follow_b.process(out_b[0]);
         }
 
         if (stereo) {

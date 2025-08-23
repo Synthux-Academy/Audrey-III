@@ -33,7 +33,7 @@ class AppImpl {
             out0 = out1 = _test.CVOut();
             return;
         }
-        _core.process_lfo(out0, out1); 
+        _core.process_mod(out0, out1);
         _ui.set_lfo(out0, out1);
     }
     CoreUI& ui() { return _ui; }

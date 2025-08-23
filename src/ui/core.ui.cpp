@@ -291,9 +291,14 @@ void CoreUI::_process_switches()
     else _core.set_route(Route::Stereo);
 
     // Mod A Type switch
-    if(sr1.test(0)) _core.set_lfo_a_type(LFO::Type::square); //square 
-    else if(sr1.test(1)) _core.set_lfo_a_type(LFO::Type::follow); //follow
-    else _core.set_lfo_a_type(LFO::Type::random);
+    if(sr1.test(1)) {
+        _core.set_mod_a_type(ModType::Follow);
+    }
+    else {
+        _core.set_mod_a_type(ModType::LFO);
+        if(sr1.test(0)) _core.set_lfo_a_type(LFO::Type::square);
+        else _core.set_lfo_a_type(LFO::Type::random);
+    }
 
     // Mode A switch
     if(sr1.test(6))         deck_a.set_mode(Mode::Chord);
@@ -305,9 +310,14 @@ void CoreUI::_process_switches()
     deck_a.set_size_mod_on(sr1.test(4) || !sr1.test(5));
 
     // Mod B Type switch
-    if(sr2.test(4)) _core.set_lfo_b_type(LFO::Type::saw); //saw
-    else if(sr2.test(5)) _core.set_lfo_b_type(LFO::Type::follow); //follow
-    else _core.set_lfo_b_type(LFO::Type::sine); //sine
+    if(sr2.test(5)) {
+        _core.set_mod_b_type(ModType::Follow);
+    }
+    else {
+        _core.set_mod_b_type(ModType::LFO);
+        if(sr2.test(4)) _core.set_lfo_b_type(LFO::Type::saw);
+        else _core.set_lfo_b_type(LFO::Type::sine);
+    }
 
     // Mode B switch
     if(sr2.test(2))         deck_b.set_mode(Mode::Chord);
@@ -377,7 +387,8 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
-    _hw.leds.Set(Hardware::LED_CYCLE_A, mode_color_a, _lfo_a);
+    auto cycle_a_color = _core.mod_a_type() == ModType::Follow ? mode_color_a : 0xffffff;
+    _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b;
     switch (_core.deck(Deck::B).mode()) {
@@ -390,7 +401,8 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
-    _hw.leds.Set(Hardware::LED_CYCLE_B, mode_color_b, _lfo_b);
+    auto cycle_b_color = _core.mod_b_type() == ModType::Follow ? mode_color_b : 0xffffff;
+    _hw.leds.Set(Hardware::LED_CYCLE_B, cycle_b_color, _lfo_b);
 
     switch (_core.route()) {
         case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xffffff, 1.f); break;
