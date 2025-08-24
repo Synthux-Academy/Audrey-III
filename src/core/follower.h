@@ -7,14 +7,18 @@ public:
     Follower();
     ~Follower() = default;
 
-    void set_speed(const float ms);
-    void set_amp(const float val);
+    void set_speed(const float norm);
+    void set_amp(const float norm);
     void process(const float in);
-    float value() const { return _value * _amp; }
+    float value() const;
 
 private:
     static constexpr auto ln367 = -0.99967234081320612357829304641019f;
     static constexpr auto kof = ln367 / 48.f; //ln(36,7) / (samplerate * 0.001)
+    static constexpr auto kMinFadeMs = 4.f;
+    static constexpr auto kAttackRangeMs = 496.f; 
+    static constexpr auto kReleaseRangeMs = 996.f;
+    static constexpr auto kAmpMult = 10.f;
 
     float _attack_ms;
     float _release_ms;
