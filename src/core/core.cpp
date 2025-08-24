@@ -70,7 +70,10 @@ void Core::set_lfo_a_freq_norm(const float norm_val)
 
 void Core::set_lfo_a_amp_norm(const float norm_val) 
 {
-    _lfo_a.set_glow(norm_val);
+    switch (_mod_a_type) {
+        case ModType::Follow: _follow_a.set_amp(norm_val); break;
+        case ModType::LFO: _lfo_a.set_glow(norm_val); break;
+    }
 };
 
 void Core::set_lfo_b_type(const LFO::Type type) 
@@ -93,7 +96,10 @@ void Core::set_lfo_b_freq_norm(const float norm_val)
 
 void Core::set_lfo_b_amp_norm(const float norm_val) 
 {
-    _lfo_b.set_glow(norm_val);
+    switch (_mod_b_type) {
+        case ModType::Follow: _follow_b.set_amp(norm_val); break;
+        case ModType::LFO: _lfo_b.set_glow(norm_val); break;
+    }
 }
 
 void Core::process_mod(float& out_a, float& out_b) 

@@ -35,7 +35,7 @@ public:
     }
 
     void set_glow(const float val) {
-        _amp = val;
+        _amp = val * val;
     }
 
     void set_type(const Type type) {

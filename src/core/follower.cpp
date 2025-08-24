@@ -6,21 +6,21 @@ using namespace spotykach;
 
 Follower::Follower():
 _value	{ 0.f },
-_amp	{ 1.f }
+_amp	{ kAmpMult }
 {}
 
 float Follower::value() const 
 { 
-	return daisysp::fclamp(_value * _amp, 0.f, 1.f); 
+	return daisysp::fclamp(_value * _amp, 0.f, 1.f);  
 }
 
 void Follower::set_speed(const float norm)
 {
 	auto att_ms = kMinFadeMs + norm * kAttackRangeMs;
-    _attack_ms = std::exp(att_ms * kof);
+    _attack_ms = std::exp(kof / att_ms);
 
 	auto rel_ms = kMinFadeMs + norm * kReleaseRangeMs;
-    _release_ms = std::exp(rel_ms * kof);
+    _release_ms = std::exp(kof / rel_ms);
 }
 
 void Follower::set_amp(const float norm)
