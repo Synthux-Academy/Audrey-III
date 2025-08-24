@@ -42,11 +42,13 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
 
 void Core::set_mod_a_type(const ModType type)
 {
+    if (type != _mod_a_type && type == ModType::Follow) _follow_a.reset();
     _mod_a_type = type;
 };
   
 void Core::set_mod_b_type(const ModType type)
 {
+    if (type != _mod_b_type && type == ModType::Follow) _follow_b.reset();
     _mod_b_type = type;
 };
 

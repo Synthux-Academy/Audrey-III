@@ -10,6 +10,7 @@ public:
     void set_speed(const float norm);
     void set_amp(const float norm);
     void process(const float in);
+    void reset();
     float value() const;
 
 private:

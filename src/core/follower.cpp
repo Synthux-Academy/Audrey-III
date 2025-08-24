@@ -45,3 +45,8 @@ void Follower::process(const float in)
 	
 	_value = daisysp::fclamp(value, 0.f, 1.f);
 }
+
+void Follower::reset()
+{
+	_value = 0.f;
+}
