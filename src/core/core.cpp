@@ -183,8 +183,9 @@ void Core::process(const float* const* in, float** out, size_t size)
             _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
         }
         else {
-            _bus[0] = (out_a[0] + out_a[1]) * .75f;
-            _bus[1] = (out_b[0] + out_b[1]) * .75f;
+            auto sum_a = (out_a[0] + out_a[1]);
+            auto sum_b = (out_b[0] + out_b[1]);
+            _xfade.Process(sum_a, 0, 0, sum_b, _bus[0], _bus[1]);
         }
         
         auto click = _click.process() * _click_mix;
