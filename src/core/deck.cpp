@@ -456,7 +456,11 @@ void Deck::process_in(const float in0, const float in1, const float fb0, const f
             _start_recording();
         }
     }
-    _buffer.write(src0 + fb0 * _feedback, src1 + fb1 * _feedback);
+    if (is_overdubbing()) {
+        src0 += fb0 * _feedback;
+        src1 += fb1 * _feedback;
+    }
+    _buffer.write(src0, src1);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////
