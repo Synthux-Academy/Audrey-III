@@ -21,7 +21,7 @@ void Set(const float value) {
 private:
   NOCOPY(MValue)
 
-  bool _set_active(const bool active, const float value);
+  bool _set_active(const bool active);
 
   static constexpr float kTreshold = 0.02;
 
