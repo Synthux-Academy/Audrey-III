@@ -212,7 +212,7 @@ void CoreUI::_process_ui_queue()
             auto val = event.asPotMoved.newPosition;
             switch (event.asPotMoved.id) {
                 // DECK A //////////////////////////////////////
-                case Hardware::CTRL_SOS_A:
+                case Hardware::CTRL_SOS_A: {
                     _flux_a_mix.process(val, _touched.test(FluxA));
                     _grit_a_mix.process(val, _touched.test(GritA));
                     auto fx_touched = _touched.test(FluxA) || _touched.test(GritA);
@@ -220,6 +220,7 @@ void CoreUI::_process_ui_queue()
                     _deck_a_mix.process(val, !_hold_click_mix.passed() && !is_alt_touched && !fx_touched);
                     _deck_a_feedback.process(val, is_alt_touched && !fx_touched);
                     break;
+                }
 
                 case Hardware::CTRL_SIZE_A:
                     deck_a.set_size(val);
@@ -233,11 +234,12 @@ void CoreUI::_process_ui_queue()
                     deck_a.slices().set_shape(val);
                     break;
 
-                case Hardware::CTRL_PITCH_A:
+                case Hardware::CTRL_PITCH_A: {
                     _flux_a_intens.process(val, _touched.test(FluxA));
                     _grit_a_intens.process(val, _touched.test(GritA));
                     _deck_a_speed.process(val, !_touched.test(FluxA) && !_touched.test(GritA));
                     break;
+                }
 
                 case Hardware::CTRL_MODFREQ_A: 
                     _core.set_lfo_a_freq_norm(val);
@@ -248,13 +250,14 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 // DECK B //////////////////////////////////////
-                case Hardware::CTRL_SOS_B:
+                case Hardware::CTRL_SOS_B: {
                     _flux_b_mix.process(val, _touched.test(FluxB));
                     _grit_b_mix.process(val, _touched.test(GritB));
                     auto fx_touched = _touched.test(FluxB) || _touched.test(GritB);
                     _deck_b_mix.process(val, !is_alt_touched && !fx_touched);
                     _deck_b_feedback.process(val, is_alt_touched && !fx_touched);
                     break;
+                }
 
                 case Hardware::CTRL_SIZE_B: 
                     deck_b.set_size(val);
@@ -268,13 +271,14 @@ void CoreUI::_process_ui_queue()
                     deck_b.slices().set_shape(val);
                     break;
                 
-                case Hardware::CTRL_PITCH_B:
+                case Hardware::CTRL_PITCH_B: {
                     auto fb = _touched.test(FluxB);
                     auto gb = _touched.test(GritB);
                     _flux_b_intens.process(val, fb);
                     _grit_b_intens.process(val, gb);
                     _deck_b_speed.process(val, !fb && !gb);
                     break;
+                }
 
                 case Hardware::CTRL_MODFREQ_B: 
                     _core.set_lfo_b_freq_norm(val);

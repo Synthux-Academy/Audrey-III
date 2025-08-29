@@ -379,7 +379,7 @@ void Tester::drawTestState()
 
     // Spotykach Slider
     float skval
-        = (_hw.GetAnalogControlValue(Hardware::CTRL_SPOTYKACH) * 2.0f - 1.0f)
+        = (_hw.GetAnalogControlValue(Hardware::CTRL_CROSSFADE) * 2.0f - 1.0f)
           + _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
     skval = daisysp::fclamp(skval, -1.0f, 1.0f);
     _hw.leds.Set(
