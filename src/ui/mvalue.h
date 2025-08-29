@@ -8,11 +8,11 @@ public:
   MValue();
   ~MValue() {}
 
-float Process(const float value, const bool active);
+float process(const float value, const bool active);
 
-float Value() const { return _value; }
+float value() const { return _value; }
 
-void Set(const float value) {
+void set(const float value) {
   _is_tracking = false;
   _is_active = false;
   _value = value;

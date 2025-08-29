@@ -77,7 +77,7 @@ class Hardware
         CTRL_POS_B,
         CTRL_ENV_B,
 
-        CTRL_SPOTYKACH,
+        CTRL_CROSSFADE,
 
         CTRL_LAST
     };
@@ -87,15 +87,15 @@ class Hardware
     enum class Pad: uint8_t {
         PlayA   = 0,
         RevA    = 1,
-        OrbitA  = 2,
-        DriftA  = 3,
-        ModSrcA = 4,
+        GritA   = 2,
+        FluxA   = 3,
+        SeqA    = 4,
         PlayB   = 9,
         RevB    = 8,
-        OrbitB  = 7,
-        DriftB  = 6,
-        ModSrcB = 5,
-        Shift   = 10,
+        GritB   = 7,
+        FluxB   = 6,
+        SeqB    = 5,
+        Spot    = 10,
         Alt     = 11
     };
 

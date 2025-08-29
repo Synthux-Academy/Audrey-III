@@ -70,10 +70,22 @@ private:
     Hold<30> _hold_clear_b; //1.5s
     Hold<5>  _hold_click_mix; //250ms
 
+    MValue _flux_a_mix;
+    MValue _grit_a_mix;
+    MValue _flux_a_intens;
+    MValue _grit_a_intens;
+
+    MValue _flux_b_mix;
+    MValue _grit_b_mix;
+    MValue _flux_b_intens;
+    MValue _grit_b_intens;
+
     MValue _deck_a_mix;
+    MValue _deck_a_speed;
     MValue _deck_a_feedback;
 
     MValue _deck_b_mix;
+    MValue _deck_b_speed;
     MValue _deck_b_feedback;
 
     MValue _click_mix;
@@ -101,14 +113,16 @@ private:
     SpeedMap<60> _speed_map;
 
     enum Touched: uint8_t {
-        ModSrcA,
-        ModSrcB,
         Shift,
+        Alt,
+        FluxA,
+        GritA,
+        FluxB,
+        GritB,
         TouchedOptions
     };
     std::bitset<TouchedOptions> _touched;
 
-    bool _is_alt_touched;
     bool _led_on;
     bool _was_tapped;
 };

@@ -10,7 +10,7 @@ _is_active    { false },
 _is_tracking  { false }
 {};
 
-float MValue::Process(const float value, const bool active) {
+float MValue::process(const float value, const bool active) {
   if (!_set_active(active)) return _value;
   if (!_is_tracking && abs(value - _value) < kTreshold) return _value;
   _is_tracking = true;

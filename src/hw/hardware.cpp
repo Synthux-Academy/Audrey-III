@@ -155,7 +155,7 @@ void Hardware::Init(float sr, size_t blocksize)
     controls_[CTRL_ENV_B].Init(
         seed.adc.GetMuxPtr(1, 5), kProcessRate, false, false, kPotSmoothTime);
 
-    controls_[CTRL_SPOTYKACH].Init(
+    controls_[CTRL_CROSSFADE].Init(
         seed.adc.GetMuxPtr(1, 7), kProcessRate, false, false, kPotSmoothTime);
 
     // --- CV Inputs ---
