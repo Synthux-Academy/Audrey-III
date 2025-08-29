@@ -32,4 +32,9 @@ void Fx::process(float& inout0, float& inout1)
     // FX is applied only on the buffered audio.
     // FX is distructive while overdubbing.
     // See Deck::process_out()
+    //
+    // Considering every mode has its own
+    // set of FX it might make sense to introduce
+    // ReelFx, SliceFx and DriftFx classes. In such
+    // case this class going to serve as a router.
 }
