@@ -2,6 +2,11 @@
 
 using namespace spotykach;
 
+void Fx::init(const float sample_rate) 
+{
+
+}
+
 void Fx::set_flux_intencity(const float norm) 
 {
 
@@ -24,5 +29,7 @@ void Fx::set_grit_mix(const float norm)
 
 void Fx::process(float& inout0, float& inout1)
 {
-
+    // FX is applied only on the buffered audio.
+    // FX is distructive while overdubbing.
+    // See Deck::process_out()
 }

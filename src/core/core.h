@@ -9,11 +9,8 @@
 #include "config.h"
 
 #include "driver.h"
-
 #include "lfo.h"
-
 #include "xfade.h"
-
 #include "follower.h"
 
 namespace spotykach {

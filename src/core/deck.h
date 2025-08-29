@@ -10,7 +10,7 @@
 #include "dispatcher.h"
 #include "xfade.h"
 #include "drifter.h"
-
+#include "fx.h"
 #include "daisysp.h"
 
 namespace spotykach  {
@@ -84,6 +84,7 @@ public:
     Drifter& drifter() { return _drifter; }
     Buffer& buffer() { return _buffer; }
     Generator& slices() { return _generator; }
+    Fx& fx() { return _fx; }
 
 private:
     NOCOPY(Deck)
@@ -118,6 +119,7 @@ private:
     Divider         _pattern_divider;
     Track           _track;
     Drifter         _drifter;
+    Fx              _fx;
     
     float _tempo;
     float _record_tempo;

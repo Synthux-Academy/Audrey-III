@@ -9,6 +9,8 @@ public:
     Fx() = default;
     ~Fx() = default;
 
+    void init(const float sample_rate);
+
     void set_flux_intencity(const float norm);
     void set_flux_mix(const float norm);
 

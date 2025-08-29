@@ -43,6 +43,8 @@ void Deck::init(const float sample_rate, float **buf, const size_t size, size_t 
     _buffer.init(buf, size);
     _generator.init(&_buffer, slices);
     _generator.ref = ref;
+    
+    _fx.init(sample_rate);
 
     for (auto& f: _fltr) {
         f.Init(sample_rate);
@@ -439,6 +441,9 @@ void Deck::process_out(const float in0, const float in1, float& out0, float& out
             bus[i] = _fltr[i].Low();
         }
     }
+
+    _fx.process(bus[0], bus[1]);
+
     fb0 = bus[0];
     fb1 = bus[1];
 
