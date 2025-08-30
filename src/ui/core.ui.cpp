@@ -31,8 +31,8 @@ void CoreUI::init() {
     _deck_a_feedback.set(kDefaultFeedback);
     _deck_b_feedback.set(kDefaultFeedback);
     
-    _deck_a_speed.set(_hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A));
-    _deck_b_speed.set(_hw.GetAnalogControlValue(Hardware::CTRL_PITCH_B));
+    _deck_a_speed.set(.5f);
+    _deck_b_speed.set(.5f);
 
     _click_mix.set(0.f);
 
@@ -107,10 +107,10 @@ void CoreUI::process()
 
     auto speed_a = _deck_a_speed.value();
     auto speed_b = _deck_b_speed.value();
-    if (_touched.test(Alt)) {
-        speed_a = _speed_map.norm2speed(speed_a);
-        speed_b = _speed_map.norm2speed(speed_b);
-    }
+    // if (_touched.test(Alt)) {
+    //     speed_a = _speed_map.norm2speed(speed_a);
+    //     speed_b = _speed_map.norm2speed(speed_b);
+    // }
     if (deck_a.mode() == Mode::Poly) deck_a.slices().set_pitch(speed_a);
     else _middle_pitch_a = deck_a.slices().set_speed(speed_a);
 
