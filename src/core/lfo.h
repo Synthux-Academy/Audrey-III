@@ -35,7 +35,9 @@ public:
     }
 
     void set_glow(const float val) {
-        _amp = val * val;
+        if (val < .5f) _amp = 1.5f * val / (val + 1.f); 
+        else _amp = val * val * 0.6666666667f + .334f;
+        _amp = std::clamp(_amp, 0.f, 1.f);
     }
 
     void set_type(const Type type) {
