@@ -31,8 +31,8 @@ void CoreUI::init() {
     _deck_a_feedback.set(kDefaultFeedback);
     _deck_b_feedback.set(kDefaultFeedback);
     
-    _deck_a_speed.set(.5f);
-    _deck_b_speed.set(.5f);
+    _deck_a_speed.set(_hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A));
+    _deck_b_speed.set(_hw.GetAnalogControlValue(Hardware::CTRL_PITCH_B));
 
     _click_mix.set(0.f);
 
