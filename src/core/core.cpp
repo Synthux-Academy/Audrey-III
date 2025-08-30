@@ -25,8 +25,8 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     deck(Deck::B).ref = 2;
 
     _click.init(sample_rate);
-    _lfo_a.init(sample_rate);
-    _lfo_b.init(sample_rate);
+    _mod[Deck::A].init(sample_rate);
+    _mod[Deck::B].init(sample_rate);
 
     auto& pool = SDRAMBuffer::pool();
     auto size = pool.sourceBufferSize();
@@ -39,93 +39,6 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     deck(Deck::B).init(sample_rate, buf_b, size, pool.slices_b());
     deck(Deck::B).track().init(pool.track_buffer_b());
 };
-
-void Core::set_mod_a_type(const ModType type)
-{
-    if (type != _mod_a_type && type == ModType::Follow) _follow_a.reset();
-    _mod_a_type = type;
-};
-  
-void Core::set_mod_b_type(const ModType type)
-{
-    if (type != _mod_b_type && type == ModType::Follow) _follow_b.reset();
-    _mod_b_type = type;
-};
-
-void Core::set_lfo_a_type(const LFO::Type type) 
-{
-    _lfo_a.set_type(type);
-};
-
-void Core::set_lfo_a_freq_norm(const float norm_val) 
-{
-    switch (_mod_a_type) {
-        case ModType::LFO: 
-            _lfo_a.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin); 
-            break;
-
-        case ModType::Follow: 
-            _follow_a.set_speed(norm_val); 
-            break;
-    }
-};
-
-void Core::set_lfo_a_amp_norm(const float norm_val) 
-{
-    switch (_mod_a_type) {
-        case ModType::Follow: _follow_a.set_amp(norm_val); break;
-        case ModType::LFO: _lfo_a.set_glow(norm_val); break;
-    }
-};
-
-void Core::set_lfo_b_type(const LFO::Type type) 
-{
-    _lfo_b.set_type(type);
-};
-
-void Core::set_lfo_b_freq_norm(const float norm_val) 
-{
-    switch (_mod_b_type) {
-        case ModType::LFO: 
-            _lfo_b.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin); 
-            break;
-
-        case ModType::Follow: 
-            _follow_b.set_speed(norm_val); 
-            break;
-    }
-}
-
-void Core::set_lfo_b_amp_norm(const float norm_val) 
-{
-    switch (_mod_b_type) {
-        case ModType::Follow: _follow_b.set_amp(norm_val); break;
-        case ModType::LFO: _lfo_b.set_glow(norm_val); break;
-    }
-}
-
-void Core::process_mod(float& out_a, float& out_b) 
-{
-    switch (_mod_a_type) {
-        case ModType::Follow:
-            out_a = _follow_a.value();
-            break;
-
-        case ModType::LFO:
-            out_a = _lfo_a.process();
-            break;
-    }
-
-    switch (_mod_b_type) {
-        case ModType::Follow:
-            out_b = _follow_b.value();
-            break;
-
-        case ModType::LFO:
-            out_b = _lfo_b.process();
-            break;
-    }
-}
 
 void Core::prepare() 
 {
@@ -171,13 +84,8 @@ void Core::process(const float* const* in, float** out, size_t size)
             case Deck::Source::external: deck_b.process_in(in_b[0], in_b[1], fb_b[0], fb_b[1]); break;
         }
 
-        if (_mod_a_type == ModType::Follow) {
-            _follow_a.process(out_a[0]);
-        }
-
-        if (_mod_b_type == ModType::Follow) {
-            _follow_b.process(out_b[0]);
-        }
+        _mod[Deck::A].follow(out_a[0]);
+        _mod[Deck::B].follow(out_b[0]);
 
         if (stereo) {
             _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);

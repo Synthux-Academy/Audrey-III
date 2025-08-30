@@ -33,7 +33,9 @@ class AppImpl {
             out0 = out1 = _test.CVOut();
             return;
         }
-        _core.process_mod(out0, out1);
+        _core.mod(Deck::A).process(out0);
+        _core.mod(Deck::B).process(out1);
+
         _ui.set_lfo(out0, out1);
     }
     CoreUI& ui() { return _ui; }

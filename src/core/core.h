@@ -9,9 +9,8 @@
 #include "config.h"
 
 #include "driver.h"
-#include "lfo.h"
+#include "modulator.h"
 #include "xfade.h"
-#include "follower.h"
 
 namespace spotykach {
 
@@ -35,24 +34,9 @@ public:
 
   Driver& driver() { return _driver; }
   Deck& deck(const Deck::Ref ref) { return _decks[ref]; }
+  Modulator& mod(const Deck::Ref ref) { return _mod[ref]; }
 
   void set_source(const Deck::Source source, const Deck::Ref deck) { _source[deck] = source; }
-
-  ModType mod_a_type() const { return _mod_a_type; };
-  void set_mod_a_type(const ModType type);
-  
-  ModType mod_b_type() const { return _mod_b_type; };
-  void set_mod_b_type(const ModType type);
-
-  void set_lfo_a_type(const LFO::Type);
-  void set_lfo_a_freq_norm(const float); //also follower speed
-  void set_lfo_a_amp_norm(const float);
-
-  void set_lfo_b_type(const LFO::Type);
-  void set_lfo_b_freq_norm(const float); //also follower speed
-  void set_lfo_b_amp_norm(const float);
-
-  void process_mod(float& out_a, float& out_b);
 
   float mix() const { return _xfade.Stage(); }
   void set_mix(const float value) { _mix = value; }
@@ -81,11 +65,8 @@ private:
   static constexpr uint8_t kVoxCount = 4;
 
   std::array<Deck, Deck::Count> _decks;
+  std::array<Modulator, Deck::Count> _mod;
   Driver                _driver;
-  LFO                   _lfo_a;
-  LFO                   _lfo_b;
-  Follower              _follow_a;
-  Follower              _follow_b;
   XFade                 _xfade;
   Click                 _click;
 
@@ -105,8 +86,6 @@ private:
   float _click_mix;
   float _mix;
   float _mix_mod;
-  ModType _mod_a_type;
-  ModType _mod_b_type;
 };
 
 };

@@ -242,11 +242,11 @@ void CoreUI::_process_ui_queue()
                 }
 
                 case Hardware::CTRL_MODFREQ_A: 
-                    _core.set_lfo_a_freq_norm(val);
+                    _core.mod(Deck::A).set_speed_norm(val);
                     break;
 
                 case Hardware::CTRL_MOD_AMT_A: 
-                    _core.set_lfo_a_amp_norm(val);
+                    _core.mod(Deck::A).set_amp_norm(val);
                     break;
 
                 // DECK B //////////////////////////////////////
@@ -281,11 +281,11 @@ void CoreUI::_process_ui_queue()
                 }
 
                 case Hardware::CTRL_MODFREQ_B: 
-                    _core.set_lfo_b_freq_norm(val);
+                    _core.mod(Deck::B).set_speed_norm(val);
                     break;
 
                 case Hardware::CTRL_MOD_AMT_B: 
-                    _core.set_lfo_b_amp_norm(val);
+                    _core.mod(Deck::B).set_amp_norm(val);
                     break;
 
                 case Hardware::CTRL_CROSSFADE:
@@ -338,13 +338,14 @@ void CoreUI::_process_switches()
     else _core.set_route(Route::Stereo);
 
     // Mod A Type switch
+    auto& mod_a = _core.mod(Deck::A);
     if(sr1.test(1)) {
-        _core.set_mod_a_type(ModType::Follow);
+        mod_a.set_type(Modulator::Type::Follow);
     }
     else {
-        _core.set_mod_a_type(ModType::LFO);
-        if(sr1.test(0)) _core.set_lfo_a_type(LFO::Type::square);
-        else _core.set_lfo_a_type(LFO::Type::random);
+        mod_a.set_type(Modulator::Type::LFO);
+        if(sr1.test(0)) mod_a.set_lfo_type(LFO::Type::square);
+        else mod_a.set_lfo_type(LFO::Type::random);
     }
 
     // Mode A switch
@@ -357,13 +358,14 @@ void CoreUI::_process_switches()
     deck_a.set_size_mod_on(sr1.test(4) || !sr1.test(5));
 
     // Mod B Type switch
+    auto& mod_b = _core.mod(Deck::B);
     if(sr2.test(5)) {
-        _core.set_mod_b_type(ModType::Follow);
+        mod_b.set_type(Modulator::Type::Follow);
     }
     else {
-        _core.set_mod_b_type(ModType::LFO);
-        if(sr2.test(4)) _core.set_lfo_b_type(LFO::Type::saw);
-        else _core.set_lfo_b_type(LFO::Type::sine);
+        mod_b.set_type(Modulator::Type::LFO);
+        if(sr2.test(4)) mod_b.set_lfo_type(LFO::Type::saw);
+        else mod_b.set_lfo_type(LFO::Type::sine);
     }
 
     // Mode B switch
@@ -434,7 +436,7 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
-    auto cycle_a_color = _core.mod_a_type() == ModType::Follow ? mode_color_a : 0xffffff;
+    auto cycle_a_color = _core.mod(Deck::A).type() == Modulator::Type::Follow ? mode_color_a : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b;
@@ -448,7 +450,7 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
-    auto cycle_b_color = _core.mod_b_type() == ModType::Follow ? mode_color_b : 0xffffff;
+    auto cycle_b_color = _core.mod(Deck::B).type() == Modulator::Type::Follow ? mode_color_b : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_B, cycle_b_color, _lfo_b);
 
     switch (_core.route()) {
