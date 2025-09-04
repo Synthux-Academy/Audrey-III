@@ -522,41 +522,55 @@ void CoreUI::_draw_leds()
     auto& deck_a = _core.deck(Deck::A);
     auto& deck_b = _core.deck(Deck::B);
 
-    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
+    auto idx = 8;
+    uint16_t ledidx = Hardware::LED_RING_A;
+    if(idx <= 16)
     {
-        // start at bottom, wrap clockwise
-        uint16_t ledidx_a = Hardware::LED_RING_A + _play_inc_a;
-        uint16_t ledidx_b = Hardware::LED_RING_B + _play_inc_b;
-        if(i <= 16)
-        {
-            ledidx_a += (Hardware::kNumLedsPerRing / 2) - i;
-            ledidx_b += (Hardware::kNumLedsPerRing / 2) - i;
-        }
-        else
-        {
-            ledidx_a += Hardware::kNumLedsPerRing - 1;
-            ledidx_a -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
-
-            ledidx_b += Hardware::kNumLedsPerRing - 1;
-            ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
-        }
-        
-        if(deck_a.is_playing())
-        {
-            if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
-        }
-        else {
-            _hw.leds.Set(Hardware::LED_RING_A + i, mode_color_a, 0.25f);
-        }
-        
-        if(deck_b.is_playing())
-        {
-            if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 1.f);
-        }
-        else {
-            _hw.leds.Set(Hardware::LED_RING_B + i, mode_color_b, 0.25f);
-        }
+        ledidx += (Hardware::kNumLedsPerRing / 2) - idx;
     }
+    else
+    {
+        ledidx += Hardware::kNumLedsPerRing - 1;
+        ledidx -= (idx - (Hardware::kNumLedsPerRing / 2 + 1));
+    }
+
+    _hw.leds.Set(ledidx, 0xffffff, 0.5f);
+
+    // for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
+    // {
+    //     // start at bottom, wrap clockwise
+    //     uint16_t ledidx_a = Hardware::LED_RING_A + _play_inc_a;
+    //     uint16_t ledidx_b = Hardware::LED_RING_B + _play_inc_b;
+    //     if(i <= 16)
+    //     {
+    //         ledidx_a += (Hardware::kNumLedsPerRing / 2) - i;
+    //         ledidx_b += (Hardware::kNumLedsPerRing / 2) - i;
+    //     }
+    //     else
+    //     {
+    //         ledidx_a += Hardware::kNumLedsPerRing - 1;
+    //         ledidx_a -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
+
+    //         ledidx_b += Hardware::kNumLedsPerRing - 1;
+    //         ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
+    //     }
+        
+    //     if(deck_a.is_playing())
+    //     {
+    //         if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
+    //     }
+    //     else {
+    //         _hw.leds.Set(Hardware::LED_RING_A + i, mode_color_a, 0.25f);
+    //     }
+        
+    //     if(deck_b.is_playing())
+    //     {
+    //         if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 1.f);
+    //     }
+    //     else {
+    //         _hw.leds.Set(Hardware::LED_RING_B + i, mode_color_b, 0.25f);
+    //     }
+    // }
 
     // --- MIDI INPUT ---
     // if(_midi_in_note_on)
@@ -614,6 +628,21 @@ void CoreUI::_draw_leds()
         _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff);
         _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
     }
+}
+void CoreUI::_set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness)
+{
+    uint16_t ledidx = ring;
+    if(idx <= 16)
+    {
+        ledidx += (Hardware::kNumLedsPerRing / 2) - idx;
+    }
+    else
+    {
+        ledidx += Hardware::kNumLedsPerRing - 1;
+        ledidx -= (idx - (Hardware::kNumLedsPerRing / 2 + 1));
+    }
+
+    _hw.leds.Set(ledidx, color, brightness);
 }
 
 // PADs /////////////////////////////////////

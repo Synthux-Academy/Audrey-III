@@ -54,6 +54,7 @@ private:
     void _on_tick();
 
     void _draw_leds();
+    void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _guide_calibration();
 
     void _on_play_touch(const Deck::Ref, const bool reverse);
