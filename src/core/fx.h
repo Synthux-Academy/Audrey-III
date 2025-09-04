@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nocopy.h"
+#include "mode.h"
 
 namespace spotykach {
 
@@ -10,6 +11,8 @@ public:
     ~Fx() = default;
 
     void init(const float sample_rate);
+
+    void set_mode(const Mode);
 
     void set_flux_intencity(const float norm);
     void set_flux_mix(const float norm);
@@ -21,6 +24,8 @@ public:
 
 private:
     NOCOPY(Fx)
+
+    Mode _mode;
 };
 
 };
