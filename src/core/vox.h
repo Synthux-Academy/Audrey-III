@@ -24,6 +24,8 @@ class Vox {
     _buffer             { nullptr },
     _on_stop            { nullptr },
     _fade_curve         { Hann<kSliceSlope>::curve },
+    _play_head          { 0.f },
+    _att                { 1.f },
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
     _start              { 0.f },
@@ -68,7 +70,7 @@ class Vox {
     void process(float& out0, float& out1) {
       out0 = 0.f;
       out1 = 0.f;
-      auto att = _fade_curve[_slope_counter];
+      _att = _fade_curve[_slope_counter];
       switch (_state) {
         case State::idle: return;
         case State::attack:
@@ -88,14 +90,14 @@ class Vox {
           for (auto& w: _wins) {
             if (!w.is_active()) continue;
             
-            auto play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
-            if (!_is_sustain && play_head >= _decay_start) { 
+            _play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
+            if (!_is_sustain && _play_head >= _decay_start) { 
               _decay();
               _notify_stop = true;
             }
 
             if (w.is_done()) {
-              _activate(play_head);
+              _activate(_play_head);
             }
             
             break;
@@ -113,9 +115,9 @@ class Vox {
             out0 += w_out0;
             out1 += w_out1;
         }
-        att *= _env.process(_envelope_increment);
-        out0 *= att;
-        out1 *= att;
+        _att *= _env.process(_envelope_increment);
+        out0 *= _att;
+        out1 *= _att;
         // _xfade.Process(out0, 0, 0, out1, out0, out1);
       }
     }
@@ -123,6 +125,16 @@ class Vox {
     bool is_playing() 
     {
       return _state != State::idle;
+    }
+
+    float play_head() const 
+    { 
+      return _play_head; 
+    }
+
+    float att() const
+    {
+      return _att;
     }
 
     void set_on_stop(std::function<void(const uint8_t)>&& on_stop) { _on_stop = on_stop; }
@@ -264,6 +276,8 @@ private:
     std::function<void(const uint8_t)> _on_stop;
     const std::array<float, kSliceSlope>& _fade_curve;
 
+    float _play_head;
+    float _att;
     float _playhead_shift;
     float _playhead_increment;
     float _playhead_increment_offset;
