@@ -83,7 +83,7 @@ public:
     Track& track() { return _track; }
     Drifter& drifter() { return _drifter; }
     Buffer& buffer() { return _buffer; }
-    Generator& slices() { return _generator; }
+    Generator& voxs() { return _generator; }
     Fx& fx() { return _fx; }
 
 private:

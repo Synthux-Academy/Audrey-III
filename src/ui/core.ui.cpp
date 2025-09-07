@@ -111,11 +111,11 @@ void CoreUI::process()
     //     speed_a = _speed_map.norm2speed(speed_a);
     //     speed_b = _speed_map.norm2speed(speed_b);
     // }
-    if (deck_a.mode() == Mode::Poly) deck_a.slices().set_pitch(speed_a);
-    else _middle_pitch_a = deck_a.slices().set_speed(speed_a);
+    if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
+    else _middle_pitch_a = deck_a.voxs().set_speed(speed_a);
 
-    if (deck_b.mode() == Mode::Poly) deck_b.slices().set_pitch(speed_b);
-    else _middle_pitch_b = deck_b.slices().set_speed(speed_b);
+    if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
+    else _middle_pitch_b = deck_b.voxs().set_speed(speed_b);
 
     // The LED refresh should run at least 200Hz for temporal dithering,
     // but faster is better
@@ -149,7 +149,7 @@ void CoreUI::read_cv() {
     volatile auto voct_a = _calibrator.correctVOctA(raw_cv_a);
     val.so_a = voct_a;
     auto speed_delta_a = _speed_map.bipolar_pitch2delta(voct_a);
-    deck_a.slices().pitch_speed_mod_in(speed_delta_a);
+    deck_a.voxs().pitch_speed_mod_in(speed_delta_a);
 
     auto& deck_b = _core.deck(Deck::B);
 
@@ -168,7 +168,7 @@ void CoreUI::read_cv() {
     auto voct_b = _calibrator.correctVOctB(raw_cv_b);
     val.so_b = voct_b;
     auto speed_delta_b = _speed_map.bipolar_pitch2delta(voct_b);
-    deck_b.slices().pitch_speed_mod_in(speed_delta_b);
+    deck_b.voxs().pitch_speed_mod_in(speed_delta_b);
 
     auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
     auto cor_mix_mod = _calibrator.correct(Hardware::CV_CROSSFADE, mix_mod);
@@ -231,7 +231,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_ENV_A: 
-                    deck_a.slices().set_shape(val);
+                    deck_a.voxs().set_shape(val);
                     break;
 
                 case Hardware::CTRL_PITCH_A: {
@@ -268,7 +268,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_ENV_B: 
-                    deck_b.slices().set_shape(val);
+                    deck_b.voxs().set_shape(val);
                     break;
                 
                 case Hardware::CTRL_PITCH_B: {
@@ -501,13 +501,13 @@ void CoreUI::_draw_leds()
     // }
 
     if (_rotate_play_timer.HasPassedMs(50)) {
-        if (_core.deck(Deck::A).slices().is_reverse()) {
+        if (_core.deck(Deck::A).voxs().is_reverse()) {
             if (_play_inc_a++ == 15) _play_inc_a = 0;    
         }
         else {
             if (_play_inc_a-- == 0) _play_inc_a = 15;
         }
-        if (_core.deck(Deck::B).slices().is_reverse()) {
+        if (_core.deck(Deck::B).voxs().is_reverse()) {
             if (_play_inc_b++ == 15) _play_inc_b = 0;
         }
         else {
@@ -595,7 +595,7 @@ void CoreUI::_draw_leds()
         }
     }
     else if (_core.deck(Deck::A).is_playing()) {
-        if (deck_a.slices().is_reverse()) {
+        if (deck_a.voxs().is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
         }
         else {
@@ -616,7 +616,7 @@ void CoreUI::_draw_leds()
         }
     }
     else if (_core.deck(Deck::B).is_playing()) {
-        if (deck_b.slices().is_reverse()) {
+        if (deck_b.voxs().is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
         }
         else {
@@ -772,10 +772,10 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
     }
     else {
         deck.disarm();
-        if (!deck.is_playing() || deck.slices().is_reverse() == reverse) {
+        if (!deck.is_playing() || deck.voxs().is_reverse() == reverse) {
             _core.driver().toggle_play(ref);
         }
-        deck.slices().set_reverse(reverse);
+        deck.voxs().set_reverse(reverse);
     }
 }
 

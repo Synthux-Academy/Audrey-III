@@ -122,7 +122,7 @@ class Vox {
       }
     }
 
-    bool is_playing() 
+    bool is_playing() const
     {
       return _state != State::idle;
     }
@@ -134,7 +134,7 @@ class Vox {
 
     float att() const
     {
-      return _att;
+      return is_playing() ? _att : -1.f;
     }
 
     void set_on_stop(std::function<void(const uint8_t)>&& on_stop) { _on_stop = on_stop; }

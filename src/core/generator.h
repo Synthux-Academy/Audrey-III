@@ -79,6 +79,16 @@ protected:
   void apply_pitch() { set_pitch(_norm_pitch_speed); }
   void trigger(const uint8_t vox_idx, const Event* event);
 
+  float play_head_at(const uint8_t idx)
+  {
+    return _voxs[idx].play_head();
+  }
+
+  float att_at(const uint8_t idx)
+  {
+    return _voxs[idx].att();
+  }
+
 private:
   NOCOPY(Generator)
 
