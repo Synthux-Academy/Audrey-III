@@ -22,7 +22,8 @@ class Buffer {
     void set_recording(const bool is_rec_on);
     bool is_recording() const { return _win.is_recording(); }
     
-    size_t length() { return _win.length(); }
+    size_t window_size() const { return _win.length(); }
+    size_t recorded_size() const { return _win.offset() + _win.length(); }
     void cut() { _win.cut(); }
     bool is_empty() const { return _win.is_empty(); }
 

@@ -1,0 +1,103 @@
+#include "led.ring.h"
+
+using namespace spotykach;
+using namespace infrasonic;
+
+inline void extrapolate(const float p, const float b, int32_t& p1, int32_t& p2, float& b1, float& b2)
+{
+    p1 = static_cast<int32_t>(p);
+    p2 = p1 + 1;
+    b1 = (1.f - p + p1) * b;
+    b2 = (p - p1) * b;
+}
+
+LEDRing::LEDRing():
+_segment_color      { Color(0xff0000) },
+_point_color        { Color(0xffffff) },
+_segment_brightness { 1.f }
+{}
+
+void LEDRing::set_hex_color(const uint32_t hex)
+{
+    _segment_color = Color(hex);
+}
+
+void LEDRing::set_brightness(const float norm)
+{
+    _segment_brightness = norm;
+}
+
+void LEDRing::set_point_hex_color(const uint32_t hex)
+{
+    _point_color = Color(hex);
+}
+
+void LEDRing::set_segment(const float start, const float size)
+{
+    int32_t sp1, sp2;
+    float sb1, sb2;
+    extrapolate(start * kCount, _segment_brightness, sp1, sp2, sb1, sb2);
+
+    int32_t ep1, ep2;
+    float eb1, eb2;
+    extrapolate((start + size) * kCount, _segment_brightness, ep1, ep2, eb1, eb2);
+
+    if (sb1 > sb2) sb2 = 1.f;
+    _set(sp1, _segment_color, sb1);
+    _set(sp2, _segment_color, sb2);
+
+    for (auto idx = sp2 + 1; idx <= ep1 - 1; idx ++) {
+        _set(idx, _segment_color, 1.f);
+    }
+
+    if (eb2 > eb1) eb1 = 1.f;
+    _set(ep1, _segment_color, eb1);
+    _set(ep2, _segment_color, eb2);
+}
+
+void LEDRing::add_point(const float norm_position, const float brightness)
+{
+    int32_t p1, p2;
+    float b1, b2;
+    extrapolate(norm_position * kCount, brightness, p1, p2, b1, b2);
+
+    _set(p1, _point_color, b1);
+    _set(p2, _point_color, b2);
+}
+
+void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float brightness)
+{
+    while (idx >= kCount) idx -= kCount;
+    _colors[idx] += color;
+    _brights[idx] = std::max(brightness, _brights[idx]);
+}
+
+void set_led(Hardware& hw, const uint16_t ring, const uint16_t idx, const int color, const float brightness)
+{
+    uint16_t ledidx = ring;
+    static const auto kHalf = 16;
+    if(idx <= kHalf)
+    {
+        ledidx += kHalf - idx;
+    }
+    else
+    {
+        ledidx += Hardware::kNumLedsPerRing - 1;
+        ledidx -= (idx - kHalf + 1);
+    }
+
+    hw.leds.Set(ledidx, color, brightness);
+}
+void LEDRing::apply(Hardware& hw, const Hardware::LedId ref)
+{
+    for (uint8_t i = 0; i < _brights.size(); i++) {
+        set_led(hw, ref, i, _colors[i].Hex(), _brights[i]);
+    }
+}
+
+void LEDRing::clear()
+{
+    infrasonic::Color color;
+    _colors.fill(color);
+    _brights.fill(0);
+}

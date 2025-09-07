@@ -19,6 +19,7 @@ public:
     
     void write(const float in0, const float in1);
     
+    size_t offset() const { return _offset; }
     size_t length() const { return _length; }
     void cut();
 

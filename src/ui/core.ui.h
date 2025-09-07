@@ -15,6 +15,7 @@
 #include "speed.map.h"
 #include "calibrator.h"
 #include "time.iterval.h"
+#include "led.ring.h"
 
 namespace spotykach { 
 
@@ -90,6 +91,8 @@ private:
     MValue _deck_b_feedback;
 
     MValue _click_mix;
+
+    LEDRing _ring;
 
     float _lfo_a;
     float _lfo_b;
