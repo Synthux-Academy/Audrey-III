@@ -127,12 +127,12 @@ class Vox {
       return _state != State::idle;
     }
 
-    float play_head() const 
+    float playhead() const 
     { 
       return _play_head; 
     }
 
-    float att() const
+    float envelope() const
     {
       return is_playing() ? _att : -1.f;
     }

@@ -18,8 +18,8 @@ public:
     void read(float frame, float& out0, float& out1);
     
     void write(const float in0, const float in1);
-    
-    size_t offset() const { return _offset; }
+    float norm_offset() const { return _offset * _buffer_size_kof; }
+    float norm_size() const { return _length * _buffer_size_kof; }
     size_t length() const { return _length; }
     void cut();
 
@@ -48,6 +48,7 @@ private:
 
     float** _buffer;
     size_t  _buffer_length;
+    float   _buffer_size_kof;
     size_t  _offset;
     size_t  _length;
     size_t  _target_length;

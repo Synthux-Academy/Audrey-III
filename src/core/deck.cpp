@@ -189,6 +189,10 @@ void Deck::set_tempo(const float value)
 };
 
 // Start //////////////////////////////////////////
+float Deck::norm_start() const { 
+    if (_buffer.is_empty()) return 0.f;
+    return _generator.start() / _buffer.window_size();
+}
 void Deck::set_start(const float val)
 {
     switch (_mode) {
@@ -214,6 +218,10 @@ void Deck::start_mod_in(const float val)
 }
 
 // Length /////////////////////////////////////////
+float Deck::norm_size() const {
+    if (_buffer.is_empty()) return 0.f;
+    return _generator.size() / _buffer.window_size();
+}
 void Deck::set_size(const float norm_size) 
 {
     _norm_size = norm_size;
@@ -260,6 +268,12 @@ void Deck::set_size_mod_on(const bool on)
 { 
     if (_size_mod_on && !on) size_mod_in(0);
     _size_mod_on = on;
+}
+
+float Deck::norm_playhead_at(const uint8_t idx) const
+{
+    if (_buffer.is_empty()) return 0.f;
+    return _generator.playhead_at(idx) / _buffer.window_size();
 }
 
 void Deck::_quantize_loop(const float norm_size) 

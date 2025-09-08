@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "buffer.window.h"
 #include "nocopy.h"
+#include "config.h"
 
 namespace spotykach {
 
@@ -21,9 +22,11 @@ class Buffer {
     void shift_window();
     void set_recording(const bool is_rec_on);
     bool is_recording() const { return _win.is_recording(); }
-    
+
+    float norm_window_offset() const { return _win.norm_offset(); }
+    float norm_window_size() const { return _win.norm_size(); }
     size_t window_size() const { return _win.length(); }
-    size_t recorded_size() const { return _win.offset() + _win.length(); }
+    
     void cut() { _win.cut(); }
     bool is_empty() const { return _win.is_empty(); }
 

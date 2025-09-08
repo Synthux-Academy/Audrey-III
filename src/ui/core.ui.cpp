@@ -465,18 +465,15 @@ void CoreUI::_draw_leds()
     }
 
     // RINGS ////////////////////////////////////////////////
-    auto color_a = _middle_pitch_a ? mode_color_a : 0xffffff;
-    auto color_b = _middle_pitch_b ? mode_color_b : 0xffffff;
-
-    auto& deck_a = _core.deck(Deck::A);
-    auto& deck_b = _core.deck(Deck::B);
-
-    
+    _draw_ring(Deck::A, mode_color_a);
+    _draw_ring(Deck::B, mode_color_b);
 
     // MIDI INPUT ///////////////////////////////////////////
     // if(_midi_in_note_on)
     //     _hw.leds.Set(Hardware::LED_SPOTY_PAD, 0xff0000);
-    
+    auto& deck_a = _core.deck(Deck::A);
+    auto& deck_b = _core.deck(Deck::B);
+
     if (_blink_timer.HasPassedMs(200)) {
         _show_rec_a = !_show_rec_a;
         _show_rec_b = !_show_rec_b;
@@ -486,7 +483,7 @@ void CoreUI::_draw_leds()
     if (_hold_clear_a.is_holding()) {
         _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _hold_clear_a.inidcate() ? 1.f : 0.f);
     }
-    else if (_core.deck(Deck::A).is_armed()) {
+    else if (deck_a.is_armed()) {
         if (_core.deck(Deck::A).is_recording()) {
             _show_rec_a = true;
         }
@@ -495,7 +492,7 @@ void CoreUI::_draw_leds()
             _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000);
         }
     }
-    else if (_core.deck(Deck::A).is_playing()) {
+    else if (deck_a.is_playing()) {
         if (deck_a.voxs().is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
         }
@@ -507,8 +504,8 @@ void CoreUI::_draw_leds()
     if (_hold_clear_b.is_holding()) {
         _hw.leds.Set(Hardware::LED_PLAY_B, 0xffffff, _hold_clear_b.inidcate() ? 1.f : 0.f);
     }
-    else if (_core.deck(Deck::B).is_armed()) {
-        if (_core.deck(Deck::B).is_recording()) {
+    else if (deck_b.is_armed()) {
+        if (deck_b.is_recording()) {
             _show_rec_b = true;
         }
 
@@ -516,7 +513,7 @@ void CoreUI::_draw_leds()
             _hw.leds.Set(Hardware::LED_PLAY_B, 0xff0000);
         }
     }
-    else if (_core.deck(Deck::B).is_playing()) {
+    else if (deck_b.is_playing()) {
         if (deck_b.voxs().is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
         }
@@ -530,20 +527,32 @@ void CoreUI::_draw_leds()
         _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
     }
 }
-void CoreUI::_set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness)
-{
-    uint16_t ledidx = ring;
-    if(idx <= 16)
-    {
-        ledidx += (Hardware::kNumLedsPerRing / 2) - idx;
-    }
-    else
-    {
-        ledidx += Hardware::kNumLedsPerRing - 1;
-        ledidx -= (idx - (Hardware::kNumLedsPerRing / 2 + 1));
-    }
 
-    _hw.leds.Set(ledidx, color, brightness);
+void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
+{
+    auto& deck = _core.deck(ref);
+    auto& buff = deck.buffer();
+    auto offset = buff.norm_window_offset();
+    auto size = buff.norm_window_size();
+
+    _ring.clear();
+    _ring.set_hex_color(color);
+    _ring.set_brightness(.5f);
+
+    if (deck.is_recording()) {
+        _ring.set_segment(0.f, offset + size);
+    }
+    else if (!deck.is_empty()) {
+        _ring.set_segment(deck.norm_start(), deck.norm_start() + deck.norm_size());
+        if (deck.is_playing()) {
+            for (auto i = 0; i < Generator::kVoxCount; i++) {
+                auto ph = deck.norm_playhead_at(i);
+                _ring.add_point(ph, deck.envelope_at(i));
+            }
+        }
+    }
+    auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
+    _ring.apply(_hw, led_ref);
 }
 
 // PADs /////////////////////////////////////

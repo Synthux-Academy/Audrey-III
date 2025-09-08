@@ -39,6 +39,7 @@ void Generator::set_start(const float norm)
   auto start = norm * _buffer->window_size();
   if (_snap_to_slice) _snap(start);
   for (auto& v: _voxs) v.set_start(start);
+  
 };
 void Generator::set_vox_start(const float start, const uint8_t idx) 
 {

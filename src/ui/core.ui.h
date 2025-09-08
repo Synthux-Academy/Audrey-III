@@ -55,6 +55,7 @@ private:
     void _on_tick();
 
     void _draw_leds();
+    void _draw_ring(const Deck::Ref, const uint32_t color);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _guide_calibration();
 
