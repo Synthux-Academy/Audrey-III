@@ -540,8 +540,14 @@ void CoreUI::_draw_leds()
             ledidx_b += Hardware::kNumLedsPerRing - 1;
             ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
         }
-        
-        if(deck_a.is_playing())
+        if (_touched.test(GritA)) {
+            const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+            const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+            if (i < (uint16_t)(deck_a.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
+                _hw.leds.Set(Hardware::LED_RING_A + mi, mode_color_a, deck_a.fx().get_grit_mix());
+            }
+        }
+        else if(deck_a.is_playing())
         {
             if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
         }
@@ -549,7 +555,14 @@ void CoreUI::_draw_leds()
             _hw.leds.Set(Hardware::LED_RING_A + i, mode_color_a, 0.25f);
         }
         
-        if(deck_b.is_playing())
+        if (_touched.test(GritB)) {
+            const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+            const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing  - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+            if (i < (uint16_t)(deck_b.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
+                _hw.leds.Set(Hardware::LED_RING_B + mi, mode_color_b, deck_b.fx().get_grit_mix());
+            }
+        }
+        else if(deck_b.is_playing())
         {
             if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 1.f);
         }
