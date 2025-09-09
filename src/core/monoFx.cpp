@@ -15,15 +15,14 @@ void MonoFx::init(const float sample_rate)
     
     _dust.Init();
     _dust.SetDensity(0.0001f);
-    
-    // TODO: implement limiter or copmpressor
-    _limit.Init();
+
 }
 
 void MonoFx::set_intencity(const float norm)
 {
     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
     _intencity = t;
+    _soft_saturate_tresh = t;
     _drive.SetDrive(t); 
 
 }
@@ -45,16 +44,17 @@ float MonoFx::get_mix()
 
 void MonoFx::process(float& inout0, float& inout1)
 {
+    if (_mix < 0.02f) {
+        return;
+    }
+    
     float left = inout0;
-    float right = inout1;
-    float wetL = _drive.Process(left);
-    float wetR = _drive.Process(right);
 
-    wetL += _dust.Process();
-    wetR += _dust.Process();
-    left = infrasonic::lerp(left, wetL, _mix);
-    right = infrasonic::lerp(right, wetR, _mix);
+    float wet = _drive.Process(left);
+    wet += _dust.Process() * 0.2f;
+    wet = daisysp::soft_saturate(wet, _soft_saturate_tresh);
+    left = infrasonic::lerp(left, wet, _mix);
 
     inout0 = left;
-    inout1 = right;
+    inout1 = left;
 }
