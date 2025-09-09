@@ -1,5 +1,6 @@
 #include "fx.h"
 #include "../common.h"
+#include "daisysp.h"
 
 using namespace spotykach;
 using namespace infrasonic;
@@ -10,26 +11,26 @@ void Fx::init(const float sample_rate)
 {
     _sample_rate = sample_rate;
 
-    _osc.Init(_sample_rate);
-    _osc.SetWaveform(daisysp::Oscillator::WAVE_SQUARE);
-    _osc.SetFreq(110.0f); // A2 for testing
-    _osc.SetAmp(0.8f);
-
+    // TODO implement reducer in this mode
     _decimator.Init();
-    _decimator.SetDownsampleFactor(0.5f);
-    _decimator.SetBitcrushFactor(0.6f);  
-
-    _overdrive.Init();
-    _overdrive.SetDrive(0.82f);
+    _decimator.SetDownsampleFactor(1.0f);
+    _decimator.SetBitcrushFactor(1.0f);  
+    _decimator.SetBitsToCrush(16);
 
     _flanger.Init(_sample_rate);
-    _flanger.SetLfoFreq(1.0f);
-    _flanger.SetLfoDepth(0.5f);
-    _flanger.SetFeedback(0.5f);
+    _flanger.SetLfoFreq(100);
+    _flanger.SetLfoDepth(1.0f);    
+    _flanger.SetFeedback(1.0f);
     _flanger.SetDelay(0.5f);
-    _flanger.SetFeedback(0.5f);
 
-    _reducer.Init();
+    _drive.Init();
+    _drive.SetDrive(0.25f); 
+    
+    _dust.Init();
+    _dust.SetDensity(0.0001f);
+    
+    // TODO: implement limiter or copmpressor
+    _limit.Init();
 }
 
 void Fx::set_mode(const Mode mode)
@@ -53,22 +54,42 @@ void Fx::set_grit_intencity(const float norm)
     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
 
     switch (_mode) {
+        // REEL
         case Mode::Mono: {
-            _flanger.SetFeedback(t);
+            _intensity_mono = t;
+             _drive.SetDrive(t); 
             break;
+        }
+        // SLICE
+        case Mode::Poly: {
+            _intensity_poly = t;
+            // Decimator dry/wet
+            _decimator.SetDownsampleFactor(t);
+            _decimator.SetBitcrushFactor(t);
+            _reducer.SetFreq(t);
+            break;
+        }
+        // DRIFT
+        case Mode::Chord: {
+            _intensity_chord = t;
+            break;
+        }
+    }
+}
+float Fx::get_grit_intencity()
+{
+    switch (_mode) {
+        case Mode::Mono: {
+            return _intensity_mono;
         }
         case Mode::Poly: {
-            // Decimator dry/wet
-            _decimator.SetDownsampleFactor(t); // more t => more downsampling
-            _decimator.SetBitcrushFactor(t);   // more t => fewer bits
-            float f = daisysp::fclamp(norm, -200, 200);
-            _reducer.SetFreq(f);
-            break;
+            return _intensity_poly;
         }
         case Mode::Chord: {
-            // Overdrive dry/wet
-            _overdrive.SetDrive(t);
-            break;
+            return _intensity_chord;
+        }
+        default: {
+            return 0.0f;
         }
     }
 }
@@ -79,18 +100,34 @@ void Fx::set_grit_mix(const float norm)
     // TODO: for nice curves in mixes, check LFO.set_glow function 
     switch (_mode) {
         case Mode::Mono: {
-            _mix_flanger = t;
+            _mix_grit_mono = t;
             break;
         }
         case Mode::Poly: {
-            // Decimator dry/wet
-            _mix_decimator = t;
+            _mix_grit_poly = t;
             break;
         }
         case Mode::Chord: {
-            // Overdrive dry/wet
-            _mix_overdrive = t;
+            _mix_grit_chord = t;
             break;
+        }
+    }
+}
+
+float Fx::get_grit_mix()
+{
+    switch (_mode) {
+        case Mode::Mono: {
+            return _mix_grit_mono;
+        }
+        case Mode::Poly: {
+            return _mix_grit_poly;
+        }
+        case Mode::Chord: {
+            return _mix_grit_chord;
+        }
+        default: {
+            return 0.0f;
         }
     }
 }
@@ -107,37 +144,40 @@ void Fx::process(float& inout0, float& inout1)
     // case this class going to serve as a router.
 
     // Generate test square wave
-    float osc = _osc.Process();
+    // float osc = _osc.Process();
 
-    float left = osc;
-    float right = osc;
+    // float left = osc;
+    // float right = osc;
+    float left = inout0;
+    float right = inout1;
     // TODO: if mix <0.002 then do not process fx
     
     switch (_mode) {
         case Mode::Mono: {
-            // Flanger dry/wet
-            float wetL = _flanger.Process(left);
-            float wetR = _flanger.Process(right);
-            left = infrasonic::lerp(left, wetL, _mix_flanger);
-            right = infrasonic::lerp(right, wetR, _mix_flanger);
+            
+            float wetL = _drive.Process(left);
+            float wetR = _drive.Process(right);
+            
+            wetL += _dust.Process();
+            wetR += _dust.Process();
+
+            left = infrasonic::lerp(left, wetL, _mix_grit_mono);
+            right = infrasonic::lerp(right, wetR, _mix_grit_mono);
+         
             break;
         }
         case Mode::Poly: {
-            // Decimator dry/wet
             float wetL = _decimator.Process(left);
             float wetR = _decimator.Process(right);
-            wetL = _reducer.Process(left);
-            wetR = _reducer.Process(right);
-            left = infrasonic::lerp(left, wetL, _mix_decimator);
-            right = infrasonic::lerp(right, wetR, _mix_decimator);
+            left = infrasonic::lerp(left, wetL, _mix_grit_poly);
+            right = infrasonic::lerp(right, wetR, _mix_grit_poly);
             break;
         }
         case Mode::Chord: {
-            // Overdrive dry/wet
-            float wetL = _overdrive.Process(left);
-            float wetR = _overdrive.Process(right);
-            left = infrasonic::lerp(left, wetL, _mix_overdrive);
-            right = infrasonic::lerp(right, wetR, _mix_overdrive);
+            // float wetL = _over_drive.Process(left);
+            // float wetR = _over_drive.Process(right);
+            // left = infrasonic::lerp(left, wetL, _mix_grit_chord);
+            // right = infrasonic::lerp(right, wetR, _mix_grit_chord);
             break;
         }
     }
