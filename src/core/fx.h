@@ -3,6 +3,9 @@
 #include "../nocopy.h"
 #include "daisysp.h"
 #include "mode.h"
+#include "monoFx.h"
+#include "polyFx.h"
+#include "chordFx.h"
 
 namespace spotykach {
 
@@ -28,28 +31,16 @@ public:
     void process(float& inout0, float& inout1);
 
 private:
-    
-    daisysp::SampleRateReducer _reducer;
-    daisysp::Dust _dust;
-    daisysp::Drip _drip;
-    daisysp::Overdrive _drive;
-    daisysp::Limiter _limit;
-    daisysp::Decimator _decimator;
-    daisysp::Flanger _flanger;
     daisysp::ReverbSc* _reverb = nullptr;
 
-    float _sample_rate = 48000;
-    float _mix_grit_poly = 1.0f;
-    float _mix_grit_chord = 1.0f;
-    float _mix_grit_mono = 1.0f;
-    float _intensity_grit_mono = 0.0f;
-    float _intensity_grit_poly = 0.0f;
-    float _intensity_grit_chord = 0.0f;
+    MonoFx _mono_fx;
+    PolyFx _poly_fx;
+    ChordFx _chord_fx;
 
+    float _sample_rate = 48000;
     float _mix_flux = 1.0f;
     float _intensity_flux = 0.0f;
     
-
     NOCOPY(Fx)
 
     Mode _mode;
