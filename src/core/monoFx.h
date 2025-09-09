@@ -21,10 +21,10 @@ private:
     
     daisysp::Dust _dust;
     daisysp::Overdrive _drive;
-    daisysp::Limiter _limit;
 
     float _mix = 1.0f;
     float _intencity = 0.0f;
+    float _soft_saturate_tresh = 0.0f;
 
 };
 

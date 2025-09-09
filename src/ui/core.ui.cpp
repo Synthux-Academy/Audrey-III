@@ -36,15 +36,15 @@ void CoreUI::init() {
 
     _click_mix.set(0.f);
 
-    _flux_a_mix.set(.5f);
-    _grit_a_mix.set(.5f);
-    _flux_a_intens.set(.5f);
-    _grit_a_intens.set(.5f);
+    _flux_a_mix.set(0.0f);
+    _grit_a_mix.set(0.0f);
+    _flux_a_intens.set(0.0f);
+    _grit_a_intens.set(0.0f);
 
-    _flux_b_mix.set(.5f);
-    _grit_b_mix.set(.5f);
-    _flux_b_intens.set(.5f);
-    _grit_b_intens.set(.5f);
+    _flux_b_mix.set(0.0f);
+    _grit_b_mix.set(0.0f);
+    _flux_b_intens.set(0.0f);
+    _grit_b_intens.set(0.0f);
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
 
@@ -546,7 +546,8 @@ void CoreUI::_draw_leds()
             if (i < (uint16_t)(deck_a.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
                 _hw.leds.Set(Hardware::LED_RING_A + mi, mode_color_a, deck_a.fx().get_grit_mix());
             }
-        } else if (_touched.test(FluxA)) {
+        } 
+        else if (_touched.test(FluxA)) {
             const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
             const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
             if (i < (uint16_t)(deck_a.fx().get_flux_intencity() * Hardware::kNumLedsPerRing)) {
@@ -566,6 +567,13 @@ void CoreUI::_draw_leds()
             const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing  - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
             if (i < (uint16_t)(deck_b.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
                 _hw.leds.Set(Hardware::LED_RING_B + mi, mode_color_b, deck_b.fx().get_grit_mix());
+            }
+         } 
+         else if (_touched.test(FluxB)) {
+            const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+            const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+            if (i < (uint16_t)(deck_b.fx().get_flux_intencity() * Hardware::kNumLedsPerRing)) {
+                _hw.leds.Set(Hardware::LED_RING_B + mi, mode_color_b, deck_b.fx().get_flux_mix());
             }
         }
         else if(deck_b.is_playing())

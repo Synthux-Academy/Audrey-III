@@ -134,7 +134,7 @@ void Fx::set_flux_mix(const float norm)
  
 float Fx::get_flux_mix()
 {
-    return _intensity_flux;
+    return _mix_flux;
 }
 
 
