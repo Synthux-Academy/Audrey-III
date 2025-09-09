@@ -1,6 +1,6 @@
 #pragma once
 
-#include "nocopy.h"
+#include "../nocopy.h"
 #include "daisysp.h"
 #include "mode.h"
 
@@ -19,21 +19,30 @@ public:
     void set_flux_mix(const float norm);
 
     void set_grit_intencity(const float norm);
+    float get_grit_intencity();
     void set_grit_mix(const float norm);
+    float get_grit_mix();
 
     void process(float& inout0, float& inout1);
 
 private:
     
-    daisysp::Oscillator _osc;
-    daisysp::Decimator _decimator;
-    daisysp::Overdrive _overdrive;
-    daisysp::Flanger _flanger;
     daisysp::SampleRateReducer _reducer;
-    float _sample_rate = 48000.0f;
-    float _mix_decimator = 0.0f;
-    float _mix_overdrive = 0.0f;
-    float _mix_flanger = 0.0f;
+    daisysp::Dust _dust;
+    daisysp::Drip _drip;
+    daisysp::Overdrive _drive;
+    daisysp::Limiter _limit;
+    daisysp::Decimator _decimator;
+    daisysp::Flanger _flanger;
+
+    float _sample_rate = 48000;
+    float _mix_grit_poly = 1.0f;
+    float _mix_grit_chord = 1.0f;
+    float _mix_grit_mono = 1.0f;
+    float _intensity_mono = 0.0f;
+    float _intensity_poly = 0.0f;
+    float _intensity_chord = 0.0f;
+
     NOCOPY(Fx)
 
     Mode _mode;
