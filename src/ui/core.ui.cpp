@@ -523,6 +523,83 @@ void CoreUI::_draw_leds()
     //     }
     // }
 
+    // if (_rotate_play_timer.HasPassedMs(50)) {
+    //     if (_core.deck(Deck::A).slices().is_reverse()) {
+    //         if (_play_inc_a++ == 15) _play_inc_a = 0;    
+    //     }
+    //     else {
+    //         if (_play_inc_a-- == 0) _play_inc_a = 15;
+    //     }
+    //     if (_core.deck(Deck::B).slices().is_reverse()) {
+    //         if (_play_inc_b++ == 15) _play_inc_b = 0;
+    //     }
+    //     else {
+    //         if (_play_inc_b-- == 0) _play_inc_b = 15;
+    //     }
+    //     _rotate_play_timer.Restart();
+    // }
+
+    // auto color_a = _middle_pitch_a ? mode_color_a : 0xffffff;
+    // auto color_b = _middle_pitch_b ? mode_color_b : 0xffffff;
+
+    // auto& deck_a = _core.deck(Deck::A);
+    // auto& deck_b = _core.deck(Deck::B);
+
+    // for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
+    // {
+    //     // start at bottom, wrap clockwise
+    //     uint16_t ledidx_a = Hardware::LED_RING_A + _play_inc_a;
+    //     uint16_t ledidx_b = Hardware::LED_RING_B + _play_inc_b;
+    //     if(i <= 16)
+    //     {
+    //         ledidx_a += (Hardware::kNumLedsPerRing / 2) - i;
+    //         ledidx_b += (Hardware::kNumLedsPerRing / 2) - i;
+    //     }
+    //     else
+    //     {
+    //         ledidx_a += Hardware::kNumLedsPerRing - 1;
+    //         ledidx_a -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
+
+    //         ledidx_b += Hardware::kNumLedsPerRing - 1;
+    //         ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
+    //     }
+    //     if (_touched.test(GritA)) {
+    //         const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+    //         const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+    //         if (i < (uint16_t)(deck_a.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
+    //             _hw.leds.Set(Hardware::LED_RING_A + mi, mode_color_a, deck_a.fx().get_grit_mix());
+    //         }
+    //     } else if (_touched.test(FluxA)) {
+    //         const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+    //         const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+    //         if (i < (uint16_t)(deck_a.fx().get_flux_intencity() * Hardware::kNumLedsPerRing)) {
+    //             _hw.leds.Set(Hardware::LED_RING_A + mi, mode_color_a, deck_a.fx().get_flux_mix());
+    //         }
+    //     }
+    //     else if(deck_a.is_playing())
+    //     {
+    //         if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
+    //     }
+    //     else {
+    //         _hw.leds.Set(Hardware::LED_RING_A + i, mode_color_a, 0.25f);
+    //     }
+        
+    //     if (_touched.test(GritB)) {
+    //         const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+    //         const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing  - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+    //         if (i < (uint16_t)(deck_b.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
+    //             _hw.leds.Set(Hardware::LED_RING_B + mi, mode_color_b, deck_b.fx().get_grit_mix());
+    //         }
+    //     }
+    //     else if(deck_b.is_playing())
+    //     {
+    //         if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 1.f);
+    //     }
+    //     else {
+    //         _hw.leds.Set(Hardware::LED_RING_B + i, mode_color_b, 0.25f);
+    //     }
+    // }
+
     // --- MIDI INPUT ---
     // if(_midi_in_note_on)
     //     _hw.leds.Set(Hardware::LED_SPOTY_PAD, 0xff0000);
