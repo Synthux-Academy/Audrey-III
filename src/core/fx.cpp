@@ -12,34 +12,17 @@ using namespace infrasonic;
 void Fx::init(const float sample_rate) 
 {
     _sample_rate = sample_rate;
+    _mono_fx.init(_sample_rate);
+    _poly_fx.init(_sample_rate);
+    _chord_fx.init(_sample_rate);
+    
 
     // Place reverb instance in SDRAM to reduce SRAM usage
     if (!_reverb) {
         static daisysp::ReverbSc DSY_SDRAM_BSS reverb_sdram_instance;
         _reverb = &reverb_sdram_instance;
         _reverb->Init(_sample_rate);
-    }
-
-    // TODO implement reducer in this mode
-    _decimator.Init();
-    _decimator.SetDownsampleFactor(1.0f);
-    _decimator.SetBitcrushFactor(1.0f);  
-    _decimator.SetBitsToCrush(16);
-
-    _flanger.Init(_sample_rate);
-    _flanger.SetLfoFreq(100);
-    _flanger.SetLfoDepth(1.0f);    
-    _flanger.SetFeedback(1.0f);
-    _flanger.SetDelay(0.5f);
-
-    _drive.Init();
-    _drive.SetDrive(0.25f); 
-    
-    _dust.Init();
-    _dust.SetDensity(0.0001f);
-    
-    // TODO: implement limiter or copmpressor
-    _limit.Init();
+    }    
 }
 
 void Fx::set_mode(const Mode mode)
@@ -56,8 +39,8 @@ void Fx::set_flux_intencity(const float norm)
         _reverb->SetFeedback(t);
     }
 }
-    
-float Fx::get_flux_mix()
+
+float Fx::get_flux_intencity() 
 {
     return _intensity_flux;
 }
@@ -69,22 +52,17 @@ void Fx::set_grit_intencity(const float norm)
     switch (_mode) {
         // REEL
         case Mode::Mono: {
-            _intensity_grit_mono = t;
-             _drive.SetDrive(t); 
+            _mono_fx.set_intencity(t);
             break;
         }
         // SLICE
         case Mode::Poly: {
-            _intensity_grit_poly = t;
-            // Decimator dry/wet
-            _decimator.SetDownsampleFactor(t);
-            _decimator.SetBitcrushFactor(t);
-            _reducer.SetFreq(t);
+            _poly_fx.set_intencity(t);
             break;
         }
         // DRIFT
         case Mode::Chord: {
-            _intensity_grit_chord = t;
+            _chord_fx.set_intencity(t);
             break;
         }
     }
@@ -93,13 +71,13 @@ float Fx::get_grit_intencity()
 {
     switch (_mode) {
         case Mode::Mono: {
-            return _intensity_grit_mono;
+            return _mono_fx.get_intencity();
         }
         case Mode::Poly: {
-            return _intensity_grit_poly;
+            return _poly_fx.get_intencity();
         }
         case Mode::Chord: {
-            return _intensity_grit_chord;
+            return _chord_fx.get_intencity();
         }
         default: {
             return 0.0f;
@@ -113,36 +91,50 @@ void Fx::set_grit_mix(const float norm)
     // TODO: for nice curves in mixes, check LFO.set_glow function 
     switch (_mode) {
         case Mode::Mono: {
-            _mix_grit_mono = t;
+            _mono_fx.set_mix(t);
             break;
         }
         case Mode::Poly: {
-            _mix_grit_poly = t;
+            _poly_fx.set_mix(t);
             break;
         }
         case Mode::Chord: {
-            _mix_grit_chord = t;
+            _chord_fx.set_mix(t);
             break;
         }
     }
 }
 
+
 float Fx::get_grit_mix()
 {
     switch (_mode) {
         case Mode::Mono: {
-            return _mix_grit_mono;
+            return _mono_fx.get_mix();
         }
         case Mode::Poly: {
-            return _mix_grit_poly;
+            return _poly_fx.get_mix();
         }
         case Mode::Chord: {
-            return _mix_grit_chord;
+            return _chord_fx.get_mix();
         }
         default: {
             return 0.0f;
         }
     }
+}
+
+ 
+void Fx::set_flux_mix(const float norm)
+{
+     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+     _mix_flux = t;
+}
+
+ 
+float Fx::get_flux_mix()
+{
+    return _intensity_flux;
 }
 
 
@@ -168,41 +160,28 @@ void Fx::process(float& inout0, float& inout1)
     
     switch (_mode) {
         case Mode::Mono: {
-            float wetL = _drive.Process(left);
-            float wetR = _drive.Process(right);
-
-            wetL += _dust.Process();
-            wetR += _dust.Process();
-            left = infrasonic::lerp(left, wetL, _mix_grit_mono);
-            right = infrasonic::lerp(right, wetR, _mix_grit_mono);
-
+            _mono_fx.process(left, right);
             break;
         }
         case Mode::Poly: {
-            float wetL = _decimator.Process(left);
-            float wetR = _decimator.Process(right);
-            left = infrasonic::lerp(left, wetL, _mix_grit_poly);
-            right = infrasonic::lerp(right, wetR, _mix_grit_poly);
+            _poly_fx.process(left, right);
             break;
         }
         case Mode::Chord: {
-            // float wetL = _over_drive.Process(left);
-            // float wetR = _over_drive.Process(right);
-            // left = infrasonic::lerp(left, wetL, _mix_grit_chord);
-            // right = infrasonic::lerp(right, wetR, _mix_grit_chord);
+            _chord_fx.process(left, right);
             break;
         }
     }
 
-      // process flux
-        float revL = 0.0f, revR = 0.0f;
-        if (_reverb) {
-            _reverb->Process(left, right, &revL, &revR);
-            float wetRL = revL;
-            float wetRR = revR;
-            left = infrasonic::lerp(left, wetRL, _mix_flux);
-            right = infrasonic::lerp(right, wetRR, _mix_flux);
-        }
+    // process flux
+    float revL = 0.0f, revR = 0.0f;
+    if (_reverb) {
+        _reverb->Process(left, right, &revL, &revR);
+        float wetRL = revL;
+        float wetRR = revR;
+        left = infrasonic::lerp(left, wetRL, _mix_flux);
+        right = infrasonic::lerp(right, wetRR, _mix_flux);
+    }
 
     inout0 = left;
     inout1 = right;
