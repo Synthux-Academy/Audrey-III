@@ -16,7 +16,9 @@ public:
     void set_mode(const Mode);
 
     void set_flux_intencity(const float norm);
+    float get_flux_intencity();
     void set_flux_mix(const float norm);
+    float get_flux_mix();
 
     void set_grit_intencity(const float norm);
     float get_grit_intencity();
@@ -34,14 +36,19 @@ private:
     daisysp::Limiter _limit;
     daisysp::Decimator _decimator;
     daisysp::Flanger _flanger;
+    daisysp::ReverbSc* _reverb = nullptr;
 
     float _sample_rate = 48000;
     float _mix_grit_poly = 1.0f;
     float _mix_grit_chord = 1.0f;
     float _mix_grit_mono = 1.0f;
-    float _intensity_mono = 0.0f;
-    float _intensity_poly = 0.0f;
-    float _intensity_chord = 0.0f;
+    float _intensity_grit_mono = 0.0f;
+    float _intensity_grit_poly = 0.0f;
+    float _intensity_grit_chord = 0.0f;
+
+    float _mix_flux = 1.0f;
+    float _intensity_flux = 0.0f;
+    
 
     NOCOPY(Fx)
 
