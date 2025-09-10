@@ -1,4 +1,5 @@
 #include "core.ui.h"
+#include "Utility/dsp.h"
 #include "config.h"
 #include "expose.h"
 
@@ -541,17 +542,21 @@ void CoreUI::_draw_leds()
             ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
         }
         if (_touched.test(GritA)) {
-            const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
-            const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
-            if (i < (uint16_t)(deck_a.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
-                _hw.leds.Set(Hardware::LED_RING_A + mi, mode_color_a, deck_a.fx().get_grit_mix());
+            uint16_t offset = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+            uint16_t mappedIndex = (uint16_t)((offset + Hardware::kNumLedsPerRing + 1 - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+            float value = daisysp::fclamp((deck_a.fx().get_grit_intencity() ), 0.1f, 1.0f);
+            if (i < (value * Hardware::kNumLedsPerRing)) {
+                float b = daisysp::fclamp(deck_a.fx().get_grit_mix(), 0.2f, 1.0f);
+                _hw.leds.Set(Hardware::LED_RING_A + mappedIndex, mode_color_a, b);
             }
         } 
         else if (_touched.test(FluxA)) {
-            const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
-            const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
-            if (i < (uint16_t)(deck_a.fx().get_flux_intencity() * Hardware::kNumLedsPerRing)) {
-                _hw.leds.Set(Hardware::LED_RING_A + mi, mode_color_a, deck_a.fx().get_flux_mix());
+            uint16_t offset = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+            uint16_t mappedIndex = (uint16_t)((offset + Hardware::kNumLedsPerRing + 1 - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+            float value = daisysp::fclamp((deck_a.fx().get_flux_intencity() ), 0.1f, 1.0f);
+            if (i < (value * Hardware::kNumLedsPerRing)) {
+                float b = daisysp::fclamp(deck_a.fx().get_flux_mix(), 0.2f, 1.0f);
+                _hw.leds.Set(Hardware::LED_RING_A + mappedIndex, mode_color_a, b);
             }
         }
         else if(deck_a.is_playing())
@@ -563,17 +568,21 @@ void CoreUI::_draw_leds()
         }
         
         if (_touched.test(GritB)) {
-            const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
-            const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing  - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
-            if (i < (uint16_t)(deck_b.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
-                _hw.leds.Set(Hardware::LED_RING_B + mi, mode_color_b, deck_b.fx().get_grit_mix());
+            uint16_t offset = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+            uint16_t mappedIndex = (uint16_t)((offset + Hardware::kNumLedsPerRing + 1 - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+            float value = daisysp::fclamp((deck_b.fx().get_grit_intencity() ), 0.1f, 1.0f);
+            if (i < (value * Hardware::kNumLedsPerRing)) {
+                float b = daisysp::fclamp(deck_b.fx().get_grit_mix(), 0.2f, 1.0f);
+                _hw.leds.Set(Hardware::LED_RING_A + mappedIndex, mode_color_a, b);
             }
          } 
          else if (_touched.test(FluxB)) {
-            const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
-            const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
-            if (i < (uint16_t)(deck_b.fx().get_flux_intencity() * Hardware::kNumLedsPerRing)) {
-                _hw.leds.Set(Hardware::LED_RING_B + mi, mode_color_b, deck_b.fx().get_flux_mix());
+            uint16_t offset = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+            uint16_t mappedIndex = (uint16_t)((offset + Hardware::kNumLedsPerRing + 1 - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+            float value = daisysp::fclamp((deck_b.fx().get_flux_intencity() ), 0.1f, 1.0f);
+            if (i < (value * Hardware::kNumLedsPerRing)) {
+                float b = daisysp::fclamp(deck_b.fx().get_flux_mix(), 0.2f, 1.0f);
+                _hw.leds.Set(Hardware::LED_RING_A + mappedIndex, mode_color_a, b);
             }
         }
         else if(deck_b.is_playing())

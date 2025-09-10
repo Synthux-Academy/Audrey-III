@@ -49,12 +49,11 @@ void ChordFx::process(float& inout0, float& inout1)
     }
     float left = inout0;
     float right = inout1;
-    float drvL = _drive.Process(left);
-    float drvR = _drive.Process(right);
-    float resL = _res.Process(drvL);
-    float resR = _res.Process(drvR);
-    float wetL = infrasonic::lerp(drvL, resL, 0.7f);
-    float wetR = infrasonic::lerp(drvR, resR, 0.7f);
+    float wetL = _drive.Process(left);
+    float wetR = _drive.Process(right);
+
+    wetL = _res.Process(wetL);
+    wetR = _res.Process(wetR);
 
     left = infrasonic::lerp(left, wetL, _mix);
     right = infrasonic::lerp(right, wetR, _mix);
