@@ -89,7 +89,7 @@ void set_led(Hardware& hw, const uint16_t ring, const uint16_t idx, const int co
     else
     {
         ledidx += Hardware::kNumLedsPerRing - 1;
-        ledidx -= (idx - kHalf + 1);
+        ledidx -= idx - kHalf - 1;
     }
 
     hw.leds.Set(ledidx, color, brightness);
