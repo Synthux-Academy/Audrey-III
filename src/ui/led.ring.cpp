@@ -51,12 +51,11 @@ void LEDRing::set_segment(const float start, const float size)
         _set(sp1, _segment_color, sb1);
         _set(sp2, _segment_color, sb2);
 
-        for (auto idx = sp2 + 1; idx <= ep1 - 1; idx ++) {
+        for (auto idx = sp2 + 1; idx < ep1; idx ++) {
             _set(idx, _segment_color, _segment_brightness);
         }
 
-        if (eb2 > eb1) std::swap(eb1, eb2);
-        _set(ep1, _segment_color, eb1);
+        _set(ep1, _segment_color, _segment_brightness);
         _set(ep2, _segment_color, eb2);
     }
 }
