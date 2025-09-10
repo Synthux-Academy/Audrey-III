@@ -7,8 +7,9 @@ inline void extrapolate(const float p, const float b, int32_t& p1, int32_t& p2, 
 {
     p1 = static_cast<int32_t>(p);
     p2 = p1 + 1;
-    b1 = (1.f - p + p1) * b;
-    b2 = (p - p1) * b;
+    auto frac = p - p1;
+    b1 = (1 - frac) * b;
+    b2 = frac * b;
 }
 
 LEDRing::LEDRing():
@@ -42,17 +43,22 @@ void LEDRing::set_segment(const float start, const float size)
     float eb1, eb2;
     extrapolate((start + size) * kCount, _segment_brightness, ep1, ep2, eb1, eb2);
 
-    if (sb1 > sb2) sb2 = 1.f;
-    _set(sp1, _segment_color, sb1);
-    _set(sp2, _segment_color, sb2);
-
-    for (auto idx = sp2 + 1; idx <= ep1 - 1; idx ++) {
-        _set(idx, _segment_color, 1.f);
+    if (sp1 == ep1) {
+        _set(sp1, _segment_color, sb1);
     }
+    else {
+        if (sb1 > sb2) sb2 = _segment_brightness;
+        _set(sp1, _segment_color, sb1);
+        _set(sp2, _segment_color, sb2);
 
-    if (eb2 > eb1) eb1 = 1.f;
-    _set(ep1, _segment_color, eb1);
-    _set(ep2, _segment_color, eb2);
+        for (auto idx = sp2 + 1; idx <= ep1 - 1; idx ++) {
+            _set(idx, _segment_color, _segment_brightness);
+        }
+
+        if (eb2 > eb1) std::swap(eb1, eb2);
+        _set(ep1, _segment_color, eb1);
+        _set(ep2, _segment_color, eb2);
+    }
 }
 
 void LEDRing::add_point(const float norm_position, const float brightness)
