@@ -26,7 +26,7 @@ namespace spotykach
         void clear();
 
     private:
-        void _set(const int8_t idx, const infrasonic::Color color, const float brightness);
+        void _set(const int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay = false);
 
         static constexpr uint8_t kCount = 32;
 

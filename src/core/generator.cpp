@@ -39,7 +39,7 @@ void Generator::set_start(const float norm)
   auto start = norm * _buffer->window_size();
   if (_snap_to_slice) _snap(start);
   for (auto& v: _voxs) v.set_start(start);
-  
+  _input_start = start;
 };
 void Generator::set_vox_start(const float start, const uint8_t idx) 
 {
@@ -61,8 +61,10 @@ void Generator::set_size(float norm)
   if (!_snap_to_slice) norm *= norm;
   _norm_size.fill(norm);
 
-  auto size = static_cast<size_t>(norm * _buffer->window_size()); 
-  for (auto& v: _voxs) v.set_size(std::max(size, kSliceMinSize));
+  auto size = static_cast<size_t>(norm * _buffer->window_size());
+  size = std::max(size, kSliceMinSize);
+  for (auto& v: _voxs) v.set_size(size);
+  _input_size = size;
 }
 void Generator::set_vox_size(const float size, const uint8_t idx) 
 {

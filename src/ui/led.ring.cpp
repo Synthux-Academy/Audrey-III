@@ -1,4 +1,5 @@
 #include "led.ring.h"
+#include "expose.h"
 
 using namespace spotykach;
 using namespace infrasonic;
@@ -66,14 +67,20 @@ void LEDRing::add_point(const float norm_position, const float brightness)
     float b1, b2;
     extrapolate(norm_position * kCount, brightness, p1, p2, b1, b2);
 
-    _set(p1, _point_color, b1);
-    _set(p2, _point_color, b2);
+    _set(p1, _point_color, b1, true);
+    _set(p2, _point_color, b2, true);
 }
 
-void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float brightness)
+void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay)
 {
     while (idx >= kCount) idx -= kCount;
-    _colors[idx] += color;
+    if (overlay) {
+        _colors[idx] += color;
+    }
+    else {
+        _colors[idx] = color;
+    }
+    
     _brights[idx] = std::max(brightness, _brights[idx]);
 }
 

@@ -546,8 +546,10 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_segment(deck.norm_start(), deck.norm_start() + deck.norm_size());
         if (deck.is_playing()) {
             for (auto i = 0; i < Generator::kVoxCount; i++) {
-                auto ph = deck.norm_playhead_at(i);
-                _ring.add_point(ph, deck.envelope_at(i));
+                if (deck.envelope_at(i) > 0) {
+                    auto ph = deck.norm_playhead_at(i);
+                    _ring.add_point(ph, deck.envelope_at(i));
+                }
             }
         }
     }
