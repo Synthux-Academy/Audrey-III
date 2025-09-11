@@ -18,13 +18,18 @@ public:
 
     void set_mode(const Mode);
 
-    void set_flux_intencity(const float norm);
-    float get_flux_intencity();
+    void set_flux_intensity(const float norm);
+    float get_flux_intensity();
     void set_flux_mix(const float norm);
     float get_flux_mix();
 
-    void set_grit_intencity(const float norm);
-    float get_grit_intencity();
+    void set_param_1(const float norm);
+    void set_param_2(const float norm);
+    void set_param_3(const float norm);
+    void set_param_4(const float norm);
+
+    void set_grit_intensity(const float norm);
+    float get_grit_intensity();
     void set_grit_mix(const float norm);
     float get_grit_mix();
 
@@ -38,8 +43,12 @@ private:
     ChordFx _chord_fx;
 
     float _sample_rate = 48000;
-    float _mix_flux = 1.0f;
-    float _intensity_flux = 0.0f;
+    float _flux_mix = 1.0f;
+    float _flux_intensity = 0.0f;
+    float _param1 = 0.0f;
+    float _param2 = 0.0f;
+    float _param3 = 0.0f;
+    float _param4 = 0.0f;
     
     NOCOPY(Fx)
 

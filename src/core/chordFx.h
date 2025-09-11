@@ -10,8 +10,8 @@ public:
     
     void init(const float sample_rate);
 
-    void set_intencity(const float norm);
-    float get_intencity();
+    void set_intensity(const float norm);
+    float get_intensity();
     void set_mix(const float norm);
     float get_mix();
 
@@ -22,7 +22,7 @@ private:
     daisysp::Resonator _res;
     
     float _mix = 1.0f;
-    float _intencity = 0.0f;
+    float _intensity = 0.0f;
 };
 
 };
