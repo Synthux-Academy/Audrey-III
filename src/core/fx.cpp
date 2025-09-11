@@ -7,7 +7,6 @@
 using namespace spotykach;
 using namespace infrasonic;
 
-// TODO: Create a seperate subclass per fxmode (reelFX etc).
 // TODO: experiment with where in the chain the overall fx is applied
 void Fx::init(const float sample_rate) 
 {
@@ -22,6 +21,7 @@ void Fx::init(const float sample_rate)
         static daisysp::ReverbSc DSY_SDRAM_BSS reverb_sdram_instance;
         _reverb = &reverb_sdram_instance;
         _reverb->Init(_sample_rate);
+        _reverb->SetFeedback(0.0f);
     }    
 }
 
@@ -31,53 +31,54 @@ void Fx::set_mode(const Mode mode)
     _mode = mode;
 }
 
-void Fx::set_flux_intencity(const float norm) 
+void Fx::set_flux_intensity(const float norm) 
 {
     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
-    _intensity_flux = t;
+    _flux_intensity = t;
     if (_reverb) {
         _reverb->SetFeedback(t);
     }
 }
 
-float Fx::get_flux_intencity() 
+float Fx::get_flux_intensity() 
 {
-    return _intensity_flux;
+    return _flux_intensity;
 }
 
-void Fx::set_grit_intencity(const float norm)
+void Fx::set_grit_intensity(const float norm)
 {
     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
 
     switch (_mode) {
         // REEL
         case Mode::Mono: {
-            _mono_fx.set_intencity(t);
+            _mono_fx.set_intensity(t);
             break;
         }
         // SLICE
         case Mode::Poly: {
-            _poly_fx.set_intencity(t);
+            _poly_fx.set_intensity(t);
             break;
         }
         // DRIFT
         case Mode::Chord: {
-            _chord_fx.set_intencity(t);
+            _chord_fx.set_intensity(t);
             break;
         }
     }
 }
-float Fx::get_grit_intencity()
+
+float Fx::get_grit_intensity()
 {
     switch (_mode) {
         case Mode::Mono: {
-            return _mono_fx.get_intencity();
+            return _mono_fx.get_intensity();
         }
         case Mode::Poly: {
-            return _poly_fx.get_intencity();
+            return _poly_fx.get_intensity();
         }
         case Mode::Chord: {
-            return _chord_fx.get_intencity();
+            return _chord_fx.get_intensity();
         }
         default: {
             return 0.0f;
@@ -128,13 +129,61 @@ float Fx::get_grit_mix()
 void Fx::set_flux_mix(const float norm)
 {
      float t = daisysp::fclamp(norm, 0.0f, 1.0f);
-     _mix_flux = t;
+     _flux_mix = t;
 }
 
  
 float Fx::get_flux_mix()
 {
-    return _mix_flux;
+    return _flux_mix;
+}
+
+void Fx::set_param_1(const float norm)
+{
+    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+    if (fabsf(t - _param1) > 1e-4f) {
+        _param1 = t;
+          unsigned milli = (unsigned)(t * 1000.0f + 0.5f);
+        LOG_TAGGED("FX", "param1=%u.%03u", milli / 1000, milli % 1000);
+        // _mono_fx.set_soft_saturate_tresh(t);
+        // _poly_fx.set_downsamplefactor(t);
+    }
+}
+
+void Fx::set_param_2(const float norm)
+{
+    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+    if (fabsf(t - _param2) > 1e-4f) {
+        _param2 = t;
+        unsigned milli = (unsigned)(t * 1000.0f + 0.5f);
+        LOG_TAGGED("FX", "param2=%u.%03u", milli / 1000, milli % 1000);
+        // _mono_fx.set_drive(t);
+        // _poly_fx.set_bitcrushfactor(t);
+    }
+}
+
+void Fx::set_param_3(const float norm)
+{
+    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+    if (fabsf(t - _param3) > 1e-4f) {
+        _param3 = t;
+        unsigned milli = (unsigned)(t * 1000.0f + 0.5f);
+        LOG_TAGGED("FX", "param3=%u.%03u", milli / 1000, milli % 1000);
+        // _mono_fx.set_dust_mix(t);
+        // _poly_fx.set_bitstocrush(t);
+    }
+}
+
+void Fx::set_param_4(const float norm)
+{
+    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+    if (fabsf(t - _param4) > 1e-4f) {
+        _param4 = t;
+        unsigned milli = (unsigned)(t * 1000.0f + 0.5f);
+        LOG_TAGGED("FX", "param4=%u.%03u", milli / 1000, milli % 1000);
+        // _mono_fx.set_density(t);
+        // _poly_fx.set_frequency(t);
+    }
 }
 
 
@@ -156,7 +205,6 @@ void Fx::process(float& inout0, float& inout1)
     // float right = osc;
     float left = inout0;
     float right = inout1;
-    // TODO: if mix <0.002 then do not process fx
     
     switch (_mode) {
         case Mode::Mono: {
@@ -175,12 +223,12 @@ void Fx::process(float& inout0, float& inout1)
 
     // process flux
     float revL = 0.0f, revR = 0.0f;
-    if (_reverb) {
+    if (_reverb && _flux_mix > 0.05f) {
         _reverb->Process(left, right, &revL, &revR);
         float wetRL = revL;
         float wetRR = revR;
-        left = infrasonic::lerp(left, wetRL, _mix_flux);
-        right = infrasonic::lerp(right, wetRR, _mix_flux);
+        left = infrasonic::lerp(left, wetRL, _flux_mix);
+        right = infrasonic::lerp(right, wetRR, _flux_mix);
     }
 
     inout0 = left;

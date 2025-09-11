@@ -1,3 +1,4 @@
+#include "Utility/dsp.h"
 #include "fx.h"
 #include "../common.h"
 #include "daisysp.h"
@@ -11,24 +12,23 @@ void MonoFx::init(const float sample_rate)
 {
 
     _drive.Init();
-    _drive.SetDrive(0.25f); 
+    _drive.SetDrive(0.0f); 
     
     _dust.Init();
     _dust.SetDensity(0.0001f);
 
 }
 
-void MonoFx::set_intencity(const float norm)
+void MonoFx::set_intensity(const float norm)
 {
-    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
-    _intencity = t;
-    _soft_saturate_tresh = t;
-    _drive.SetDrive(t); 
-
+    _dust_mix = daisysp::fmap(norm, 0.2f, 0.4f);
+    _drive.SetDrive(daisysp::fmap(norm, 0.2f, 1.0f, daisysp::Mapping::EXP));
+    _intensity = norm;
 }
-float MonoFx::get_intencity()
+
+float MonoFx::get_intensity()
 {
-    return _intencity;
+    return _intensity;
 }
 
 void MonoFx::set_mix(const float norm)
@@ -41,7 +41,6 @@ float MonoFx::get_mix()
     return _mix;
 }
 
-
 void MonoFx::process(float& inout0, float& inout1)
 {
     if (_mix < 0.02f) {
@@ -50,11 +49,37 @@ void MonoFx::process(float& inout0, float& inout1)
     
     float left = inout0;
 
-    float wet = _drive.Process(left);
-    wet += _dust.Process() * 0.2f;
-    wet = daisysp::soft_saturate(wet, _soft_saturate_tresh);
+    float wet = _dust.Process() * _dust_mix;
+    wet += _drive.Process(left);
+    wet = daisysp::soft_saturate(wet, 0.9f);
     left = infrasonic::lerp(left, wet, _mix);
 
     inout0 = left;
     inout1 = left;
+}
+
+void MonoFx::set_soft_saturate_tresh(const float norm)
+{
+    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+    _soft_saturate_tresh = t;
+}
+
+
+void MonoFx::set_drive(const float norm)
+{
+    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+    _drive.SetDrive(t); 
+}
+
+void MonoFx::set_density(const float norm)
+{
+    float t = daisysp::fclamp(norm, 0.0f, 0.01f);
+    _dust.SetDensity(t);
+}
+
+
+void MonoFx::set_dust_mix(const float norm)
+{
+    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+    _dust_mix = t;
 }

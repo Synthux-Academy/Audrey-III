@@ -1,3 +1,5 @@
+#include "Utility/dsp.h"
+#include "daisy_seed.h"
 #include "fx.h"
 #include "../common.h"
 #include <math.h>
@@ -13,22 +15,19 @@ void PolyFx::init(const float sample_rate)
     _decimator.SetBitcrushFactor(1.0f);  
     _decimator.SetBitsToCrush(16);
     _reducer.Init();
+    _reducer.SetFreq(0.6f);
 }
 
-void PolyFx::set_intencity(const float norm)
+void PolyFx::set_intensity(const float norm)
 {
-    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
-    _decimator.SetBitcrushFactor(t);
-    // Exponential response: higher exponent increases curvature
-    const float exponent = 3.0f;
-    float curved = 1.0f - powf(t, exponent);
-    _reducer.SetFreq(curved);
-    _intencity = t;
+    _decimator.SetDownsampleFactor(1.0f - norm);
+    _decimator.SetBitcrushFactor(daisysp::fmap(norm, 0.5f, 0.7f, daisysp::Mapping::EXP));
+    _intensity = norm;
 }
 
-float PolyFx::get_intencity()
+float PolyFx::get_intensity()
 {
-    return _intencity;
+    return _intensity;
 }
 
 void PolyFx::set_mix(const float norm)
@@ -41,6 +40,31 @@ float PolyFx::get_mix()
 {
     return _mix;
 }
+
+void PolyFx::set_downsamplefactor(const float norm)
+{
+    _decimator.SetDownsampleFactor(norm);
+}
+
+void PolyFx::set_bitcrushfactor(const float norm)
+{
+    _decimator.SetBitcrushFactor(norm);     
+}
+
+void PolyFx::set_bitstocrush(const float norm)
+{
+    
+    int bits = static_cast<int>(norm * 16.0f + 0.5f); // map norm (0.0-1.0) to 0-16
+    if(bits < 0) bits = 0;
+    if(bits > 16) bits = 16;
+    _decimator.SetBitsToCrush(static_cast<uint8_t>(bits));
+}
+
+void PolyFx::set_frequency(const float norm)
+{
+    _reducer.SetFreq(norm);
+}
+
 
 void PolyFx::process(float& inout0, float& inout1)
 {

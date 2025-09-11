@@ -16,18 +16,18 @@ void ChordFx::init(const float sample_rate)
     _res.Init(0.0, 10, sample_rate);
 }
 
-void ChordFx::set_intencity(const float norm)
+void ChordFx::set_intensity(const float norm)
 {
     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
-    _intencity = t;
+    _intensity = t;
     _drive.SetDrive(t); 
     _res.SetDamping(daisysp::fclamp(norm, 0.3f, 1.0f));
     _res.SetStructure(1.0 - t);
 
 }
-float ChordFx::get_intencity()
+float ChordFx::get_intensity()
 {
-    return _intencity;
+    return _intensity;
 }
 
 void ChordFx::set_mix(const float norm)
