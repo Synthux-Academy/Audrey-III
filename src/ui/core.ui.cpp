@@ -38,8 +38,9 @@ void CoreUI::init() {
 
     _flux_a_mix.set(0.0f);
     _grit_a_mix.set(0.0f);
-    _flux_a_intens.set(0.0f);
+    _flux_intens.set(0.0f);
     _grit_a_intens.set(0.0f);
+    _flux_a_intens.set(0.0f);
 
     _flux_b_mix.set(0.0f);
     _grit_b_mix.set(0.0f);
@@ -95,15 +96,18 @@ void CoreUI::process()
     deck_b.set_inout_mix(_deck_b_mix.value());
     deck_b.set_feedback(_deck_b_feedback.value());
 
-    deck_a.fx().set_flux_intensity(_flux_a_intens.value());
+    // deck_a.fx().set_flux_intensity(_flux_a_intens.value());
     deck_a.fx().set_flux_mix(_flux_a_mix.value());
     deck_a.fx().set_grit_intensity(_grit_a_intens.value());
     deck_a.fx().set_grit_mix(_grit_a_mix.value());
 
-    deck_b.fx().set_flux_intensity(_flux_b_intens.value());
+    // deck_b.fx().set_flux_intensity(_flux_b_intens.value());
     deck_b.fx().set_flux_mix(_flux_b_mix.value());
     deck_b.fx().set_grit_intensity(_grit_b_intens.value());
     deck_b.fx().set_grit_mix(_grit_b_mix.value());
+
+    deck_a.fx().set_flux_intensity(_flux_intens.value());
+    deck_b.fx().set_flux_intensity(_flux_intens.value());
 
     auto speed_a = _deck_a_speed.value();
     auto speed_b = _deck_b_speed.value();
@@ -235,7 +239,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_PITCH_A: {
-                    _flux_a_intens.process(val, _touched.test(FluxA));
+                    _flux_intens.process(val, _touched.test(FluxA));
                     _grit_a_intens.process(val, _touched.test(GritA));
                     _deck_a_speed.process(val, !_touched.test(FluxA) && !_touched.test(GritA));
                     break;
@@ -274,7 +278,7 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_PITCH_B: {
                     auto fb = _touched.test(FluxB);
                     auto gb = _touched.test(GritB);
-                    _flux_b_intens.process(val, fb);
+                    _flux_intens.process(val, fb);
                     _grit_b_intens.process(val, gb);
                     _deck_b_speed.process(val, !fb && !gb);
                     break;
@@ -658,16 +662,16 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     auto size = buff.norm_window_size();
 
     _ring.clear();
-    _ring.set_hex_color(0x0055);
+    _ring.set_hex_color(color);
     _ring.set_brightness(.5f);
 
 
     if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
-        _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.5f, 1.0f));
+        _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.1f, 1.0f));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
     }
     else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
-        _ring.set_brightness( daisysp::fclamp(deck.fx().get_flux_mix(), 0.5f, 1.0f));
+        _ring.set_brightness( daisysp::fclamp(deck.fx().get_flux_mix(), 0.1f, 1.0f));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_flux_intensity(), 0.1f, 1.0f)); 
     }
     else if (deck.is_recording()) {

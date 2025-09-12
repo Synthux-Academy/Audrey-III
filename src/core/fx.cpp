@@ -188,7 +188,7 @@ void Fx::set_param_4(const float norm)
 
 
 void Fx::process(float& inout0, float& inout1)
-{   
+{
     // FX is applied only on the buffered audio.
     // FX is distructive while overdubbing.
     // See Deck::process_out()
@@ -223,7 +223,7 @@ void Fx::process(float& inout0, float& inout1)
 
     // process flux
     float revL = 0.0f, revR = 0.0f;
-    if (_reverb && _flux_mix > 0.05f) {
+    if (_reverb ) {
         _reverb->Process(left, right, &revL, &revR);
         float wetRL = revL;
         float wetRR = revR;
