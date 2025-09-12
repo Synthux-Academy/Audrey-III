@@ -24,7 +24,6 @@ class Vox {
     _buffer             { nullptr },
     _on_stop            { nullptr },
     _fade_curve         { Hann<kSliceSlope>::curve },
-    _play_head          { 0.f },
     _att                { 1.f },
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
@@ -90,14 +89,14 @@ class Vox {
           for (auto& w: _wins) {
             if (!w.is_active()) continue;
             
-            _play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
-            if (!_is_sustain && _play_head >= _decay_start) { 
+            auto play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
+            if (!_is_sustain && play_head >= _decay_start) { 
               _decay();
               _notify_stop = true;
             }
 
             if (w.is_done()) {
-              _activate(_play_head);
+              _activate(play_head);
             }
             
             break;
@@ -127,9 +126,12 @@ class Vox {
       return _state != State::idle;
     }
 
-    float playhead() const 
+    float playhead() const
     { 
-      return _play_head; 
+      for (auto& w : _wins) {
+        if (w.is_active()) return w.readhead();
+      } 
+      return 0.f;
     }
 
     float envelope() const
@@ -276,7 +278,6 @@ private:
     std::function<void(const uint8_t)> _on_stop;
     const std::array<float, kSliceSlope>& _fade_curve;
 
-    float _play_head;
     float _att;
     float _playhead_shift;
     float _playhead_increment;

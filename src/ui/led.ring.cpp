@@ -42,7 +42,7 @@ void LEDRing::set_segment(const float start, const float size)
 
     int32_t ep1, ep2;
     float eb1, eb2;
-    extrapolate((start + size) * kCount, _segment_brightness, ep1, ep2, eb1, eb2);
+    extrapolate(size * kCount, _segment_brightness, ep1, ep2, eb1, eb2);
 
     if (sp1 == ep1) {
         _set(sp1, _segment_color, sb1);
