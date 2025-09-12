@@ -1,8 +1,7 @@
 #include "fx.h"
 #include "../common.h"
-#include "daisysp.h"
-#include "../../lib/libDaisy/src/dev/sdram.h"
-#include "../../lib/DaisySP/DaisySP-LGPL/Source/Effects/reverbsc.h"
+#include <daisysp.h>
+#include <daisy_seed.h>
 
 using namespace spotykach;
 using namespace infrasonic;
