@@ -21,6 +21,7 @@ _is_cut         { false }
 void BufferWindow::init(float **buf, size_t length) {
     _buffer = buf;
     _buffer_length = length;
+    _buffer_size_kof = 1.f / length;
 };
 
 void BufferWindow::set_recording(const bool is_rec_on) {

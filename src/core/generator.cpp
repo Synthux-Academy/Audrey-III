@@ -1,5 +1,6 @@
 #include "generator.h"
 #include "config.h"
+#include "expose.h"
 
 using namespace spotykach;
 
@@ -36,14 +37,19 @@ void Generator::set_on_vox_stop(std::function<void(const uint8_t)>&& on_vox_stop
 void Generator::set_start(const float norm) 
 {
   _norm_start.fill(norm);
-  auto start = norm * _buffer->length();
-  if (_snap_to_slice) _snap(start);
-  for (auto& v: _voxs) v.set_start(start);
+  auto start = norm * _buffer->window_size();
+  if (_snap_to_slice) {
+    start = _snap(norm);
+  }
+  _input_start = start;
+  for (auto& v: _voxs) {
+    v.set_start(start);
+  }
 };
 void Generator::set_vox_start(const float start, const uint8_t idx) 
 {
   _norm_start[idx] = start;
-  _voxs[idx].set_start(start * _buffer->length());
+  _voxs[idx].set_start(start * _buffer->window_size());
 };
 void Generator::set_start_offset(const float value)
 {
@@ -60,8 +66,10 @@ void Generator::set_size(float norm)
   if (!_snap_to_slice) norm *= norm;
   _norm_size.fill(norm);
 
-  auto size = static_cast<size_t>(norm * _buffer->length()); 
-  for (auto& v: _voxs) v.set_size(std::max(size, kSliceMinSize));
+  auto size = static_cast<size_t>(norm * _buffer->window_size());
+  size = std::max(size, kSliceMinSize);
+  for (auto& v: _voxs) v.set_size(size);
+  _input_size = size;
 }
 void Generator::set_vox_size(const float size, const uint8_t idx) 
 {
@@ -197,19 +205,20 @@ size_t Generator::_abs_start(const uint8_t idx)
 {
   auto norm_start = _norm_start[idx] + _norm_start_offset[idx];
   norm_start = std::max(norm_start, 0.f);
-  auto start = _snap_to_slice ? _snap(norm_start) : norm_start * _buffer->length();
+  auto start = _snap_to_slice ? _snap(norm_start) : norm_start * _buffer->window_size();
   return start;
 }
 
 size_t Generator::_abs_size(const uint8_t idx)
 {
-  auto size = static_cast<int32_t>((_norm_size[idx] + _norm_size_offset[idx]) * _buffer->length());
+  auto size = static_cast<int32_t>((_norm_size[idx] + _norm_size_offset[idx]) * _buffer->window_size());
   size = std::max(size, (int32_t)kSliceMinSize);
   return size;
 }
 
 size_t Generator::_snap(const float norm_value) 
 {
+  IP1(1)
   if (_is_auto_slice) {
     auto idx = static_cast<size_t>(_auto_slice_points_count * norm_value);
     return _slice_size * idx;

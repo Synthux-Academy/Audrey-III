@@ -15,6 +15,7 @@
 #include "speed.map.h"
 #include "calibrator.h"
 #include "time.iterval.h"
+#include "led.ring.h"
 
 namespace spotykach { 
 
@@ -54,6 +55,8 @@ private:
     void _on_tick();
 
     void _draw_leds();
+    void _draw_ring(const Deck::Ref, const uint32_t color);
+    void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _guide_calibration();
     void _draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix);
 
@@ -96,6 +99,8 @@ private:
     MValue _deck_b_feedback;
 
     MValue _click_mix;
+
+    LEDRing _ring;
 
     float _lfo_a;
     float _lfo_b;

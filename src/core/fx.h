@@ -33,6 +33,9 @@ public:
     void set_grit_mix(const float norm);
     float get_grit_mix();
 
+    void set_flux_on(const bool);
+    void set_drift_on(const bool);
+
     void process(float& inout0, float& inout1);
 
 private:
