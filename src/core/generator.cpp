@@ -1,5 +1,6 @@
 #include "generator.h"
 #include "config.h"
+#include "expose.h"
 
 using namespace spotykach;
 
@@ -37,9 +38,13 @@ void Generator::set_start(const float norm)
 {
   _norm_start.fill(norm);
   auto start = norm * _buffer->window_size();
-  if (_snap_to_slice) _snap(start);
-  for (auto& v: _voxs) v.set_start(start);
+  if (_snap_to_slice) {
+    start = _snap(norm);
+  }
   _input_start = start;
+  for (auto& v: _voxs) {
+    v.set_start(start);
+  }
 };
 void Generator::set_vox_start(const float start, const uint8_t idx) 
 {
@@ -213,6 +218,7 @@ size_t Generator::_abs_size(const uint8_t idx)
 
 size_t Generator::_snap(const float norm_value) 
 {
+  IP1(1)
   if (_is_auto_slice) {
     auto idx = static_cast<size_t>(_auto_slice_points_count * norm_value);
     return _slice_size * idx;

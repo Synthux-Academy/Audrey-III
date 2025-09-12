@@ -220,7 +220,7 @@ void Deck::start_mod_in(const float val)
 // Length /////////////////////////////////////////
 float Deck::norm_size() const {
     if (_buffer.is_empty()) return 0.f;
-    return _generator.size() / _buffer.window_size();
+    // return _generator.size() / _buffer.window_size();
 }
 void Deck::set_size(const float norm_size) 
 {
