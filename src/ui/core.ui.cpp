@@ -1,7 +1,5 @@
 #include "core.ui.h"
-#include "Utility/dsp.h"
 #include "config.h"
-#include "expose.h"
 
 using namespace spotykach;
 using namespace infrasonic;

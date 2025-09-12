@@ -1,6 +1,5 @@
-#include "Utility/dsp.h"
+#include "polyFX.h"
 #include "daisy_seed.h"
-#include "fx.h"
 #include "../common.h"
 #include <math.h>
 
