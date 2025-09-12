@@ -6,17 +6,6 @@ using namespace spotykach;
 using namespace infrasonic;
 using namespace daisy;
 
-void CoreUI::_draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix)
-{
-    uint16_t offset = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
-    uint16_t mappedIndex = (uint16_t)((offset + Hardware::kNumLedsPerRing + 1 - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
-    float value = daisysp::fclamp(intensity, 0.1f, 1.0f);
-    if (i < (value * Hardware::kNumLedsPerRing)) {
-        float b = daisysp::fclamp(mix, 0.2f, 1.0f);
-        _hw.leds.Set(ring + mappedIndex, mode_color_a, b);
-    }
-}
-
 CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw     { hw },
 _core   { core },
@@ -51,11 +40,6 @@ void CoreUI::init() {
     _grit_a_mix.set(0.0f);
     _flux_a_intens.set(0.0f);
     _grit_a_intens.set(0.0f);
-
-    _a_param1.set(0.0f);
-    _a_param2.set(0.0f);
-    _a_param3.set(0.0f);
-    _a_param4.set(0.0f);
 
     _flux_b_mix.set(0.0f);
     _grit_b_mix.set(0.0f);
@@ -120,11 +104,6 @@ void CoreUI::process()
     deck_b.fx().set_flux_mix(_flux_b_mix.value());
     deck_b.fx().set_grit_intensity(_grit_b_intens.value());
     deck_b.fx().set_grit_mix(_grit_b_mix.value());
-
-    deck_a.fx().set_param_1(_a_param1.value());
-    deck_a.fx().set_param_2(_a_param2.value());
-    deck_a.fx().set_param_3(_a_param3.value());
-    deck_a.fx().set_param_4(_a_param4.value());
 
     auto speed_a = _deck_a_speed.value();
     auto speed_b = _deck_b_speed.value();
@@ -245,17 +224,14 @@ void CoreUI::_process_ui_queue()
 
                 case Hardware::CTRL_SIZE_A:
                     deck_a.set_size(val);
-                    // _a_param2.process(val, true);
                     break;
 
                 case Hardware::CTRL_POS_A:
                     deck_a.set_start(val);
-                    // _a_param1.process(val, true);
                     break;
 
                 case Hardware::CTRL_ENV_A: 
                     deck_a.voxs().set_shape(val);
-                    // _a_param3.process(val, true);
                     break;
 
                 case Hardware::CTRL_PITCH_A: {
@@ -271,7 +247,6 @@ void CoreUI::_process_ui_queue()
 
                 case Hardware::CTRL_MOD_AMT_A: 
                     _core.mod(Deck::A).set_amp_norm(val);
-                    // _a_param4.process(val, true);
                     break;
 
                 // DECK B //////////////////////////////////////

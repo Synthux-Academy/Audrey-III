@@ -79,12 +79,6 @@ private:
     MValue _flux_a_intens;
     MValue _grit_a_intens;
 
-    MValue _a_param1;
-    MValue _a_param2;
-    MValue _a_param3;
-    MValue _a_param4;
-
-
     MValue _flux_b_mix;
     MValue _grit_b_mix;
     MValue _flux_b_intens;
