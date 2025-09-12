@@ -658,12 +658,21 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     auto size = buff.norm_window_size();
 
     _ring.clear();
-    _ring.set_hex_color(color);
+    _ring.set_hex_color(0x0055);
     _ring.set_brightness(.5f);
 
-    if (deck.is_recording()) {
-        _ring.set_segment(0.f, offset + size);
+
+    if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
+        _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.5f, 1.0f));
+        _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
     }
+    else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
+        _ring.set_brightness( daisysp::fclamp(deck.fx().get_flux_mix(), 0.5f, 1.0f));
+        _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_flux_intensity(), 0.1f, 1.0f)); 
+    }
+    else if (deck.is_recording()) {
+        _ring.set_segment(0.f, offset + size);
+    }  
     else if (!deck.is_empty()) {
         _ring.set_segment(deck.norm_start(), deck.norm_start() + deck.norm_size());
         if (deck.is_playing()) {
