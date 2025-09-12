@@ -1,7 +1,6 @@
 #pragma once
 
 #include "../nocopy.h"
-#include "daisysp.h"
 #include "mode.h"
 #include "monoFx.h"
 #include "polyFx.h"
