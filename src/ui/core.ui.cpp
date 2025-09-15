@@ -435,8 +435,8 @@ void CoreUI::_draw_leds()
         case Mode::Chord: mode_color_a = kDriftColor; break;
         default: mode_color_a = kReelColor; break;
     }
-    _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, 0.25f);
-    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, 0.25f);
+    _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, _touched.test(GritA) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, _touched.test(FluxA) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
@@ -449,8 +449,8 @@ void CoreUI::_draw_leds()
         case Mode::Chord: mode_color_b = kDriftColor; break;
         default: mode_color_b = kReelColor; break;
     }
-    _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, 0.25f);
-    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, 0.25f);
+    _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, _touched.test(GritB) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, _touched.test(FluxB) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
