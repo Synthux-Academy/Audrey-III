@@ -65,7 +65,7 @@ public:
 
 protected:
   float start() const { return _input_start; }
-  void set_start(const float);
+  void set_start(float);
   void set_vox_start(const float, const uint8_t idx);
   void set_start_offset(const float);
   void set_vox_start_offset(const float, const uint8_t idx);

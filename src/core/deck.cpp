@@ -354,7 +354,7 @@ void Deck::_set_grid()
     _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.window_size() * _tempo / 2880000.f)) * 4; //4PPQN
     _loop_tick_count = -1;
     _through_loop_ticks = -1;
-    _generator.auto_slice(_start_step_kof / _tempo, _max_loop_ticks);
+    _generator.auto_slice(_start_step_kof / _tempo, _max_loop_ticks / 2 - 1);
 }
 
 void Deck::toggle_play() 

@@ -34,8 +34,9 @@ void Generator::set_on_vox_stop(std::function<void(const uint8_t)>&& on_vox_stop
   for (auto& v: _voxs) v.set_on_stop(std::move(on_vox_stop));
 }
 
-void Generator::set_start(const float norm) 
+void Generator::set_start(float norm) 
 {
+  norm = std::clamp(norm, 0.f, 1.f);
   _norm_start.fill(norm);
   auto start = norm * _buffer->window_size();
   if (_snap_to_slice) {
@@ -63,6 +64,7 @@ void Generator::set_vox_start_offset(const float value, const uint8_t idx)
 
 void Generator::set_size(float norm) 
 {
+  norm = std::clamp(norm, 0.f, 1.f);
   if (!_snap_to_slice) norm *= norm;
   _norm_size.fill(norm);
 
@@ -218,9 +220,8 @@ size_t Generator::_abs_size(const uint8_t idx)
 
 size_t Generator::_snap(const float norm_value) 
 {
-  IP1(1)
   if (_is_auto_slice) {
-    auto idx = static_cast<size_t>(_auto_slice_points_count * norm_value);
+    auto idx = static_cast<size_t>(std::round(_auto_slice_points_count * norm_value));
     return _slice_size * idx;
   }
   else {
