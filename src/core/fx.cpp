@@ -3,9 +3,18 @@
 #include "daisysp.h"
 #include "../../lib/libDaisy/src/dev/sdram.h"
 #include "../../lib/DaisySP/DaisySP-LGPL/Source/Effects/reverbsc.h"
+#include "memory/sdram_alloc.h"
 
 using namespace spotykach;
 using namespace infrasonic;
+
+static const uint32_t kBufferLengthSec = 5;
+static const uint32_t kSampleRate = 48000;
+static const size_t kBufferLenghtSamples = kBufferLengthSec * kSampleRate;
+static float DSY_SDRAM_BSS delay_buf0[kBufferLenghtSamples];
+static float DSY_SDRAM_BSS delay_buf1[kBufferLenghtSamples];
+static EchoDelay<kBufferLenghtSamples> echo_delay_[2];  
+
 
 // TODO: experiment with where in the chain the overall fx is applied
 void Fx::init(const float sample_rate) 
@@ -15,14 +24,16 @@ void Fx::init(const float sample_rate)
     _poly_fx.init(_sample_rate);
     _chord_fx.init(_sample_rate);
     
+    
+    echo_delay_[0]->Init(sample_rate, delay_buf0);
+    echo_delay_[0]->SetDelayTime(5.0f, true);
+    echo_delay_[0]->SetFeedback(0.5f);
+    echo_delay_[0]->SetLagTime(0.5f);
 
-    // Place reverb instance in SDRAM to reduce SRAM usage
-    if (!_reverb) {
-        static daisysp::ReverbSc DSY_SDRAM_BSS reverb_sdram_instance;
-        _reverb = &reverb_sdram_instance;
-        _reverb->Init(_sample_rate);
-        _reverb->SetFeedback(0.0f);
-    }    
+    echo_delay_[1]->Init(sample_rate, delay_buf1);
+    echo_delay_[1]->SetDelayTime(5.0f, true);
+    echo_delay_[1]->SetFeedback(0.5f);
+    echo_delay_[1]->SetLagTime(0.5f);  
 }
 
 void Fx::set_mode(const Mode mode)
@@ -35,9 +46,15 @@ void Fx::set_flux_intensity(const float norm)
 {
     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
     _flux_intensity = t;
-    if (_reverb) {
-        _reverb->SetFeedback(t);
-    }
+    // if (_reverb) {
+    //     _reverb->SetFeedback(t);
+    // }
+
+    echo_delay_[0]->SetDelayTime(t);
+    echo_delay_[1]->SetDelayTime(t);
+
+    echo_delay_[0]->SetFeedback(t);
+    echo_delay_[1]->SetFeedback(t);
 }
 
 float Fx::get_flux_intensity() 
@@ -221,15 +238,21 @@ void Fx::process(float& inout0, float& inout1)
         }
     }
 
+    float echoL, echoR;
+
+    echoL = echo_delay_[0]->Process(left);
+    echoR = echo_delay_[1]->Process(right);
+
+
     // process flux
-    float revL = 0.0f, revR = 0.0f;
-    if (_reverb ) {
-        _reverb->Process(left, right, &revL, &revR);
-        float wetRL = revL;
-        float wetRR = revR;
-        left = infrasonic::lerp(left, wetRL, _flux_mix);
-        right = infrasonic::lerp(right, wetRR, _flux_mix);
-    }
+    // float revL = 0.0f, revR = 0.0f;
+    // if (_reverb ) {
+    //     _reverb->Process(left, right, &revL, &revR);
+    //     float wetRL = revL;
+    //     float wetRR = revR;
+    left = infrasonic::lerp(left, echoL, _flux_mix);
+    right = infrasonic::lerp(right, echoR, _flux_mix);
+    // }
 
     inout0 = left;
     inout1 = right;

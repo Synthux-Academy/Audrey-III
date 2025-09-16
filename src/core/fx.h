@@ -5,6 +5,9 @@
 #include "monoFx.h"
 #include "polyFx.h"
 #include "chordFx.h"
+#include "echo.h"
+
+#include <memory>
 
 namespace spotykach {
 
@@ -38,8 +41,6 @@ public:
     void process(float& inout0, float& inout1);
 
 private:
-    daisysp::ReverbSc* _reverb = nullptr;
-
     MonoFx _mono_fx;
     PolyFx _poly_fx;
     ChordFx _chord_fx;
@@ -51,6 +52,9 @@ private:
     float _param2 = 0.0f;
     float _param3 = 0.0f;
     float _param4 = 0.0f;
+    static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
+    using EchoDelayPtr = std::unique_ptr<infrasonic::EchoDelay<kMaxEchoDelaySamp>>;
+    EchoDelayPtr echo_delay_[2];
     
     NOCOPY(Fx)
 
