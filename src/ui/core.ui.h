@@ -78,13 +78,14 @@ private:
     MValue _grit_a_mix;
     MValue _flux_a_intens;
     MValue _grit_a_intens;
-    MValue _flux_intens;
+    MValue _flux_a_fb;
 
     MValue _flux_b_mix;
     MValue _grit_b_mix;
     MValue _flux_b_intens;
     MValue _grit_b_intens;
-
+    MValue _flux_b_fb;
+    
     MValue _deck_a_mix;
     MValue _deck_a_speed;
     MValue _deck_a_feedback;

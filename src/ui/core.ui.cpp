@@ -38,9 +38,9 @@ void CoreUI::init() {
 
     _flux_a_mix.set(0.0f);
     _grit_a_mix.set(0.0f);
-    _flux_intens.set(0.0f);
     _grit_a_intens.set(0.0f);
     _flux_a_intens.set(0.0f);
+    _flux_a_fb.set(0.0f);
 
     _flux_b_mix.set(0.0f);
     _grit_b_mix.set(0.0f);
@@ -96,18 +96,19 @@ void CoreUI::process()
     deck_b.set_inout_mix(_deck_b_mix.value());
     deck_b.set_feedback(_deck_b_feedback.value());
 
-    // deck_a.fx().set_flux_intensity(_flux_a_intens.value());
     deck_a.fx().set_flux_mix(_flux_a_mix.value());
     deck_a.fx().set_grit_intensity(_grit_a_intens.value());
     deck_a.fx().set_grit_mix(_grit_a_mix.value());
 
-    // deck_b.fx().set_flux_intensity(_flux_b_intens.value());
     deck_b.fx().set_flux_mix(_flux_b_mix.value());
     deck_b.fx().set_grit_intensity(_grit_b_intens.value());
     deck_b.fx().set_grit_mix(_grit_b_mix.value());
 
-    deck_a.fx().set_flux_intensity(_flux_intens.value());
-    deck_b.fx().set_flux_intensity(_flux_intens.value());
+    deck_a.fx().set_flux_intensity(_flux_a_intens.value());
+    deck_b.fx().set_flux_intensity(_flux_b_intens.value());
+    deck_a.fx().set_flux_fb(_flux_a_fb.value());
+    deck_b.fx().set_flux_fb(_flux_b_fb.value());
+
 
     auto speed_a = _deck_a_speed.value();
     auto speed_b = _deck_b_speed.value();
@@ -232,6 +233,7 @@ void CoreUI::_process_ui_queue()
 
                 case Hardware::CTRL_POS_A:
                     deck_a.set_start(val);
+                    _flux_a_fb.process(val, _touched.test(FluxA));
                     break;
 
                 case Hardware::CTRL_ENV_A: 
@@ -239,7 +241,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_PITCH_A: {
-                    _flux_intens.process(val, _touched.test(FluxA));
+                    _flux_a_intens.process(val, _touched.test(FluxA));
                     _grit_a_intens.process(val, _touched.test(GritA));
                     _deck_a_speed.process(val, !_touched.test(FluxA) && !_touched.test(GritA));
                     break;
@@ -269,6 +271,7 @@ void CoreUI::_process_ui_queue()
 
                 case Hardware::CTRL_POS_B: 
                     deck_b.set_start(val);
+                    _flux_b_fb.process(val, _touched.test(FluxB));
                     break;
 
                 case Hardware::CTRL_ENV_B: 
@@ -278,7 +281,7 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_PITCH_B: {
                     auto fb = _touched.test(FluxB);
                     auto gb = _touched.test(GritB);
-                    _flux_intens.process(val, fb);
+                    _flux_b_intens.process(val, fb);
                     _grit_b_intens.process(val, gb);
                     _deck_b_speed.process(val, !fb && !gb);
                     break;
@@ -435,8 +438,8 @@ void CoreUI::_draw_leds()
         case Mode::Chord: mode_color_a = kDriftColor; break;
         default: mode_color_a = kReelColor; break;
     }
-    _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, _touched.test(GritA) ? 0.5f : 0.25f);
-    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, _touched.test(FluxA) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, (_touched.test(GritA) || _core.deck(Deck::A).fx().drift_lock) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
@@ -449,8 +452,8 @@ void CoreUI::_draw_leds()
         case Mode::Chord: mode_color_b = kDriftColor; break;
         default: mode_color_b = kReelColor; break;
     }
-    _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, _touched.test(GritB) ? 0.5f : 0.25f);
-    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, _touched.test(FluxB) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, (_touched.test(GritB) || _core.deck(Deck::B).fx().drift_lock) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
@@ -665,14 +668,64 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     _ring.set_hex_color(color);
     _ring.set_brightness(.5f);
 
-
     if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
-        _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.1f, 1.0f));
+        _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
+        _ring.set_hex_color(0xffffff);
+
+        _ring.set_brightness( _led_on ? 0.8f : 0.5f);
+
+        if(ref == Deck::A) {
+            if(!_grit_a_intens._is_tracking) {
+                _ring.add_point(_grit_a_intens._p_value, 1.0f);        
+            }
+
+            if(!_grit_a_mix._is_tracking) {
+                _ring.add_point(_grit_a_mix._p_value, 1.0f);        
+            }   
+        } else if (ref == Deck::B) {
+            if(!_grit_b_intens._is_tracking) {
+                _ring.add_point(_grit_b_intens._p_value, 1.0f);        
+            }
+            if(!_grit_b_mix._is_tracking) {
+                _ring.add_point(_grit_b_mix._p_value, 1.0f);        
+            }
+        }
     }
     else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
-        _ring.set_brightness( daisysp::fclamp(deck.fx().get_flux_mix(), 0.1f, 1.0f));
+        _ring.set_brightness( daisysp::fclamp(deck.fx().get_flux_mix(), 0.2f, 1.0f));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_flux_intensity(), 0.1f, 1.0f)); 
+
+        _ring.set_hex_color(0xffffff);
+
+        _ring.set_brightness( _led_on ? 0.8f : 0.5f);
+
+
+        if(ref == Deck::A) {
+            if(!_flux_a_intens._is_tracking) {
+                _ring.add_point(_flux_a_intens._p_value, 1.0f);        
+            }
+
+            if(!_flux_a_mix._is_tracking) {
+                _ring.add_point(_flux_a_mix._p_value, 1.0f);        
+            }   
+
+            if(!_flux_a_fb._is_tracking) {
+                _ring.add_point(_flux_a_fb._p_value, 1.0f);        
+            }   
+ 
+        } else if (ref == Deck::B) {
+            if(!_flux_b_intens._is_tracking) {
+                _ring.add_point(_flux_b_intens._p_value, 1.0f);        
+            }
+            if(!_flux_b_mix._is_tracking) {
+                _ring.add_point(_flux_b_mix._p_value, 1.0f);        
+            }
+
+             if(!_flux_b_fb._is_tracking) {
+                _ring.add_point(_flux_b_fb._p_value, 1.0f);        
+            }
+        }
     }
     else if (deck.is_recording()) {
         _ring.set_segment(0.f, offset + size);
@@ -707,10 +760,20 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 
         case P::FluxA: 
             _touched.set(FluxA);
+            if (is_alt_touched) {
+                deck_a.fx().toggle_flux_lock();
+            } else {
+                deck_a.fx().set_flux_on(true);
+            }
             break;
 
         case P::GritA: 
             _touched.set(GritA);
+            if (is_alt_touched) {
+                deck_a.fx().toggle_drift_lock();
+            } else {
+                deck_a.fx().set_drift_on(true);
+            }
             break;
             
         case P::PlayB: _on_play_touch(Deck::B, false); break;
@@ -719,10 +782,20 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         
         case P::FluxB: 
             _touched.set(FluxB);
+             if (is_alt_touched) {
+                deck_b.fx().toggle_flux_lock();
+            } else {
+                deck_b.fx().set_flux_on(true);
+            }
             break;
 
         case P::GritB:
             _touched.set(GritB);
+            if (is_alt_touched) {
+                deck_b.fx().toggle_drift_lock();
+            } else {
+                deck_b.fx().set_drift_on(true);
+            }
             break;
 
         case P::SeqA: {
@@ -788,18 +861,22 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 
         case P::FluxA:
             _touched.reset(FluxA);
+            _core.deck(Deck::A).fx().set_flux_on(false);
             break;
 
         case P::GritA:
             _touched.reset(GritA);
+            _core.deck(Deck::A).fx().set_drift_on(false);
             break;
 
         case P::FluxB:
             _touched.reset(FluxB);
+            _core.deck(Deck::B).fx().set_flux_on(false);
             break;
 
         case P::GritB:
             _touched.reset(GritB);
+            _core.deck(Deck::B).fx().set_drift_on(false);
             break;
 
         case P::Alt: 
@@ -825,6 +902,7 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
         deck.voxs().set_reverse(reverse);
     }
 }
+
 
 // Calibration //////////////////////////////
 void CoreUI::calibrate(const bool recalibrate) {

@@ -42,17 +42,40 @@ void Fx::set_mode(const Mode mode)
     _mode = mode;
 }
 
+void Fx::set_drift_on(const bool state) 
+{
+    if (state == _drift_on) return;
+    _drift_on = state;
+}
+
+void Fx::set_flux_on(const bool state) 
+{
+    if (state == _flux_on) return;
+    _flux_on = state;
+}
+
+void Fx::toggle_drift_lock() 
+{
+    drift_lock = !drift_lock;
+}
+
+void Fx::toggle_flux_lock() 
+{
+    flux_lock = !flux_lock;
+}
+
 void Fx::set_flux_intensity(const float norm) 
 {
-    float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+    float t = daisysp::fclamp(norm, 0.0f, 5.0f);
     _flux_intensity = t;
-    // if (_reverb) {
-    //     _reverb->SetFeedback(t);
-    // }
-
     echo_delay_[0]->SetDelayTime(t);
     echo_delay_[1]->SetDelayTime(t);
+}
 
+void Fx::set_flux_fb(const float norm)
+{
+    float t = daisysp::fclamp(norm, -1.0f, 2.0f);
+    _flux_fb = t;
     echo_delay_[0]->SetFeedback(t);
     echo_delay_[1]->SetFeedback(t);
 }
@@ -145,7 +168,7 @@ float Fx::get_grit_mix()
  
 void Fx::set_flux_mix(const float norm)
 {
-     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+     float t = daisysp::fclamp(norm, 0.0f, 0.5f);
      _flux_mix = t;
 }
 
@@ -223,18 +246,20 @@ void Fx::process(float& inout0, float& inout1)
     float left = inout0;
     float right = inout1;
     
-    switch (_mode) {
-        case Mode::Mono: {
-            _mono_fx.process(left, right);
-            break;
-        }
-        case Mode::Poly: {
-            _poly_fx.process(left, right);
-            break;
-        }
-        case Mode::Chord: {
-            _chord_fx.process(left, right);
-            break;
+    if(_drift_on || drift_lock) {         
+        switch (_mode) {
+            case Mode::Mono: {
+                _mono_fx.process(left, right);
+                break;
+            }
+            case Mode::Poly: {
+                _poly_fx.process(left, right);
+                break;
+            }
+            case Mode::Chord: {
+                _chord_fx.process(left, right);
+                break;
+            }
         }
     }
 
@@ -242,7 +267,7 @@ void Fx::process(float& inout0, float& inout1)
 
     echoL = echo_delay_[0]->Process(left);
     echoR = echo_delay_[1]->Process(right);
-
+    
 
     // process flux
     // float revL = 0.0f, revR = 0.0f;
@@ -250,8 +275,8 @@ void Fx::process(float& inout0, float& inout1)
     //     _reverb->Process(left, right, &revL, &revR);
     //     float wetRL = revL;
     //     float wetRR = revR;
-    left = infrasonic::lerp(left, echoL, _flux_mix);
-    right = infrasonic::lerp(right, echoR, _flux_mix);
+        // left = infrasonic::lerp(left, echoL, _flux_mix);
+        // right = infrasonic::lerp(right, echoR, _flux_mix);
     // }
 
     inout0 = left;

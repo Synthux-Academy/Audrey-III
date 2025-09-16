@@ -5,12 +5,14 @@ using namespace spotykach;
 
 MValue::MValue(): 
 _init_value   { 0.f },
+_p_value { 0.1f },
 _value        { 0.f },
 _is_active    { false },
 _is_tracking  { false }
 {};
 
 float MValue::process(const float value, const bool active) {
+  _p_value = value;
   if (!_set_active(active)) return _value;
   if (!_is_tracking && abs(value - _value) > kTreshold) return _value;
   _is_tracking = true;

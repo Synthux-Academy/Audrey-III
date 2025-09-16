@@ -34,11 +34,17 @@ public:
     float get_grit_intensity();
     void set_grit_mix(const float norm);
     float get_grit_mix();
+    void set_flux_fb(const float norm);
 
     void set_flux_on(const bool);
     void set_drift_on(const bool);
+    void toggle_drift_lock();
+    void toggle_flux_lock();
 
     void process(float& inout0, float& inout1);
+
+    bool drift_lock = false;
+    bool flux_lock = false;
 
 private:
     MonoFx _mono_fx;
@@ -48,6 +54,7 @@ private:
     float _sample_rate = 48000;
     float _flux_mix = 1.0f;
     float _flux_intensity = 0.0f;
+    float _flux_fb = 0.0f;
     float _param1 = 0.0f;
     float _param2 = 0.0f;
     float _param3 = 0.0f;
@@ -59,6 +66,8 @@ private:
     NOCOPY(Fx)
 
     Mode _mode;
+    bool _drift_on = false;
+    bool _flux_on = false;
 };
 
 };
