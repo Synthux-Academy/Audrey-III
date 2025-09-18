@@ -31,7 +31,8 @@ CPP_SOURCES = \
 	app.cpp \
 	$(wildcard src/core/*.cpp) \
 	$(wildcard src/hw/*.cpp) \
-	$(wildcard src/ui/*.cpp)
+	$(wildcard src/ui/*.cpp) \
+	$(wildcard src/memory/*.cpp)
 
 # Core location, and generic Makefile.
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core

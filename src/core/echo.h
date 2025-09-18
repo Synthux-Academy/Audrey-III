@@ -25,10 +25,10 @@ class EchoDelay {
         EchoDelay() {}
         ~EchoDelay() {}
 
-        void Init(float sample_rate, float *buf)
+        void Init(float sample_rate)
         {
             sample_rate_ = sample_rate;
-            delayLine_.Init(buf);
+            delayLine_.Init();
             bpf_.Init(sample_rate);
             bpf_.SetParams(800.0f, 0.f);
         }
@@ -93,7 +93,7 @@ class EchoDelay {
 
         float feedback_;
 
-        DeLine<float, MaxLength> delayLine_;
+        daisysp::DelayLine<float, MaxLength> delayLine_;
         BPF12 bpf_;
 };
 
