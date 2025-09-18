@@ -672,12 +672,20 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     _ring.set_hex_color(color);
     _ring.set_brightness(.5f);
 
+    // Pulse brightness between 0.5 and 0.8
+    static float pulse_phase = 0.0f;
+    static float pulse_dir = 1.0f;
+    pulse_phase += 0.02f * pulse_dir;
+    if (pulse_phase >= 1.0f) { pulse_phase = 1.0f; pulse_dir = -1.0f; }
+    if (pulse_phase <= 0.0f) { pulse_phase = 0.0f; pulse_dir = 1.0f; }
+    float pulse_brightness = 0.5f + 0.3f * pulse_phase;
+
     if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
         _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
         _ring.set_hex_color(0xffffff);
 
-        _ring.set_brightness( _led_on ? 0.8f : 0.5f);
+        _ring.set_brightness(pulse_brightness);
 
         if(ref == Deck::A) {
             if(!_grit_a_intens._is_tracking) {
@@ -702,7 +710,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 
         _ring.set_hex_color(0xffffff);
 
-        _ring.set_brightness( _led_on ? 0.8f : 0.5f);
+        _ring.set_brightness(pulse_brightness);
 
 
         if(ref == Deck::A) {

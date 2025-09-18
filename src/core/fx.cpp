@@ -22,12 +22,12 @@ void Fx::init(const float sample_rate)
 
     echo_delay_[0]->Init(sample_rate);
     echo_delay_[0]->SetDelayTime(5.0f, true);
-    echo_delay_[0]->SetFeedback(0.5f);
+    echo_delay_[0]->SetFeedback(0.0f);
     echo_delay_[0]->SetLagTime(0.5f);
 
     echo_delay_[1]->Init(sample_rate);
     echo_delay_[1]->SetDelayTime(5.0f, true);
-    echo_delay_[1]->SetFeedback(0.5f);
+    echo_delay_[1]->SetFeedback(0.0f);
     echo_delay_[1]->SetLagTime(0.5f);
 }
 
