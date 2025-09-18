@@ -232,7 +232,9 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_A:
-                    deck_a.set_start(val);
+                    if(!_touched.test(FluxA)) {
+                        deck_a.set_start(val);
+                    };
                     _flux_a_fb.process(val, _touched.test(FluxA));
                     break;
 
@@ -270,7 +272,9 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_B: 
-                    deck_b.set_start(val);
+                    if(!_touched.test(FluxB)) {
+                        deck_b.set_start(val);
+                    };
                     _flux_b_fb.process(val, _touched.test(FluxB));
                     break;
 
@@ -693,8 +697,8 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         }
     }
     else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
-        _ring.set_brightness( daisysp::fclamp(deck.fx().get_flux_mix(), 0.2f, 1.0f));
-        _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_flux_intensity(), 0.1f, 1.0f)); 
+        _ring.set_brightness( daisysp::fclamp(deck.fx().flux_mix, 0.2f, 1.0f));
+        _ring.set_segment(0.f, daisysp::fclamp(deck.fx().flux_intensity, 0.1f, 1.0f)); 
 
         _ring.set_hex_color(0xffffff);
 

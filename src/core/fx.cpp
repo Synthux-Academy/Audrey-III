@@ -6,7 +6,6 @@
 using namespace spotykach;
 using namespace infrasonic;
 
-// TODO: experiment with where in the chain the overall fx is applied
 void Fx::init(const float sample_rate) 
 {
     _sample_rate = sample_rate;
@@ -62,23 +61,16 @@ void Fx::toggle_flux_lock()
 
 void Fx::set_flux_intensity(const float norm) 
 {
-    float t = daisysp::fclamp(norm, 0.0f, 5.0f);
-    _flux_intensity = t;
-    echo_delay_[0]->SetDelayTime(t);
-    echo_delay_[1]->SetDelayTime(t);
+    flux_intensity = daisysp::fclamp(norm, 0.0f, 5.0f);;
+    echo_delay_[0]->SetDelayTime(flux_intensity);
+    echo_delay_[1]->SetDelayTime(flux_intensity);
 }
 
 void Fx::set_flux_fb(const float norm)
 {
-    float t = daisysp::fclamp(norm, -1.0f, 2.0f);
-    _flux_fb = t;
-    echo_delay_[0]->SetFeedback(t);
-    echo_delay_[1]->SetFeedback(t);
-}
-
-float Fx::get_flux_intensity() 
-{
-    return _flux_intensity;
+    flux_fb = daisysp::fclamp(norm, -1.0f, 2.0f);
+    echo_delay_[0]->SetFeedback(flux_fb);
+    echo_delay_[1]->SetFeedback(flux_fb);
 }
 
 void Fx::set_grit_intensity(const float norm)
@@ -165,51 +157,45 @@ float Fx::get_grit_mix()
 void Fx::set_flux_mix(const float norm)
 {
      float t = daisysp::fclamp(norm, 0.0f, 0.5f);
-     _flux_mix = t;
+     flux_mix = t;
 }
-
- 
-float Fx::get_flux_mix()
-{
-    return _flux_mix;
-}
-
 void Fx::process(float& inout0, float& inout1)
 {
    
     float left = inout0;
     float right = inout1;
+
+    // TODO: env. instead of harsh on/off    
+    if(_drift_on || drift_lock) {         
+        switch (_mode) {
+            case Mode::Mono: {
+                _mono_fx.process(left, right);
+                break;
+            }
+            case Mode::Poly: {
+                _poly_fx.process(left, right);
+                break;
+            }
+            case Mode::Chord: {
+                _chord_fx.process(left, right);
+                break;
+            }
+        }
+    }
     
-    // if(_drift_on || drift_lock) {         
-    //     switch (_mode) {
-    //         case Mode::Mono: {
-    //             _mono_fx.process(left, right);
-    //             break;
-    //         }
-    //         case Mode::Poly: {
-    //             _poly_fx.process(left, right);
-    //             break;
-    //         }
-    //         case Mode::Chord: {
-    //             _chord_fx.process(left, right);
-    //             break;
-    //         }
-    //     }
-    // }
-    float inL, inR, sampL, sampR, echoL, echoR;
+    float echoL, echoR;
+    
+    if(_flux_on || flux_lock) {
+        left = fb_delayline_[0].Read(fb_delay_samp_)  + left;
+        right = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) + right;  
+    } 
 
-    inL = fb_delayline_[0].Read(fb_delay_samp_)  + left;
-    inR = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) + right;
+    echoL = echo_delay_[0]->Process(left * (_flux_on || flux_lock ? flux_mix : 0.0f));
+    echoR = echo_delay_[1]->Process(right *(_flux_on || flux_lock ? flux_mix : 0.0f));
+    
+    left = 0.5f * (left + echoL);
+    right = 0.5f * (right + echoR);
 
-    echoL = echo_delay_[0]->Process(inL * 1.0f);
-    echoR = echo_delay_[1]->Process(inR * 1.0f);
-
-    sampL = 0.5f * (inL + echoL);
-    sampR = 0.5f * (inR + echoR);
-
-
-    inout0 = sampL * 1.0f;
-    inout1 = sampR * 1.0f;
-    // inout0 = left;
-    // inout1 = right;
+    inout0 = left;
+    inout1 = right;
 }

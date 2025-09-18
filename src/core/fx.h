@@ -21,9 +21,7 @@ public:
     void set_mode(const Mode);
 
     void set_flux_intensity(const float norm);
-    float get_flux_intensity();
     void set_flux_mix(const float norm);
-    float get_flux_mix();
 
     void set_grit_intensity(const float norm);
     float get_grit_intensity();
@@ -40,6 +38,9 @@ public:
 
     bool drift_lock = false;
     bool flux_lock = false;
+    float flux_mix = 0.0f;
+    float flux_intensity = 0.0f;
+    float flux_fb = 0.0f;
 
 private:
     static constexpr size_t kMaxFeedbackDelaySamp = 12000;
@@ -60,9 +61,7 @@ private:
     EchoDelayPtr echo_delay_[2];
 
     float _sample_rate = 48000;
-    float _flux_mix = 1.0f;
-    float _flux_intensity = 0.0f;
-    float _flux_fb = 0.0f;
+    
     
     Mode _mode;
     bool _drift_on = false;
