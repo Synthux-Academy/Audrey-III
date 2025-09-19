@@ -20,7 +20,7 @@ CMSIS_DSP_SRC_DIR = ${LIBDAISY_DIR}/Drivers/CMSIS-DSP/Source
 # Daisy Bootloader - SRAM Linkage
 APP_TYPE = BOOT_SRAM
 LDSCRIPT = alt_sram.lds
-BOOT_BIN = bootloader-spotykach-v1.bin
+BOOT_BIN = bootloader-spotykach-v2.bin
 
 C_INCLUDES = -Isrc/ -Ilib/
 C_USR_FLAGS = -ffast-math -funroll-loops
