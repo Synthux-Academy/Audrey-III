@@ -739,7 +739,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             }
         }
     }
-    else if (deck.is_recording()) {
+    else if (deck.is_recording() && !deck.is_overdubbing()) {
         _ring.set_segment(0.f, offset + size);
     }  
     else if (!deck.is_empty()) {
