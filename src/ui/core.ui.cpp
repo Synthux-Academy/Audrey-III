@@ -213,6 +213,7 @@ void CoreUI::_process_ui_queue()
     {
         auto is_alt_touched = _touched.test(Alt);
         auto event = _ui_queue.GetAndRemoveNextEvent();
+        
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
             switch (event.asPotMoved.id) {
@@ -303,6 +304,11 @@ void CoreUI::_process_ui_queue()
                     _core.set_mix(val);
                     break;
             }
+
+            if(event.asPotMoved.id <= Hardware::CTRL_ENV_A)
+                last_pot_moved_a = event.asPotMoved.id;
+            else if(event.asPotMoved.id <= Hardware::CTRL_ENV_B)
+                last_pot_moved_b = event.asPotMoved.id;
         }
     }
 }
@@ -722,31 +728,22 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 
         _ring.set_brightness(pulse_brightness);
 
-        if(ref == Deck::A) {
-            if(!_flux_a_intens._is_tracking) {
-                _ring.add_point(_flux_a_intens._p_value, pulse_brightness);        
+        _ui_queue.GetAndRemoveNextEvent();
+
+        auto handle_flux_point = [&](MValue& m_value, Hardware::Ctrl ctrl, Hardware::Ctrl last_pot_moved) {
+            if (!m_value._is_tracking && last_pot_moved == ctrl) {
+                _ring.add_point(m_value._p_value, pulse_brightness);
             }
+        };
 
-            if(!_flux_a_mix._is_tracking) {
-                _ring.add_point(_flux_a_mix._p_value, pulse_brightness);        
-            }   
-
-            if(!_flux_a_fb._is_tracking) {
-                _ring.add_point(_flux_a_fb._p_value, pulse_brightness);        
-            }   
- 
+        if (ref == Deck::A) {
+            handle_flux_point(_flux_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
+            handle_flux_point(_flux_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
+            handle_flux_point(_flux_a_fb, Hardware::CTRL_POS_A, last_pot_moved_a);
         } else if (ref == Deck::B) {
-            if(!_flux_b_intens._is_tracking) {
-                _ring.add_point(_flux_b_intens._p_value, pulse_brightness);        
-            }
-            
-            if(!_flux_b_mix._is_tracking) {
-                _ring.add_point(_flux_b_mix._p_value, pulse_brightness);        
-            }
-
-            if(!_flux_b_fb._is_tracking) {
-                _ring.add_point(_flux_b_fb._p_value, pulse_brightness);        
-            }
+            handle_flux_point(_flux_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
+            handle_flux_point(_flux_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
+            handle_flux_point(_flux_b_fb, Hardware::CTRL_POS_B, last_pot_moved_b);
         }
     }
     else if (deck.is_recording() && !deck.is_overdubbing()) {
