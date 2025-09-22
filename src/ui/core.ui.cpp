@@ -108,6 +108,7 @@ void CoreUI::process()
     deck_b.fx().set_flux_intensity(_flux_b_intens.value());
     deck_a.fx().set_flux_fb(_flux_a_fb.value());
     deck_b.fx().set_flux_fb(_flux_b_fb.value());
+    
 
 
     auto speed_a = _deck_a_speed.value();
@@ -482,7 +483,7 @@ void CoreUI::_draw_leds()
 
     // RINGS ////////////////////////////////////////////////
     _draw_ring(Deck::A, mode_color_a);
-    _draw_ring(Deck::B, mode_color_b);
+    // _draw_ring(Deck::B, mode_color_b);
 
     // MIDI INPUT ///////////////////////////////////////////
     // if(_midi_in_note_on)
@@ -680,10 +681,10 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     // Pulse brightness between 0.5 and 0.8
     static float pulse_phase = 0.0f;
     static float pulse_dir = 1.0f;
-    pulse_phase += 0.02f * pulse_dir;
+    pulse_phase += 0.0052f * pulse_dir;
     if (pulse_phase >= 1.0f) { pulse_phase = 1.0f; pulse_dir = -1.0f; }
     if (pulse_phase <= 0.0f) { pulse_phase = 0.0f; pulse_dir = 1.0f; }
-    float pulse_brightness = 0.5f + 0.3f * pulse_phase;
+    float pulse_brightness = 0.3f + 0.2f * pulse_phase;
 
     if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
         _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
@@ -711,37 +712,41 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         }
     }
     else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
-        _ring.set_brightness( daisysp::fclamp(deck.fx().flux_mix, 0.2f, 1.0f));
-        _ring.set_segment(0.f, daisysp::fclamp(deck.fx().flux_intensity, 0.1f, 1.0f)); 
-
-        _ring.set_hex_color(0xffffff);
+        _ring.set_brightness( daisysp::fclamp(deck.fx().flux_mix, 0.25f, 0.75f));
+        float size = daisysp::fmap(deck.fx().flux_fb, 0.05f, 0.4f);
+        float intens =  deck.fx().flux_intensity;
+        _ring.set_segment(intens - (size/2), intens + (size/2));
+        _ring.set_point_hex_color(color);
+        _ring.set_brightness(0.75f);
+        _ring.add_point(intens, .1f);
+        _ring.set_point_hex_color(0xffffff);
 
         _ring.set_brightness(pulse_brightness);
 
-
         if(ref == Deck::A) {
             if(!_flux_a_intens._is_tracking) {
-                _ring.add_point(_flux_a_intens._p_value, 1.0f);        
+                _ring.add_point(_flux_a_intens._p_value, pulse_brightness);        
             }
 
             if(!_flux_a_mix._is_tracking) {
-                _ring.add_point(_flux_a_mix._p_value, 1.0f);        
+                _ring.add_point(_flux_a_mix._p_value, pulse_brightness);        
             }   
 
             if(!_flux_a_fb._is_tracking) {
-                _ring.add_point(_flux_a_fb._p_value, 1.0f);        
+                _ring.add_point(_flux_a_fb._p_value, pulse_brightness);        
             }   
  
         } else if (ref == Deck::B) {
             if(!_flux_b_intens._is_tracking) {
-                _ring.add_point(_flux_b_intens._p_value, 1.0f);        
+                _ring.add_point(_flux_b_intens._p_value, pulse_brightness);        
             }
+            
             if(!_flux_b_mix._is_tracking) {
-                _ring.add_point(_flux_b_mix._p_value, 1.0f);        
+                _ring.add_point(_flux_b_mix._p_value, pulse_brightness);        
             }
 
-             if(!_flux_b_fb._is_tracking) {
-                _ring.add_point(_flux_b_fb._p_value, 1.0f);        
+            if(!_flux_b_fb._is_tracking) {
+                _ring.add_point(_flux_b_fb._p_value, pulse_brightness);        
             }
         }
     }

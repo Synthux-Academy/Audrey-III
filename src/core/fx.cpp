@@ -81,7 +81,9 @@ void Fx::set_flux_intensity(const float norm)
 
 void Fx::set_flux_fb(const float norm)
 {
-    flux_fb = daisysp::fclamp(norm, -1.0f, 2.0f);
+    float v = daisysp::fclamp(norm, -1.0f, 2.0f);
+    if (flux_fb == v) return;
+    flux_fb = v;
     echo_delay_[0]->SetFeedback(flux_fb);
     echo_delay_[1]->SetFeedback(flux_fb);
 }
