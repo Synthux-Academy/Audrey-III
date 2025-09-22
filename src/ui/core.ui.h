@@ -54,6 +54,8 @@ private:
 
     void _on_tick();
 
+    int _get_color_mode(int mode);
+
     void _draw_leds();
     void _draw_ring(const Deck::Ref, const uint32_t color);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
@@ -127,6 +129,8 @@ private:
         GritA,
         FluxB,
         GritB,
+        SeqA,
+        SeqB,
         TouchedOptions
     };
     std::bitset<TouchedOptions> _touched;

@@ -19,6 +19,7 @@ public:
     void init(const float sample_rate);
 
     void set_mode(const Mode);
+    void change_mode();
 
     void set_flux_intensity(const float norm);
     void set_flux_mix(const float norm);
@@ -41,6 +42,8 @@ public:
     float flux_mix = 0.0f;
     float flux_intensity = 0.0f;
     float flux_fb = 0.0f;
+
+    Mode mode() const { return _mode; }
 
 private:
     static constexpr size_t kMaxFeedbackDelaySamp = 12000;

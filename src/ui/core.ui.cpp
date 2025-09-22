@@ -429,6 +429,15 @@ void CoreUI::_on_tick()
 {
     _led_on = true;
 }
+
+int CoreUI::_get_color_mode(int mode)
+{
+      switch (mode) {
+        case Mode::Poly: return kSliceColor; break;
+        case Mode::Chord: return kDriftColor; break;
+        default: return kReelColor; break;
+    }
+}
 void CoreUI::_draw_leds() 
 {
     if (_calibrator.phase() != Calibrator::Phase::idle) {
@@ -436,13 +445,8 @@ void CoreUI::_draw_leds()
         return;
     }
 
-    int mode_color_a;
-    switch (_core.deck(Deck::A).mode()) {
-        case Mode::Poly: mode_color_a = kSliceColor; break;
-        case Mode::Chord: mode_color_a = kDriftColor; break;
-        default: mode_color_a = kReelColor; break;
-    }
-    _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, (_touched.test(GritA) || _core.deck(Deck::A).fx().drift_lock) ? 0.5f : 0.25f);
+    int mode_color_a = _get_color_mode(_core.deck(Deck::A).mode());
+    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().drift_lock) ? 0.7f : 0.5f);
     _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
@@ -450,13 +454,8 @@ void CoreUI::_draw_leds()
     auto cycle_a_color = _core.mod(Deck::A).type() == Modulator::Type::Follow ? mode_color_a : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
-    int mode_color_b;
-    switch (_core.deck(Deck::B).mode()) {
-        case Mode::Poly: mode_color_b = kSliceColor; break;
-        case Mode::Chord: mode_color_b = kDriftColor; break;
-        default: mode_color_b = kReelColor; break;
-    }
-    _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, (_touched.test(GritB) || _core.deck(Deck::B).fx().drift_lock) ? 0.5f : 0.25f);
+    int mode_color_b = _get_color_mode(_core.deck(Deck::B).mode());
+    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().drift_lock) ? 0.7f : 0.5f);
     _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
@@ -682,6 +681,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 
     if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
         _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
+        _ring.set_hex_color(_get_color_mode(deck.fx().mode()));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
         _ring.set_hex_color(0xffffff);
 
@@ -706,6 +706,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     }
     else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
         _ring.set_brightness( daisysp::fclamp(deck.fx().flux_mix, 0.2f, 1.0f));
+        _ring.set_hex_color(_get_color_mode(deck.fx().mode()));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().flux_intensity, 0.1f, 1.0f)); 
 
         _ring.set_hex_color(0xffffff);
@@ -783,6 +784,8 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             _touched.set(GritA);
             if (is_alt_touched) {
                 deck_a.fx().toggle_drift_lock();
+            } else if(_touched.test(Shift)) {
+                deck_a.fx().change_mode();
             } else {
                 deck_a.fx().set_drift_on(true);
             }
@@ -805,12 +808,15 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             _touched.set(GritB);
             if (is_alt_touched) {
                 deck_b.fx().toggle_drift_lock();
+            }  else if(_touched.test(Shift)) {
+                deck_b.fx().change_mode();
             } else {
                 deck_b.fx().set_drift_on(true);
             }
             break;
 
         case P::SeqA: {
+            _touched.set(SeqA);
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.previous();
                 return;
@@ -826,6 +832,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
         case P::SeqB: {
+            _touched.set(SeqB);
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.next();
                 return;
@@ -864,10 +871,12 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     using P = Hardware::Pad;
     switch (pad) {
         case P::SeqA: 
+            _touched.reset(SeqA);
             _hold_clear_a.end();
             break;
 
         case P::SeqB:
+            _touched.reset(SeqB);
             _hold_clear_b.end();
             break;
 

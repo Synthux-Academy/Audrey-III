@@ -37,6 +37,19 @@ void Fx::set_mode(const Mode mode)
     _mode = mode;
 }
 
+void Fx::change_mode() 
+{
+    if(_mode == Mode::Mono) {
+        _mode = Mode::Poly;
+    } 
+    else if (_mode == Mode::Poly) {
+        _mode = Mode::Chord;
+    }
+    else {
+        _mode = Mode::Mono;
+    }
+}
+
 void Fx::set_drift_on(const bool state) 
 {
     if (state == _drift_on) return;

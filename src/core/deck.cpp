@@ -110,8 +110,6 @@ void Deck::set_mode(const Mode new_mode)
             }
             break;
     }
-
-    _fx.set_mode(_mode);
 };
 
 void Deck::trigger(Event* event, const bool ephemeral, const bool hold) 
