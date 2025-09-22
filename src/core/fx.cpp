@@ -37,7 +37,7 @@ void Fx::set_mode(const Mode mode)
     _mode = mode;
 }
 
-void Fx::change_mode() 
+void Fx::switch_mode() 
 {
     if(_mode == Mode::Mono) {
         _mode = Mode::Poly;

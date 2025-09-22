@@ -400,6 +400,12 @@ void CoreUI::_process_switches()
         
         if (_touched.test(Alt)) {
             _core.driver().toggle_external_sync();
+        } 
+        else if (_touched.test(GritA)) {
+            deck_a.fx().switch_mode();
+        } 
+        else if (_touched.test(GritB)) {
+            deck_b.fx().switch_mode();
         }
         else {
             _core.driver().tap();
@@ -784,9 +790,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             _touched.set(GritA);
             if (is_alt_touched) {
                 deck_a.fx().toggle_drift_lock();
-            } else if(_touched.test(Shift)) {
-                deck_a.fx().change_mode();
-            } else {
+            }  else {
                 deck_a.fx().set_drift_on(true);
             }
             break;
@@ -808,15 +812,13 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             _touched.set(GritB);
             if (is_alt_touched) {
                 deck_b.fx().toggle_drift_lock();
-            }  else if(_touched.test(Shift)) {
-                deck_b.fx().change_mode();
-            } else {
+            } 
+            else {
                 deck_b.fx().set_drift_on(true);
             }
             break;
 
         case P::SeqA: {
-            _touched.set(SeqA);
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.previous();
                 return;
@@ -832,7 +834,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
         case P::SeqB: {
-            _touched.set(SeqB);
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.next();
                 return;
@@ -871,12 +872,10 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     using P = Hardware::Pad;
     switch (pad) {
         case P::SeqA: 
-            _touched.reset(SeqA);
             _hold_clear_a.end();
             break;
 
         case P::SeqB:
-            _touched.reset(SeqB);
             _hold_clear_b.end();
             break;
 

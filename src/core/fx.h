@@ -19,7 +19,7 @@ public:
     void init(const float sample_rate);
 
     void set_mode(const Mode);
-    void change_mode();
+    void switch_mode();
 
     void set_flux_intensity(const float norm);
     void set_flux_mix(const float norm);

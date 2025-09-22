@@ -129,8 +129,6 @@ private:
         GritA,
         FluxB,
         GritB,
-        SeqA,
-        SeqB,
         TouchedOptions
     };
     std::bitset<TouchedOptions> _touched;
