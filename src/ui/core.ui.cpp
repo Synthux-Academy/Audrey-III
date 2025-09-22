@@ -110,7 +110,6 @@ void CoreUI::process()
     deck_b.fx().set_flux_fb(_flux_b_fb.value());
     
 
-
     auto speed_a = _deck_a_speed.value();
     auto speed_b = _deck_b_speed.value();
     // if (_touched.test(Alt)) {
@@ -483,7 +482,7 @@ void CoreUI::_draw_leds()
 
     // RINGS ////////////////////////////////////////////////
     _draw_ring(Deck::A, mode_color_a);
-    // _draw_ring(Deck::B, mode_color_b);
+    _draw_ring(Deck::B, mode_color_b);
 
     // MIDI INPUT ///////////////////////////////////////////
     // if(_midi_in_note_on)
@@ -681,10 +680,10 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     // Pulse brightness between 0.5 and 0.8
     static float pulse_phase = 0.0f;
     static float pulse_dir = 1.0f;
-    pulse_phase += 0.0052f * pulse_dir;
+    pulse_phase += 0.02f * pulse_dir;
     if (pulse_phase >= 1.0f) { pulse_phase = 1.0f; pulse_dir = -1.0f; }
     if (pulse_phase <= 0.0f) { pulse_phase = 0.0f; pulse_dir = 1.0f; }
-    float pulse_brightness = 0.3f + 0.2f * pulse_phase;
+    float pulse_brightness = 0.5f + 0.3f * pulse_phase;
 
     if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
         _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
