@@ -78,8 +78,11 @@ void PolyFx::process(float& inout0, float& inout1)
 
     float wetL = _decimator.Process(left);
     float wetR = _decimator.Process(right);
-    wetL = _reducer.Process(wetL);
+    wetL = _reducer.Process(wetL); 
     wetR = _reducer.Process(wetR);
+
+    wetL *= 2.0f;
+    wetR *= 2.0f;
     
     left = infrasonic::lerp(left, wetL, _mix);
     right = infrasonic::lerp(right, wetR, _mix);

@@ -691,59 +691,50 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     if (pulse_phase <= 0.0f) { pulse_phase = 0.0f; pulse_dir = 1.0f; }
     float pulse_brightness = 0.5f + 0.3f * pulse_phase;
 
+
+    auto handle_fx_point = [&](MValue& m_value, uint16_t ctrl, uint16_t last_pot_moved) {
+        if (!m_value._is_tracking && last_pot_moved == ctrl) {
+            _ring.add_point(m_value.value(), pulse_brightness);
+        }
+    };
+    
     if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
         _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
         _ring.set_hex_color(_get_color_mode(deck.fx().mode()));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
         _ring.set_hex_color(0xffffff);
-
         _ring.set_brightness(pulse_brightness);
 
-        if(ref == Deck::A) {
-            if(!_grit_a_intens._is_tracking) {
-                _ring.add_point(_grit_a_intens._p_value, 1.0f);        
-            }
-
-            if(!_grit_a_mix._is_tracking) {
-                _ring.add_point(_grit_a_mix._p_value, 1.0f);        
-            }   
+         if (ref == Deck::A) {
+            handle_fx_point(_grit_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
+            handle_fx_point(_grit_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
         } else if (ref == Deck::B) {
-            if(!_grit_b_intens._is_tracking) {
-                _ring.add_point(_grit_b_intens._p_value, 1.0f);        
-            }
-            if(!_grit_b_mix._is_tracking) {
-                _ring.add_point(_grit_b_mix._p_value, 1.0f);        
-            }
+            handle_fx_point(_grit_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
+            handle_fx_point(_grit_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
         }
+        
     }
     else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
-        _ring.set_brightness( daisysp::fclamp(deck.fx().flux_mix, 0.25f, 0.75f));
+        float b = daisysp::fclamp(deck.fx().flux_mix, 0.25f, 0.75f);
+        _ring.set_brightness( b);
         float size = daisysp::fmap(deck.fx().flux_fb, 0.05f, 0.4f);
         float intens =  deck.fx().flux_intensity;
+
         _ring.set_segment(intens - (size/2), intens + (size/2));
         _ring.set_point_hex_color(color);
-        _ring.set_brightness(0.75f);
+        _ring.set_brightness(b + 0.1);
         _ring.add_point(intens, .1f);
         _ring.set_point_hex_color(0xffffff);
-
         _ring.set_brightness(pulse_brightness);
 
-        _ui_queue.GetAndRemoveNextEvent();
-
-        auto handle_flux_point = [&](MValue& m_value, Hardware::Ctrl ctrl, Hardware::Ctrl last_pot_moved) {
-            if (!m_value._is_tracking && last_pot_moved == ctrl) {
-                _ring.add_point(m_value._p_value, pulse_brightness);
-            }
-        };
-
         if (ref == Deck::A) {
-            handle_flux_point(_flux_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
-            handle_flux_point(_flux_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
-            handle_flux_point(_flux_a_fb, Hardware::CTRL_POS_A, last_pot_moved_a);
+            handle_fx_point(_flux_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
+            handle_fx_point(_flux_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
+            handle_fx_point(_flux_a_fb, Hardware::CTRL_POS_A, last_pot_moved_a);
         } else if (ref == Deck::B) {
-            handle_flux_point(_flux_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
-            handle_flux_point(_flux_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
-            handle_flux_point(_flux_b_fb, Hardware::CTRL_POS_B, last_pot_moved_b);
+            handle_fx_point(_flux_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
+            handle_fx_point(_flux_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
+            handle_fx_point(_flux_b_fb, Hardware::CTRL_POS_B, last_pot_moved_b);
         }
     }
     else if (deck.is_recording() && !deck.is_overdubbing()) {
@@ -771,6 +762,9 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
     auto& deck_a = _core.deck(Deck::A);
     auto& deck_b = _core.deck(Deck::B);
     auto is_alt_touched = _touched.test(Alt);
+    last_pot_moved_a = 99;
+    last_pot_moved_b = 99;
+
     using P = Hardware::Pad;
     switch (pad) {
         case P::PlayA: _on_play_touch(Deck::A, false); break;

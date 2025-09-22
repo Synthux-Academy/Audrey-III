@@ -12,7 +12,7 @@ void ChordFx::init(const float sample_rate)
     _drive.Init();
     _drive.SetDrive(0.25f); 
 
-    _res.Init(0.0, 10, sample_rate);
+    _res.Init(0.0f, 24, sample_rate);
 }
 
 void ChordFx::set_intensity(const float norm)
@@ -48,15 +48,14 @@ void ChordFx::process(float& inout0, float& inout1)
     }
     float left = inout0;
     float right = inout1;
+
     float wetL = _drive.Process(left);
     float wetR = _drive.Process(right);
 
-    wetL = _res.Process(wetL);
-    wetR = _res.Process(wetR);
+    wetL = infrasonic::lerp(wetL, _res.Process(wetL), 0.3f);
+    wetR = infrasonic::lerp(wetR, _res.Process(wetR), 0.3f);
 
-    left = infrasonic::lerp(left, wetL, _mix);
-    right = infrasonic::lerp(right, wetR, _mix);
 
-    inout0 = left;
-    inout1 = right;
+    inout0 = infrasonic::lerp(left, wetL, _mix*0.25f);
+    inout1 = infrasonic::lerp(right, wetR, _mix*0.25f);
 }
