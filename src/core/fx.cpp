@@ -6,7 +6,7 @@
 using namespace spotykach;
 using namespace infrasonic;
 
-void Fx::init(const float sample_rate) 
+void Fx::init(const float sample_rate)
 {
     _sample_rate = sample_rate;
     _mono_fx.init(_sample_rate);
@@ -31,10 +31,13 @@ void Fx::init(const float sample_rate)
     echo_delay_[1]->SetLagTime(0.5f);
 }
 
-void Fx::set_mode(const Mode mode)
+void Fx::set_mode_once(const Mode mode)
 {
-    if (mode == _mode) return;
+    if(_mode_initialized) return;
     _mode = mode;
+    _mode_initialized = true;
+
+
 }
 
 void Fx::switch_mode() 

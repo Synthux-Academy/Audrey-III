@@ -18,7 +18,7 @@ public:
 
     void init(const float sample_rate);
 
-    void set_mode(const Mode);
+    void set_mode_once(const Mode);
     void switch_mode();
 
     void set_flux_intensity(const float norm);
@@ -69,6 +69,7 @@ private:
     Mode _mode;
     bool _drift_on = false;
     bool _flux_on = false;
+    bool _mode_initialized = false;
     NOCOPY(Fx)
 };
 

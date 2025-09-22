@@ -33,7 +33,7 @@ _adjust_count        { false }
 {
     // Default mode
     _dispatcher.set_mode(DispatcherMode::Mono); 
-    _fx.set_mode(Mode::Mono);
+    
     //
 };
 
@@ -110,6 +110,8 @@ void Deck::set_mode(const Mode new_mode)
             }
             break;
     }
+
+    _fx.set_mode_once(_mode);
 };
 
 void Deck::trigger(Event* event, const bool ephemeral, const bool hold) 
