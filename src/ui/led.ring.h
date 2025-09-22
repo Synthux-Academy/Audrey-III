@@ -1,0 +1,40 @@
+#pragma once
+
+#include <array>
+#include "color.h"
+#include "../hw/hardware.h"
+
+namespace spotykach
+{
+    class LEDRing
+    {
+    public:
+        LEDRing();
+        ~LEDRing() = default;
+
+        void set_hex_color(const uint32_t);
+        void set_brightness(const float);
+
+        void set_segment(const float start, const float size);
+
+        void set_point_hex_color(const uint32_t);
+
+        void add_point(const float norm_position, const float brightness);
+
+        void apply(Hardware&, const Hardware::LedId);
+
+        void clear();
+
+    private:
+        void _set(const int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay = false);
+
+        static constexpr uint8_t kCount = 32;
+
+        std::array<infrasonic::Color, kCount> _colors;
+        std::array<float, kCount> _brights;
+
+        infrasonic::Color _segment_color;
+        infrasonic::Color _point_color;
+        float _segment_brightness;
+    };
+}

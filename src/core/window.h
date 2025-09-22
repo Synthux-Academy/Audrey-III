@@ -39,7 +39,7 @@ public:
         _is_active = true;
     }
 
-    bool is_active() { 
+    bool is_active() const { 
       return _is_active; 
     }
 
@@ -60,12 +60,16 @@ public:
       _position = p;
     }
 
-    bool is_done() {  
+    bool is_done() const {  
       return _iterator == kSlopeOutStart;  
     }
 
-    float play_head() { 
+    float play_head() const { 
       return _playhead; 
+    }
+
+    float readhead() const {
+      return _readhead;
     }
     
     float steady_playhead() {
@@ -83,11 +87,11 @@ public:
 
     void process(Buffer* buf, float& out0, float& out1) {
         //Reverse playhead if needed
-        auto playhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
-        playhead += _loop_start;
+        _readhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
+        _readhead += _loop_start; 
         
         // Read buffer
-        buf->read(playhead, out0, out1);
+        buf->read(_readhead, out0, out1);
 
         // Window envelope
         auto att = _attenuation();
@@ -118,6 +122,7 @@ private:
 
     float _start;
     float _playhead;
+    float _readhead;
     float _increment;
     float _loop_start;
     size_t _loop_length;

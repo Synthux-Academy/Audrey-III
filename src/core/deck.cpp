@@ -192,6 +192,10 @@ void Deck::set_tempo(const float value)
 };
 
 // Start //////////////////////////////////////////
+float Deck::norm_start() const { 
+    if (_buffer.is_empty()) return 0.f;
+    return _generator.start() / _buffer.window_size();
+}
 void Deck::set_start(const float val)
 {
     switch (_mode) {
@@ -217,6 +221,10 @@ void Deck::start_mod_in(const float val)
 }
 
 // Length /////////////////////////////////////////
+float Deck::norm_size() const {
+    if (_buffer.is_empty()) return 0.f;
+    return _generator.size() / _buffer.window_size();
+}
 void Deck::set_size(const float norm_size) 
 {
     _norm_size = norm_size;
@@ -265,6 +273,12 @@ void Deck::set_size_mod_on(const bool on)
     _size_mod_on = on;
 }
 
+float Deck::norm_playhead_at(const uint8_t idx) const
+{
+    if (_buffer.is_empty()) return 0.f;
+    return _generator.playhead_at(idx) / _buffer.window_size();
+}
+
 void Deck::_quantize_loop(const float norm_size) 
 {
     if (_max_loop_ticks == 0) return;
@@ -278,7 +292,7 @@ void Deck::_quantize_loop(const float norm_size)
 
 void Deck::_resolve_playhead() 
 {
-    auto count = _max_loop_ticks * static_cast<float>(_buffer.read_head()) / static_cast<float>(_buffer.length());
+    auto count = _max_loop_ticks * static_cast<float>(_buffer.read_head()) / static_cast<float>(_buffer.window_size());
     _loop_tick_count = count;
     _through_loop_ticks = count;
 }
@@ -337,10 +351,10 @@ void Deck::_clock_recording()
 void Deck::_set_grid() 
 {
     _record_tempo = _tempo;
-    _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.length() * _tempo / 2880000.f)) * 4; //4PPQN
+    _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.window_size() * _tempo / 2880000.f)) * 4; //4PPQN
     _loop_tick_count = -1;
     _through_loop_ticks = -1;
-    _generator.auto_slice(_start_step_kof / _tempo, _max_loop_ticks);
+    _generator.auto_slice(_start_step_kof / _tempo, _max_loop_ticks / 2 - 1);
 }
 
 void Deck::toggle_play() 
@@ -444,12 +458,12 @@ void Deck::process_out(const float in0, const float in1, float& out0, float& out
             bus[i] = _fltr[i].Low();
         }
     }
-
+    
     _fx.process(bus[0], bus[1]);
 
     fb0 = bus[0];
     fb1 = bus[1];
-
+    
     _resolve_in_out_mix();
     _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);
 };

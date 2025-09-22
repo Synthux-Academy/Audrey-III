@@ -1,6 +1,6 @@
 #include "core.ui.h"
+#include "Utility/dsp.h"
 #include "config.h"
-#include "expose.h"
 
 using namespace spotykach;
 using namespace infrasonic;
@@ -36,15 +36,16 @@ void CoreUI::init() {
 
     _click_mix.set(0.f);
 
-    _flux_a_mix.set(.5f);
-    _grit_a_mix.set(.5f);
-    _flux_a_intens.set(.5f);
-    _grit_a_intens.set(.5f);
+    _flux_a_mix.set(0.0f);
+    _grit_a_mix.set(0.0f);
+    _grit_a_intens.set(0.0f);
+    _flux_a_intens.set(0.0f);
+    _flux_a_fb.set(0.0f);
 
-    _flux_b_mix.set(.5f);
-    _grit_b_mix.set(.5f);
-    _flux_b_intens.set(.5f);
-    _grit_b_intens.set(.5f);
+    _flux_b_mix.set(0.0f);
+    _grit_b_mix.set(0.0f);
+    _flux_b_intens.set(0.0f);
+    _grit_b_intens.set(0.0f);
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
 
@@ -95,15 +96,19 @@ void CoreUI::process()
     deck_b.set_inout_mix(_deck_b_mix.value());
     deck_b.set_feedback(_deck_b_feedback.value());
 
-    deck_a.fx().set_flux_intencity(_flux_a_intens.value());
     deck_a.fx().set_flux_mix(_flux_a_mix.value());
-    deck_a.fx().set_grit_intencity(_grit_a_intens.value());
+    deck_a.fx().set_grit_intensity(_grit_a_intens.value());
     deck_a.fx().set_grit_mix(_grit_a_mix.value());
 
-    deck_b.fx().set_flux_intencity(_flux_b_intens.value());
     deck_b.fx().set_flux_mix(_flux_b_mix.value());
-    deck_b.fx().set_grit_intencity(_grit_b_intens.value());
+    deck_b.fx().set_grit_intensity(_grit_b_intens.value());
     deck_b.fx().set_grit_mix(_grit_b_mix.value());
+
+    deck_a.fx().set_flux_intensity(_flux_a_intens.value());
+    deck_b.fx().set_flux_intensity(_flux_b_intens.value());
+    deck_a.fx().set_flux_fb(_flux_a_fb.value());
+    deck_b.fx().set_flux_fb(_flux_b_fb.value());
+
 
     auto speed_a = _deck_a_speed.value();
     auto speed_b = _deck_b_speed.value();
@@ -111,11 +116,11 @@ void CoreUI::process()
     //     speed_a = _speed_map.norm2speed(speed_a);
     //     speed_b = _speed_map.norm2speed(speed_b);
     // }
-    if (deck_a.mode() == Mode::Poly) deck_a.slices().set_pitch(speed_a);
-    else _middle_pitch_a = deck_a.slices().set_speed(speed_a);
+    if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
+    else _middle_pitch_a = deck_a.voxs().set_speed(speed_a);
 
-    if (deck_b.mode() == Mode::Poly) deck_b.slices().set_pitch(speed_b);
-    else _middle_pitch_b = deck_b.slices().set_speed(speed_b);
+    if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
+    else _middle_pitch_b = deck_b.voxs().set_speed(speed_b);
 
     // The LED refresh should run at least 200Hz for temporal dithering,
     // but faster is better
@@ -149,7 +154,7 @@ void CoreUI::read_cv() {
     volatile auto voct_a = _calibrator.correctVOctA(raw_cv_a);
     val.so_a = voct_a;
     auto speed_delta_a = _speed_map.bipolar_pitch2delta(voct_a);
-    deck_a.slices().pitch_speed_mod_in(speed_delta_a);
+    deck_a.voxs().pitch_speed_mod_in(speed_delta_a);
 
     auto& deck_b = _core.deck(Deck::B);
 
@@ -168,7 +173,7 @@ void CoreUI::read_cv() {
     auto voct_b = _calibrator.correctVOctB(raw_cv_b);
     val.so_b = voct_b;
     auto speed_delta_b = _speed_map.bipolar_pitch2delta(voct_b);
-    deck_b.slices().pitch_speed_mod_in(speed_delta_b);
+    deck_b.voxs().pitch_speed_mod_in(speed_delta_b);
 
     auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
     auto cor_mix_mod = _calibrator.correct(Hardware::CV_CROSSFADE, mix_mod);
@@ -227,11 +232,14 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_A:
-                    deck_a.set_start(val);
+                    if(!_touched.test(FluxA)) {
+                        deck_a.set_start(val);
+                    };
+                    _flux_a_fb.process(val, _touched.test(FluxA));
                     break;
 
                 case Hardware::CTRL_ENV_A: 
-                    deck_a.slices().set_shape(val);
+                    deck_a.voxs().set_shape(val);
                     break;
 
                 case Hardware::CTRL_PITCH_A: {
@@ -264,11 +272,14 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_B: 
-                    deck_b.set_start(val);
+                    if(!_touched.test(FluxB)) {
+                        deck_b.set_start(val);
+                    };
+                    _flux_b_fb.process(val, _touched.test(FluxB));
                     break;
 
                 case Hardware::CTRL_ENV_B: 
-                    deck_b.slices().set_shape(val);
+                    deck_b.voxs().set_shape(val);
                     break;
                 
                 case Hardware::CTRL_PITCH_B: {
@@ -431,8 +442,8 @@ void CoreUI::_draw_leds()
         case Mode::Chord: mode_color_a = kDriftColor; break;
         default: mode_color_a = kReelColor; break;
     }
-    _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, 0.25f);
-    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, 0.25f);
+    _hw.leds.Set(Hardware::LED_ORBIT_A, mode_color_a, (_touched.test(GritA) || _core.deck(Deck::A).fx().drift_lock) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
@@ -445,8 +456,8 @@ void CoreUI::_draw_leds()
         case Mode::Chord: mode_color_b = kDriftColor; break;
         default: mode_color_b = kReelColor; break;
     }
-    _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, 0.25f);
-    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, 0.25f);
+    _hw.leds.Set(Hardware::LED_ORBIT_B, mode_color_b, (_touched.test(GritB) || _core.deck(Deck::B).fx().drift_lock) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
@@ -464,19 +475,21 @@ void CoreUI::_draw_leds()
         _hw.leds.Set(Hardware::LED_CLOCK_IN, clock_color, 1.0f);
     }
 
-    // LED RINGS / POTS
-    // const uint16_t ring_val_a
-    //     = _hw.GetAnalogControlValue((Hardware::AnalogControlId)_last_pot_moved_a)
-    //       * Hardware::kNumLedsPerRing;
-    // const uint16_t ring_val_b
-    //     = _hw.GetAnalogControlValue((Hardware::AnalogControlId)_last_pot_moved_b)
-    //       * Hardware::kNumLedsPerRing;
+    // RINGS ////////////////////////////////////////////////
+    _draw_ring(Deck::A, mode_color_a);
+    _draw_ring(Deck::B, mode_color_b);
+
+    // MIDI INPUT ///////////////////////////////////////////
+    // if(_midi_in_note_on)
+    //     _hw.leds.Set(Hardware::LED_SPOTY_PAD, 0xff0000);
+    auto& deck_a = _core.deck(Deck::A);
+    auto& deck_b = _core.deck(Deck::B);
+
     // for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
     // {
     //     // start at bottom, wrap clockwise
-    //     uint16_t ledidx_a = Hardware::LED_RING_A;
-    //     uint16_t ledidx_b = Hardware::LED_RING_B;
-    //     // = is_on_left ? Hardware::LED_RING_A : Hardware::LED_RING_B;
+    //     uint16_t ledidx_a = Hardware::LED_RING_A + _play_inc_a;
+    //     uint16_t ledidx_b = Hardware::LED_RING_B + _play_inc_b;
     //     if(i <= 16)
     //     {
     //         ledidx_a += (Hardware::kNumLedsPerRing / 2) - i;
@@ -490,73 +503,105 @@ void CoreUI::_draw_leds()
     //         ledidx_b += Hardware::kNumLedsPerRing - 1;
     //         ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
     //     }
-    //     if(ring_val_a > i)
-    //     {
-    //         _hw.leds.Set(ledidx_a, 0x00ff00, 0.5f);
+    //     if (_touched.test(GritA)) {
+    //         const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+    //         const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+    //         if (i < (uint16_t)(deck_a.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
+    //             _hw.leds.Set(Hardware::LED_RING_A + mi, mode_color_a, deck_a.fx().get_grit_mix());
+    //         }
     //     }
-    //     if(ring_val_b > i)
+    //     else if(deck_a.is_playing())
     //     {
-    //         _hw.leds.Set(ledidx_b, 0x00ff00, 0.5f);
+    //         if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
+    //     }
+    //     else {
+    //         _hw.leds.Set(Hardware::LED_RING_A + i, mode_color_a, 0.25f);
+    //     }
+        
+    //     if (_touched.test(GritB)) {
+    //         const uint16_t off = (uint16_t)((Hardware::kNumLedsPerRing * 6 + 6) / 12); // ~7 o'clock, rounded
+    //         const uint16_t mi = (uint16_t)((off + Hardware::kNumLedsPerRing  - (i % Hardware::kNumLedsPerRing)) % Hardware::kNumLedsPerRing);
+    //         if (i < (uint16_t)(deck_b.fx().get_grit_intencity() * Hardware::kNumLedsPerRing)) {
+    //             _hw.leds.Set(Hardware::LED_RING_B + mi, mode_color_b, deck_b.fx().get_grit_mix());
+    //         }
+    //     }
+    //     else if(deck_b.is_playing())
+    //     {
+    //         if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 1.f);
+    //     }
+    //     else {
+    //         _hw.leds.Set(Hardware::LED_RING_B + i, mode_color_b, 0.25f);
     //     }
     // }
 
-    if (_rotate_play_timer.HasPassedMs(50)) {
-        if (_core.deck(Deck::A).slices().is_reverse()) {
-            if (_play_inc_a++ == 15) _play_inc_a = 0;    
-        }
-        else {
-            if (_play_inc_a-- == 0) _play_inc_a = 15;
-        }
-        if (_core.deck(Deck::B).slices().is_reverse()) {
-            if (_play_inc_b++ == 15) _play_inc_b = 0;
-        }
-        else {
-            if (_play_inc_b-- == 0) _play_inc_b = 15;
-        }
-        _rotate_play_timer.Restart();
-    }
+    // if (_rotate_play_timer.HasPassedMs(50)) {
+    //     if (_core.deck(Deck::A).slices().is_reverse()) {
+    //         if (_play_inc_a++ == 15) _play_inc_a = 0;    
+    //     }
+    //     else {
+    //         if (_play_inc_a-- == 0) _play_inc_a = 15;
+    //     }
+    //     if (_core.deck(Deck::B).slices().is_reverse()) {
+    //         if (_play_inc_b++ == 15) _play_inc_b = 0;
+    //     }
+    //     else {
+    //         if (_play_inc_b-- == 0) _play_inc_b = 15;
+    //     }
+    //     _rotate_play_timer.Restart();
+    // }
 
-    auto color_a = _middle_pitch_a ? mode_color_a : 0xffffff;
-    auto color_b = _middle_pitch_b ? mode_color_b : 0xffffff;
+    // auto color_a = _middle_pitch_a ? mode_color_a : 0xffffff;
+    // auto color_b = _middle_pitch_b ? mode_color_b : 0xffffff;
 
-    auto& deck_a = _core.deck(Deck::A);
-    auto& deck_b = _core.deck(Deck::B);
+    // auto& deck_a = _core.deck(Deck::A);
+    // auto& deck_b = _core.deck(Deck::B);
 
-    for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
-    {
-        // start at bottom, wrap clockwise
-        uint16_t ledidx_a = Hardware::LED_RING_A + _play_inc_a;
-        uint16_t ledidx_b = Hardware::LED_RING_B + _play_inc_b;
-        if(i <= 16)
-        {
-            ledidx_a += (Hardware::kNumLedsPerRing / 2) - i;
-            ledidx_b += (Hardware::kNumLedsPerRing / 2) - i;
-        }
-        else
-        {
-            ledidx_a += Hardware::kNumLedsPerRing - 1;
-            ledidx_a -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
+    // for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
+    // {
+    //     // start at bottom, wrap clockwise
+    //     uint16_t ledidx_a = Hardware::LED_RING_A + _play_inc_a;
+    //     uint16_t ledidx_b = Hardware::LED_RING_B + _play_inc_b;
+    //     if(i <= 16)
+    //     {
+    //         ledidx_a += (Hardware::kNumLedsPerRing / 2) - i;
+    //         ledidx_b += (Hardware::kNumLedsPerRing / 2) - i;
+    //     }
+    //     else
+    //     {
+    //         ledidx_a += Hardware::kNumLedsPerRing - 1;
+    //         ledidx_a -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
 
-            ledidx_b += Hardware::kNumLedsPerRing - 1;
-            ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
-        }
+    //         ledidx_b += Hardware::kNumLedsPerRing - 1;
+    //         ledidx_b -= (i - (Hardware::kNumLedsPerRing / 2 + 1));
+    //     }
+    //     if (_touched.test(GritA)) {
+    //         _draw_ring_param(Hardware::LED_RING_A , i, mode_color_a, deck_a.fx().get_grit_intensity(), deck_a.fx().get_grit_mix());
+    //     } 
+    //     else if (_touched.test(FluxA)) {
+    //         _draw_ring_param(Hardware::LED_RING_A, i, mode_color_a, deck_a.fx().get_flux_intensity(), deck_a.fx().get_flux_mix());
+    //     }
+    //     else if(deck_a.is_playing())
+    //     {
+    //         if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
+    //     }
+    //     else {
+    //         _hw.leds.Set(Hardware::LED_RING_A + i, mode_color_a, 0.25f);
+    //     }
         
-        if(deck_a.is_playing())
-        {
-            if (!(i % 16)) _hw.leds.Set(ledidx_a, color_a, 0.6f);
-        }
-        else {
-            _hw.leds.Set(Hardware::LED_RING_A + i, mode_color_a, 0.25f);
-        }
-        
-        if(deck_b.is_playing())
-        {
-            if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 1.f);
-        }
-        else {
-            _hw.leds.Set(Hardware::LED_RING_B + i, mode_color_b, 0.25f);
-        }
-    }
+    //     if (_touched.test(GritB)) {
+    //         _draw_ring_param(Hardware::LED_RING_B, i, mode_color_b, deck_b.fx().get_grit_intensity(), deck_b.fx().get_grit_mix());
+    //      } 
+    //      else if (_touched.test(FluxB)) {
+    //         _draw_ring_param(Hardware::LED_RING_B, i, mode_color_b, deck_b.fx().get_flux_intensity(), deck_b.fx().get_flux_mix());
+    //     }
+    //     else if(deck_b.is_playing())
+    //     {
+    //         if (!(i % 16)) _hw.leds.Set(ledidx_b, color_b, 1.f);
+    //     }
+    //     else {
+    //         _hw.leds.Set(Hardware::LED_RING_B + i, mode_color_b, 0.25f);
+    //     }
+    // }
 
     // --- MIDI INPUT ---
     // if(_midi_in_note_on)
@@ -571,7 +616,7 @@ void CoreUI::_draw_leds()
     if (_hold_clear_a.is_holding()) {
         _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _hold_clear_a.inidcate() ? 1.f : 0.f);
     }
-    else if (_core.deck(Deck::A).is_armed()) {
+    else if (deck_a.is_armed()) {
         if (_core.deck(Deck::A).is_recording()) {
             _show_rec_a = true;
         }
@@ -580,8 +625,8 @@ void CoreUI::_draw_leds()
             _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000);
         }
     }
-    else if (_core.deck(Deck::A).is_playing()) {
-        if (deck_a.slices().is_reverse()) {
+    else if (deck_a.is_playing()) {
+        if (deck_a.voxs().is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
         }
         else {
@@ -592,8 +637,8 @@ void CoreUI::_draw_leds()
     if (_hold_clear_b.is_holding()) {
         _hw.leds.Set(Hardware::LED_PLAY_B, 0xffffff, _hold_clear_b.inidcate() ? 1.f : 0.f);
     }
-    else if (_core.deck(Deck::B).is_armed()) {
-        if (_core.deck(Deck::B).is_recording()) {
+    else if (deck_b.is_armed()) {
+        if (deck_b.is_recording()) {
             _show_rec_b = true;
         }
 
@@ -601,8 +646,8 @@ void CoreUI::_draw_leds()
             _hw.leds.Set(Hardware::LED_PLAY_B, 0xff0000);
         }
     }
-    else if (_core.deck(Deck::B).is_playing()) {
-        if (deck_b.slices().is_reverse()) {
+    else if (deck_b.is_playing()) {
+        if (deck_b.voxs().is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
         }
         else {
@@ -614,6 +659,102 @@ void CoreUI::_draw_leds()
         _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff);
         _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
     }
+}
+
+void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
+{
+    auto& deck = _core.deck(ref);
+    auto& buff = deck.buffer();
+    auto offset = buff.norm_window_offset();
+    auto size = buff.norm_window_size();
+
+    _ring.clear();
+    _ring.set_hex_color(color);
+    _ring.set_brightness(.5f);
+
+    // Pulse brightness between 0.5 and 0.8
+    static float pulse_phase = 0.0f;
+    static float pulse_dir = 1.0f;
+    pulse_phase += 0.02f * pulse_dir;
+    if (pulse_phase >= 1.0f) { pulse_phase = 1.0f; pulse_dir = -1.0f; }
+    if (pulse_phase <= 0.0f) { pulse_phase = 0.0f; pulse_dir = 1.0f; }
+    float pulse_brightness = 0.5f + 0.3f * pulse_phase;
+
+    if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
+        _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
+        _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
+        _ring.set_hex_color(0xffffff);
+
+        _ring.set_brightness(pulse_brightness);
+
+        if(ref == Deck::A) {
+            if(!_grit_a_intens._is_tracking) {
+                _ring.add_point(_grit_a_intens._p_value, 1.0f);        
+            }
+
+            if(!_grit_a_mix._is_tracking) {
+                _ring.add_point(_grit_a_mix._p_value, 1.0f);        
+            }   
+        } else if (ref == Deck::B) {
+            if(!_grit_b_intens._is_tracking) {
+                _ring.add_point(_grit_b_intens._p_value, 1.0f);        
+            }
+            if(!_grit_b_mix._is_tracking) {
+                _ring.add_point(_grit_b_mix._p_value, 1.0f);        
+            }
+        }
+    }
+    else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
+        _ring.set_brightness( daisysp::fclamp(deck.fx().flux_mix, 0.2f, 1.0f));
+        _ring.set_segment(0.f, daisysp::fclamp(deck.fx().flux_intensity, 0.1f, 1.0f)); 
+
+        _ring.set_hex_color(0xffffff);
+
+        _ring.set_brightness(pulse_brightness);
+
+
+        if(ref == Deck::A) {
+            if(!_flux_a_intens._is_tracking) {
+                _ring.add_point(_flux_a_intens._p_value, 1.0f);        
+            }
+
+            if(!_flux_a_mix._is_tracking) {
+                _ring.add_point(_flux_a_mix._p_value, 1.0f);        
+            }   
+
+            if(!_flux_a_fb._is_tracking) {
+                _ring.add_point(_flux_a_fb._p_value, 1.0f);        
+            }   
+ 
+        } else if (ref == Deck::B) {
+            if(!_flux_b_intens._is_tracking) {
+                _ring.add_point(_flux_b_intens._p_value, 1.0f);        
+            }
+            if(!_flux_b_mix._is_tracking) {
+                _ring.add_point(_flux_b_mix._p_value, 1.0f);        
+            }
+
+             if(!_flux_b_fb._is_tracking) {
+                _ring.add_point(_flux_b_fb._p_value, 1.0f);        
+            }
+        }
+    }
+    else if (deck.is_recording() && !deck.is_overdubbing()) {
+        _ring.set_segment(0.f, offset + size);
+    }  
+    else if (!deck.is_empty()) {
+        _ring.set_segment(deck.norm_start(), deck.norm_start() + deck.norm_size());
+        if (deck.is_playing()) {
+            for (auto i = 0; i < Generator::kVoxCount; i++) {
+                if (deck.envelope_at(i) > 0) {
+                    auto ph = deck.norm_playhead_at(i);
+                    _ring.add_point(ph, deck.envelope_at(i));
+                }
+            }
+        }
+    }
+    auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
+    _ring.apply(_hw, led_ref);
 }
 
 // PADs /////////////////////////////////////
@@ -631,10 +772,20 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 
         case P::FluxA: 
             _touched.set(FluxA);
+            if (is_alt_touched) {
+                deck_a.fx().toggle_flux_lock();
+            } else {
+                deck_a.fx().set_flux_on(true);
+            }
             break;
 
         case P::GritA: 
             _touched.set(GritA);
+            if (is_alt_touched) {
+                deck_a.fx().toggle_drift_lock();
+            } else {
+                deck_a.fx().set_drift_on(true);
+            }
             break;
             
         case P::PlayB: _on_play_touch(Deck::B, false); break;
@@ -643,10 +794,20 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         
         case P::FluxB: 
             _touched.set(FluxB);
+             if (is_alt_touched) {
+                deck_b.fx().toggle_flux_lock();
+            } else {
+                deck_b.fx().set_flux_on(true);
+            }
             break;
 
         case P::GritB:
             _touched.set(GritB);
+            if (is_alt_touched) {
+                deck_b.fx().toggle_drift_lock();
+            } else {
+                deck_b.fx().set_drift_on(true);
+            }
             break;
 
         case P::SeqA: {
@@ -712,18 +873,22 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 
         case P::FluxA:
             _touched.reset(FluxA);
+            _core.deck(Deck::A).fx().set_flux_on(false);
             break;
 
         case P::GritA:
             _touched.reset(GritA);
+            _core.deck(Deck::A).fx().set_drift_on(false);
             break;
 
         case P::FluxB:
             _touched.reset(FluxB);
+            _core.deck(Deck::B).fx().set_flux_on(false);
             break;
 
         case P::GritB:
             _touched.reset(GritB);
+            _core.deck(Deck::B).fx().set_drift_on(false);
             break;
 
         case P::Alt: 
@@ -743,12 +908,13 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
     }
     else {
         deck.disarm();
-        if (!deck.is_playing() || deck.slices().is_reverse() == reverse) {
+        if (!deck.is_playing() || deck.voxs().is_reverse() == reverse) {
             _core.driver().toggle_play(ref);
         }
-        deck.slices().set_reverse(reverse);
+        deck.voxs().set_reverse(reverse);
     }
 }
+
 
 // Calibration //////////////////////////////
 void CoreUI::calibrate(const bool recalibrate) {

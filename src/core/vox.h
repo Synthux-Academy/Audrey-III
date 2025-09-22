@@ -24,6 +24,7 @@ class Vox {
     _buffer             { nullptr },
     _on_stop            { nullptr },
     _fade_curve         { Hann<kSliceSlope>::curve },
+    _att                { 1.f },
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
     _start              { 0.f },
@@ -68,7 +69,7 @@ class Vox {
     void process(float& out0, float& out1) {
       out0 = 0.f;
       out1 = 0.f;
-      auto att = _fade_curve[_slope_counter];
+      _att = _fade_curve[_slope_counter];
       switch (_state) {
         case State::idle: return;
         case State::attack:
@@ -113,16 +114,29 @@ class Vox {
             out0 += w_out0;
             out1 += w_out1;
         }
-        att *= _env.process(_envelope_increment);
-        out0 *= att;
-        out1 *= att;
+        _att *= _env.process(_envelope_increment);
+        out0 *= _att;
+        out1 *= _att;
         // _xfade.Process(out0, 0, 0, out1, out0, out1);
       }
     }
 
-    bool is_playing() 
+    bool is_playing() const
     {
       return _state != State::idle;
+    }
+
+    float playhead() const
+    { 
+      for (auto& w : _wins) {
+        if (w.is_active()) return w.readhead();
+      } 
+      return 0.f;
+    }
+
+    float envelope() const
+    {
+      return is_playing() ? _att : -1.f;
     }
 
     void set_on_stop(std::function<void(const uint8_t)>&& on_stop) { _on_stop = on_stop; }
@@ -264,6 +278,7 @@ private:
     std::function<void(const uint8_t)> _on_stop;
     const std::array<float, kSliceSlope>& _fade_curve;
 
+    float _att;
     float _playhead_shift;
     float _playhead_increment;
     float _playhead_increment_offset;

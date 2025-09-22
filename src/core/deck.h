@@ -54,13 +54,18 @@ public:
     void tick(const bool common_tick, const bool quarter);
     void trigger(Event *, const bool ephemeral = false, const bool hold = false);
 
+    float norm_start() const;
     void set_start(const float);
     void start_mod_in(const float);
     void set_start_mod_on(const bool);
 
+    float norm_size() const;
     void set_size(const float);
     void size_mod_in(const float);
     void set_size_mod_on(const bool on);
+
+    float norm_playhead_at(const uint8_t idx) const;
+    float envelope_at(const uint8_t idx) const { return _generator.envelope_at(idx); };
 
     void set_tempo(const float);
     void set_record_tempo(const float value) { _record_tempo = value; }
@@ -83,7 +88,7 @@ public:
     Track& track() { return _track; }
     Drifter& drifter() { return _drifter; }
     Buffer& buffer() { return _buffer; }
-    Generator& slices() { return _generator; }
+    Generator& voxs() { return _generator; }
     Fx& fx() { return _fx; }
 
 private:

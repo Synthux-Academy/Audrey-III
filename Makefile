@@ -5,7 +5,7 @@ ifeq ($(DEBUG), 1)
 C_DEFS += -DINFS_LOG=1
 endif
 
-# USE_DAISYSP_LGPL = 1
+USE_DAISYSP_LGPL = 1
 USE_FATFS = 1
 
 # Project Name
@@ -31,7 +31,8 @@ CPP_SOURCES = \
 	app.cpp \
 	$(wildcard src/core/*.cpp) \
 	$(wildcard src/hw/*.cpp) \
-	$(wildcard src/ui/*.cpp)
+	$(wildcard src/ui/*.cpp) \
+	$(wildcard src/memory/*.cpp)
 
 # Core location, and generic Makefile.
 SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core

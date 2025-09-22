@@ -31,8 +31,6 @@ public:
 
   void init(Buffer*, size_t* slice_points);
 
-  void set_start(const float val, const uint8_t vox_idx);
-
   // float start() { return static_cast<float>(_start); }
   void pitch_speed_mod_in(const float value);
   
@@ -66,11 +64,13 @@ public:
   void process(float& out0, float& out1);
 
 protected:
-  void set_start(const float);
+  float start() const { return _input_start; }
+  void set_start(float);
   void set_vox_start(const float, const uint8_t idx);
   void set_start_offset(const float);
   void set_vox_start_offset(const float, const uint8_t idx);
 
+  float size() const { return _input_size; }
   void set_size(float);
   void set_vox_size(const float, const uint8_t idx);
   void set_size_offset(const float);
@@ -78,6 +78,9 @@ protected:
 
   void apply_pitch() { set_pitch(_norm_pitch_speed); }
   void trigger(const uint8_t vox_idx, const Event* event);
+
+  float playhead_at(const uint8_t idx) const { return _voxs[idx].playhead(); }
+  float envelope_at(const uint8_t idx) const { return _voxs[idx].envelope(); }
 
 private:
   NOCOPY(Generator)
@@ -89,9 +92,11 @@ private:
   Buffer* _buffer;
   std::array<Vox, kVoxCount> _voxs;
 
+  float _input_start;
   std::array<float, kVoxCount> _norm_start;
   std::array<float, kVoxCount> _norm_start_offset;
 
+  float _input_size;
   std::array<float, kVoxCount> _norm_size;
   std::array<float, kVoxCount> _norm_size_offset;
 

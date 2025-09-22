@@ -18,6 +18,10 @@ void set(const float value) {
   _value = value;
 }
 
+float _p_value;
+bool _is_tracking;
+bool _is_active;
+
 private:
   NOCOPY(MValue)
 
@@ -27,8 +31,8 @@ private:
 
   float _init_value;
   float _value;
-  bool _is_active;
-  bool _is_tracking;
+  
+  
 };
 
 };
