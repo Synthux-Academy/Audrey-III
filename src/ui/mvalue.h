@@ -10,6 +10,10 @@ public:
 
 float process(const float value, const bool active);
 
+bool is_tracking() const { return _is_tracking; }
+
+float in_value() const { return _in_value; }
+
 float value() const { return _value; }
 
 void set(const float value) {
@@ -18,10 +22,6 @@ void set(const float value) {
   _value = value;
 }
 
-float _p_value;
-bool _is_tracking;
-bool _is_active;
-
 private:
   NOCOPY(MValue)
 
@@ -29,10 +29,11 @@ private:
 
   static constexpr float kTreshold = 0.02;
 
-  float _init_value;
+  float _in_value;
   float _value;
-  
-  
+
+  bool _is_active;
+  bool _is_tracking;
 };
 
 };

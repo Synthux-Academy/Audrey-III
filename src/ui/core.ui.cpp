@@ -575,8 +575,8 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     
 
     auto show_value_point = [&](MValue& m_value, uint16_t ctrl, uint16_t last_pot_moved) {
-        if (!m_value._is_tracking && last_pot_moved == ctrl) {
-            _ring.add_point(m_value._p_value, pulse_brightness);
+        if (!m_value.is_tracking() && last_pot_moved == ctrl) {
+            _ring.add_point(m_value.in_value(), pulse_brightness);
         }
     };
 
@@ -602,7 +602,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             show_value_point(_grit_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
         }
     }
-    else if(_touched.test(fluxPad)) {
+    else if (_touched.test(fluxPad)) {
         float b = daisysp::fclamp(deck.fx().flux_mix, 0.25f, 0.75f);
         _ring.set_brightness( b);
         float size = daisysp::fmap(deck.fx().flux_fb, 0.05f, 0.4f);
@@ -619,14 +619,14 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             show_value_point(_flux_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
             show_value_point(_flux_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
             show_value_point(_flux_a_fb, Hardware::CTRL_POS_A, last_pot_moved_a);
-        } else if (ref == Deck::B) {
+        } 
+        else if (ref == Deck::B) {
             show_value_point(_flux_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
             show_value_point(_flux_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
             show_value_point(_flux_b_fb, Hardware::CTRL_POS_B, last_pot_moved_b);
         }
     } 
-    else if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
-        
+    else if (last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
         if (!(_touched.test(fluxPad) || _touched.test(gritPad))) {
             uint16_t ctrl = (ref == Deck::A) ? Hardware::CTRL_SOS_A : Hardware::CTRL_SOS_B;
             auto &feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
@@ -653,7 +653,8 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
                 }
             }
         }
-    } else if (_core.deck(Deck::A).is_empty() &&  _core.deck(Deck::B).is_empty()) {
+    } 
+    else if (_core.deck(Deck::A).is_empty() &&  _core.deck(Deck::B).is_empty()) {
         _ring.set_brightness(pulse_brightness);
         _ring.set_hex_color(0x750000);
         _ring.set_segment(tt, tt + 0.2f);
