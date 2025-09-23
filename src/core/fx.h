@@ -46,8 +46,7 @@ public:
     Mode mode() const { return _mode; }
 
 private:
-    static constexpr size_t kMaxFeedbackDelaySamp = 12000;
-    // long enough for 5s at 48kHz
+    static constexpr size_t kMaxFeedbackDelaySamp = 10000;
     static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
     MonoFx _mono_fx;
     PolyFx _poly_fx;
@@ -55,10 +54,10 @@ private:
 
     float echo_send_ = 0.0f;
     float fb_delay_smooth_coef_;
-    float fb_delay_samp_ = 1000.f;
-    float fb_delay_samp_target_ = 64.f;
+    const float fb_delay_samp_ = 1000.f;
+    const float fb_delay_samp_target_ = 64.f;
 
-    daisysp::DelayLine<float, kMaxFeedbackDelaySamp> fb_delayline_[2];
+    std::unique_ptr<daisysp::DelayLine<float, kMaxFeedbackDelaySamp>> fb_delayline_[2];
 
     using EchoDelayPtr = std::unique_ptr<infrasonic::EchoDelay<kMaxEchoDelaySamp>>;
     EchoDelayPtr echo_delay_[2];    

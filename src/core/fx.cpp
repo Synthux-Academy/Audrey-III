@@ -27,6 +27,9 @@ void Fx::init(const float sample_rate)
     echo_delay_[1]->SetDelayTime(5.0f, true);
     echo_delay_[1]->SetFeedback(0.0f);
     echo_delay_[1]->SetLagTime(0.5f);
+
+    fb_delayline_[0]->Init(); // make sure you call Init
+    fb_delayline_[1]->Init();
 }
 
 void Fx::set_mode_once(const Mode mode)
@@ -159,8 +162,8 @@ void Fx::process(float& inout0, float& inout1)
     float echoL, echoR;
     
     if(_flux_on || flux_lock) {
-        left = fb_delayline_[0].Read(fb_delay_samp_)  + left;
-        right = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) + right;  
+        left  = fb_delayline_[0]->Read(fb_delay_samp_) + left;
+        right = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) + right;
     } 
 
     echoL = echo_delay_[0]->Process(left * (_flux_on || flux_lock ? flux_mix : 0.0f));
