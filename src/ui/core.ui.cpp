@@ -122,6 +122,11 @@ void CoreUI::process()
     if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
     else _middle_pitch_b = deck_b.voxs().set_speed(speed_b);
 
+    if(_pot_latency.is_passed()) {
+        last_pot_moved_a = 99;
+        last_pot_moved_b = 99;
+    }
+
     // The LED refresh should run at least 200Hz for temporal dithering,
     // but faster is better
     if(_led_timer.HasPassedMs(2))
@@ -305,6 +310,7 @@ void CoreUI::_process_ui_queue()
                     break;
             }
 
+            _pot_latency.start();
             if(event.asPotMoved.id <= Hardware::CTRL_ENV_A)
                 last_pot_moved_a = event.asPotMoved.id;
             else if(event.asPotMoved.id <= Hardware::CTRL_ENV_B)
@@ -487,6 +493,7 @@ void CoreUI::_draw_leds()
     }
 
     // RINGS ////////////////////////////////////////////////
+    
     _draw_ring(Deck::A, mode_color_a);
     _draw_ring(Deck::B, mode_color_b);
 
@@ -684,20 +691,26 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     _ring.set_brightness(.5f);
 
     // Pulse brightness between 0.5 and 0.8
-    static float pulse_phase = 0.0f;
-    static float pulse_dir = 1.0f;
-    pulse_phase += 0.002f * pulse_dir;
-    if (pulse_phase >= 1.0f) { pulse_phase = 1.0f; pulse_dir = -1.0f; }
-    if (pulse_phase <= 0.0f) { pulse_phase = 0.0f; pulse_dir = 1.0f; }
-    float pulse_brightness = 0.5f + 0.3f * pulse_phase;
+    static float t = 0.0f;
+    static float tt = 0.0f;
+    t += 0.001f;
+    tt += 0.0008f;
+    if(tt > 1.0f) tt = 0.0f;
+    float pulse_brightness = 0.5f + 0.2f * sinf(t * 2.0f * M_PI); 
+    
 
-    auto handle_fx_point = [&](MValue& m_value, uint16_t ctrl, uint16_t last_pot_moved) {
+    auto show_value_point = [&](MValue& m_value, uint16_t ctrl, uint16_t last_pot_moved) {
         if (!m_value._is_tracking && last_pot_moved == ctrl) {
             _ring.add_point(m_value._p_value, pulse_brightness);
         }
     };
-    
-    if((ref == Deck::A && _touched.test(GritA)) || (ref == Deck::B && _touched.test(GritB))) {
+
+    auto fluxPad = (ref == Deck::A) ? FluxA : FluxB;
+    auto gritPad = (ref == Deck::A) ? GritA : GritB;
+    uint16_t last_pot = (ref == Deck::A) ? last_pot_moved_a : last_pot_moved_b;
+
+    // Draw Grit FX LED
+    if(_touched.test(gritPad)) {
         _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
         _ring.set_hex_color(_get_color_mode(deck.fx().mode()));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
@@ -706,15 +719,15 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_brightness(pulse_brightness);
 
          if (ref == Deck::A) {
-            handle_fx_point(_grit_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
-            handle_fx_point(_grit_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
+            show_value_point(_grit_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
+            show_value_point(_grit_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
         } else if (ref == Deck::B) {
-            handle_fx_point(_grit_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
-            handle_fx_point(_grit_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
+            show_value_point(_grit_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
+            show_value_point(_grit_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
         }
         
     }
-    else if((ref == Deck::A && _touched.test(FluxA)) || (ref == Deck::B && _touched.test(FluxB))) {
+    else if(_touched.test(fluxPad)) {
         float b = daisysp::fclamp(deck.fx().flux_mix, 0.25f, 0.75f);
         _ring.set_brightness( b);
         float size = daisysp::fmap(deck.fx().flux_fb, 0.05f, 0.4f);
@@ -728,13 +741,28 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_brightness(pulse_brightness);
 
         if (ref == Deck::A) {
-            handle_fx_point(_flux_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
-            handle_fx_point(_flux_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
-            handle_fx_point(_flux_a_fb, Hardware::CTRL_POS_A, last_pot_moved_a);
+            show_value_point(_flux_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
+            show_value_point(_flux_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
+            show_value_point(_flux_a_fb, Hardware::CTRL_POS_A, last_pot_moved_a);
         } else if (ref == Deck::B) {
-            handle_fx_point(_flux_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
-            handle_fx_point(_flux_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
-            handle_fx_point(_flux_b_fb, Hardware::CTRL_POS_B, last_pot_moved_b);
+            show_value_point(_flux_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
+            show_value_point(_flux_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
+            show_value_point(_flux_b_fb, Hardware::CTRL_POS_B, last_pot_moved_b);
+        }
+    } 
+    else if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
+        
+        if (!(_touched.test(fluxPad) || _touched.test(gritPad))) {
+            uint16_t ctrl = (ref == Deck::A) ? Hardware::CTRL_SOS_A : Hardware::CTRL_SOS_B;
+            auto &feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
+            auto &mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
+            auto &val = _touched.test(Alt) ? feedback : mix;
+
+            _ring.set_hex_color(0xffffff);
+            _ring.set_point_hex_color(0xff0000);
+            float v = daisysp::fclamp(val.value(), 0.0f, 1.0f);
+            show_value_point(val, ctrl, last_pot);   
+            _ring.set_segment(v > 0.5f ? 0.5f : v, v > 0.5f ? v : 0.5f);
         }
     }
     else if (deck.is_recording() && !deck.is_overdubbing()) {
@@ -750,6 +778,10 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
                 }
             }
         }
+    } else if (_core.deck(Deck::A).is_empty() &&  _core.deck(Deck::B).is_empty()) {
+        _ring.set_brightness(pulse_brightness);
+        _ring.set_hex_color(0x750000);
+        _ring.set_segment(tt, tt + 0.2f);
     }
     auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
     _ring.apply(_hw, led_ref);
