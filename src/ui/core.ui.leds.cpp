@@ -122,7 +122,6 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     tt += 0.0008f;
     if(tt > 1.0f) tt = 0.0f;
     float pulse_brightness = 0.5f + 0.2f * sinf(t * 2.0f * M_PI); 
-    
 
     auto show_value_point = [&](MValue& m_value, uint16_t ctrl, uint16_t last_pot_moved) {
         if (!m_value.is_tracking() && last_pot_moved == ctrl) {
@@ -179,9 +178,9 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     else if (last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
         if (!(_touched.test(fluxPad) || _touched.test(gritPad))) {
             uint16_t ctrl = (ref == Deck::A) ? Hardware::CTRL_SOS_A : Hardware::CTRL_SOS_B;
-            auto &feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
-            auto &mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
-            auto &val = _touched.test(Alt) ? feedback : mix;
+            auto& feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
+            auto& mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
+            auto& val = _touched.test(Alt) ? feedback : mix;
 
             _ring.set_hex_color(0xffffff);
             _ring.set_point_hex_color(0xff0000);
@@ -194,6 +193,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_segment(0.f, offset + size);
     }  
     else if (!deck.is_empty()) {
+        _ring.set_point_hex_color(0xffffff);
         _ring.set_segment(deck.norm_start(), deck.norm_start() + deck.norm_size());
         if (deck.is_playing()) {
             for (auto i = 0; i < Generator::kVoxCount; i++) {

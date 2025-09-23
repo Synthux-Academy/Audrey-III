@@ -75,13 +75,13 @@ void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float bright
 {
     while (idx >= kCount) idx -= kCount;
     if (overlay) {
-        _colors[idx] += color * (0.55 * brightness + 0.45);
+        _colors[idx] += color * (0.85 * brightness + 0.15);
     }
     else {
         _colors[idx] = color;
     }
     
-    _brights[idx] = _segment_brightness;
+    _brights[idx] = overlay ? _segment_brightness : brightness;
 }
 
 void set_led(Hardware& hw, const uint16_t ring, const uint16_t idx, const int color, const float brightness)
