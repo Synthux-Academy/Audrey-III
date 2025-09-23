@@ -44,7 +44,6 @@ void ChordFx::process(float& inout0, float& inout1)
     wetL = infrasonic::lerp(wetL, _res.Process(wetL), 0.3f);
     wetR = infrasonic::lerp(wetR, _res.Process(wetR), 0.3f);
 
-
     inout0 = infrasonic::lerp(left, wetL, _mix*0.25f);
     inout1 = infrasonic::lerp(right, wetR, _mix*0.25f);
 }

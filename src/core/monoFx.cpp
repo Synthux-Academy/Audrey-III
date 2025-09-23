@@ -2,8 +2,7 @@
 #include "fx.h"
 #include "../common.h"
 #include "daisysp.h"
-#include "../../lib/libDaisy/src/dev/sdram.h"
-#include "../../lib/DaisySP/DaisySP-LGPL/Source/Effects/reverbsc.h"
+
 
 using namespace spotykach;
 using namespace infrasonic;
@@ -16,7 +15,6 @@ void MonoFx::init(const float sample_rate)
     
     _dust.Init();
     _dust.SetDensity(0.0001f);
-
 }
 
 void MonoFx::set_intensity(const float norm)
@@ -39,14 +37,17 @@ void MonoFx::process(float& inout0, float& inout1)
     }
     
     float left = inout0;
+    float right = inout1;
 
-    float wet = _dust.Process() * _dust_mix;
-    wet += _drive.Process(left);
-    wet = daisysp::soft_saturate(wet, 0.9f);
-    left = infrasonic::lerp(left, wet, _mix);
+    float wetL = _drive.Process(left);
+    float wetR = _drive.Process(right);
+    
+    wetL = daisysp::soft_saturate(wetL, 0.9f);
+    wetR = daisysp::soft_saturate(wetR, 0.9f);    
 
-    inout0 = left;
-    inout1 = left;
+    inout0 = infrasonic::lerp(left, wetL, _mix);
+    inout1 = infrasonic::lerp(right, wetR, _mix);
+    
 }
 
 void MonoFx::set_soft_saturate_tresh(const float norm)
