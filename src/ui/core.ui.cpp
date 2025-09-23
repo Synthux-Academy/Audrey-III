@@ -458,7 +458,7 @@ void CoreUI::_draw_leds()
     }
 
     int mode_color_a = _get_color_mode(_core.deck(Deck::A).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().drift_lock) ? 0.7f : 0.5f);
+    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? 0.7f : 0.5f);
     _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
@@ -467,7 +467,7 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b = _get_color_mode(_core.deck(Deck::B).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().drift_lock) ? 0.7f : 0.5f);
+    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? 0.7f : 0.5f);
     _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 0.5f : 0.25f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
@@ -783,9 +783,9 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::GritA: 
             _touched.set(GritA);
             if (is_alt_touched) {
-                deck_a.fx().toggle_drift_lock();
+                deck_a.fx().toggle_grit_lock();
             }  else {
-                deck_a.fx().set_drift_on(true);
+                deck_a.fx().set_grit_on(true);
             }
             break;
             
@@ -805,10 +805,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::GritB:
             _touched.set(GritB);
             if (is_alt_touched) {
-                deck_b.fx().toggle_drift_lock();
+                deck_b.fx().toggle_grit_lock();
             } 
             else {
-                deck_b.fx().set_drift_on(true);
+                deck_b.fx().set_grit_on(true);
             }
             break;
 
@@ -880,7 +880,7 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 
         case P::GritA:
             _touched.reset(GritA);
-            _core.deck(Deck::A).fx().set_drift_on(false);
+            _core.deck(Deck::A).fx().set_grit_on(false);
             break;
 
         case P::FluxB:
@@ -890,7 +890,7 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 
         case P::GritB:
             _touched.reset(GritB);
-            _core.deck(Deck::B).fx().set_drift_on(false);
+            _core.deck(Deck::B).fx().set_grit_on(false);
             break;
 
         case P::Alt: 

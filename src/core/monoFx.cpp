@@ -26,20 +26,11 @@ void MonoFx::set_intensity(const float norm)
     _intensity = norm;
 }
 
-float MonoFx::get_intensity()
-{
-    return _intensity;
-}
-
 void MonoFx::set_mix(const float norm)
 {
     _mix = norm;
 }
 
-float MonoFx::get_mix()
-{
-    return _mix;
-}
 
 void MonoFx::process(float& inout0, float& inout1)
 {

@@ -27,20 +27,10 @@ void PolyFx::set_intensity(const float norm)
     _intensity = norm;
 }
 
-float PolyFx::get_intensity()
-{
-    return _intensity;
-}
-
 void PolyFx::set_mix(const float norm)
 {
     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
     _mix = t;
-}
-
-float PolyFx::get_mix()
-{
-    return _mix;
 }
 
 void PolyFx::set_downsamplefactor(const float norm)

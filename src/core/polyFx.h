@@ -11,9 +11,9 @@ public:
     void init(const float sample_rate);
 
     void set_intensity(const float norm);
-    float get_intensity();
+    float intensity() const { return _intensity; }
     void set_mix(const float norm);
-    float get_mix();
+    float mix() const { return _mix; }
 
     void set_downsamplefactor(const float norm);
     void set_bitcrushfactor(const float norm);

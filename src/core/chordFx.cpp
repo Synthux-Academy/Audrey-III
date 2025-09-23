@@ -24,10 +24,6 @@ void ChordFx::set_intensity(const float norm)
     _res.SetStructure(1.0 - t);
 
 }
-float ChordFx::get_intensity()
-{
-    return _intensity;
-}
 
 void ChordFx::set_mix(const float norm)
 {
@@ -35,17 +31,10 @@ void ChordFx::set_mix(const float norm)
     _mix = t;
 }
 
-float ChordFx::get_mix()
-{
-    return _mix;
-}
-
-
 void ChordFx::process(float& inout0, float& inout1)
 {
-    if (_mix < 0.02f) {
-        return;
-    }
+    if (_mix < 0.02f) return;
+
     float left = inout0;
     float right = inout1;
 
