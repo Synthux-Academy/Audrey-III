@@ -585,22 +585,22 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     uint16_t last_pot = (ref == Deck::A) ? last_pot_moved_a : last_pot_moved_b;
 
     // Draw Grit FX LED
-    if(_touched.test(gritPad)) {
-        _ring.set_brightness( daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
+    if (_touched.test(gritPad)) {
+        _ring.set_brightness(daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
         _ring.set_hex_color(_get_color_mode(deck.fx().mode()));
         _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
         _ring.set_hex_color(0xff0000);
         _ring.set_point_hex_color(0xff0000);
         _ring.set_brightness(pulse_brightness);
 
-         if (ref == Deck::A) {
+        if (ref == Deck::A) {
             show_value_point(_grit_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
             show_value_point(_grit_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
-        } else if (ref == Deck::B) {
+        } 
+        else if (ref == Deck::B) {
             show_value_point(_grit_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
             show_value_point(_grit_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
         }
-        
     }
     else if(_touched.test(fluxPad)) {
         float b = daisysp::fclamp(deck.fx().flux_mix, 0.25f, 0.75f);
