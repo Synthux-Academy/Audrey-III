@@ -46,10 +46,6 @@ public:
   void clear_slices();
   void set_snap_to_slice(const bool value) { _snap_to_slice = value; }
 
-  // If set to false (default), start, size and V/Oct are applied 
-  // once at the beginning of the slice
-  void set_continuous_cv(const bool value) { _cont_cv = value; }
-
   float increment() const { return _increment; }
 
   bool is_speed_mode(const SpeedMode mode) const { return _speed_mode == mode; }
@@ -64,6 +60,10 @@ public:
   void process(float& out0, float& out1);
 
 protected:
+  // If set to false (default), start, size and V/Oct are applied 
+  // once at the beginning of the slice
+  void set_continuous_mod(const bool val) { _continuous_mod = val; };
+
   float start() const { return _input_start; }
   void set_start(float);
   void set_vox_start(const float, const uint8_t idx);
@@ -107,6 +107,7 @@ private:
   bool    _is_auto_slice;
   bool    _snap_to_slice;
 
+  
   float _norm_pitch_speed;
 
   float _increment;
@@ -118,6 +119,6 @@ private:
   SpeedMode _speed_mode;
 
   bool _reverse;
-  bool _cont_cv;
+  bool _continuous_mod;
 };
 };

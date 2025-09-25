@@ -78,6 +78,7 @@ void Deck::set_mode(const Mode new_mode)
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
             _generator.set_snap_to_slice(false);
+            _generator.set_continuous_mod(true);
             _set_size();
             if (_is_playing) {
                 e = make_event();
@@ -92,6 +93,7 @@ void Deck::set_mode(const Mode new_mode)
             _generator.apply_speed();
             _generator.apply_pitch();
             _generator.set_snap_to_slice(true);
+            _generator.set_continuous_mod(false);
             _set_grid();
             _set_size();
             _resolve_playhead();
@@ -103,6 +105,7 @@ void Deck::set_mode(const Mode new_mode)
             _generator.apply_speed();
             _generator.apply_pitch();
             _generator.set_snap_to_slice(false);
+            _generator.set_continuous_mod(true);
             _set_size();
             if (_is_playing) {
                 e = make_event();
