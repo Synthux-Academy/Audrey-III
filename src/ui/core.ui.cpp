@@ -582,21 +582,25 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         case P::FluxA:
             _touched.reset(FluxA);
             _core.deck(Deck::A).fx().set_flux_on(false);
+            last_pot_moved_a = 99;
             break;
 
         case P::GritA:
             _touched.reset(GritA);
             _core.deck(Deck::A).fx().set_grit_on(false);
+            last_pot_moved_a = 99;
             break;
 
         case P::FluxB:
             _touched.reset(FluxB);
             _core.deck(Deck::B).fx().set_flux_on(false);
+            last_pot_moved_b = 99;
             break;
 
         case P::GritB:
             _touched.reset(GritB);
             _core.deck(Deck::B).fx().set_grit_on(false);
+            last_pot_moved_b = 99;
             break;
 
         case P::Alt: 

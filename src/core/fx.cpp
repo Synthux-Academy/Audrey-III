@@ -72,7 +72,7 @@ void Fx::toggle_flux_lock()
 
 void Fx::set_flux_intensity(const float norm) 
 {
-    _flux_intensity = daisysp::fclamp(norm, 0.0f, 5.0f);;
+    _flux_intensity = daisysp::fclamp(norm, 0.0f, 5.0f);
     echo_delay_[0]->SetDelayTime(_flux_intensity);
     echo_delay_[1]->SetDelayTime(_flux_intensity);
 }
@@ -131,8 +131,8 @@ float Fx::get_grit_mix()
  
 void Fx::set_flux_mix(const float norm)
 {
-     float t = daisysp::fclamp(norm, 0.0f, 0.5f);
-     _flux_mix = t;
+     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
+     _flux_mix = t / 2;
 }
 
 void Fx::process(float& inout0, float& inout1)

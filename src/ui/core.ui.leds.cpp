@@ -132,10 +132,15 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 
     // Draw Grit FX LED
     if (_touched.test(gritPad)) {
-        _ring.set_brightness(daisysp::fclamp(deck.fx().get_grit_mix(), 0.2f, 1.0f));
-        _ring.set_hex_color(_get_color_mode(deck.fx().mode()));
-        _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f)); 
-        _ring.set_hex_color(0xff0000);
+        _ring.set_brightness(1.0f);
+        _ring.set_hex_color(color);
+
+        if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
+            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_mix(), 0.1f, 1.0f));
+        } else {
+            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f));
+        }
+
         _ring.set_point_hex_color(0xff0000);
         _ring.set_brightness(pulse_brightness);
 
@@ -149,15 +154,16 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         }
     }
     else if (_touched.test(fluxPad)) {
-        float b = daisysp::fclamp(deck.fx().flux_mix(), 0.25f, 0.75f);
-        _ring.set_brightness( b);
-        float size = daisysp::fmap(deck.fx().flux_fb(), 0.05f, 0.4f);
-        float intens =  deck.fx().flux_intensity();
-
-        _ring.set_segment(intens - (size/2), intens + (size/2));
-        _ring.set_point_hex_color(color);
-        _ring.set_brightness(b + 0.1);
-        _ring.add_point(intens, .1f);
+        _ring.set_brightness(1.0f);
+        _ring.set_hex_color(color);
+        if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
+            _ring.set_segment(0.0f, deck.fx().flux_mix() * 2);
+        } else if (last_pot == Hardware::CTRL_POS_A || last_pot == Hardware::CTRL_POS_B) {
+            _ring.set_segment(0.0f, deck.fx().flux_fb());
+        } else {
+            _ring.set_segment(0.0f, deck.fx().flux_intensity());
+        }
+  
         _ring.set_point_hex_color(0xff0000);
         _ring.set_brightness(pulse_brightness);
 
@@ -174,7 +180,6 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     } 
     else if (last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
         if (!(_touched.test(fluxPad) || _touched.test(gritPad))) {
-            uint16_t ctrl = (ref == Deck::A) ? Hardware::CTRL_SOS_A : Hardware::CTRL_SOS_B;
             auto& feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
             auto& mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
             auto& val = _touched.test(Alt) ? feedback : mix;

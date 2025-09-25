@@ -72,8 +72,8 @@ private:
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
 
-    uint16_t last_pot_moved_a;
-    uint16_t last_pot_moved_b;
+    uint16_t last_pot_moved_a = 99;
+    uint16_t last_pot_moved_b = 99;
 
     Hold<30> _hold_clear_a; //1.5s
     Hold<30> _hold_clear_b; //1.5s
