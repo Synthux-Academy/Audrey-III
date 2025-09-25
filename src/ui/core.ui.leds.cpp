@@ -14,8 +14,8 @@ void CoreUI::_draw_leds()
     }
 
     int mode_color_a = _get_color_mode(_core.deck(Deck::A).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? 0.7f : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? 1.0f : 0.5f);
+    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 1.0f : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
@@ -23,8 +23,8 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b = _get_color_mode(_core.deck(Deck::B).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? 0.7f : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 0.5f : 0.25f);
+    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? 1.0f : 0.5f);
+    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 1.0f : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
@@ -117,10 +117,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 
     // Pulse brightness between 0.5 and 0.8
     static float t = 0.0f;
-    static float tt = 0.0f;
-    t += 0.001f;
-    tt += 0.0008f;
-    if(tt > 1.0f) tt = 0.0f;
+    t += 0.0005f;
     float pulse_brightness = 0.5f + 0.2f * sinf(t * 2.0f * M_PI); 
 
     auto show_value_point = [&](MValue& m_value, uint16_t ctrl, uint16_t last_pot_moved) {
@@ -204,10 +201,10 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             }
         }
     } 
-    else if (_core.deck(Deck::A).is_empty() &&  _core.deck(Deck::B).is_empty()) {
+    else if (_core.deck(Deck::A).is_empty() &&  _core.deck(Deck::B).is_empty() && !deck.is_armed()) {
+        _ring.set_hex_color(0xffffff);
         _ring.set_brightness(pulse_brightness);
-        _ring.set_hex_color(0x750000);
-        _ring.set_segment(tt, tt + 0.2f);
+        _ring.set_segment(0.0f, 1.0f);
     }
     auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
     _ring.apply(_hw, led_ref);
