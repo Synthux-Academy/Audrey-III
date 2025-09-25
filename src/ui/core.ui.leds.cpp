@@ -14,8 +14,8 @@ void CoreUI::_draw_leds()
     }
 
     int mode_color_a = _get_color_mode(_core.deck(Deck::A).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? 1.0f : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_A, mode_color_a, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 1.0f : 0.5f);
+    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_fx_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? 1.0f : 0.5f);
+    _hw.leds.Set(Hardware::LED_DRIFT_A, kDelayColor, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 1.0f : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
@@ -23,8 +23,8 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b = _get_color_mode(_core.deck(Deck::B).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? 1.0f : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_B, mode_color_b, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 1.0f : 0.5f);
+    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_fx_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? 1.0f : 0.5f);
+    _hw.leds.Set(Hardware::LED_DRIFT_B, kDelayColor, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 1.0f : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
@@ -133,7 +133,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     // Draw Grit FX LED
     if (_touched.test(gritPad)) {
         _ring.set_brightness(1.0f);
-        _ring.set_hex_color(color);
+        _ring.set_hex_color(_get_fx_color_mode(deck.fx().mode()));
 
         if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
             _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_mix(), 0.1f, 1.0f));
@@ -155,7 +155,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     }
     else if (_touched.test(fluxPad)) {
         _ring.set_brightness(1.0f);
-        _ring.set_hex_color(color);
+        _ring.set_hex_color(kDelayColor);
         if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
             _ring.set_segment(0.0f, deck.fx().flux_mix() * 2);
         } else if (last_pot == Hardware::CTRL_POS_A || last_pot == Hardware::CTRL_POS_B) {

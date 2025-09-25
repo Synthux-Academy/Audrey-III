@@ -4,7 +4,6 @@
 #include "mode.h"
 #include "monoFx.h"
 #include "polyFx.h"
-#include "chordFx.h"
 #include "biquad.h"
 #include "echo.h"
 #include <memory>
@@ -50,7 +49,6 @@ public:
     static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
     MonoFx _mono_fx;
     PolyFx _poly_fx;
-    ChordFx _chord_fx;
     
     float echo_send_ = 0.0f;
     float fb_delay_smooth_coef_;

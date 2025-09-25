@@ -461,6 +461,14 @@ int CoreUI::_get_color_mode(int mode)
     }
 }
 
+int CoreUI::_get_fx_color_mode(int mode)
+{
+      switch (mode) {
+        case Mode::Poly: return kharshFxColor; break;
+        default: return ksoftFxColor; break;
+    }
+}
+
 // PADs /////////////////////////////////////
 void CoreUI::_on_pad_touch(Hardware::Pad pad) 
 {

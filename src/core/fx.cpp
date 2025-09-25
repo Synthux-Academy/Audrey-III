@@ -10,7 +10,6 @@ void Fx::init(const float sample_rate)
 {
     _mono_fx.init(sample_rate);
     _poly_fx.init(sample_rate);
-    _chord_fx.init(sample_rate);
 
     using ED = EchoDelay<kMaxEchoDelaySamp>;
 
@@ -41,10 +40,10 @@ void Fx::set_mode_once(const Mode mode)
 
 void Fx::switch_mode() 
 {
-    switch (_mode) {
-        case Mode::Mono: _mode = Mode::Poly; break;
-        case Mode::Poly: _mode = Mode::Chord; break;
-        default: _mode = Mode::Mono;
+    if(_mode == Mode::Mono) {
+        _mode = Mode::Poly;
+    } else {
+        _mode = Mode::Mono;
     }
 }
 
@@ -93,7 +92,6 @@ void Fx::set_grit_intensity(const float norm)
     switch (_mode) {
         case Mode::Mono: _mono_fx.set_intensity(t); break;
         case Mode::Poly: _poly_fx.set_intensity(t); break;
-        case Mode::Chord: _chord_fx.set_intensity(t); break;
     }
 }
 
@@ -102,7 +100,6 @@ float Fx::get_grit_intensity()
     switch (_mode) {
         case Mode::Mono: return _mono_fx.intensity();
         case Mode::Poly: return _poly_fx.intensity();
-        case Mode::Chord: return _chord_fx.intensity();
         default: return 0.0f;
     }
 }
@@ -115,7 +112,6 @@ void Fx::set_grit_mix(const float norm)
      switch (_mode) {
         case Mode::Mono: _mono_fx.set_mix(t); break;
         case Mode::Poly: _poly_fx.set_mix(t); break;
-        case Mode::Chord: _chord_fx.set_mix(t); break;
     }
 }
 
@@ -124,7 +120,6 @@ float Fx::get_grit_mix()
     switch (_mode) {
         case Mode::Mono: return _mono_fx.mix();
         case Mode::Poly: return _poly_fx.mix();
-        case Mode::Chord: return _chord_fx.mix();
         default: return 0.0f;
     }
 }
@@ -150,10 +145,6 @@ void Fx::process(float& inout0, float& inout1)
             }
             case Mode::Poly: {
                     _poly_fx.process(left, right);
-                break;
-            }
-            case Mode::Chord: {
-                    _chord_fx.process(left, right);
                 break;
             }
         }
