@@ -75,10 +75,10 @@ void Deck::set_mode(const Mode new_mode)
     switch (_mode) {
         case Mode::Mono:
             _dispatcher.set_mode(DispatcherMode::Mono);
-            _generator.set_size(_norm_size);
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
             _generator.set_snap_to_slice(false);
+            _set_size();
             if (_is_playing) {
                 e = make_event();
                 _dispatcher.event_on(&e);
@@ -87,31 +87,29 @@ void Deck::set_mode(const Mode new_mode)
 
         case Mode::Poly:
             if (is_overdubbing()) _set_buf_armed(false);
-            _set_grid();
-            _generator.set_size(_norm_size);
-            _resolve_playhead();
             _dispatcher.set_mode(DispatcherMode::Poly);
             _generator.set_speed_mode(SpeedMode::Digital);
             _generator.apply_speed();
             _generator.apply_pitch();
             _generator.set_snap_to_slice(true);
+            _set_grid();
+            _set_size();
+            _resolve_playhead();
             break;
         
         case Mode::Chord:
             _dispatcher.set_mode(DispatcherMode::Chord);
-            _drifter.set_size(_norm_size);
             _generator.set_speed_mode(SpeedMode::Tape);
             _generator.apply_speed();
             _generator.apply_pitch();
             _generator.set_snap_to_slice(false);
+            _set_size();
             if (_is_playing) {
                 e = make_event();
                 _drifter.layer(&e);
             }
             break;
     }
-
-    _fx.set_mode_once(_mode);
 };
 
 void Deck::trigger(Event* event, const bool ephemeral, const bool hold) 
@@ -223,7 +221,10 @@ void Deck::start_mod_in(const float val)
 // Length /////////////////////////////////////////
 float Deck::norm_size() const {
     if (_buffer.is_empty()) return 0.f;
-    return _generator.size() / _buffer.window_size();
+    switch (_mode) {
+        case Mode::Poly: return static_cast<float>(_loop_ticks) / _max_loop_ticks;
+        default: return _generator.size() / _buffer.window_size();
+    }
 }
 void Deck::set_size(const float norm_size) 
 {
@@ -239,7 +240,7 @@ void Deck::_set_size()
 
         case Mode::Poly: 
             _quantize_loop(_norm_size);
-            _generator.set_size(_norm_size);
+            _generator.set_size(norm_size());
             break;
 
         case Mode::Chord: 
