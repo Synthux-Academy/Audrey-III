@@ -464,14 +464,14 @@ void Deck::process_out(const float in0, const float in1, float& out0, float& out
             bus[i] = _fltr[i].Low();
         }
     }
-    
-    _fx.process(bus[0], bus[1]);
 
     fb0 = bus[0];
     fb1 = bus[1];
     
     _resolve_in_out_mix();
     _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);
+
+    _fx.process(bus[0], bus[1]);
 };
 
 void Deck::process_in(const float in0, const float in1, const float fb0, const float fb1)
