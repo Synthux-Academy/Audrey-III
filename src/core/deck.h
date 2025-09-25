@@ -100,6 +100,7 @@ private:
     void _set_buf_armed(const bool val);
     void _set_grid();
     void _set_size();
+    void _set_start();
     
     void _resolve_in_out_mix();
 
@@ -129,6 +130,7 @@ private:
     float _tempo;
     float _record_tempo;
     
+    float _norm_start;
     float _start_step_kof;
 
     float _norm_size;

@@ -179,6 +179,9 @@ void Deck::_stop_recording()
 {
     _detector.set_armed(false);
     _buffer.set_recording(false);
+    _set_grid();
+    _set_size();
+    _set_start();
 };
 
 void Deck::set_tempo(const float value) 
@@ -196,10 +199,15 @@ float Deck::norm_start() const {
 }
 void Deck::set_start(const float val)
 {
+    _norm_start = val;
+    _set_start();
+}
+void Deck::_set_start() 
+{
     switch (_mode) {
-        case Mode::Chord: _drifter.set_start(val); break;
-        default: _generator.set_start(val);
-    }   
+        case Mode::Chord: _drifter.set_start(_norm_start); break;
+        default: _generator.set_start(_norm_start);
+    }
 }
 void Deck::set_start_mod_on(const bool on)
 {
@@ -248,7 +256,11 @@ void Deck::_set_size()
             break;
     }
 }
-
+void Deck::set_size_mod_on(const bool on) 
+{ 
+    if (_size_mod_on && !on) size_mod_in(0);
+    _size_mod_on = on;
+}
 void Deck::size_mod_in(const float val) 
 {
     if (!_size_mod_on) return;
@@ -267,11 +279,6 @@ void Deck::size_mod_in(const float val)
             _drifter.set_size_offset(_norm_size_mod);
             break;
     }
-}
-void Deck::set_size_mod_on(const bool on) 
-{ 
-    if (_size_mod_on && !on) size_mod_in(0);
-    _size_mod_on = on;
 }
 
 float Deck::norm_playhead_at(const uint8_t idx) const
@@ -332,8 +339,6 @@ void Deck::_clock_recording()
     if (is_recording()) {
         if (!is_armed()) {
             _stop_recording();
-            _set_grid();
-            _set_size();
         }
         else if (_is_record_queued) {
             _is_cut_queued = true;
