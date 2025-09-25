@@ -149,10 +149,10 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         }
     }
     else if (_touched.test(fluxPad)) {
-        float b = daisysp::fclamp(deck.fx().flux_mix, 0.25f, 0.75f);
+        float b = daisysp::fclamp(deck.fx().flux_mix(), 0.25f, 0.75f);
         _ring.set_brightness( b);
-        float size = daisysp::fmap(deck.fx().flux_fb, 0.05f, 0.4f);
-        float intens =  deck.fx().flux_intensity;
+        float size = daisysp::fmap(deck.fx().flux_fb(), 0.05f, 0.4f);
+        float intens =  deck.fx().flux_intensity();
 
         _ring.set_segment(intens - (size/2), intens + (size/2));
         _ring.set_point_hex_color(color);

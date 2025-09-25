@@ -10,8 +10,8 @@ void ChordFx::init(const float sample_rate)
 {
 
     _drive.Init();
-    _drive.SetDrive(0.25f); 
-
+    set_intensity(_intensity);
+    
     _res.Init(0.0f, 24, sample_rate);
 }
 

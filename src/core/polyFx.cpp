@@ -13,9 +13,8 @@ void PolyFx::init(const float sample_rate)
 {
     // TODO implement reducer in this mode
     _decimator.Init();
-    _decimator.SetDownsampleFactor(1.0f);
-    _decimator.SetBitcrushFactor(1.0f);  
     _decimator.SetBitsToCrush(16);
+    set_intensity(_intensity);
     _reducer.Init();
     _reducer.SetFreq(0.6f);
 }

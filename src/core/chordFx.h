@@ -21,8 +21,8 @@ private:
     daisysp::Overdrive _drive;
     daisysp::Resonator _res;
     
-    float _mix = 1.0f;
-    float _intensity = 0.0f;
+    float _mix = 0.5f;
+    float _intensity = 0.5f;
 };
 
 };

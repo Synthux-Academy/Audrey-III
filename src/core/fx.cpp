@@ -72,18 +72,18 @@ void Fx::toggle_flux_lock()
 
 void Fx::set_flux_intensity(const float norm) 
 {
-    flux_intensity = daisysp::fclamp(norm, 0.0f, 5.0f);;
-    echo_delay_[0]->SetDelayTime(flux_intensity);
-    echo_delay_[1]->SetDelayTime(flux_intensity);
+    _flux_intensity = daisysp::fclamp(norm, 0.0f, 5.0f);;
+    echo_delay_[0]->SetDelayTime(_flux_intensity);
+    echo_delay_[1]->SetDelayTime(_flux_intensity);
 }
 
 void Fx::set_flux_fb(const float norm)
 {
     float v = daisysp::fclamp(norm, -1.0f, 2.0f);
-    if (flux_fb == v) return;
-    flux_fb = v;
-    echo_delay_[0]->SetFeedback(flux_fb);
-    echo_delay_[1]->SetFeedback(flux_fb);
+    if (_flux_fb == v) return;
+    _flux_fb = v;
+    echo_delay_[0]->SetFeedback(_flux_fb);
+    echo_delay_[1]->SetFeedback(_flux_fb);
 }
 
 void Fx::set_grit_intensity(const float norm)
@@ -132,7 +132,7 @@ float Fx::get_grit_mix()
 void Fx::set_flux_mix(const float norm)
 {
      float t = daisysp::fclamp(norm, 0.0f, 0.5f);
-     flux_mix = t;
+     _flux_mix = t;
 }
 
 void Fx::process(float& inout0, float& inout1)
@@ -166,8 +166,8 @@ void Fx::process(float& inout0, float& inout1)
         right = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) + right;
     } 
 
-    echoL = echo_delay_[0]->Process(left * (_flux_on || flux_lock ? flux_mix : 0.0f));
-    echoR = echo_delay_[1]->Process(right *(_flux_on || flux_lock ? flux_mix : 0.0f));
+    echoL = echo_delay_[0]->Process(left * (_flux_on || flux_lock ? _flux_mix : 0.0f));
+    echoR = echo_delay_[1]->Process(right *(_flux_on || flux_lock ? _flux_mix : 0.0f));
     
     left = 0.5f * (left + echoL);
     right = 0.5f * (right + echoR);
