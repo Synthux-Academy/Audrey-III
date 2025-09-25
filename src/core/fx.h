@@ -69,7 +69,7 @@ public:
     
     float _flux_mix = 0.5f;
     float _flux_intensity = 0.5f;
-    float _flux_fb = 0.25f;
+    float _flux_fb = 0.0f;
     
     NOCOPY(Fx)
 };
