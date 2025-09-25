@@ -77,7 +77,7 @@ private:
 
     Hold<30> _hold_clear_a; //1.5s
     Hold<30> _hold_clear_b; //1.5s
-    Hold<5>  _hold_click_mix; //250ms
+    Hold<30>  _hold_click_mix; //250ms
 
     MValue _flux_a_mix;
     MValue _grit_a_mix;
