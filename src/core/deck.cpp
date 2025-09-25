@@ -230,7 +230,7 @@ void Deck::start_mod_in(const float val)
 float Deck::norm_size() const {
     if (_buffer.is_empty()) return 0.f;
     switch (_mode) {
-        case Mode::Poly: return static_cast<float>(_loop_ticks) / _max_loop_ticks;
+        case Mode::Poly: return std::round(_norm_size * _max_loop_ticks) / _max_loop_ticks;
         default: return _generator.size() / _buffer.window_size();
     }
 }
