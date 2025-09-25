@@ -179,17 +179,26 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             auto& mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
             auto& val = _touched.test(Alt) ? feedback : mix;
 
-            _ring.set_point_hex_color(0xff0000);
-            show_value_point(val, ctrl, last_pot);
-            
+            _ring.clear();
+
             float v = daisysp::fclamp(val.value(), 0.0f, 1.0f);
-            if(v > 0.5f) {
-                _ring.set_hex_color(0xff0000);
-                _ring.set_segment(0.5f, v);
-            } else {
-                _ring.set_hex_color(0xffffff);
-                _ring.set_segment(v, 0.5f);
+            _ring.set_hex_color(0xffffff);
+            _ring.set_segment(0.0f, 1.0F);
+
+            _ring.set_hex_color(0xff0000);
+            _ring.set_segment(v, 1.0f);
+
+            if (!val.is_tracking()) {
+                if(val.in_value() < v) {
+                    _ring.set_hex_color(0xff0000);
+                } else {
+                    _ring.set_hex_color(0xffffff);
+                }
+                _ring.set_segment(val.in_value(), 0.0f);
             }
+
+            _ring.set_hex_color(0xffffff);
+
         }
     }
     else if (deck.is_recording() && !deck.is_overdubbing()) {
