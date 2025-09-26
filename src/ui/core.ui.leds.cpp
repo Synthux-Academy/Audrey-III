@@ -141,9 +141,9 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_hex_color(_get_fx_color_mode(deck.fx().mode()));
 
         if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
-            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_mix(), 0.1f, 1.0f));
+            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_mix(), 0.1f, 0.999f));
         } else {
-            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f));
+            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f,  0.999f));
         }
 
         if (ref == Deck::A) {
@@ -186,9 +186,9 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             
             _ring.set_hex_color(0xffffff);
             _ring.set_brightness(0.25f);
-            _ring.set_segment(0.0f, daisysp::fclamp(val.value(), 0.0f, 1.0f));            
+            _ring.set_segment(0.0f, daisysp::fclamp(val.value(), 0.0f, 0.999f));            
             _ring.set_brightness(1.0f);
-            _ring.set_segment(daisysp::fclamp(val.value(), 0.0f, 1.0f), 1.0f);
+            _ring.set_segment(daisysp::fclamp(val.value(), 0.0f,  0.999f),  0.999f);
             show_value_point(val, last_pot);
         }
     }
@@ -210,7 +210,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     else if (_core.deck(Deck::A).is_empty() &&  _core.deck(Deck::B).is_empty() && !deck.is_armed()) {
         _ring.set_hex_color(color);
         _ring.set_brightness(pulse_brightness);
-        _ring.set_segment(0.0f, 1.0f);
+        _ring.set_segment(0.0f, 0.999f);
     }
     auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
     _ring.apply(_hw, led_ref);
