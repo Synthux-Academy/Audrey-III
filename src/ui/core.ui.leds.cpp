@@ -188,19 +188,12 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 
             float v = daisysp::fclamp(val.value(), 0.0f, 1.0f);
             _ring.set_hex_color(0xffffff);
-            _ring.set_segment(0.0f, 1.0F);
+            _ring.set_segment(0.0f, 1.0f);
 
-            _ring.set_hex_color(0xff0000);
-            _ring.set_segment(v, 1.0f);
+            _ring.set_hex_color(0xffffff);
 
-            if (!val.is_tracking()) {
-                if(val.in_value() < v) {
-                    _ring.set_hex_color(0xff0000);
-                } else {
-                    _ring.set_hex_color(0xffffff);
-                }
-                _ring.set_segment(val.in_value(), 0.0f);
-            }
+            _ring.set_brightness(0.25f);
+            _ring.set_segment(0.0f, v);
 
             _ring.set_hex_color(0xffffff);
 
