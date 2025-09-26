@@ -34,7 +34,7 @@ void LEDRing::set_point_hex_color(const uint32_t hex)
     _point_color = Color(hex);
 }
 
-void LEDRing::set_segment(const float start, const float size)
+void LEDRing::set_segment(const float start, const float end)
 {
     int32_t sp1, sp2;
     float sb1, sb2;
@@ -42,7 +42,7 @@ void LEDRing::set_segment(const float start, const float size)
 
     int32_t ep1, ep2;
     float eb1, eb2;
-    extrapolate(size * kCount, _segment_brightness, ep1, ep2, eb1, eb2);
+    extrapolate(end * kCount, _segment_brightness, ep1, ep2, eb1, eb2);
 
     if (sp1 == ep1) {
         _set(sp1, _segment_color, sb1);

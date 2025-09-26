@@ -55,7 +55,7 @@ void Generator::set_vox_start(const float start, const uint8_t idx)
 void Generator::set_start_offset(const float value)
 {
   _norm_start_offset.fill(value);
-  if (_continuous_mod) {
+  if (_cont_start_mod) {
     for (size_t i = 0; i < _voxs.size(); i++) {
       _voxs[i].set_start(_abs_start(i));
     }
@@ -85,10 +85,8 @@ void Generator::set_vox_size(const float size, const uint8_t idx)
 void Generator::set_size_offset(const float offset) 
 {
   _norm_size_offset.fill(offset);
-  if (_continuous_mod) {
-    for (size_t i = 0; i < _voxs.size(); i++) {
-      _voxs[i].set_size(_abs_size(i));
-    }
+  for (size_t i = 0; i < _voxs.size(); i++) {
+    _voxs[i].set_size(_abs_size(i));
   }
 }
 void Generator::set_vox_size_offset(const float offset, const uint8_t idx)
@@ -199,10 +197,10 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
 
   // TODO: define override order, something like knob-over-cv-over-MIDI-over-event.
   if (event->p1_on) { _norm_start[vox_idx] = event->p1; }
-  if (!_continuous_mod) v.set_start(_abs_start(vox_idx));
+  if (!_cont_start_mod) v.set_start(_abs_start(vox_idx));
 
   if (event->p2_on) { _norm_size[vox_idx] = event->p2; }
-  if (!_continuous_mod) v.set_size(_abs_size(vox_idx));
+  v.set_size(_abs_size(vox_idx));
 
   _increment = _target_increment;
 

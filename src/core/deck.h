@@ -59,7 +59,7 @@ public:
     void start_mod_in(const float);
     void set_start_mod_on(const bool);
 
-    float norm_size() const;
+    float norm_size(const bool incl_mod) const;
     void set_size(const float);
     void size_mod_in(const float);
     void set_size_mod_on(const bool on);

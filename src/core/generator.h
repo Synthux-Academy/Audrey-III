@@ -60,9 +60,9 @@ public:
   void process(float& out0, float& out1);
 
 protected:
-  // If set to false (default), start, size and V/Oct are applied 
+  // If set to false (default), start is applied 
   // once at the beginning of the slice
-  void set_continuous_mod(const bool val) { _continuous_mod = val; };
+  void set_cont_start_mod(const bool val) { _cont_start_mod = val; };
 
   float start() const { return _input_start; }
   void set_start(float);
@@ -93,6 +93,7 @@ private:
   std::array<Vox, kVoxCount> _voxs;
 
   float _input_start;
+  bool _cont_start_mod;
   std::array<float, kVoxCount> _norm_start;
   std::array<float, kVoxCount> _norm_start_offset;
 
@@ -119,6 +120,5 @@ private:
   SpeedMode _speed_mode;
 
   bool _reverse;
-  bool _continuous_mod;
 };
 };
