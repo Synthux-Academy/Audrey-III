@@ -11,7 +11,6 @@ using namespace infrasonic;
 
 void PolyFx::init(const float sample_rate) 
 {
-    // TODO implement reducer in this mode
     _decimator.Init();
     _decimator.SetBitsToCrush(16);
     set_intensity(_intensity);
@@ -21,8 +20,8 @@ void PolyFx::init(const float sample_rate)
 
 void PolyFx::set_intensity(const float norm)
 {
-    _decimator.SetDownsampleFactor(1.0f - norm);
-    _decimator.SetBitcrushFactor(daisysp::fmap(norm, 0.5f, 0.7f, daisysp::Mapping::EXP));
+    _decimator.SetDownsampleFactor(norm);
+    _decimator.SetBitcrushFactor(daisysp::fmap(1.0f - norm, 0.5f, 0.7f, daisysp::Mapping::EXP));
     _intensity = norm;
 }
 
