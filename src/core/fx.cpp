@@ -126,8 +126,7 @@ float Fx::get_grit_mix()
  
 void Fx::set_flux_mix(const float norm)
 {
-     float t = daisysp::fclamp(norm, 0.0f, 1.0f);
-     _flux_mix = t / 2;
+    _flux_mix = daisysp::fclamp(norm, 0.0f, 1.0f);
 }
 
 void Fx::process(float& inout0, float& inout1)
@@ -157,8 +156,8 @@ void Fx::process(float& inout0, float& inout1)
         right = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) + right;
     } 
 
-    echoL = echo_delay_[0]->Process(left * (_flux_on || flux_lock ? _flux_mix : 0.0f));
-    echoR = echo_delay_[1]->Process(right *(_flux_on || flux_lock ? _flux_mix : 0.0f));
+    echoL = echo_delay_[0]->Process(left * (_flux_on || flux_lock ? (_flux_mix / 2) : 0.0f));
+    echoR = echo_delay_[1]->Process(right *(_flux_on || flux_lock ? (_flux_mix / 2) : 0.0f));
     
     left = 0.5f * (left + echoL);
     right = 0.5f * (right + echoR);
