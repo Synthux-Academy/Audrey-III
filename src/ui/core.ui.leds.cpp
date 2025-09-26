@@ -103,13 +103,16 @@ void CoreUI::_draw_leds()
         _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
     }
 }
-
 void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 {
     auto& deck = _core.deck(ref);
     auto& buff = deck.buffer();
     auto offset = buff.norm_window_offset();
     auto size = buff.norm_window_size();
+
+    auto fluxPad = (ref == Deck::A) ? FluxA : FluxB;
+    auto gritPad = (ref == Deck::A) ? GritA : GritB;
+    uint16_t last_pot = (ref == Deck::A) ? last_pot_moved_a : last_pot_moved_b;
 
     _ring.clear();
     _ring.set_hex_color(color);
@@ -120,16 +123,18 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     t += 0.0005f;
     float pulse_brightness = 0.5f + 0.2f * sinf(t * 2.0f * M_PI); 
 
-    auto show_value_point = [&](MValue& m_value, uint16_t ctrl, uint16_t last_pot_moved) {
-        if (!m_value.is_tracking() && last_pot_moved == ctrl) {
-            _ring.add_point(m_value.in_value(), pulse_brightness);
+    auto show_value_point = [&](MValue& m_value, uint16_t ctrl) {
+        if (!m_value.is_tracking() && last_pot == ctrl) {
+            _ring.set_brightness(pulse_brightness); 
+            _ring.set_hex_color(0xff0000);
+            if(m_value.in_value() > m_value.value()) {
+                _ring.set_segment(m_value.value(), m_value.in_value());    
+            } else {
+                _ring.set_segment(m_value.in_value(), m_value.value());
+            }
         }
     };
-
-    auto fluxPad = (ref == Deck::A) ? FluxA : FluxB;
-    auto gritPad = (ref == Deck::A) ? GritA : GritB;
-    uint16_t last_pot = (ref == Deck::A) ? last_pot_moved_a : last_pot_moved_b;
-
+ 
     // Draw Grit FX LED
     if (_touched.test(gritPad)) {
         _ring.set_brightness(1.0f);
@@ -141,41 +146,36 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f, 1.0f));
         }
 
-        _ring.set_point_hex_color(0xff0000);
-        _ring.set_brightness(pulse_brightness);
-
         if (ref == Deck::A) {
-            show_value_point(_grit_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
-            show_value_point(_grit_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
+            show_value_point(_grit_a_intens, Hardware::CTRL_PITCH_A);
+            show_value_point(_grit_a_mix, Hardware::CTRL_SOS_A);
         } 
         else if (ref == Deck::B) {
-            show_value_point(_grit_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
-            show_value_point(_grit_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
+            show_value_point(_grit_b_intens, Hardware::CTRL_PITCH_B);
+            show_value_point(_grit_b_mix, Hardware::CTRL_SOS_B);
         }
     }
     else if (_touched.test(fluxPad)) {
         _ring.set_brightness(1.0f);
         _ring.set_hex_color(kDelayColor);
+
         if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
-            _ring.set_segment(0.0f, deck.fx().flux_mix() * 2);
+            _ring.set_segment(0.0f, deck.fx().flux_mix()); // TODO: this *2 cannot be here!± value should be ti 0,1 always;
         } else if (last_pot == Hardware::CTRL_POS_A || last_pot == Hardware::CTRL_POS_B) {
             _ring.set_segment(0.0f, deck.fx().flux_fb());
         } else {
             _ring.set_segment(0.0f, deck.fx().flux_intensity());
         }
   
-        _ring.set_point_hex_color(0xff0000);
-        _ring.set_brightness(pulse_brightness);
-
         if (ref == Deck::A) {
-            show_value_point(_flux_a_intens, Hardware::CTRL_PITCH_A, last_pot_moved_a);
-            show_value_point(_flux_a_mix, Hardware::CTRL_SOS_A, last_pot_moved_a);
-            show_value_point(_flux_a_fb, Hardware::CTRL_POS_A, last_pot_moved_a);
+            show_value_point(_flux_a_intens, Hardware::CTRL_PITCH_A);
+            show_value_point(_flux_a_mix, Hardware::CTRL_SOS_A);
+            show_value_point(_flux_a_fb, Hardware::CTRL_POS_A);
         } 
         else if (ref == Deck::B) {
-            show_value_point(_flux_b_intens, Hardware::CTRL_PITCH_B, last_pot_moved_b);
-            show_value_point(_flux_b_mix, Hardware::CTRL_SOS_B, last_pot_moved_b);
-            show_value_point(_flux_b_fb, Hardware::CTRL_POS_B, last_pot_moved_b);
+            show_value_point(_flux_b_intens, Hardware::CTRL_PITCH_B);
+            show_value_point(_flux_b_mix, Hardware::CTRL_SOS_B);
+            show_value_point(_flux_b_fb, Hardware::CTRL_POS_B);
         }
     } 
     else if (last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
@@ -183,20 +183,13 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             auto& feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
             auto& mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
             auto& val = _touched.test(Alt) ? feedback : mix;
-
-            _ring.clear();
-
-            float v = daisysp::fclamp(val.value(), 0.0f, 1.0f);
+            
             _ring.set_hex_color(0xffffff);
-            _ring.set_segment(0.0f, 1.0f);
-
-            _ring.set_hex_color(0xffffff);
-
             _ring.set_brightness(0.25f);
-            _ring.set_segment(0.0f, v);
-
-            _ring.set_hex_color(0xffffff);
-
+            _ring.set_segment(0.0f, daisysp::fclamp(val.value(), 0.0f, 1.0f));            
+            _ring.set_brightness(1.0f);
+            _ring.set_segment(daisysp::fclamp(val.value(), 0.0f, 1.0f), 1.0f);
+            show_value_point(val, last_pot);
         }
     }
     else if (deck.is_recording() && !deck.is_overdubbing()) {
