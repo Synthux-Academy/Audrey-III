@@ -129,7 +129,7 @@ private:
 
     SpeedMap<60> _speed_map;
 
-    TimeInterval<800/*ms*/> _pot_latency;
+    TimeInterval<1500/*ms*/> _pot_latency;
 
     enum Touched: uint8_t {
         Shift,

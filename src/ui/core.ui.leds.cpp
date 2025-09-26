@@ -125,13 +125,15 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 
     auto show_value_point = [&](MValue& m_value, uint16_t ctrl) {
         if (!m_value.is_tracking() && last_pot == ctrl) {
-            _ring.set_brightness(pulse_brightness); 
+            _ring.set_brightness(pulse_brightness*.7f); 
             _ring.set_hex_color(0xff0000);
             if(m_value.in_value() > m_value.value()) {
                 _ring.set_segment(m_value.value(), m_value.in_value());    
             } else {
                 _ring.set_segment(m_value.in_value(), m_value.value());
             }
+            _ring.set_brightness(1.0f); 
+            _ring.set_segment(m_value.in_value(), m_value.in_value() + 0.01f); 
         }
     };
  
