@@ -207,8 +207,11 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
                     _ring.add_point(ph, deck.envelope_at(i));
                 }
             }
-            
-            show_value_point(_deck_a_speed, ref == Deck::A ? Hardware::CTRL_PITCH_A : Hardware::CTRL_PITCH_B);
+            if( ref == Deck::A) {
+                show_value_point(_deck_a_speed, Hardware::CTRL_PITCH_A);
+            } else {
+                show_value_point(_deck_b_speed, Hardware::CTRL_PITCH_B);
+            }
             
         }
     } 
