@@ -118,6 +118,8 @@ private:
     int _play_inc_b;
     bool _show_rec_a;
     bool _show_rec_b;
+    int _alt_blink_count_a;
+    int _alt_blink_count_b;
     bool _middle_pitch_a;
     bool _middle_pitch_b;
 

@@ -53,6 +53,9 @@ void CoreUI::_draw_leds()
     if (_blink_timer.HasPassedMs(200)) {
         _show_rec_a = !_show_rec_a;
         _show_rec_b = !_show_rec_b;
+        _alt_blink_count_a = _alt_blink_count_a > 0 ? _alt_blink_count_a -= 1 : 0;
+        _alt_blink_count_b = _alt_blink_count_b > 0 ? _alt_blink_count_b -= 1 : 0;
+
         _blink_timer.Restart();
     }
 
@@ -98,7 +101,11 @@ void CoreUI::_draw_leds()
         }
     }
 
-    if (_touched.test(Alt)) {
+    if (_alt_blink_count_a > 0 && _alt_blink_count_a % 2) {
+        _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff);
+    } else if (_alt_blink_count_b > 0 && _alt_blink_count_b % 2) {
+        _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
+    } else if (_touched.test(Alt)) {
         _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff);
         _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
     }
