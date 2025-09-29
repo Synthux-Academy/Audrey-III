@@ -421,9 +421,13 @@ void CoreUI::_process_switches()
         } 
         else if (_touched.test(GritA)) {
             deck_a.fx().switch_mode();
+            _grit_a_intens.set(deck_a.fx().grit_intensity());
+            _grit_a_mix.set(deck_a.fx().grit_mix());
         } 
         else if (_touched.test(GritB)) {
             deck_b.fx().switch_mode();
+            _grit_b_intens.set(deck_b.fx().grit_intensity());
+            _grit_b_mix.set(deck_b.fx().grit_mix());
         }
         else {
             _core.driver().tap();
