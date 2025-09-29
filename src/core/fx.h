@@ -28,9 +28,9 @@ public:
     float flux_fb() const { return _flux_fb; };
 
     void set_grit_intensity(const float norm);
-    float get_grit_intensity();
+    float grit_intensity();
     void set_grit_mix(const float norm);
-    float get_grit_mix();
+    float grit_mix();
 
     void set_flux_on(const bool);
     void set_grit_on(const bool);

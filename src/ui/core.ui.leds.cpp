@@ -143,9 +143,9 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_hex_color(_get_fx_color_mode(deck.fx().mode()));
 
         if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
-            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_mix(), 0.1f, 0.999f));
+            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().grit_mix(), 0.1f, 0.999f));
         } else {
-            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().get_grit_intensity(), 0.1f,  0.999f));
+            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().grit_intensity(), 0.1f,  0.999f));
         }
 
         if (ref == Deck::A) {

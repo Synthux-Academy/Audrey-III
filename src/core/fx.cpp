@@ -95,7 +95,7 @@ void Fx::set_grit_intensity(const float norm)
     }
 }
 
-float Fx::get_grit_intensity()
+float Fx::grit_intensity()
 {
     switch (_mode) {
         case Mode::Mono: return _mono_fx.intensity();
@@ -115,7 +115,7 @@ void Fx::set_grit_mix(const float norm)
     }
 }
 
-float Fx::get_grit_mix()
+float Fx::grit_mix()
 {
     switch (_mode) {
         case Mode::Mono: return _mono_fx.mix();

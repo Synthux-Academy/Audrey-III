@@ -43,16 +43,16 @@ void CoreUI::init() {
     _deck_b_pos.set(deck_b.norm_start());
 
     _flux_a_mix.set(deck_a.fx().flux_mix());
-    _grit_a_mix.set(deck_a.fx().get_grit_mix());
-    _grit_a_intens.set(deck_a.fx().get_grit_intensity());
+    _grit_a_mix.set(deck_a.fx().grit_mix());
+    _grit_a_intens.set(deck_a.fx().grit_intensity());
     _flux_a_intens.set(deck_a.fx().flux_intensity());
     _flux_a_fb.set(deck_a.fx().flux_fb());
 
     _flux_b_mix.set(deck_b.fx().flux_mix());
-    _grit_b_mix.set(deck_b.fx().get_grit_mix());
+    _grit_b_mix.set(deck_b.fx().grit_mix());
     _flux_b_intens.set(deck_b.fx().flux_intensity());
     _flux_b_fb.set(deck_b.fx().flux_fb());
-    _grit_b_intens.set(deck_b.fx().get_grit_intensity());
+    _grit_b_intens.set(deck_b.fx().grit_intensity());
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
 
