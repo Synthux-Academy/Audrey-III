@@ -209,8 +209,10 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             }
             if( ref == Deck::A) {
                 show_value_point(_deck_a_speed, Hardware::CTRL_PITCH_A);
+                show_value_point(_deck_a_pos, Hardware::CTRL_POS_A);
             } else {
                 show_value_point(_deck_b_speed, Hardware::CTRL_PITCH_B);
+                show_value_point(_deck_b_pos, Hardware::CTRL_POS_B);
             }
             
         }

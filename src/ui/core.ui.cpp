@@ -35,9 +35,12 @@ void CoreUI::init() {
     _deck_b_speed.set(.5f);
 
     _click_mix.set(0.f);
-
+    
     auto& deck_a = _core.deck(Deck::A);
     auto& deck_b = _core.deck(Deck::B);
+    
+    _deck_a_pos.set(deck_a.norm_start());
+    _deck_b_pos.set(deck_b.norm_start());
 
     _flux_a_mix.set(deck_a.fx().flux_mix());
     _grit_a_mix.set(deck_a.fx().get_grit_mix());
@@ -99,6 +102,9 @@ void CoreUI::process()
 
     deck_b.set_inout_mix(_deck_b_mix.value());
     deck_b.set_feedback(_deck_b_feedback.value());
+
+    deck_a.set_start(_deck_a_pos.value());
+    deck_b.set_start(_deck_b_pos.value());
 
     deck_a.fx().set_flux_mix(_flux_a_mix.value());
     deck_a.fx().set_grit_intensity(_grit_a_intens.value());
@@ -242,9 +248,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_A:
-                    if(!_touched.test(FluxA)) {
-                        deck_a.set_start(val);
-                    };
+                    _deck_a_pos.process(val, !_touched.test(FluxA) && !_touched.test(GritA));
                     _flux_a_fb.process(val, _touched.test(FluxA));
                     break;
 
@@ -282,9 +286,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_B: 
-                    if(!_touched.test(FluxB)) {
-                        deck_b.set_start(val);
-                    };
+                    _deck_b_pos.process(val, !_touched.test(FluxB) && !_touched.test(GritB));
                     _flux_b_fb.process(val, _touched.test(FluxB));
                     break;
 

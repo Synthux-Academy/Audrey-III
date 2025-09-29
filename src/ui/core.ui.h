@@ -98,10 +98,12 @@ private:
     MValue _deck_a_mix;
     MValue _deck_a_speed;
     MValue _deck_a_feedback;
+    MValue _deck_a_pos;
 
     MValue _deck_b_mix;
     MValue _deck_b_speed;
     MValue _deck_b_feedback;
+    MValue _deck_b_pos;
 
     MValue _click_mix;
 
