@@ -187,9 +187,9 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             auto& val = _touched.test(Alt) ? feedback : mix;
             
             _ring.set_hex_color(0xffffff);
-            _ring.set_brightness(0.25f);
-            _ring.set_segment(0.0f, daisysp::fclamp(val.value(), 0.0f, 0.999f));            
             _ring.set_brightness(1.0f);
+            _ring.set_segment(0.0f, daisysp::fclamp(val.value(), 0.0f, 0.999f));            
+            _ring.set_brightness(0.25f);
             _ring.set_segment(daisysp::fclamp(val.value(), 0.0f,  0.999f),  0.999f);
             show_value_point(val, last_pot);
         }
