@@ -11,7 +11,7 @@ void CoreUI::_draw_loading_leds()
     static float t = 0.0f;
     t += 0.001f;
     const size_t num = 14;
-    const float totalFadeInTime = 0.1f * (num - 1) + 0.25f;
+    const float totalFadeInTime = 0.05f * (num - 1) + 0.1f;
 
     const uint16_t leds[num] = {
         Hardware::LED_DRIFT_A, Hardware::LED_DRIFT_B,
@@ -25,11 +25,11 @@ void CoreUI::_draw_loading_leds()
 
     for(size_t i = 0; i < num; i += 2)
     {
-        float progress = (t - i * 0.1f) / 0.25f;
+        float progress = (t - i * 0.05f) / 0.25f;
         if(t > totalFadeInTime)
-            progress = 1.f - (t - totalFadeInTime) / 1.5f;
+            progress = 1.0f - (t - totalFadeInTime) / 1.5f;
 
-        if(t > (totalFadeInTime * 1.25)) {
+        if(t > (totalFadeInTime * 2)) {
             _leds_loaded = true;
         }
         float brightness = fmax(0.f, fmin(1.f, progress));
@@ -55,9 +55,14 @@ void CoreUI::_draw_leds()
         return;
     }
 
+    static float t = 0.0f;
+    t += 0.002f;
+    float normalized = (sinf(t * 2.0f * M_PI) + 1.0f) / 2.0f;
+    float pulse_brightness = 0.8f + normalized * 0.2f;
+
     int mode_color_a = _get_color_mode(_core.deck(Deck::A).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_fx_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? 1.0f : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_A, kDelayColor, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? 1.0f : 0.5f);
+    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_fx_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? pulse_brightness : 0.5f);
+    _hw.leds.Set(Hardware::LED_DRIFT_A, kDelayColor, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? pulse_brightness : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
@@ -65,8 +70,8 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b = _get_color_mode(_core.deck(Deck::B).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_fx_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? 1.0f : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_B, kDelayColor, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? 1.0f : 0.5f);
+    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_fx_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? pulse_brightness : 0.5f);
+    _hw.leds.Set(Hardware::LED_DRIFT_B, kDelayColor, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? pulse_brightness : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
