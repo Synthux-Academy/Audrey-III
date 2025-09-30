@@ -6,10 +6,52 @@ using namespace spotykach;
 using namespace infrasonic;
 using namespace daisy;
 
+void CoreUI::_draw_loading_leds()
+{
+    static float t = 0.0f;
+    t += 0.001f;
+    const size_t num = 14;
+    const float totalFadeInTime = 0.1f * (num - 1) + 0.25f;
+
+    const uint16_t leds[num] = {
+        Hardware::LED_DRIFT_A, Hardware::LED_DRIFT_B,
+        Hardware::LED_ORBIT_A, Hardware::LED_ORBIT_B,
+        Hardware::LED_REV_A, Hardware::LED_REV_B,
+        Hardware::LED_PLAY_A, Hardware::LED_PLAY_B,
+        Hardware::LED_ALT_A, Hardware::LED_ALT_B,
+        Hardware::LED_CYCLE_A, Hardware::LED_CYCLE_B,
+        Hardware::LED_GATE_OUT_A, Hardware::LED_GATE_OUT_B,
+    };
+
+    for(size_t i = 0; i < num; i += 2)
+    {
+        float progress = (t - i * 0.1f) / 0.25f;
+        if(t > totalFadeInTime)
+            progress = 1.f - (t - totalFadeInTime) / 1.5f;
+
+        if(t > (totalFadeInTime * 1.25)) {
+            _leds_loaded = true;
+        }
+        float brightness = fmax(0.f, fmin(1.f, progress));
+        _hw.leds.Set(leds[i], 0xffffff, brightness);
+        _hw.leds.Set(leds[i + 1], 0xffffff, brightness);
+    };
+
+    if(t > totalFadeInTime) {
+        _draw_ring(Deck::A, _get_color_mode(_core.deck(Deck::A).mode()));
+        _draw_ring(Deck::B, _get_color_mode(_core.deck(Deck::B).mode()));
+    }
+}
+
 void CoreUI::_draw_leds() 
 {
     if (_calibrator.phase() != Calibrator::Phase::idle) {
         _guide_calibration();
+        return;
+    }
+
+    if(!_leds_loaded) {
+        _draw_loading_leds();
         return;
     }
 
@@ -145,9 +187,13 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             _ring.set_segment(m_value.in_value(), m_value.in_value() + 0.01f); 
         }
     };
- 
+    
     // Draw Grit FX LED
-    if (_touched.test(gritPad)) {
+    if(!_leds_loaded) {
+        _ring.set_hex_color(color);
+        _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
+        _ring.set_segment(0.0f, 0.999f);
+    } else if (_touched.test(gritPad)) {
         _ring.set_brightness(1.0f);
         _ring.set_hex_color(_get_fx_color_mode(deck.fx().mode()));
 

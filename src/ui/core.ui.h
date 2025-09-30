@@ -61,6 +61,7 @@ private:
     int _get_fx_color_mode(int mode);
 
     void _draw_leds();
+    void _draw_loading_leds();
     void _draw_ring(const Deck::Ref, const uint32_t color);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _guide_calibration();
@@ -148,6 +149,7 @@ private:
 
     bool _led_on;
     bool _was_tapped;
+    bool _leds_loaded = false;
 };
 
 };
