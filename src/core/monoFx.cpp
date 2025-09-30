@@ -32,10 +32,7 @@ void MonoFx::set_mix(const float norm)
 
 void MonoFx::process(float& inout0, float& inout1)
 {
-    if (_mix < 0.02f) {
-        return;
-    }
-    
+   
     float left = inout0;
     float right = inout1;
 
@@ -45,8 +42,12 @@ void MonoFx::process(float& inout0, float& inout1)
     wetL = daisysp::soft_saturate(wetL, 0.9f);
     wetR = daisysp::soft_saturate(wetR, 0.9f);    
 
-    inout0 = infrasonic::lerp(left, wetL, _mix);
-    inout1 = infrasonic::lerp(right, wetR, _mix);
+    left = infrasonic::lerp(left, wetL, 1.0f);
+    right = infrasonic::lerp(right, wetR, 1.0f);
+
+ 
+    inout0 = left * _mix;
+    inout1 = right  * _mix;
     
 }
 

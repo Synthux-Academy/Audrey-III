@@ -58,9 +58,7 @@ void PolyFx::set_frequency(const float norm)
 
 void PolyFx::process(float& inout0, float& inout1)
 {
-    if (_mix < 0.02f) {
-        return;
-    }
+    
     float left = inout0;
     float right = inout1;
 
@@ -71,10 +69,10 @@ void PolyFx::process(float& inout0, float& inout1)
 
     wetL *= 2.0f;
     wetR *= 2.0f;
-    
-    left = infrasonic::lerp(left, wetL, _mix);
-    right = infrasonic::lerp(right, wetR, _mix);
 
-    inout0 = left;
-    inout1 = right;
+    left = infrasonic::lerp(left, wetL, 1.0f);
+    right = infrasonic::lerp(right, wetR, 1.0f);
+ 
+    inout0 = left * _mix;
+    inout1 = right  * _mix;
 }
