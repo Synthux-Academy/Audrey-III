@@ -120,6 +120,8 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     auto fluxPad = (ref == Deck::A) ? FluxA : FluxB;
     auto gritPad = (ref == Deck::A) ? GritA : GritB;
     uint16_t last_pot = (ref == Deck::A) ? last_pot_moved_a : last_pot_moved_b;
+    auto fx_touched = _touched.test(FluxA) || _touched.test(GritA);
+    uint16_t CTRL_SOS =  (ref == Deck::A) ? Hardware::CTRL_SOS_A  : Hardware::CTRL_SOS_B;
 
     _ring.clear();
     _ring.set_hex_color(color);
@@ -187,19 +189,16 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             show_value_point(_flux_b_fb, Hardware::CTRL_POS_B);
         }
     } 
-    else if (last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
-        if (!(_touched.test(fluxPad) || _touched.test(gritPad))) {
+    else if (last_pot == CTRL_SOS && !fx_touched && (!_hold_click_mix.is_holding() ||_hold_click_mix.passed() )) {
             auto& feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
             auto& mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
-            auto& val = _touched.test(Alt) ? feedback : mix;
-            
+            auto& val = _touched.test(Alt) ? feedback : _hold_click_mix.passed() ? _click_mix : mix;
             _ring.set_hex_color(0xffffff);
             _ring.set_brightness(1.0f);
             _ring.set_segment(0.0f, daisysp::fclamp(val.value(), 0.0f, 0.999f));            
             _ring.set_brightness(0.25f);
             _ring.set_segment(daisysp::fclamp(val.value(), 0.0f,  0.999f),  0.999f);
             show_value_point(val, last_pot);
-        }
     }
     else if (deck.is_recording() && !deck.is_overdubbing()) {
         _ring.set_segment(0.f, offset + size);

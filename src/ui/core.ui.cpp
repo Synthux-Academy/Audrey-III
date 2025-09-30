@@ -238,8 +238,8 @@ void CoreUI::_process_ui_queue()
                     _grit_a_mix.process(val, _touched.test(GritA));
                     auto fx_touched = _touched.test(FluxA) || _touched.test(GritA);
                     _click_mix.process(val, _hold_click_mix.passed() && !fx_touched);
-                    _deck_a_mix.process(val, !_hold_click_mix.passed() && !is_alt_touched && !fx_touched);
-                    _deck_a_feedback.process(val, is_alt_touched && !fx_touched);
+                    _deck_a_mix.process(val, !_hold_click_mix.is_holding() && !is_alt_touched && !fx_touched);
+                    _deck_a_feedback.process(val, !_hold_click_mix.is_holding() && is_alt_touched && !fx_touched);
                     break;
                 }
 
@@ -437,8 +437,12 @@ void CoreUI::_process_switches()
         }
     }
     else {
+        if(_was_tapped) {
+            last_pot_moved_a = 99;
+            last_pot_moved_b = 99;
+        }
         _was_tapped = false;
-        _hold_click_mix.end();
+        _hold_click_mix.end();   
     }
 }
 
@@ -619,6 +623,8 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 
         case P::Alt: 
             _touched.reset(Alt);
+            last_pot_moved_a = 99;
+            last_pot_moved_b = 99;
             break;
         
         default: break;
