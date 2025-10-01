@@ -220,7 +220,7 @@ void Deck::set_start_mod_on(const bool on)
 void Deck::start_mod_in(const float val)
 {
     if (!_start_mod_on) return;
-    auto norm_start_mod = std::abs(val) < 0.002 ? 0 : val;
+    auto norm_start_mod = std::abs(val) < 0.01 ? 0 : val;
     switch (_mode) {
         case Mode::Chord:
             _drifter.set_start_offset(norm_start_mod); 
@@ -272,7 +272,7 @@ void Deck::set_size_mod_on(const bool on)
 void Deck::size_mod_in(const float val) 
 {
     if (!_size_mod_on) return;
-    _norm_size_mod = val;
+    _norm_size_mod = std::abs(val) < 0.01 ? 0 : val;
     switch (_mode) {
         case Mode::Mono:
             _generator.set_size_offset(_norm_size_mod);    
