@@ -100,8 +100,8 @@ void CoreUI::_draw_leds()
     if (_blink_timer.HasPassedMs(200)) {
         _show_rec_a = !_show_rec_a;
         _show_rec_b = !_show_rec_b;
-        _alt_blink_count_a = _alt_blink_count_a > 0 ? _alt_blink_count_a -= 1 : 0;
-        _alt_blink_count_b = _alt_blink_count_b > 0 ? _alt_blink_count_b -= 1 : 0;
+        _alt_blink_count_a = _alt_blink_count_a > 0 ? _alt_blink_count_a - 1 : 0;
+        _alt_blink_count_b = _alt_blink_count_b > 0 ? _alt_blink_count_b - 1 : 0;
 
         _blink_timer.Restart();
     }
