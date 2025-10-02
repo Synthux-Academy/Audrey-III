@@ -274,7 +274,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             
         }
     } 
-    else if (_core.deck(Deck::A).is_empty() &&  _core.deck(Deck::B).is_empty() && !deck.is_armed()) {
+    else if (deck.is_empty() && !deck.is_armed()) {
         _ring.set_hex_color(color);
         _ring.set_brightness(pulse_brightness);
         _ring.set_segment(0.0f, 0.999f);
