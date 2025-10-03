@@ -149,7 +149,7 @@ private:
 
     bool _led_on;
     bool _was_tapped;
-    bool _leds_loaded = false;
+    bool _leds_loaded;
 };
 
 };

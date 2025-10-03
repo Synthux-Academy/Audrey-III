@@ -7,10 +7,13 @@ using namespace infrasonic;
 using namespace daisy;
 
 CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
-_hw     { hw },
-_core   { core },
-_settings { settings },
-_calibrator { Calibrator(hw, settings) }
+_hw            { hw },
+_core          { core },
+_settings      { settings },
+_calibrator    { Calibrator(hw, settings) },
+_led_on        { false },
+_was_tapped    { false },
+_leds_loaded   { false }
 {};
 
 void CoreUI::init() {
@@ -103,8 +106,8 @@ void CoreUI::process()
     deck_b.set_inout_mix(_deck_b_mix.value());
     deck_b.set_feedback(_deck_b_feedback.value());
 
-    deck_a.set_start(_deck_a_pos.value());
-    deck_b.set_start(_deck_b_pos.value());
+    if (_deck_a_pos.is_tracking()) deck_a.set_start(_deck_a_pos.value());
+    if (_deck_b_pos.is_tracking()) deck_b.set_start(_deck_b_pos.value());
 
     deck_a.fx().set_flux_mix(_flux_a_mix.value());
     deck_a.fx().set_grit_intensity(_grit_a_intens.value());
