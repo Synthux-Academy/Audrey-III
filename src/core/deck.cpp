@@ -466,12 +466,12 @@ void Deck::process_out(const float in0, const float in1, float& out0, float& out
 
     _generator.process(bus[0], bus[1]);
 
-    if (_mode == Mode::Mono) {
-        for (size_t i = 0; i < _fltr.size(); i++) {
-            _fltr[i].Process(bus[i]);
-            bus[i] = _fltr[i].Low();
-        }
-    }
+    // if (_mode == Mode::Mono) {
+    //     for (size_t i = 0; i < _fltr.size(); i++) {
+    //         _fltr[i].Process(bus[i]);
+    //         bus[i] = _fltr[i].Low();
+    //     }
+    // }
     
 
     fb0 = bus[0];
