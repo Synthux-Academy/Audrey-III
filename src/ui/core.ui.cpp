@@ -106,21 +106,29 @@ void CoreUI::process()
     deck_b.set_inout_mix(_deck_b_mix.value());
     deck_b.set_feedback(_deck_b_feedback.value());
 
-    if (_deck_a_pos.is_tracking()) deck_a.set_start(_deck_a_pos.value());
-    if (_deck_b_pos.is_tracking()) deck_b.set_start(_deck_b_pos.value());
+    if (_moved.test(Hardware::CTRL_POS_A)) {
+        deck_a.set_start(_deck_a_pos.value());
+        _moved.reset(Hardware::CTRL_POS_A);
+    }
+    if (_moved.test(Hardware::CTRL_POS_B)) {
+        deck_b.set_start(_deck_b_pos.value());
+        _moved.reset(Hardware::CTRL_POS_B);
+    }
 
-    deck_a.fx().set_flux_mix(_flux_a_mix.value());
-    deck_a.fx().set_grit_intensity(_grit_a_intens.value());
-    deck_a.fx().set_grit_mix(_grit_a_mix.value());
+    auto& fx_a = deck_a.fx();
+    auto& fx_b = deck_b.fx();
+    fx_a.set_flux_mix(_flux_a_mix.value());
+    fx_a.set_grit_intensity(_grit_a_intens.value());
+    fx_a.set_grit_mix(_grit_a_mix.value());
 
-    deck_b.fx().set_flux_mix(_flux_b_mix.value());
-    deck_b.fx().set_grit_intensity(_grit_b_intens.value());
-    deck_b.fx().set_grit_mix(_grit_b_mix.value());
+    fx_b.set_flux_mix(_flux_b_mix.value());
+    fx_b.set_grit_intensity(_grit_b_intens.value());
+    fx_b.set_grit_mix(_grit_b_mix.value());
 
-    deck_a.fx().set_flux_intensity(_flux_a_intens.value());
-    deck_b.fx().set_flux_intensity(_flux_b_intens.value());
-    deck_a.fx().set_flux_fb(_flux_a_fb.value());
-    deck_b.fx().set_flux_fb(_flux_b_fb.value());
+    fx_a.set_flux_intensity(_flux_a_intens.value());
+    fx_b.set_flux_intensity(_flux_b_intens.value());
+    fx_a.set_flux_fb(_flux_a_fb.value());
+    fx_b.set_flux_fb(_flux_b_fb.value());
     
 
     auto speed_a = _deck_a_speed.value();
@@ -234,6 +242,7 @@ void CoreUI::_process_ui_queue()
         
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
+            _moved.set(event.asPotMoved.id);
             switch (event.asPotMoved.id) {
                 // DECK A //////////////////////////////////////
                 case Hardware::CTRL_SOS_A: {
