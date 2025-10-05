@@ -44,8 +44,8 @@ private:
     static constexpr int kSliceColor    = 0x0000ff;
     static constexpr int kDriftColor    = 0x00ff00;
     static constexpr int kDelayColor    = 0xFF6565;
-    static constexpr int ksoftFxColor   = 0xFFD524;
-    static constexpr int kharshFxColor  = 0xFF9A24;
+    static constexpr int kSoftFxColor   = 0xFFD524;
+    static constexpr int kHarshFxColor  = 0xFF9A24;
 
     void _process_ui_queue();
     void _process_midi();
@@ -57,8 +57,8 @@ private:
 
     void _on_tick();
 
-    int _get_color_mode(int mode);
-    int _get_fx_color_mode(int mode);
+    int _mode_color(Mode);
+    int _fx_color(Mode);
 
     void _draw_leds();
     void _draw_loading_leds();

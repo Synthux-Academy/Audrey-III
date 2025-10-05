@@ -474,23 +474,6 @@ void CoreUI::_on_tick()
     _led_on = true;
 }
 
-int CoreUI::_get_color_mode(int mode)
-{
-      switch (mode) {
-        case Mode::Poly: return kSliceColor; break;
-        case Mode::Chord: return kDriftColor; break;
-        default: return kReelColor; break;
-    }
-}
-
-int CoreUI::_get_fx_color_mode(int mode)
-{
-      switch (mode) {
-        case Mode::Poly: return kharshFxColor; break;
-        default: return ksoftFxColor; break;
-    }
-}
-
 // PADs /////////////////////////////////////
 void CoreUI::_on_pad_touch(Hardware::Pad pad) 
 {

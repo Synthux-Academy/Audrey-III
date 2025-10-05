@@ -38,8 +38,8 @@ void CoreUI::_draw_loading_leds()
     };
 
     if(t > totalFadeInTime) {
-        _draw_ring(Deck::A, _get_color_mode(_core.deck(Deck::A).mode()));
-        _draw_ring(Deck::B, _get_color_mode(_core.deck(Deck::B).mode()));
+        _draw_ring(Deck::A, _mode_color(_core.deck(Deck::A).mode()));
+        _draw_ring(Deck::B, _mode_color(_core.deck(Deck::B).mode()));
     }
 }
 
@@ -60,8 +60,8 @@ void CoreUI::_draw_leds()
     float normalized = (sinf(t * 2.0f * M_PI) + 1.0f) / 2.0f;
     float pulse_brightness = 0.8f + normalized * 0.2f;
 
-    int mode_color_a = _get_color_mode(_core.deck(Deck::A).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_A, _get_fx_color_mode(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? pulse_brightness : 0.5f);
+    int mode_color_a = _mode_color(_core.deck(Deck::A).mode());
+    _hw.leds.Set(Hardware::LED_ORBIT_A, _fx_color(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? pulse_brightness : 0.5f);
     _hw.leds.Set(Hardware::LED_DRIFT_A, kDelayColor, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? pulse_brightness : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
@@ -69,8 +69,8 @@ void CoreUI::_draw_leds()
     auto cycle_a_color = _core.mod(Deck::A).type() == Modulator::Type::Follow ? mode_color_a : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
-    int mode_color_b = _get_color_mode(_core.deck(Deck::B).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_B, _get_fx_color_mode(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? pulse_brightness : 0.5f);
+    int mode_color_b = _mode_color(_core.deck(Deck::B).mode());
+    _hw.leds.Set(Hardware::LED_ORBIT_B, _fx_color(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? pulse_brightness : 0.5f);
     _hw.leds.Set(Hardware::LED_DRIFT_B, kDelayColor, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? pulse_brightness : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
@@ -200,7 +200,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_segment(0.0f, 0.999f);
     } else if (_touched.test(gritPad)) {
         _ring.set_brightness(1.0f);
-        _ring.set_hex_color(_get_fx_color_mode(deck.fx().mode()));
+        _ring.set_hex_color(_fx_color(deck.fx().mode()));
 
         if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
             _ring.set_segment(0.f, daisysp::fclamp(deck.fx().grit_mix(), 0.1f, 0.999f));
@@ -240,7 +240,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             show_value_point(_flux_b_fb, Hardware::CTRL_POS_B);
         }
     } 
-    else if (last_pot == CTRL_SOS && !fx_touched && (!_hold_click_mix.is_holding() ||_hold_click_mix.passed() )) {
+    else if (last_pot == CTRL_SOS && !fx_touched && (!_hold_click_mix.is_holding() || _hold_click_mix.passed())) {
             auto& feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
             auto& mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
             auto& val = _touched.test(Alt) ? feedback : _hold_click_mix.passed() ? _click_mix : mix;
@@ -281,4 +281,21 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     }
     auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
     _ring.apply(_hw, led_ref);
+}
+
+int CoreUI::_mode_color(Mode mode)
+{
+    switch (mode) {
+        case Mode::Mono: return kReelColor;
+        case Mode::Poly: return kSliceColor;
+        case Mode::Chord: return kDriftColor;
+    };
+}
+
+int CoreUI::_fx_color(Mode mode)
+{
+      switch (mode) {
+        case Mode::Poly: return kHarshFxColor;
+        default: return kSoftFxColor;
+    }
 }

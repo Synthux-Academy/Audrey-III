@@ -92,6 +92,7 @@ void Fx::set_grit_intensity(const float norm)
     switch (_mode) {
         case Mode::Mono: _mono_fx.set_intensity(t); break;
         case Mode::Poly: _poly_fx.set_intensity(t); break;
+        case Mode::Chord: break;
     }
 }
 
@@ -112,6 +113,7 @@ void Fx::set_grit_mix(const float norm)
      switch (_mode) {
         case Mode::Mono: _mono_fx.set_mix(t); break;
         case Mode::Poly: _poly_fx.set_mix(t); break;
+        case Mode::Chord: break;
     }
 }
 
@@ -138,14 +140,9 @@ void Fx::process(float& inout0, float& inout1)
     // TODO: env. instead of harsh on/off    
     if(_grit_on || grit_lock) {         
         switch (_mode) {
-            case Mode::Mono: {
-                _mono_fx.process(left, right);
-                break;
-            }
-            case Mode::Poly: {
-                    _poly_fx.process(left, right);
-                break;
-            }
+            case Mode::Mono: _mono_fx.process(left, right); break;
+            case Mode::Poly: _poly_fx.process(left, right); break;
+            case Mode::Chord: break;
         }
     }
     

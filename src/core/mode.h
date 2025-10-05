@@ -4,7 +4,7 @@
 
 namespace spotykach {
 
-enum Mode: uint8_t {
+enum class Mode: uint8_t {
     Mono,
     Poly, 
     Chord
