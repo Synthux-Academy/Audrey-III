@@ -40,9 +40,10 @@ void Fx::set_mode_once(const Mode mode)
 
 void Fx::switch_mode() 
 {
-    if(_mode == Mode::Mono) {
+    if (_mode == Mode::Mono) {
         _mode = Mode::Poly;
-    } else {
+    } 
+    else {
         _mode = Mode::Mono;
     }
 }
@@ -133,7 +134,6 @@ void Fx::set_flux_mix(const float norm)
 
 void Fx::process(float& inout0, float& inout1)
 {
-   
     float left = inout0;
     float right = inout1;
 
