@@ -286,9 +286,9 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 int CoreUI::_mode_color(Mode mode)
 {
     switch (mode) {
-        case Mode::Mono: return kReelColor;
-        case Mode::Poly: return kSliceColor;
-        case Mode::Chord: return kDriftColor;
+        case Mode::Poly:    return kSliceColor;
+        case Mode::Chord:   return kDriftColor;
+        default:            return kReelColor;
     };
 }
 
