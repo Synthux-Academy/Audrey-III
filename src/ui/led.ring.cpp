@@ -38,11 +38,11 @@ void LEDRing::set_segment(const float start, const float end)
 {
     int32_t sp1, sp2;
     float sb1, sb2;
-    extrapolate(start * (kCount - 1), _segment_brightness, sp1, sp2, sb1, sb2);
+    extrapolate(std::max(start, 0.f) * kCount, _segment_brightness, sp1, sp2, sb1, sb2);
 
     int32_t ep1, ep2;
     float eb1, eb2;
-    extrapolate(end * (kCount - 1), _segment_brightness, ep1, ep2, eb1, eb2);
+    extrapolate(std::max(end, 0.f) * kCount, _segment_brightness, ep1, ep2, eb1, eb2);
 
     if (sp1 == ep1) {
         _set(sp1, _segment_color, sb1);
@@ -65,7 +65,7 @@ void LEDRing::add_point(const float norm_position, const float brightness)
 {
     int32_t p1, p2;
     float b1, b2;
-    extrapolate(norm_position * (kCount - 1), brightness, p1, p2, b1, b2);
+    extrapolate(std::max(norm_position, 0.f) * kCount, brightness, p1, p2, b1, b2);
 
     _set(p1, _point_color, b1, true);
     _set(p2, _point_color, b2, true);
