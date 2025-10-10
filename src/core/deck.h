@@ -116,7 +116,6 @@ private:
     
     void _on_vox_stop(const uint8_t vox_idx);
 
-    std::array<daisysp::Svf, 2> _fltr;
     Dispatcher<Generator::kVoxCount> _dispatcher;
     Detector        _detector;
     Buffer          _buffer;

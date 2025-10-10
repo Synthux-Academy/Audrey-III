@@ -47,13 +47,6 @@ void Deck::init(const float sample_rate, float **buf, const size_t size, size_t 
     
     _fx.init(sample_rate);
 
-    for (auto& f: _fltr) {
-        f.Init(sample_rate);
-        f.SetDrive(0.3f);
-        f.SetFreq(12000.f);
-        f.SetRes(0.f);
-    }
-
     using namespace std::placeholders;
 
     auto on_vox_will_stop = std::bind(&Deck::_on_vox_stop, this, _1);
@@ -468,14 +461,6 @@ void Deck::process_out(const float in0, const float in1, float& out0, float& out
     }
 
     _generator.process(bus[0], bus[1]);
-
-    // if (_mode == Mode::Mono) {
-    //     for (size_t i = 0; i < _fltr.size(); i++) {
-    //         _fltr[i].Process(bus[i]);
-    //         bus[i] = _fltr[i].Low();
-    //     }
-    // }
-    
 
     fb0 = bus[0];
     fb1 = bus[1];
