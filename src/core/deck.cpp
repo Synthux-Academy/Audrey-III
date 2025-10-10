@@ -254,10 +254,13 @@ void Deck::_set_size()
             _generator.set_size(_norm_size);
             break;
 
-        case Mode::Poly: 
+        case Mode::Poly: {
             _quantize_loop(_norm_size);
-            _generator.set_size(norm_size(false));
+            auto size = _track.is_empty() ? norm_size(false) : 1.f;
+            _generator.set_size(size);
             break;
+        }
+            
 
         case Mode::Chord: 
             _drifter.set_size(_norm_size); 
@@ -529,7 +532,7 @@ const Event* Deck::_internal_event(const bool common_tick, const bool track_tick
             _loop_tick_count = 0;
             if (_track.is_empty()) {
                 static Event e = make_event();
-                e.hold = _track.is_empty();
+                e.hold = true;
                 event = &e;
             }
         }
