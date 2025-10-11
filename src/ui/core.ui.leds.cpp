@@ -199,7 +199,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
         _ring.set_segment(0.0f, 0.999f);
     } else if (_touched.test(gritPad)) {
-        _ring.set_brightness(1.0f);
+        _ring.set_brightness(0.6f);
         _ring.set_hex_color(_fx_color(deck.fx().mode()));
 
         if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
@@ -218,7 +218,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         }
     }
     else if (_touched.test(fluxPad)) {
-        _ring.set_brightness(1.0f);
+        _ring.set_brightness(0.6f);
         _ring.set_hex_color(kDelayColor);
 
         if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
@@ -245,7 +245,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             auto& mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
             auto& val = _touched.test(Alt) ? feedback : _hold_click_mix.passed() ? _click_mix : mix;
             _ring.set_hex_color(0xffffff);
-            _ring.set_brightness(1.0f);
+            _ring.set_brightness(0.6f);
             _ring.set_segment(0.0f, daisysp::fclamp(val.value(), 0.0f, 0.999f));            
             _ring.set_brightness(0.25f);
             _ring.set_segment(daisysp::fclamp(val.value(), 0.0f,  0.999f),  0.999f);
