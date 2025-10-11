@@ -136,7 +136,9 @@ void Vox::set_reverse(const bool value)
 void Vox::set_size(const int32_t size) 
 {
     if (_last_window) return;
-    _size = size;
+    if (size > _size || _speed_mode == SpeedMode::Tape) {
+        _size = size;
+    }
     _env.set_length(size);
     _set_decay_start();
 }

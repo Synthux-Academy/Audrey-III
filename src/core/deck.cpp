@@ -228,7 +228,7 @@ float Deck::norm_size(const bool incl_mod) const {
     switch (_mode) {
         case Mode::Poly: 
             if (incl_mod) return static_cast<float>(_loop_ticks) / _max_loop_ticks;
-            else return std::round(_norm_size * _max_loop_ticks) / _max_loop_ticks;
+            else return std::round(std::max(_norm_size * _max_loop_ticks, 1.f)) / _max_loop_ticks;
         
         default: 
             auto size = _norm_size * _norm_size;
@@ -240,7 +240,7 @@ void Deck::set_size(const float norm_size)
     _norm_size = norm_size;
     _set_size();
 };
-void Deck::_set_size() 
+void Deck::_set_size()
 {
     switch (_mode) {
         case Mode::Mono:
@@ -249,11 +249,9 @@ void Deck::_set_size()
 
         case Mode::Poly: {
             _quantize_loop(_norm_size);
-            auto size = _track.is_empty() ? norm_size(false) : 1.f;
-            _generator.set_size(size);
+            _generator.set_size(norm_size(false));
             break;
         }
-            
 
         case Mode::Chord: 
             _drifter.set_size(_norm_size); 
