@@ -155,7 +155,6 @@ bool Generator::set_speed(float speed)
 {
   switch (_speed_mode) {
     case SpeedMode::Tape: {
-      speed *= .5f;
       _norm_pitch_speed = speed;
       _target_increment = mapped_value(speed);
       for (auto& v: _voxs) { v.set_playhead_shift(0.f); }
