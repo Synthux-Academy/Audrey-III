@@ -184,7 +184,7 @@ void Deck::set_tempo(const float value)
 {
     _tempo = value;
     if (_generator.is_speed_mode(SpeedMode::Digital) && _record_tempo > 0) {
-        _generator.set_speed(.5f * value / _record_tempo);
+        _generator.set_speed(value / _record_tempo);
     }
 };
 

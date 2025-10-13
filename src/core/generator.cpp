@@ -151,10 +151,11 @@ void Generator::set_pitch(const float pitch)
 
 // For tape mode it's both speed and pitch,
 // for digital -> time stretching
-bool Generator::set_speed(const float speed) 
+bool Generator::set_speed(float speed) 
 {
   switch (_speed_mode) {
     case SpeedMode::Tape: {
+      speed *= .5f;
       _norm_pitch_speed = speed;
       _target_increment = mapped_value(speed);
       for (auto& v: _voxs) { v.set_playhead_shift(0.f); }
@@ -162,8 +163,14 @@ bool Generator::set_speed(const float speed)
     }
 
     case SpeedMode::Digital: {
-        auto shift = speed < 0.02 ? -kWindowHalf : kWindowSize * speed - kWindowHalf;
-        auto envelope_increment = 2.f * speed;
+        auto shift = 0.f;
+        if (speed < 0.02) {
+          shift = kWindowSlope - kWindowSize;
+        }  
+        else {
+          shift = speed * (kWindowSize - kWindowSlope) - kWindowSize + kWindowSlope;
+        }
+        auto envelope_increment = speed;
         for (auto& v: _voxs) {
           v.set_playhead_shift(shift);
           v.set_envelope_increment(envelope_increment);
