@@ -29,11 +29,11 @@ _is_armed            { false },
 _is_play_queued      { false },
 _is_record_queued    { false },
 _is_playing          { false },
-_adjust_count        { false }
+_adjust_count        { false },
+_destructive_overdub { false }
 {
     // Default mode
-    _dispatcher.set_mode(DispatcherMode::Mono); 
-    
+    _dispatcher.set_mode(DispatcherMode::Mono);
     //
 };
 
@@ -132,7 +132,7 @@ void Deck::toggle_recording()
         _set_buf_armed(false);
     }
     else if (is_playing()) { // playing, not recording
-        if (_mode != Mode::Poly) { //no overdub in slice mode
+        if (!_destructive_overdub || _mode != Mode::Poly) { //no overdub in slice mode for destructive overdub
             _is_armed = true;
             _start_recording();
         }
@@ -384,8 +384,10 @@ void Deck::toggle_play()
             return;
         }
     }
-
-    _is_playing = !_is_playing;
+    
+    if (!is_overdubbing()) {
+        _is_playing = !_is_playing;
+    }
     if (_is_playing) {
         _do_play();
     }
@@ -417,7 +419,9 @@ void Deck::clear_sequence() {
 }
 
 void Deck::_do_play() {
-
+    if (is_overdubbing()) { // playing + recording
+        _set_buf_armed(false);
+    }
 
     if (!_track.is_empty()) {
         // going to be triggered from _internal_event
@@ -442,8 +446,24 @@ void Deck::_do_play() {
     }
 };
 
+void Deck::set_inout_mix(const float val) {
+    _in_out_mix = std::clamp(val * 1.03f, 0.f, 1.f);
+}
+void Deck::inout_mix_mod_in(const float val) { 
+    if (std::abs(val) < 0.01) _in_out_mix_offset = 0;
+    else _in_out_mix_offset = val;
+}
 void Deck::_resolve_in_out_mix() {
     _inout_mix.SetStage(std::clamp(_in_out_mix + _in_out_mix_offset, 0.f, 1.f));
+}
+
+void Deck::set_feedback(const float value) { 
+    if (!_destructive_overdub && is_overdubbing()) {
+        _buffer.set_write_mix(std::clamp(value * 1.05f, 0.f, 1.f));
+    }
+    else {
+        _buffer.set_write_mix(0.f);
+    }
 }
 
 ///////////////////////////////////////////////////////////////////////////////////
@@ -460,11 +480,11 @@ void Deck::process_out(const float in0, const float in1, float& out0, float& out
 
     _generator.process(bus[0], bus[1]);
 
-    fb0 = bus[0];
-    fb1 = bus[1];
-    
     _resolve_in_out_mix();
     _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);
+
+    fb0 = bus[0];
+    fb1 = bus[1];
 
     _fx.process(out0, out1);
 
@@ -480,10 +500,12 @@ void Deck::process_in(const float in0, const float in1, const float fb0, const f
             _start_recording();
         }
     }
-    if (is_overdubbing()) {
-        src0 += fb0 * _feedback;
-        src1 += fb1 * _feedback;
+
+    if (_destructive_overdub && is_overdubbing()) {
+        src0 = fb0;
+        src1 = fb1;
     }
+
     _buffer.write(src0, src1);
 }
 

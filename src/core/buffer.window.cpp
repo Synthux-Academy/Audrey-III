@@ -22,6 +22,7 @@ void BufferWindow::init(float **buf, size_t length) {
     _buffer = buf;
     _buffer_length = length;
     _buffer_size_kof = 1.f / length;
+    _write_mix.SetStage(0.f);
 };
 
 void BufferWindow::set_recording(const bool is_rec_on) {
@@ -130,17 +131,17 @@ void BufferWindow::_read(size_t frame, float& out0, float& out1) {
 };
 
 void BufferWindow::write(const float in0, const float in1) {
-    auto att = 1.f;
+    auto fade = 1.f;
     switch (_state) {
         case State::idle: return;
         case State::sustain: break;
         case State::fadein:
-            att = _fade_curve[_fade_counter];
+            fade = _fade_curve[_fade_counter];
             if (++_fade_counter == kSliceSlope - 1) _state = State::sustain;
             break;
 
         case State::fadeout:
-            att = _fade_curve[_fade_counter];
+            fade = _fade_curve[_fade_counter];
             if (--_fade_counter == 0) {
                 _is_cut = true;
                 _state = State::idle;
@@ -152,9 +153,13 @@ void BufferWindow::write(const float in0, const float in1) {
     while (offset_write_head >= _buffer_length) offset_write_head -= _buffer_length;
 
     //Write buffer
-    auto att_inv = std::clamp(1.f - att, 0.f, 1.f);
-    _buffer[0][offset_write_head] = in0 * att + _buffer[0][offset_write_head] * att_inv;
-    _buffer[1][offset_write_head] = in1 * att + _buffer[1][offset_write_head] * att_inv;
+    auto mix0 = 0.f;
+    auto mix1 = 0.f;
+    _write_mix.Process(in0, in1, _buffer[0][offset_write_head], _buffer[1][offset_write_head], mix0, mix1);
+
+    auto fade_inv = std::clamp(1.f - fade, 0.f, 1.f);
+    _buffer[0][offset_write_head] = mix0 * fade + _buffer[0][offset_write_head] * fade_inv;
+    _buffer[1][offset_write_head] = mix1 * fade + _buffer[1][offset_write_head] * fade_inv;
 
     //Advance write head
     _write_head ++;

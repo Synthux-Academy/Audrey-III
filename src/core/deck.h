@@ -73,17 +73,10 @@ public:
     Mode mode() const { return _mode; }
     void set_mode(const Mode val);
 
-    void set_inout_mix(const float val) {
-        _in_out_mix = std::clamp(val * 1.03f, 0.f, 1.f);
-    }
-    void inout_mix_mod_in(const float val) { 
-        if (std::abs(val) < 0.01) _in_out_mix_offset = 0;
-        else _in_out_mix_offset = val;
-    }
+    void set_inout_mix(const float val);
+    void inout_mix_mod_in(const float val);
 
-    void set_feedback(const float value) { 
-        _feedback = std::clamp(value * 1.05f, 0.f, 1.f);
-    }
+    void set_feedback(const float value);
 
     Track& track() { return _track; }
     Drifter& drifter() { return _drifter; }
@@ -149,6 +142,7 @@ private:
 
     Mode _mode;
 
+
     bool _is_armed;  
     bool _is_play_queued;
     bool _is_record_queued;
@@ -157,5 +151,6 @@ private:
     bool _start_mod_on;
     bool _length_mod_on;
     bool _is_cut_queued;
+    bool _destructive_overdub;
 };
 };
