@@ -31,10 +31,10 @@ void Track::tick() {
     auto slot = _slice_slot;
     // The slot is advanced every two ticks,
     // and one tick before actual onset position.
-    if (++_tick_counter == 2) {
+    if (++_tick_counter >= 2) {
         _tick_counter = 0;
         // Advance and wrap the current slot.
-        if (++_slice_slot == _slice.size()) {
+        if (++_slice_slot >= _slice.size()) {
             if (!is_recording() || _rec_end != kNone) { _make_slice(); }
             _slice_slot = 0;
         }
@@ -66,7 +66,7 @@ void Track::set_recording(const bool value) {
         _is_recording = false;
         if (_rec_end == kNone) {
             _rec_end = _write_slot;
-            if (_rec_counter > kLength) _rec_start = _write_slot - 1;
+            if (_rec_counter > kLength) _rec_start = (_write_slot > 0) ? _write_slot - 1 : 0;
             rewind();
         }
     }
@@ -157,7 +157,7 @@ void Track::_make_slice() {
 
 void Track::_advance_read_slot() {
     _read_slot ++;
-    if (_read_slot == kLength) { 
+    if (_read_slot >= kLength) { 
         _read_slot = 0; 
     }
     else if (_read_slot == _rec_end) { 
@@ -166,7 +166,7 @@ void Track::_advance_read_slot() {
 };
 
 void Track::_advance_write_slot() {
-    if (_write_slot == kLength) { _write_slot = 0; }
+    if (_write_slot >= kLength) { _write_slot = 0; }
     else if (_write_slot == _rec_end) { _write_slot = _rec_start; }
     else _write_slot ++;
 }
