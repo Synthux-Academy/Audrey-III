@@ -114,6 +114,10 @@ void CoreUI::_draw_leds()
             _show_rec_a = true;
         }
 
+        if (deck_a.voxs().is_reverse()) {
+            _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
+        }
+
         if (_show_rec_a) {
             _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000);
         }
@@ -133,6 +137,10 @@ void CoreUI::_draw_leds()
     else if (deck_b.is_armed()) {
         if (deck_b.is_recording()) {
             _show_rec_b = true;
+        }
+
+        if (deck_b.voxs().is_reverse()) {
+            _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
         }
 
         if (_show_rec_b) {
