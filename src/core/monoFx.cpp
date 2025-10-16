@@ -14,7 +14,7 @@ void MonoFx::init(const float sample_rate)
     _drive.SetDrive(0.0f); 
     
     _dust.Init();
-    _dust.SetDensity(0.0001f);
+    _dust.SetDensity(0.0005f);
 }
 
 void MonoFx::set_intensity(const float norm)
@@ -44,7 +44,6 @@ void MonoFx::process(float& inout0, float& inout1)
 
     left = infrasonic::lerp(left, wetL, 1.0f);
     right = infrasonic::lerp(right, wetR, 1.0f);
-
  
     inout0 = left * _mix;
     inout1 = right  * _mix;

@@ -28,7 +28,7 @@ private:
     daisysp::Dust _dust;
     daisysp::Overdrive _drive;
 
-    float _mix = 1.0f;
+    float _mix = 0.5f;
     float _intensity = 0.5f;
     float _soft_saturate_tresh = 0.8f;
     float _dust_mix = 0.2f;
