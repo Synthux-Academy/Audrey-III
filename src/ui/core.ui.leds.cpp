@@ -6,6 +6,11 @@ using namespace spotykach;
 using namespace infrasonic;
 using namespace daisy;
 
+float pulse_brightness(float time, float min_val = 0.5f, float max_val = 1.0f) {
+    float normalized = (sinf(time * 2.0f * M_PI) + 1.0f) / 2.0f; // 0–1
+    return min_val + normalized * (max_val - min_val);
+}
+
 void CoreUI::_draw_loading_leds()
 {
     static float t = 0.0f;
@@ -57,12 +62,10 @@ void CoreUI::_draw_leds()
 
     static float t = 0.0f;
     t += 0.002f;
-    float normalized = (sinf(t * 2.0f * M_PI) + 1.0f) / 2.0f;
-    float pulse_brightness = 0.8f + normalized * 0.2f;
 
     int mode_color_a = _mode_color(_core.deck(Deck::A).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_A, _fx_color(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? pulse_brightness : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_A, kDelayColor, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? pulse_brightness : 0.5f);
+    _hw.leds.Set(Hardware::LED_ORBIT_A, _fx_color(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? pulse_brightness(t, 0.7f, 0.8f) : 0.5f);
+    _hw.leds.Set(Hardware::LED_DRIFT_A, kDelayColor, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? pulse_brightness(t, 0.7f, 0.8f) : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
     
@@ -70,8 +73,8 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b = _mode_color(_core.deck(Deck::B).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_B, _fx_color(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? pulse_brightness : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_B, kDelayColor, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? pulse_brightness : 0.5f);
+    _hw.leds.Set(Hardware::LED_ORBIT_B, _fx_color(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? pulse_brightness(t, 0.7f, 0.8f) : 0.5f);
+    _hw.leds.Set(Hardware::LED_DRIFT_B, kDelayColor, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? pulse_brightness(t, 0.7f, 0.8f) : 0.5f);
     _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
     _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
 
@@ -119,7 +122,7 @@ void CoreUI::_draw_leds()
         }
 
         if (_show_rec_a) {
-            _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000);
+            _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000, pulse_brightness(t, 0.5f, 0.8f));
         }
     }
     else if (deck_a.is_playing()) {
@@ -144,7 +147,7 @@ void CoreUI::_draw_leds()
         }
 
         if (_show_rec_b) {
-            _hw.leds.Set(Hardware::LED_PLAY_B, 0xff0000);
+            _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000, pulse_brightness(t, 0.5f, 0.8f));
         }
     }
     else if (deck_b.is_playing()) {
@@ -184,12 +187,11 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
 
     // Pulse brightness between 0.5 and 0.8
     static float t = 0.0f;
-    t += 0.0005f;
-    float pulse_brightness = 0.5f + 0.2f * sinf(t * 2.0f * M_PI); 
+    t += 0.0005f; 
 
     auto show_value_point = [&](MValue& m_value, uint16_t ctrl) {
         if (!m_value.is_tracking() && last_pot == ctrl) {
-            _ring.set_brightness(pulse_brightness*.7f); 
+            _ring.set_brightness(pulse_brightness(t, 0.5f, 0.8f)); 
             _ring.set_hex_color(0xff0000);
             if(m_value.in_value() > m_value.value()) {
                 _ring.set_segment(m_value.value(), m_value.in_value());    
@@ -284,7 +286,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
     } 
     else if (deck.is_empty() && !deck.is_armed()) {
         _ring.set_hex_color(color);
-        _ring.set_brightness(pulse_brightness);
+        _ring.set_brightness(pulse_brightness(t, 0.5f, 0.8f));
         _ring.set_segment(0.0f, 0.999f);
     }
     auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
