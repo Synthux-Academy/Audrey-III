@@ -47,7 +47,6 @@ void MonoFx::process(float& inout0, float& inout1)
  
     inout0 = left * _mix;
     inout1 = right  * _mix;
-    
 }
 
 void MonoFx::set_soft_saturate_tresh(const float norm)
