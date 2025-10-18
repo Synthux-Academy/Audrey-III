@@ -137,11 +137,17 @@ void CoreUI::process()
     //     speed_a = _speed_map.norm2speed(speed_a);
     //     speed_b = _speed_map.norm2speed(speed_b);
     // }
-    if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
-    else _middle_pitch_a = deck_a.voxs().set_speed(speed_a);
+    if (_moved.test(Hardware::CTRL_PITCH_A)) {
+        if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
+        else _middle_pitch_a = deck_a.voxs().set_speed(speed_a);
+        _moved.reset(Hardware::CTRL_PITCH_A);
+    }
 
-    if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
-    else _middle_pitch_b = deck_b.voxs().set_speed(speed_b);
+    if (_moved.test(Hardware::CTRL_PITCH_B)) {
+        if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
+        else _middle_pitch_b = deck_b.voxs().set_speed(speed_b);
+        _moved.reset(Hardware::CTRL_PITCH_B);
+    }
 
     if(_pot_latency.is_passed()) {
         last_pot_moved_a = 99;
