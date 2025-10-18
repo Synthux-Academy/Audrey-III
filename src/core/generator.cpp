@@ -129,15 +129,9 @@ void Generator::set_speed_mode(const SpeedMode mode)
   for (auto& v: _voxs) v.set_speed_mode(mode);
 }
 
-//Map for pitch and speed
-//Provides a shelf between 0.45 and 0.55 with
-//smooth transition to the ranges left and right from it
-//In 0...1, out 1...2
-float mapped_value(const float val) 
+float mapped_speed(const float val) 
 {
-    if (val <= .45f) return 2.222222f * val;
-    if (val >= .55f) return 2.222222f * val - 0.222222f;
-    return 1.f;
+    return val < .5f ? 2.f * val : 1.f + (val - .5f) * 3.f;
 }
 
 // Only for digital mode, when speed and pitch are detached
@@ -145,7 +139,7 @@ void Generator::set_pitch(const float pitch)
 {
   _norm_pitch_speed = pitch;
   if (_speed_mode == SpeedMode::Digital) {
-    _target_increment = mapped_value(pitch);
+    _target_increment = mapped_speed(pitch);
   }
 }
 
@@ -156,7 +150,7 @@ bool Generator::set_speed(float speed)
   switch (_speed_mode) {
     case SpeedMode::Tape: {
       _norm_pitch_speed = speed;
-      _target_increment = mapped_value(speed);
+      _target_increment = mapped_speed(speed);
       for (auto& v: _voxs) { v.set_playhead_shift(0.f); }
       return std::abs(_target_increment - 1.f) < .002f;
     }
