@@ -122,8 +122,6 @@ private:
     bool _show_rec_b;
     int _alt_blink_count_a;
     int _alt_blink_count_b;
-    bool _middle_pitch_a;
-    bool _middle_pitch_b;
 
     bool _tempo_tap;
 

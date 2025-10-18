@@ -6,6 +6,18 @@ using namespace spotykach;
 using namespace infrasonic;
 using namespace daisy;
 
+float mapped_speed(float speed, const bool snap) 
+{
+    static float speeds[] = { .125f, .25f, .5f, 1.f, 2.f };
+    if (snap) {
+        auto idx_a = static_cast<int>(std::round(speed * 4.f));
+        return speeds[idx_a];
+    }
+    else {
+        return speed > 0.5 ? 2.f * speed : speed;
+    }
+}
+
 CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw            { hw },
 _core          { core },
@@ -129,19 +141,20 @@ void CoreUI::process()
     fx_b.set_flux_intensity(_flux_b_intens.value());
     fx_a.set_flux_fb(_flux_a_fb.value());
     fx_b.set_flux_fb(_flux_b_fb.value());
-    
 
-    auto speed_a = _deck_a_speed.value();
-    auto speed_b = _deck_b_speed.value();
-    // if (_touched.test(Alt)) {
-    //     speed_a = _speed_map.norm2speed(speed_a);
-    //     speed_b = _speed_map.norm2speed(speed_b);
-    // }
-    if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
-    else _middle_pitch_a = deck_a.voxs().set_speed(speed_a);
+    if (_moved.test(Hardware::CTRL_PITCH_A)) {
+        auto speed_a = mapped_speed(_deck_a_speed.value(), _touched.test(Alt));
+        if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
+        else deck_a.voxs().set_speed(speed_a);
+        _moved.reset(Hardware::CTRL_PITCH_A);
+    }
 
-    if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
-    else _middle_pitch_b = deck_b.voxs().set_speed(speed_b);
+    if (_moved.test(Hardware::CTRL_PITCH_B)) {
+        auto speed_b = mapped_speed(_deck_b_speed.value(), _touched.test(Alt));
+        if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
+        else deck_b.voxs().set_speed(speed_b);
+        _moved.reset(Hardware::CTRL_PITCH_B);
+    }
 
     if(_pot_latency.is_passed()) {
         last_pot_moved_a = 99;
