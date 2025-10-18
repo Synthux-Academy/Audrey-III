@@ -116,8 +116,9 @@ float Vox::envelope() const
 
 void Vox::set_playhead_increment(const float value) 
 { 
-    for (auto& w: _wins) w.set_increment(value);
-    _playhead_increment = value; 
+    auto increment = std::max(value, 0.f);
+    for (auto& w: _wins) w.set_increment(increment);
+    _playhead_increment = increment; 
     _window_margin = kWindowSize * _playhead_increment;
     _set_decay_start();
 }
@@ -174,12 +175,7 @@ void Vox::_activate(float playhead, const bool is_first)
                 else playhead += _playhead_shift;
             }
 
-            w.activate(
-            playhead, 
-            _playhead_increment + _playhead_increment_offset, 
-            _start, 
-            _size);
-            
+            w.activate(playhead, _playhead_increment, _start, _size);
             return;
         }
     }

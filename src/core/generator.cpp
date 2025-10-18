@@ -210,9 +210,8 @@ void Generator::trigger(const uint8_t vox_idx, const Event* event)
 
   _increment = _target_increment;
 
-  v.set_playhead_increment(_increment);
+  v.set_playhead_increment(_increment + _speed_mod_offset);
   v.set_envelope_increment(_increment);
-  v.set_playhead_increment_offset(_speed_mod_offset);
   
   v.trigger(event->sustain);
 };
@@ -270,7 +269,7 @@ void Generator::process(float& out0, float& out1)
   auto s_out1 = 0.f;
   for (auto& v: _voxs) {
     if (set_increment) {
-      v.set_playhead_increment(_increment);
+      v.set_playhead_increment(_increment + _speed_mod_offset);
       v.set_envelope_increment(_increment);
     }
 

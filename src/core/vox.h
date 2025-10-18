@@ -44,8 +44,6 @@ public:
 
   void set_playhead_increment(const float value);
 
-  void set_playhead_increment_offset(const float value) { _playhead_increment_offset = value; }
-
   void set_playhead_shift(const float shift) { _playhead_shift = shift; }
 
   void set_envelope_increment(const float value) { _envelope_increment = value; }
@@ -96,7 +94,6 @@ private:
     float _att;
     float _playhead_shift;
     float _playhead_increment;
-    float _playhead_increment_offset;
     float _envelope_increment;
     float _window_margin;
     float _start;
