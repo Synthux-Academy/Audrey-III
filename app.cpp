@@ -4,7 +4,6 @@
 
 #include "common.h"
 #include "settings.h"
-#include "hw/tester.h"
 #include "hw/hardware.h"
 #include "ui/core.ui.h"
 #include "core/core.h"
@@ -18,8 +17,7 @@ namespace spotykach {
 class AppImpl {
   public:
     AppImpl():
-    _ui     { CoreUI(_hw, _core, _settings) },
-    _test   { Tester(_hw) }
+    _ui     { CoreUI(_hw, _core, _settings) }
     {}
 
     ~AppImpl() = default;
@@ -29,10 +27,6 @@ class AppImpl {
     void tick(const bool);
     bool read_clock();
     void mod_src(float& out0, float& out1) {
-        if (is_test_running()) {
-            out0 = out1 = _test.CVOut();
-            return;
-        }
         _core.mod(Deck::A).process(out0);
         _core.mod(Deck::B).process(out1);
 
@@ -44,12 +38,8 @@ class AppImpl {
                       AudioHandle::OutputBuffer out,
                       size_t                    size);
 
-    inline bool is_test_running() const { return _test.IsRunning(); }
-
   private:
     NOCOPY(AppImpl)
-
-    void _on_test_finish();
 
     #if DEBUG
     StopwatchTimer _log_timer;
@@ -60,7 +50,6 @@ class AppImpl {
     Core        _core;
     CoreUI      _ui;
     Hardware    _hw;
-    Tester      _test;
     Settings    _settings;
 };
 };
@@ -71,7 +60,6 @@ static AppImpl impl;
 
 bool state = false;
 void TickCallback(void* data) {
-    if (impl.is_test_running()) return;
 	impl.tick(false);
 	auto newState = impl.read_clock();
 	if (newState && !state) impl.tick(true);
@@ -140,14 +128,8 @@ void AppImpl::Init()
 
     _settings.init(_hw);
     _settings.read();
-    if (_test.ShouldTest()) {
-        auto on_test_finish = std::bind(&AppImpl::_on_test_finish, this);
-        _test.Run(on_test_finish);
-        _log_enabled = true;
-    }
-    else {
-        _ui.calibrate(false);
-    }
+
+    _ui.calibrate(false);
 }
 
 void AppImpl::Loop()
@@ -157,11 +139,6 @@ void AppImpl::Loop()
         if (_hw.GetBootButtonHeldTime() >= 3000)
         {
             System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
-        }
-
-        if (is_test_running()) {
-            _test.Process();
-            continue;
         }
 
         _ui.process();
@@ -183,11 +160,6 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
 {
     _hw.ProcessAnalogControls();
 
-    if (is_test_running()) {
-        _test.ProcessAudio(in, out, size);
-        return;
-    }
-
     _ui.read_cv();
     _core.process(in, out, size);
 }
@@ -200,70 +172,37 @@ bool AppImpl::read_clock() {
     return _hw.GetClockInputState();
 }
 
-void AppImpl::_on_test_finish() {
-    _ui.calibrate(true);
-}
-
 #if DEBUG
 void AppImpl::logDebugInfo()
 {
     auto& v = Expose::values();
-    // for (auto l: v.layer) {
-    //     if (l) {
-    //         Log::PrintLine("S %d %d %d %d L %d %d %d", v.vox[0], v.vox[1], v.vox[2], v.vox[3], v.layer[0], v.layer[1], v.layer[2]);        
-    //         v.vox.fill(0);
-    //         v.layer.fill(0);
-    //         break;
-    //     }
-    // }
-
-    if (_log_enabled) {
-        Log::PrintLine("SPEED A");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_a));
-        Log::PrintLine("SPEED B");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.so_b));
-
-        Log::PrintLine("SIZE/POS A");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_a));
-        Log::PrintLine("SIZE/POS B");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.pm_b));
-
-        Log::PrintLine("IN/OUT MIX MOD A");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_a));
-        Log::PrintLine("IN/OUT MIX MOD B");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.miom_b));
-
-        Log::PrintLine("CROSSFADE");
-        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.cf));
+    
+    if (v.p1 != 0) {
+        Log::PrintLine("P1 %d", v.p1);
+        v.p1 = 0;
     }
-    else {
-        if (v.p1 != 0) {
-            Log::PrintLine("P1 %d", v.p1);
-            v.p1 = 0;
-        }
 
-        if (v.p2 != 0) {
-            Log::PrintLine("P2 %d", v.p2);
-            v.p2 = 0;
-        }
+    if (v.p2 != 0) {
+        Log::PrintLine("P2 %d", v.p2);
+        v.p2 = 0;
+    }
 
-        if (v.p3 > -2) {
-            Log::Print("P3 ");
-            Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p3));
-            v.p3 = -2;
-        }
+    if (v.p3 > -2) {
+        Log::Print("P3 ");
+        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p3));
+        v.p3 = -2;
+    }
 
-        if (v.p4 > -2) {
-            Log::Print("P4 ");
-            Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p4));
-            v.p4 = -2;
-        }
+    if (v.p4 > -2) {
+        Log::Print("P4 ");
+        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p4));
+        v.p4 = -2;
+    }
 
-        if (v.p5 > -2) {
-            Log::Print("P5 ");
-            Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p5));
-            v.p5 = -2;
-        }
+    if (v.p5 > -2) {
+        Log::Print("P5 ");
+        Log::PrintLine(FLT_FMT(5), FLT_VAR(5, v.p5));
+        v.p5 = -2;
     }
 
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);

@@ -661,41 +661,7 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
     }
 }
 
-
 // Calibration //////////////////////////////
 void CoreUI::calibrate(const bool recalibrate) {
     _calibrator.init(recalibrate);
 }
-uint32_t color_from_state(Calibrator::State state) {
-    switch (state) {
-        case Calibrator::State::collecting: return 0x0000ff; //blue
-        case Calibrator::State::deviation:  return 0xff0000; //red
-        case Calibrator::State::ok:         return 0x00ff00; //green
-        default: /* waiting */              return 0xffffff; //white
-    };
-};
-void CoreUI::_guide_calibration() {
-    auto phase = _calibrator.phase();
-    if (phase == Calibrator::Phase::storing) {
-        return;
-    }
-    
-    if (phase == Calibrator::Phase::error_storing) {
-        return;
-    }
-
-    auto brightness = 0.8;
-    auto step_led_id = Hardware::LED_LAST;
-    switch (_calibrator.step()) {
-        case Calibrator::Step::neg3v: step_led_id = Hardware::LED_REV_A; break;
-        case Calibrator::Step::neg1v: step_led_id = Hardware::LED_PLAY_A; break;
-        case Calibrator::Step::pos1v: step_led_id = Hardware::LED_PLAY_B; break;
-        case Calibrator::Step::pos3v: step_led_id = Hardware::LED_REV_B; break;
-    }
-    if (step_led_id != Hardware::LED_LAST) {
-        _hw.leds.Set(step_led_id, 0xffffff, brightness);
-    }
-
-    _hw.leds.Set(Hardware::LED_CYCLE_A, color_from_state(_calibrator.state_a()), brightness);
-    _hw.leds.Set(Hardware::LED_CYCLE_B, color_from_state(_calibrator.state_b()), brightness);    
-};

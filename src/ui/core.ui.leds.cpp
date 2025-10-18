@@ -50,11 +50,6 @@ void CoreUI::_draw_loading_leds()
 
 void CoreUI::_draw_leds() 
 {
-    if (_calibrator.phase() != Calibrator::Phase::idle) {
-        _guide_calibration();
-        return;
-    }
-
     if(!_leds_loaded) {
         _draw_loading_leds();
         return;
