@@ -142,7 +142,7 @@ void CoreUI::_draw_leds()
         }
 
         if (_show_rec_b) {
-            _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000, pulse_brightness(t, 0.5f, 0.8f));
+            _hw.leds.Set(Hardware::LED_PLAY_B, 0xff0000, pulse_brightness(t, 0.5f, 0.8f));
         }
     }
     else if (deck_b.is_playing()) {
