@@ -184,7 +184,7 @@ bool Generator::set_speed(float speed)
 
 void Generator::pitch_speed_mod_in(const float value) { 
   _speed_mod_offset = value; 
-  if (std::abs(_speed_mod_offset) < 0.01) {
+  if (std::abs(_speed_mod_offset) < 0.03) {
     _speed_mod_offset = 0.f;
   }
 }
