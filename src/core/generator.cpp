@@ -129,24 +129,36 @@ void Generator::set_speed_mode(const SpeedMode mode)
   for (auto& v: _voxs) v.set_speed_mode(mode);
 }
 
+//Map for pitch and speed
+//Provides a shelf between 0.45 and 0.55 with
+//smooth transition to the ranges left and right from it
+//In 0...1, out 1...2
+float mapped_value(const float val) 
+{
+    if (val <= .45f) return 2.222222f * val;
+    if (val >= .55f) return 2.222222f * val - 0.222222f;
+    return 1.f;
+}
+
 // Only for digital mode, when speed and pitch are detached
 void Generator::set_pitch(const float pitch) 
 {
   _norm_pitch_speed = pitch;
   if (_speed_mode == SpeedMode::Digital) {
-    _target_increment = pitch;
+    _target_increment = mapped_value(pitch);
   }
 }
 
 // For tape mode it's both speed and pitch,
 // for digital -> time stretching
-void Generator::set_speed(float speed) 
+bool Generator::set_speed(float speed) 
 {
   switch (_speed_mode) {
     case SpeedMode::Tape: {
       _norm_pitch_speed = speed;
-      _target_increment = speed;
+      _target_increment = mapped_value(speed);
       for (auto& v: _voxs) { v.set_playhead_shift(0.f); }
+      return std::abs(_target_increment - 1.f) < .002f;
     }
 
     case SpeedMode::Digital: {
@@ -162,8 +174,12 @@ void Generator::set_speed(float speed)
           v.set_playhead_shift(shift);
           v.set_envelope_increment(envelope_increment);
         }
+        return 1.f;
     }
-  };
+
+    default: 
+        return 1.f;
+  }
 };
 
 void Generator::pitch_speed_mod_in(const float value) { 

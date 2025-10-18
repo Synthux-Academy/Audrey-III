@@ -38,7 +38,7 @@ public:
 
   void set_pitch(const float);
 
-  void set_speed(float);
+  bool set_speed(float);
   void apply_speed() { set_speed(_norm_pitch_speed); }
 
   void slice();
