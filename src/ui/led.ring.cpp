@@ -9,7 +9,7 @@ inline void extrapolate(const float p, const float b, int32_t& p1, int32_t& p2, 
     p1 = static_cast<int32_t>(p);
     p2 = p1 + 1;
     auto frac = p - p1;
-    b1 = (1 - frac) * b;
+    b1 = (1.f - frac) * b;
     b2 = frac * b;
 }
 
@@ -73,6 +73,7 @@ void LEDRing::add_point(const float norm_position, const float brightness)
 
 void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay)
 {
+    while (idx < 0) idx += kCount;
     while (idx >= kCount) idx -= kCount;
     if (overlay) {
         _colors[idx] += color * (0.85 * brightness + 0.15);
