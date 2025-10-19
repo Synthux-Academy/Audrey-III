@@ -20,8 +20,8 @@ void CoreUI::init() {
     _hw.StartAdcs();
 
     _led_timer.Init();
-    _blink_timer.Init();
-    _rotate_play_timer.Init();
+    _startup_timer.Init();
+    
     _play_inc_a = 15;
     _play_inc_b = 15;
 
@@ -71,6 +71,13 @@ void CoreUI::init() {
     _speed_map.init();
 };
 
+float snapped_speed(const float speed)
+{
+    static float steps[] = { .125f, .25f, .5f, .666666667f, 1.f };
+    auto idx = static_cast<int>(std::clamp(std::round(speed * 4.f), 0.f, 4.f));
+    return steps[idx];
+}
+
 void CoreUI::process() 
 {
     _hw.ProcessDigitalControls();
@@ -87,6 +94,10 @@ void CoreUI::process()
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
     _hw.midi_uart.TransmitEnqueuedMessages();
+
+    if (!_is_init) {
+        _is_init = _startup_timer.HasPassedMs(1000);
+    }
 
     if (_hold_clear_a.process()) {
         _hold_clear_a.end();
@@ -130,20 +141,21 @@ void CoreUI::process()
     fx_a.set_flux_fb(_flux_a_fb.value());
     fx_b.set_flux_fb(_flux_b_fb.value());
     
-
-    auto speed_a = _deck_a_speed.value();
-    auto speed_b = _deck_b_speed.value();
-    // if (_touched.test(Alt)) {
-    //     speed_a = _speed_map.norm2speed(speed_a);
-    //     speed_b = _speed_map.norm2speed(speed_b);
-    // }
     if (_moved.test(Hardware::CTRL_PITCH_A)) {
+        auto speed_a = _deck_a_speed.value();
+        if (_touched.test(Alt)) {
+            speed_a = snapped_speed(speed_a);
+        }
         if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
         else _middle_pitch_a = deck_a.voxs().set_speed(speed_a);
         _moved.reset(Hardware::CTRL_PITCH_A);
     }
 
     if (_moved.test(Hardware::CTRL_PITCH_B)) {
+        auto speed_b = _deck_b_speed.value();
+        if (_touched.test(Alt)) {
+            speed_b = snapped_speed(speed_b);
+        }
         if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
         else _middle_pitch_b = deck_b.voxs().set_speed(speed_b);
         _moved.reset(Hardware::CTRL_PITCH_B);
@@ -248,7 +260,6 @@ void CoreUI::_process_ui_queue()
     {
         auto is_alt_touched = _touched.test(Alt);
         auto event = _ui_queue.GetAndRemoveNextEvent();
-        
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
             _moved.set(event.asPotMoved.id);
@@ -278,6 +289,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_PITCH_A: {
+                    if (!_is_init) break;
                     _flux_a_intens.process(val, _touched.test(FluxA));
                     _grit_a_intens.process(val, _touched.test(GritA));
                     _deck_a_speed.process(val, !_touched.test(FluxA) && !_touched.test(GritA));
@@ -316,11 +328,10 @@ void CoreUI::_process_ui_queue()
                     break;
                 
                 case Hardware::CTRL_PITCH_B: {
-                    auto fb = _touched.test(FluxB);
-                    auto gb = _touched.test(GritB);
-                    _flux_b_intens.process(val, fb);
-                    _grit_b_intens.process(val, gb);
-                    _deck_b_speed.process(val, !fb && !gb);
+                    if (!_is_init) break;
+                    _flux_b_intens.process(val, _touched.test(FluxB));
+                    _grit_b_intens.process(val, _touched.test(GritB));
+                    _deck_b_speed.process(val, !_touched.test(FluxB) && !_touched.test(GritB));
                     break;
                 }
 

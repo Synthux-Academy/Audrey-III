@@ -75,6 +75,7 @@ private:
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
+    std::bitset<Hardware::CTRL_LAST> _init;
     std::bitset<Hardware::CTRL_LAST> _moved;
 
     uint16_t last_pot_moved_a = 99;
@@ -113,14 +114,18 @@ private:
     float _lfo_a;
     float _lfo_b;
 
+    bool _is_init;
+    daisy::StopwatchTimer _startup_timer;
+
+    daisy::StopwatchTimer _led_timer;
     daisy::StopwatchTimer _blink_timer;
-    daisy::StopwatchTimer _rotate_play_timer;
+
     int _play_inc_a;
     int _play_inc_b;
     bool _show_rec_a;
     bool _show_rec_b;
-    int _alt_blink_count_a;
-    int _alt_blink_count_b;
+    int8_t _alt_blink_count_a;
+    int8_t _alt_blink_count_b;
     bool _middle_pitch_a;
     bool _middle_pitch_b;
 
@@ -129,8 +134,6 @@ private:
     std::bitset<2> _gate_in;
     TimeInterval<8/*ms*/> _gate_a_latency;
     TimeInterval<8/*ms*/> _gate_b_latency;
-
-    daisy::StopwatchTimer _led_timer;
 
     SpeedMap<60> _speed_map;
 

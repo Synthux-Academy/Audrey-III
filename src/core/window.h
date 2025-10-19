@@ -19,10 +19,10 @@ public:
 
     Window():
     _fade_curve   { Hann<kWindowSlope>::curve },
-    _start        { 0 },
-    _playhead     { 0 },
-    _increment    { 0 },
-    _loop_start   { 0 },
+    _start        { 0.f },
+    _playhead     { 0.f },
+    _increment    { 1.f },
+    _loop_start   { 0.f },
     _loop_length  { 0 },
     _iterator     { 0 },
     _is_active    { false },

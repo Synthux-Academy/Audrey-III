@@ -131,7 +131,7 @@ void Generator::set_speed_mode(const SpeedMode mode)
 
 float mapped_speed(const float val) 
 {
-    return val < .5f ? 2.f * val : 1.f + (val - .5f) * 3.f;
+    return val < .5f ? 2.f * val : 1.f + (val - .5f) * 6.f;
 }
 
 // Only for digital mode, when speed and pitch are detached
@@ -147,6 +147,7 @@ void Generator::set_pitch(const float pitch)
 // for digital -> time stretching
 bool Generator::set_speed(float speed) 
 {
+  FP3(speed)
   switch (_speed_mode) {
     case SpeedMode::Tape: {
       _norm_pitch_speed = speed;
@@ -273,4 +274,4 @@ void Generator::process(float& out0, float& out1)
       out1 += s_out1;
     }
   }
-};
+}
