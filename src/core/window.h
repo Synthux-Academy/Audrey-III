@@ -32,6 +32,7 @@ public:
     void activate(float start, float increment, float loop_start, size_t loop_length) {
         _start = start;
         _playhead = start;
+        _steady_playhead = start;
         _loop_start = loop_start;
         _loop_length = loop_length;
         _increment = increment;
@@ -52,6 +53,7 @@ public:
     {
       if (reverse != _is_reverse) {
         _playhead = _loop_length - _playhead;
+        _steady_playhead = _loop_length - _steady_playhead;
         _is_reverse = reverse;
       }
     }
@@ -73,12 +75,7 @@ public:
     }
     
     float steady_playhead() {
-      if (_increment > 0) {
-        return _start + static_cast<float>(_iterator);
-      }
-      else {
-        return _start - static_cast<float>(_iterator);
-      }
+        return _steady_playhead;
     }
 
     void set_increment(const float val) {
@@ -100,6 +97,7 @@ public:
 
         // Advance playhead
         _playhead += _increment;
+        _steady_playhead ++;
         if (++_iterator == kWindowSize) _is_active = false;
     }
   
@@ -125,7 +123,8 @@ private:
     float _readhead;
     float _increment;
     float _loop_start;
-    size_t _loop_length;
+    int32_t _steady_playhead;
+    int32_t _loop_length;
     size_t _iterator;
     std::bitset<Position::options> _position;
     bool _is_active;

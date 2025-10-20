@@ -147,7 +147,6 @@ void Generator::set_pitch(const float pitch)
 // for digital -> time stretching
 bool Generator::set_speed(float speed) 
 {
-  FP3(speed)
   switch (_speed_mode) {
     case SpeedMode::Tape: {
       _norm_pitch_speed = speed;
