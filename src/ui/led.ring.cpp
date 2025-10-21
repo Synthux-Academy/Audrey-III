@@ -29,6 +29,11 @@ void LEDRing::set_brightness(const float norm)
     _segment_brightness = norm;
 }
 
+void LEDRing::fill_brightness(const float brightness)
+{
+    _brights.fill(brightness);
+}
+
 void LEDRing::set_point_hex_color(const uint32_t hex)
 {
     _point_color = Color(hex);

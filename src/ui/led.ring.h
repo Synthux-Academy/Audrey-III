@@ -14,6 +14,7 @@ namespace spotykach
 
         void set_hex_color(const uint32_t);
         void set_brightness(const float);
+        void fill_brightness(const float brightness);
 
         void set_segment(const float start, const float size);
 

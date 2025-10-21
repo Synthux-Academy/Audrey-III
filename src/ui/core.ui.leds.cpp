@@ -11,6 +11,23 @@ float pulse_brightness(float time, float min_val = 0.5f, float max_val = 1.0f) {
     return min_val + normalized * (max_val - min_val);
 }
 
+void CoreUI::_draw_pitch_ring(const Deck::Ref ref, const uint32_t color, float t)
+{
+    auto& val = (ref == Deck::A) ? _deck_a_speed : _deck_b_speed;
+
+    _ring.fill_brightness(0.25f);
+
+    if(_touched.test(Alt)) {
+        _ring.set_brightness(0.5f);
+        _ring.set_hex_color(color);
+        float sp = snapped_speed(val.value());
+        _ring.set_segment(sp - 0.1f, sp + 0.1f );
+    }  
+    
+    _ring.set_point_hex_color(color);
+    _ring.add_point(val.value(), 1.0f );
+}
+
 void CoreUI::_draw_loading_leds()
 {
     static float t = 0.0f;
@@ -269,6 +286,9 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
                     _ring.add_point(ph, deck.envelope_at(i));
                 }
             }
+
+            if(last_pot == Hardware::CTRL_PITCH_A || last_pot == Hardware::CTRL_PITCH_B) _draw_pitch_ring(ref, 0xffffff, t);
+
             if( ref == Deck::A) {
                 show_value_point(_deck_a_speed, Hardware::CTRL_PITCH_A);
                 show_value_point(_deck_a_pos, Hardware::CTRL_POS_A);
@@ -279,7 +299,7 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
             
         }
     } 
-    else if (deck.is_empty() && !deck.is_armed()) {
+    else if (deck.is_empty() && !deck.is_armed()) { 
         _ring.set_hex_color(color);
         _ring.set_brightness(pulse_brightness(t, 0.5f, 0.8f));
         _ring.set_segment(0.0f, 0.999f);

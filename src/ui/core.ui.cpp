@@ -71,7 +71,7 @@ void CoreUI::init() {
     _speed_map.init();
 };
 
-float snapped_speed(const float speed)
+float CoreUI::snapped_speed(const float speed)
 {
     static float steps[] = { .125f, .25f, .5f, .666666667f, 1.f };
     auto idx = static_cast<int>(std::clamp(std::round(speed * 4.f), 0.f, 4.f));
