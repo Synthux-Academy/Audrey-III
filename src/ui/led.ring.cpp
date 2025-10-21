@@ -43,22 +43,24 @@ void LEDRing::set_segment(const float start, const float end, const bool sharp)
 {
     int32_t sp1, sp2;
     float sb1, sb2;
+    auto denorm_start = std::max(start, 0.f) * kUpperBound;
     if (sharp) {
-        sp1 = sp2 = std::max(start, 0.f) * (kCount - 1);
+        sp1 = sp2 = denorm_start;
         sb1 = sb2 = _segment_brightness;
     }
     else {
-        extrapolate(std::max(start, 0.f) * kCount, _segment_brightness, sp1, sp2, sb1, sb2);
+        extrapolate(denorm_start, _segment_brightness, sp1, sp2, sb1, sb2);
     }
 
     int32_t ep1, ep2;
     float eb1, eb2;
+    auto denorm_end = std::max(end, 0.f) * kUpperBound; 
     if (sharp) {
-        ep1 = ep2 = std::max(end, 0.f) * (kCount - 1);
+        ep1 = ep2 = denorm_end;
         eb1 = eb2 = _segment_brightness;
     }
     else {
-        extrapolate(std::max(end, 0.f) * kCount, _segment_brightness, ep1, ep2, eb1, eb2);
+        extrapolate(denorm_end, _segment_brightness, ep1, ep2, eb1, eb2);
     }
 
     if (sp1 == ep1) {
@@ -82,12 +84,12 @@ void LEDRing::add_point(const float norm_position, const float brightness, const
 {
     int32_t p1, p2;
     float b1, b2;
-    
+    auto denorm_pos = std::max(norm_position, 0.f) * kUpperBound;    
     if (sharp) {
-        _set(std::max(norm_position, 0.f) * (kCount - 1), _point_color, brightness, true);
+        _set(denorm_pos, _point_color, brightness, true);
     } 
     else {
-        extrapolate(std::max(norm_position, 0.f) * kCount, brightness, p1, p2, b1, b2);
+        extrapolate(denorm_pos, brightness, p1, p2, b1, b2);
         _set(p1, _point_color, b1, true);
         _set(p2, _point_color, b2, true);
     }

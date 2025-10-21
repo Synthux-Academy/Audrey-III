@@ -30,6 +30,7 @@ namespace spotykach
         void _set(const int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay = false);
 
         static constexpr uint8_t kCount = 32;
+        static constexpr uint8_t kUpperBound = kCount - 1;
 
         std::array<infrasonic::Color, kCount> _colors;
         std::array<float, kCount> _brights;
