@@ -21,11 +21,11 @@ void CoreUI::_draw_pitch_ring(const Deck::Ref ref, const uint32_t color, float t
         _ring.set_brightness(0.5f);
         _ring.set_hex_color(color);
         float sp = snapped_speed(val.value());
-        _ring.set_segment(sp - 0.1f, sp + 0.1f );
+        _ring.set_segment(sp - 0.1f, sp + 0.1f, true );
     }  
     
     _ring.set_point_hex_color(color);
-    _ring.add_point(val.value(), 1.0f );
+    _ring.add_point(val.value(), 1.0f, true );
 }
 
 void CoreUI::_draw_loading_leds()

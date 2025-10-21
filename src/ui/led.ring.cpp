@@ -39,7 +39,7 @@ void LEDRing::set_point_hex_color(const uint32_t hex)
     _point_color = Color(hex);
 }
 
-void LEDRing::set_segment(const float start, const float end)
+void LEDRing::set_segment(const float start, const float end, const bool sharp)
 {
     int32_t sp1, sp2;
     float sb1, sb2;
@@ -62,18 +62,23 @@ void LEDRing::set_segment(const float start, const float end)
         }
 
         _set(ep1, _segment_color, _segment_brightness);
-        _set(ep2, _segment_color, eb2);
+        _set(ep2, _segment_color, sharp ? _segment_brightness : eb2);
     }
 }
 
-void LEDRing::add_point(const float norm_position, const float brightness)
+void LEDRing::add_point(const float norm_position, const float brightness, const bool sharp)
 {
     int32_t p1, p2;
     float b1, b2;
-    extrapolate(std::max(norm_position, 0.f) * kCount, brightness, p1, p2, b1, b2);
+    
+    if(sharp) {
+        _set(std::max(norm_position, 0.f) * kCount, _point_color, brightness, true);
+    } else {
+        extrapolate(std::max(norm_position, 0.f) * kCount, brightness, p1, p2, b1, b2);
+        _set(p1, _point_color, b1, true);
+        _set(p2, _point_color, b2, true);
+    }
 
-    _set(p1, _point_color, b1, true);
-    _set(p2, _point_color, b2, true);
 }
 
 void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay)
