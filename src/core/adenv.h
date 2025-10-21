@@ -10,6 +10,7 @@ public:
   ADEnvelope();
   ~ADEnvelope() {};
 
+  size_t length() const { return _length; }
   void set_length(const size_t);
 
   void set_shape(const float);
