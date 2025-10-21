@@ -49,11 +49,11 @@ public:
       _iterator = 0;
     }
 
-    void set_reverse(const bool reverse)
+    void set_reverse(const bool reverse, const size_t size)
     {
       if (reverse != _is_reverse) {
-        _playhead = _loop_length - _playhead;
-        _steady_playhead = _loop_length - _steady_playhead;
+        _playhead = size - _playhead;
+        _steady_playhead = size - _steady_playhead;
         _is_reverse = reverse;
       }
     }

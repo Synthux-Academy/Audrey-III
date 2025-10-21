@@ -130,7 +130,7 @@ void Vox::set_reverse(const bool value)
     if (!value && _state == State::decay) {
         _state = State::sustain;
         }
-        for (auto& w: _wins) w.set_reverse(_is_reverse);
+        for (auto& w: _wins) w.set_reverse(_is_reverse, _env.length()); //workaround until I find the proper size change for slice mode
     }
 }
 
