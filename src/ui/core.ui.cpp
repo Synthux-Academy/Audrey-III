@@ -658,10 +658,10 @@ void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
         if(!deck.track().is_recording() && deck.is_empty()) {
             (ref == Deck::A ? _alt_blink_count_a : _alt_blink_count_b) = 4; // blink.2 times
         }
-        if (!deck.is_playing() || deck.voxs().is_reverse() == reverse) {
+        if (!deck.is_playing() || deck.is_reverse() == reverse) {
             _core.driver().toggle_play(ref);
         }
-        deck.voxs().set_reverse(reverse);
+        deck.set_reverse(reverse);
     }
 }
 

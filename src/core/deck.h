@@ -67,6 +67,9 @@ public:
     float norm_playhead_at(const uint8_t idx) const;
     float envelope_at(const uint8_t idx) const { return _generator.envelope_at(idx); };
 
+    bool is_reverse() const { return _generator.is_reverse(); }
+    void set_reverse(const bool);
+
     void set_tempo(const float);
     void set_record_tempo(const float value) { _record_tempo = value; }
 

@@ -237,7 +237,7 @@ float Deck::norm_size(const bool incl_mod) const {
 }
 void Deck::set_size(const float norm_size) 
 {
-    _norm_size = norm_size;
+    _norm_size = std::clamp(norm_size, 0.f, 1.f);
     _set_size();
 };
 void Deck::_set_size()
@@ -280,6 +280,13 @@ void Deck::size_mod_in(const float val)
         case Mode::Chord:
             _drifter.set_size_offset(_norm_size_mod);
             break;
+    }
+}
+
+void Deck::set_reverse(const bool val) {
+    _generator.set_reverse(val);
+    if (_mode == Mode::Poly) {
+        _loop_tick_count = _loop_ticks - _loop_tick_count;
     }
 }
 

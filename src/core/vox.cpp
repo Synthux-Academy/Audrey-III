@@ -130,16 +130,14 @@ void Vox::set_reverse(const bool value)
     if (!value && _state == State::decay) {
         _state = State::sustain;
         }
-        for (auto& w: _wins) w.set_reverse(_is_reverse, _env.length()); //workaround until I find the proper size change for slice mode
+        for (auto& w: _wins) w.set_reverse(_is_reverse);
     }
 }
 
 void Vox::set_size(const int32_t size) 
 {
     if (_last_window) return;
-    if (size > _size || _speed_mode == SpeedMode::Tape) {
-        _size = size;
-    }
+    _size = size;
     _env.set_length(size);
     _set_decay_start();
 }
@@ -192,7 +190,7 @@ void Vox::_do_trigger()
 void Vox::_set_decay_start() {
     auto decay_length = kSliceSlope * _playhead_increment;
     if (decay_length < _size) {
-    _decay_start = _size - kSliceSlope * _playhead_increment;
+        _decay_start = _size - kSliceSlope * _playhead_increment;
     }
 }
 

@@ -51,9 +51,6 @@ public:
   bool is_speed_mode(const SpeedMode mode) const { return _speed_mode == mode; }
   void set_speed_mode(const SpeedMode);
 
-  bool is_reverse() const { return _reverse; }
-  void set_reverse(const bool);
-
   void stop(uint8_t slice_idx);
   void set_on_vox_stop(std::function<void(const uint8_t)>&&);
 
@@ -75,6 +72,9 @@ protected:
   void set_vox_size(const float, const uint8_t idx);
   void set_size_offset(const float);
   void set_vox_size_offset(const float, const uint8_t idx);
+
+  bool is_reverse() const { return _reverse; }
+  void set_reverse(const bool);
 
   void apply_pitch() { set_pitch(_norm_pitch_speed); }
   void trigger(const uint8_t vox_idx, const Event* event);

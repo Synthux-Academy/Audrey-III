@@ -136,7 +136,7 @@ void CoreUI::_draw_leds()
             _show_rec_a = true;
         }
 
-        if (deck_a.voxs().is_reverse()) {
+        if (deck_a.is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
         }
 
@@ -145,7 +145,7 @@ void CoreUI::_draw_leds()
         }
     }
     else if (deck_a.is_playing()) {
-        if (deck_a.voxs().is_reverse()) {
+        if (deck_a.is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
         }
         else {
@@ -161,7 +161,7 @@ void CoreUI::_draw_leds()
             _show_rec_b = true;
         }
 
-        if (deck_b.voxs().is_reverse()) {
+        if (deck_b.is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
         }
 
@@ -170,7 +170,7 @@ void CoreUI::_draw_leds()
         }
     }
     else if (deck_b.is_playing()) {
-        if (deck_b.voxs().is_reverse()) {
+        if (deck_b.is_reverse()) {
             _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
         }
         else {
