@@ -131,6 +131,8 @@ private:
     int8_t _alt_blink_count_b;
     bool _middle_pitch_a;
     bool _middle_pitch_b;
+    float pitch_seg_a;
+    float pitch_seg_b;
 
     bool _tempo_tap;
 

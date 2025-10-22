@@ -20,10 +20,17 @@ void CoreUI::_draw_pitch_ring(const Deck::Ref ref, const uint32_t color, float t
     if(_touched.test(Alt)) {
         _ring.set_brightness(0.5f);
         _ring.set_hex_color(color);
-        float sp = snapped_speed(val.value());
-        _ring.set_segment(sp - 0.1f, sp + 0.1f, true );
+        float snapped_v = snapped_speed(val.value());
+        float& segment = (ref == Deck::A) ? pitch_seg_a : pitch_seg_b;
+
+        if (abs(segment - snapped_v) > 0.4f) {
+            segment = snapped_v;
+        } else {
+            segment += (snapped_v - segment) * 0.05f; 
+        }
+        _ring.set_segment(segment - 0.1f, segment + 0.1f, true);
     }  
-    
+
     _ring.set_point_hex_color(color);
     _ring.add_point(val.value(), 1.0f, true );
 }
