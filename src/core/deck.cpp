@@ -73,14 +73,13 @@ void Deck::set_mode(const Mode new_mode)
             _generator.set_snap_to_slice(false);
             _generator.set_cont_start_mod(true);
             _set_size();
-            if (_is_playing) {
+            if (_is_playing && !_track.is_empty()) {
                 e = make_event();
                 _dispatcher.event_on(&e);
             }
             break;
 
         case Mode::Poly:
-            if (is_overdubbing()) _set_buf_armed(false);
             _dispatcher.set_mode(DispatcherMode::Poly);
             _generator.set_speed_mode(SpeedMode::Digital);
             _generator.apply_speed();
@@ -249,6 +248,7 @@ void Deck::_set_size()
 
         case Mode::Poly: {
             _quantize_loop(_norm_size);
+            // _generator.set_size(std::max(_norm_size, norm_size(false)));
             _generator.set_size(norm_size(false));
             break;
         }
@@ -366,7 +366,7 @@ void Deck::_clock_recording()
 void Deck::_set_grid() 
 {
     _record_tempo = _tempo;
-    _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.window_size() * _tempo / 2880000.f)) * 4; //4PPQN
+    _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.window_size() * _tempo / 2880000.f)) * 4 - 1; //4PPQN
     _loop_tick_count = -1;
     _through_loop_ticks = -1;
     _generator.auto_slice(_start_step_kof / _tempo, _max_loop_ticks / 2 - 1);
