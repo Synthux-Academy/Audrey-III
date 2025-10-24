@@ -21,7 +21,7 @@ public:
     
     void set_recording(const bool is_rec_on);
     bool is_recording() const { return _state != State::idle; }
-    void set_write_mix(const float mix) { _write_mix.SetStage(mix); } 
+    void set_feedback(const float val); 
     void write(const float in0, const float in1);
     void cut();
     void reset(const bool shift);
@@ -46,11 +46,10 @@ private:
 
     const std::array<float, kSliceSlope>& _fade_curve;
 
-    XFade   _write_mix;
-
     float** _buffer;
     size_t  _buffer_length;
     float   _buffer_size_kof;
+    float   _feedback;
     size_t  _offset;
     size_t  _length;
     size_t  _target_length;

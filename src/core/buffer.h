@@ -19,7 +19,7 @@ class Buffer {
     void write(const float in0, const float in1);
     void clear();
 
-    void set_write_mix(const float mix) { _win.set_write_mix(mix); }
+    void set_feedback(const float val) { _win.set_feedback(val); }
 
     void shift_window();
     void set_recording(const bool is_rec_on);

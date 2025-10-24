@@ -2,6 +2,7 @@
 #include <cstring>
 #include "hann.h"
 #include "expose.h"
+#include "daisysp.h"
 
 using namespace spotykach;
 
@@ -9,6 +10,7 @@ BufferWindow::BufferWindow():
 _fade_curve     { Hann<kSliceSlope>::curve },
 _buffer         { nullptr },
 _buffer_length  { 0 },
+_feedback       { 0.95 }, //-3dB
 _offset         { 0 },
 _length         { 0 },
 _write_head     { 0 },
@@ -22,7 +24,6 @@ void BufferWindow::init(float **buf, size_t length) {
     _buffer = buf;
     _buffer_length = length;
     _buffer_size_kof = 1.f / length;
-    _write_mix.SetStage(0.f);
 };
 
 void BufferWindow::set_recording(const bool is_rec_on) {
@@ -40,6 +41,11 @@ void BufferWindow::set_recording(const bool is_rec_on) {
             if (!is_rec_on) _state = State::fadeout;
     }
 };
+
+void BufferWindow::set_feedback(const float val) { 
+    auto dbfs = 60.f * (val - 1.f);
+    _feedback = daisysp::pow10f(dbfs * 0.05f);
+}
 
 void BufferWindow::cut()
 {
@@ -153,13 +159,8 @@ void BufferWindow::write(const float in0, const float in1) {
     while (offset_write_head >= _buffer_length) offset_write_head -= _buffer_length;
 
     //Write buffer
-    auto mix0 = 0.f;
-    auto mix1 = 0.f;
-    _write_mix.Process(in0, in1, _buffer[0][offset_write_head], _buffer[1][offset_write_head], mix0, mix1);
-
-    auto fade_inv = std::clamp(1.f - fade, 0.f, 1.f);
-    _buffer[0][offset_write_head] = mix0 * fade + _buffer[0][offset_write_head] * fade_inv;
-    _buffer[1][offset_write_head] = mix1 * fade + _buffer[1][offset_write_head] * fade_inv;
+    _buffer[0][offset_write_head] = in0 * fade + _buffer[0][offset_write_head] * _feedback;
+    _buffer[1][offset_write_head] = in1 * fade + _buffer[1][offset_write_head] * _feedback;
 
     //Advance write head
     _write_head ++;

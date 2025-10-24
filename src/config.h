@@ -22,7 +22,7 @@ namespace spotykach {
     static constexpr float kLFOFreqRange = 11.99f;
 
     // Overdub ......................................
-    static constexpr float kDefaultFeedback = 0.5f;
+    static constexpr float kDefaultFeedback = 0.95f; //-3db at -60...0dB scale
 
     // Drift .........................................
     static constexpr float kDriftStartOffsetL1  = .08f;

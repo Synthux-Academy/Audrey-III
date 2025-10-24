@@ -466,10 +466,11 @@ void Deck::_resolve_in_out_mix() {
 
 void Deck::set_feedback(const float value) { 
     if (!_destructive_overdub && is_overdubbing()) {
-        _buffer.set_write_mix(std::clamp(value * 1.05f, 0.f, 1.f));
+        auto val = std::clamp(value * 1.05f, 0.f, 1.f);
+        _buffer.set_feedback(val);
     }
     else {
-        _buffer.set_write_mix(0.f);
+        _buffer.set_feedback(0.f);
     }
 }
 
