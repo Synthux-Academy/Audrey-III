@@ -101,7 +101,7 @@ private:
 
     float _attenuation() {
       if (_iterator < kWindowSlope) {
-        return _is_first ? 1.f : _fade_curve[_iterator]; //use fade in of the slice
+        return _is_first ? 1.f : _fade_curve[_iterator]; //use fade-in of the slice
       }
       
       if (_iterator > kSlopeOutStart) {

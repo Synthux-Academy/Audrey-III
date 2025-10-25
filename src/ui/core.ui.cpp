@@ -143,6 +143,7 @@ void CoreUI::process()
     
     if (_moved.test(Hardware::CTRL_PITCH_A)) {
         auto speed_a = _deck_a_speed.value();
+        if (speed_a > 0.48 && speed_a < 0.52) speed_a = 0.f;
         if (_touched.test(Alt)) {
             speed_a = snapped_speed(speed_a);
         }
@@ -153,6 +154,7 @@ void CoreUI::process()
 
     if (_moved.test(Hardware::CTRL_PITCH_B)) {
         auto speed_b = _deck_b_speed.value();
+        if (speed_b > 0.48 && speed_b < 0.52) speed_b = 0.f;
         if (_touched.test(Alt)) {
             speed_b = snapped_speed(speed_b);
         }
