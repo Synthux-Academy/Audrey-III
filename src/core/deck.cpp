@@ -174,7 +174,7 @@ void Deck::_stop_recording()
 {
     _detector.set_armed(false);
     _buffer.set_recording(false);
-    _set_grid();
+    _set_grid(_mode == Mode::Poly);
     _set_size();
     _set_start();
 };
@@ -248,8 +248,7 @@ void Deck::_set_size()
 
         case Mode::Poly: {
             _quantize_loop(_norm_size);
-            // _generator.set_size(std::max(_norm_size, norm_size(false)));
-            _generator.set_size(norm_size(false));
+            _generator.set_size(std::max(_norm_size, norm_size(false)));
             break;
         }
 
@@ -363,10 +362,11 @@ void Deck::_clock_recording()
     }
 };
 
-void Deck::_set_grid() 
+void Deck::_set_grid(const bool round) 
 {
     _record_tempo = _tempo;
-    _max_loop_ticks = static_cast<uint16_t>(std::round(_buffer.window_size() * _tempo / 2880000.f)) * 4 - 1; //4PPQN
+    auto ticks = _buffer.window_size() * _tempo / 720000.f; //4PPQN
+    _max_loop_ticks = round ? std::round(ticks) : ticks;
     _loop_tick_count = -1;
     _through_loop_ticks = -1;
     _generator.auto_slice(_start_step_kof / _tempo, _max_loop_ticks / 2 - 1);

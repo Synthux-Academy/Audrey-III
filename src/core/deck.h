@@ -94,7 +94,7 @@ private:
     void _stop_recording();
     void _clock_recording();
     void _set_buf_armed(const bool val);
-    void _set_grid();
+    void _set_grid(const bool round = false);
     void _set_size();
     void _set_start();
     
