@@ -22,11 +22,13 @@ public:
   Vox();
   ~Vox() = default;
 
+  int ticks_to_go;
+
   void init(Buffer* buffer, const uint8_t vox_idx);
 
   uint8_t idx() { return _vox_idx; }
 
-  void trigger(const bool sustain = false);
+  void trigger(const bool hold = false);
 
   void stop();
 
@@ -106,10 +108,9 @@ private:
     State _state;
     uint8_t _vox_idx;
     bool _is_reverse;
-    bool _is_sustain;
+    bool _hold;
     bool _is_pending;
     bool _notify_stop;
-    bool _last_window;
 };
 
 };

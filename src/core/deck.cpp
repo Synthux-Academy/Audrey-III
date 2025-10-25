@@ -249,6 +249,7 @@ void Deck::_set_size()
         case Mode::Poly: {
             _quantize_loop(_norm_size);
             _generator.set_size(std::max(_norm_size, norm_size(false)));
+            _generator.set_ticks_to_go(_loop_ticks - _loop_tick_count);
             break;
         }
 
@@ -297,9 +298,9 @@ float Deck::norm_playhead_at(const uint8_t idx) const
 
 void Deck::_quantize_loop(const float norm_size) 
 {
-    if (_max_loop_ticks == 0) return;
-    auto loop_ticks = static_cast<uint16_t>(std::round(norm_size * _max_loop_ticks));
-    if (_max_loop_ticks > 0) loop_ticks = std::max(static_cast<uint16_t>(1), loop_ticks);
+    if (_max_loop_ticks <= 0) return;
+    auto loop_ticks = static_cast<int16_t>(std::round(norm_size * _max_loop_ticks));
+    loop_ticks = std::min(_max_loop_ticks, loop_ticks);
     if (!is_recording() && loop_ticks == _max_loop_ticks && _loop_ticks < _max_loop_ticks) {
         _adjust_count = true;
     }
@@ -405,7 +406,6 @@ void Deck::toggle_play()
         _track.stop();
     }
 };
-
 void Deck::_play_if_pending()
 {
     if (_is_play_queued) {

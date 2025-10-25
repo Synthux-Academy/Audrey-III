@@ -1,4 +1,5 @@
 #include "vox.h"
+#include "expose.h"
 
 using namespace spotykach;
 
@@ -15,7 +16,7 @@ Vox::Vox():
     _speed_mode         { SpeedMode::Tape },
     _state              { State::idle },
     _is_reverse         { false },
-    _is_sustain         { false }
+    _hold         { false }
     {};
 
 void Vox::init(Buffer* buffer, const uint8_t vox_idx) {
@@ -24,8 +25,8 @@ void Vox::init(Buffer* buffer, const uint8_t vox_idx) {
     _xfade.SetStage(.5f);
 }
 
-void Vox::trigger(const bool sustain) {
-    _is_sustain = sustain;
+void Vox::trigger(const bool hold) {
+    _hold = hold;
 
     if (_state == State::idle) {
     _do_trigger();
@@ -54,7 +55,7 @@ void Vox::process(float& out0, float& out1) {
     case State::idle: return;
     case State::attack:
         if (++_slope_counter == kSliceSlope - 1) {
-        _state = State::sustain;
+            _state = State::sustain;
         }
         break;
 
@@ -70,8 +71,8 @@ void Vox::process(float& out0, float& out1) {
         if (!w.is_active()) continue;
         
         auto play_head = _speed_mode == SpeedMode::Tape ? w.play_head() : w.steady_playhead();
-        if (!_is_sustain && play_head >= _decay_start) { 
-            _decay();
+        if (!_hold && play_head >= _decay_start) { 
+            _decay();   
             _notify_stop = true;
         }
 
@@ -136,7 +137,6 @@ void Vox::set_reverse(const bool value)
 
 void Vox::set_size(const int32_t size) 
 {
-    if (_last_window) return;
     _size = size;
     _env.set_length(size);
     _set_decay_start();
@@ -156,15 +156,7 @@ void Vox::_activate(float playhead, const bool is_first)
 {
     for (auto& w: _wins) {
         if (!w.is_active()) {
-            std::bitset<Window::Position::options> position;
-            if (is_first) {
-            position.set(Window::Position::start);
-            }
-            if (playhead >= static_cast<float>(_size) - _window_margin) {
-            position.set(Window::Position::end);
-            _last_window = true;
-            }
-            w.set_position(position);
+            w.set_is_first(is_first);
 
             // Upon start the first window starts with zero...
             if (_playhead_shift != 0 && playhead != 0) {
@@ -190,7 +182,7 @@ void Vox::_do_trigger()
 void Vox::_set_decay_start() {
     auto decay_length = kSliceSlope * _playhead_increment;
     if (decay_length < _size) {
-        _decay_start = _size - kSliceSlope * _playhead_increment;
+        _decay_start = _size - decay_length;
     }
 }
 
@@ -201,7 +193,7 @@ void Vox::_stop()
     }
     _notify_stop = false;
     _state = State::idle;
-    _last_window = false;
+    _hold = false;
     _env.reset();
     _xfade.SetStage(.5f);
     for (auto& w: _wins) w.deactivate();

@@ -29,6 +29,10 @@ public:
 
   uint8_t ref;
 
+  void set_ticks_to_go(const int val) {
+    for (auto& v: _voxs) v.ticks_to_go = val;
+  }
+
   void init(Buffer*, size_t* slice_points);
 
   // float start() { return static_cast<float>(_start); }

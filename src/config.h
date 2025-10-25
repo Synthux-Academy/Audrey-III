@@ -9,6 +9,7 @@ namespace spotykach {
     static constexpr uint8_t kExternPPBar = 4 * kPPQNExtern;
 
     // Grain ........................................
+    static constexpr size_t kWindowShortSlope = 384;
     static constexpr size_t kWindowSlope = 960; //20ms @ 48K 1x
     static constexpr size_t kWindowHalf = 1440; //30ms @ 48k 1x
     static constexpr size_t kWindowSize = 2 * kWindowHalf;

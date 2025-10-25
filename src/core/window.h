@@ -11,14 +11,9 @@ namespace spotykach {
 
 class Window {
 public:
-    enum Position: uint8_t {
-      start = 0,
-      end   = 1,
-      options
-    };
-
     Window():
     _fade_curve   { Hann<kWindowSlope>::curve },
+    _short_fade_curve { Hann<kWindowShortSlope>::curve },
     _start        { 0.f },
     _playhead     { 0.f },
     _increment    { 1.f },
@@ -29,7 +24,7 @@ public:
     _is_reverse   { false }
     {}
 
-    void activate(float start, float increment, float loop_start, size_t loop_length) {
+    void activate(float start, float increment, float loop_start, float loop_length) {
         _start = start;
         _playhead = start;
         _steady_playhead = start;
@@ -58,8 +53,8 @@ public:
       }
     }
 
-    void set_position(const std::bitset<Position::options> p) {
-      _position = p;
+    void set_is_first(const bool val) {
+      _is_first = val;
     }
 
     bool is_done() const {  
@@ -84,7 +79,7 @@ public:
 
     void process(Buffer* buf, float& out0, float& out1) {
         //Reverse playhead if needed
-        _readhead = _is_reverse ? static_cast<float>(_loop_length) - _playhead : _playhead;
+        _readhead = _is_reverse ? _loop_length - _playhead : _playhead;
         _readhead += _loop_start; 
         
         // Read buffer
@@ -106,27 +101,31 @@ private:
 
     float _attenuation() {
       if (_iterator < kWindowSlope) {
-        return _position.test(Position::start) ? 1.f : _fade_curve[_iterator];
+        return _is_first ? 1.f : _fade_curve[_iterator]; //use fade in of the slice
       }
-      else if (_iterator > kSlopeOutStart) {
-        return _position.test(Position::end) ? 1.f : _fade_curve[kWindowSize - _iterator - 1];
+      
+      if (_iterator > kSlopeOutStart) {
+        return _fade_curve[kWindowSize - _iterator - 1];
       }
-      else return 1.f;
+      
+      return 1.f;
     }
     
     static constexpr size_t kSlopeOutStart { kWindowSize - kWindowSlope };
+    static constexpr size_t kShortSlopeOutStart { kWindowSize - kWindowShortSlope };
 
     const std::array<float, kWindowSlope>& _fade_curve;
+    const std::array<float, kWindowShortSlope>& _short_fade_curve;
 
     float _start;
     float _playhead;
     float _readhead;
     float _increment;
     float _loop_start;
+    float _loop_length;
     int32_t _steady_playhead;
-    int32_t _loop_length;
     size_t _iterator;
-    std::bitset<Position::options> _position;
+    bool _is_first;
     bool _is_active;
     bool _is_reverse;
 };
