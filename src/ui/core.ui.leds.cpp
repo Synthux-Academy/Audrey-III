@@ -17,22 +17,21 @@ void CoreUI::_draw_pitch_ring(const Deck::Ref ref, const uint32_t color, float t
 
     _ring.fill_brightness(0.25f);
 
-    if(_touched.test(Alt)) {
+    if (_touched.test(Alt)) {
         _ring.set_brightness(0.5f);
         _ring.set_hex_color(color);
-        float snapped_v = snapped_speed(val.value());
-        float& segment = (ref == Deck::A) ? pitch_seg_a : pitch_seg_b;
-
-        if (abs(segment - snapped_v) > 0.4f) {
-            segment = snapped_v;
-        } else {
-            segment += (snapped_v - segment) * 0.05f; 
-        }
-        _ring.set_segment(segment - 0.1f, segment + 0.1f, true);
-    }  
-
-    _ring.set_point_hex_color(color);
-    _ring.add_point(val.value(), 1.0f, true );
+        
+        auto steps = kSpeedSteps.size() - 1;
+        auto norm_step = std::round(steps * val.value()) / steps;
+        auto spread = 0.05f;
+        if (norm_step == 0.f) _ring.set_segment(0.f, 2.f * spread, true);
+        else if (norm_step == 1.f) _ring.set_segment(1.f - 2.f * spread, 1.f, true);
+        else _ring.set_segment(norm_step - spread, norm_step + spread, true);
+    }
+    else {
+        _ring.set_point_hex_color(color);
+        _ring.add_point(val.value(), 1.0f, true );
+    }
 }
 
 void CoreUI::_draw_loading_leds()
@@ -227,7 +226,8 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_hex_color(color);
         _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
         _ring.set_segment(0.0f, 0.999f);
-    } else if (_touched.test(gritPad)) {
+    } 
+    else if (_touched.test(gritPad)) {
         _ring.set_brightness(0.6f);
         _ring.set_hex_color(_fx_color(deck.fx().mode()));
 
@@ -294,7 +294,9 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
                 }
             }
 
-            if(last_pot == Hardware::CTRL_PITCH_A || last_pot == Hardware::CTRL_PITCH_B) _draw_pitch_ring(ref, 0xffffff, t);
+            if(last_pot == Hardware::CTRL_PITCH_A || last_pot == Hardware::CTRL_PITCH_B) {
+                _draw_pitch_ring(ref, 0xffffff, t);
+            }
 
             if( ref == Deck::A) {
                 show_value_point(_deck_a_speed, Hardware::CTRL_PITCH_A);
@@ -303,7 +305,6 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
                 show_value_point(_deck_b_speed, Hardware::CTRL_PITCH_B);
                 show_value_point(_deck_b_pos, Hardware::CTRL_POS_B);
             }
-            
         }
     } 
     else if (deck.is_empty() && !deck.is_armed()) { 

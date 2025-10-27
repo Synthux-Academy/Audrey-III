@@ -39,28 +39,28 @@ void LEDRing::set_point_hex_color(const uint32_t hex)
     _point_color = Color(hex);
 }
 
-void LEDRing::set_segment(const float start, const float end, const bool sharp)
+void LEDRing::set_segment(float norm_start, float norm_end, const bool sharp)
 {
     int32_t sp1, sp2;
     float sb1, sb2;
-    auto denorm_start = std::max(start, 0.f) * kUpperBound;
+    norm_start = std::max(norm_start, 0.f);
     if (sharp) {
-        sp1 = sp2 = denorm_start;
+        sp1 = sp2 = std::round(norm_start * kCount);
         sb1 = sb2 = _segment_brightness;
     }
     else {
-        extrapolate(denorm_start, _segment_brightness, sp1, sp2, sb1, sb2);
+        extrapolate(norm_start * kUpperBound, _segment_brightness, sp1, sp2, sb1, sb2);
     }
 
     int32_t ep1, ep2;
     float eb1, eb2;
-    auto denorm_end = std::max(end, 0.f) * kUpperBound; 
+    norm_end = std::max(norm_end, 0.f);
     if (sharp) {
-        ep1 = ep2 = denorm_end;
+        ep1 = ep2 = std::round(norm_end * kCount);
         eb1 = eb2 = _segment_brightness;
     }
     else {
-        extrapolate(denorm_end, _segment_brightness, ep1, ep2, eb1, eb2);
+        extrapolate(norm_end * kUpperBound, _segment_brightness, ep1, ep2, eb1, eb2);
     }
 
     if (sp1 == ep1) {
@@ -80,16 +80,16 @@ void LEDRing::set_segment(const float start, const float end, const bool sharp)
     }
 }
 
-void LEDRing::add_point(const float norm_position, const float brightness, const bool sharp)
+void LEDRing::add_point(float norm_position, const float brightness, const bool sharp)
 {
     int32_t p1, p2;
-    float b1, b2;
-    auto denorm_pos = std::max(norm_position, 0.f) * kUpperBound;    
+    float b1, b2;       
+    norm_position = std::max(norm_position, 0.f);
     if (sharp) {
-        _set(denorm_pos, _point_color, brightness, true);
+        _set(std::round(norm_position * kCount), _point_color, brightness, true);
     } 
     else {
-        extrapolate(denorm_pos, brightness, p1, p2, b1, b2);
+        extrapolate(norm_position * kUpperBound, brightness, p1, p2, b1, b2);
         _set(p1, _point_color, b1, true);
         _set(p2, _point_color, b2, true);
     }

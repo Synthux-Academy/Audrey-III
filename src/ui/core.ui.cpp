@@ -73,9 +73,9 @@ void CoreUI::init() {
 
 float CoreUI::snapped_speed(const float speed)
 {
-    static float steps[] = { .125f, .25f, .5f, .666666667f, 1.f };
-    auto idx = static_cast<int>(std::clamp(std::round(speed * 4.f), 0.f, 4.f));
-    return steps[idx];
+    auto s = static_cast<float>(kSpeedSteps.size() - 1);
+    auto idx = static_cast<int>(std::clamp(std::round(speed * s), 0.f, s));
+    return kSpeedSteps[idx];
 }
 
 void CoreUI::process() 

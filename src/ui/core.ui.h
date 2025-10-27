@@ -4,6 +4,7 @@
 #include <functional>
 #include <cstring>
 #include <bitset>
+#include <array>
 
 #include "../common.h"
 #include "color.h"
@@ -39,6 +40,8 @@ public:
 
 private:
     NOCOPY(CoreUI)
+
+    static constexpr std::array<float, 5> kSpeedSteps = { .125f, .25f, .5f, .666666667f, 1.f };
 
     static constexpr int kReelColor     = 0xff9400;
     static constexpr int kSliceColor    = 0x0000ff;

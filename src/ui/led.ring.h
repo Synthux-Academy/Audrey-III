@@ -16,11 +16,11 @@ namespace spotykach
         void set_brightness(const float);
         void fill_brightness(const float brightness);
 
-        void set_segment(const float start, const float size, const bool sharp = false);
+        void set_segment(float norm_start, float norm_size, const bool sharp = false);
 
         void set_point_hex_color(const uint32_t);
 
-        void add_point(const float norm_position, const float brightness, const bool sharp = false);
+        void add_point(float norm_position, const float brightness, const bool sharp = false);
 
         void apply(Hardware&, const Hardware::LedId);
 
