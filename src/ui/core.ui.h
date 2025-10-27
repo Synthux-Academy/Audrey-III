@@ -41,7 +41,15 @@ public:
 private:
     NOCOPY(CoreUI)
 
-    static constexpr std::array<float, 5> kSpeedSteps = { .125f, .25f, .5f, .666666667f, 1.f };
+    static constexpr std::array<float, 7> kSpeedSteps = { 
+        .125f,          // -24
+        .25f,           // -12
+        .33371f,        // -7
+        .5f,            // 0
+        .5830516667f,   // 7 
+        .666666667f,    // 12
+        1.f             // 24
+    };
 
     static constexpr int kReelColor     = 0xff9400;
     static constexpr int kSliceColor    = 0x0000ff;
