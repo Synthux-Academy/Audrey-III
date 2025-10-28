@@ -49,6 +49,10 @@ void ADEnvelope::_make_shape() {
     _t_decay_kof = 1.f / _t_decay;
 }
 
+void ADEnvelope::reverse() {
+    _phase = std::max(_length - _phase, 0.f);
+}
+
 void ADEnvelope::trigger() {
     if (_phase > _decay_phase) {
         _phase = _ph_attack(_out);

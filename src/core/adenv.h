@@ -14,7 +14,9 @@ public:
   void set_length(const size_t);
 
   void set_shape(const float);
-  
+
+  void reverse();
+
   void trigger();
 
   float process(const float increment);

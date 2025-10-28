@@ -128,11 +128,12 @@ void Vox::set_playhead_increment(const float value)
 void Vox::set_reverse(const bool value) 
 { 
     if (value != _is_reverse) {
-    _is_reverse = value;
-    if (!value && _state == State::decay) {
-        _state = State::sustain;
+        _is_reverse = value;
+        if (!value && _state == State::decay) {
+            _state = State::sustain;
         }
         for (auto& w: _wins) w.set_reverse(_is_reverse);
+        _env.reverse();
     }
 }
 
