@@ -10,6 +10,7 @@ Vox::Vox():
     _att                { 1.f },
     _playhead_shift     { 0.f },
     _playhead_increment { 1.f },
+    _envelope_increment { 1.f },
     _start              { 0.f },
     _size               { kSliceMinSize },
     _slope_counter      { 0 },
