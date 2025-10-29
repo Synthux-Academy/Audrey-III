@@ -249,6 +249,8 @@ void Generator::process(float& out0, float& out1)
   
   if (_buffer->is_empty()) return;
   
+  _is_generating = false;
+
   auto s_out0 = 0.f;
   auto s_out1 = 0.f;
   for (auto& v: _voxs) {
@@ -260,6 +262,7 @@ void Generator::process(float& out0, float& out1)
     }
 
     if (v.is_playing()) {
+      _is_generating = true;
       v.process(s_out0, s_out1);
       out0 += s_out0;
       out1 += s_out1;

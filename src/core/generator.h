@@ -29,6 +29,7 @@ public:
 
   uint8_t ref;
 
+  bool is_generating() const { return _is_generating; }
 
   void init(Buffer*, size_t* slice_points);
 
@@ -121,5 +122,6 @@ private:
   SpeedMode _speed_mode;
 
   bool _reverse;
+  bool _is_generating;
 };
 };

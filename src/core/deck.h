@@ -38,6 +38,7 @@ public:
     void process_in(const float in0, const float in1, const float fb0, const float fb1);
 
     bool is_active() const { return _is_playing || _is_armed || _is_play_queued || _track.is_recording(); }
+    bool is_generating() const { return _generator.is_generating(); }
 
     void toggle_play();
     bool is_playing() const { return _is_playing; }
