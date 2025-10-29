@@ -109,6 +109,8 @@ void Deck::set_mode(const Mode new_mode)
 
 void Deck::trigger(Event* event, const bool ephemeral, const bool hold) 
 {
+    if (is_empty() || (is_recording() && !is_overdubbing())) return;
+
     if (_track.is_recording() && !ephemeral) {
         if (_mode == Mode::Poly && _track.is_empty()) {
             _dispatcher.all_off();
