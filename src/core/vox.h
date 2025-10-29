@@ -22,8 +22,6 @@ public:
   Vox();
   ~Vox() = default;
 
-  int ticks_to_go;
-
   void init(Buffer* buffer, const uint8_t vox_idx);
 
   uint8_t idx() { return _vox_idx; }

@@ -251,7 +251,6 @@ void Deck::_set_size()
         case Mode::Poly: {
             _quantize_loop(_norm_size);
             _generator.set_size(std::max(_norm_size, norm_size(false)));
-            _generator.set_ticks_to_go(_loop_ticks - _loop_tick_count);
             break;
         }
 
