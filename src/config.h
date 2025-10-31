@@ -15,7 +15,7 @@ namespace spotykach {
     static constexpr size_t kWindowSize = 2 * kWindowHalf;
 
     // Slice ........................................
-    static constexpr size_t kSliceSlope = 192;
+    static constexpr size_t kSliceSlope = 48; //1ms
     static constexpr size_t kSliceMinSize = 2 * kSliceSlope + 1056; //22ms sustain @ 48K 1x
 
     // LFO ..........................................
