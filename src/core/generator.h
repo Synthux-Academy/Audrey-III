@@ -105,7 +105,7 @@ private:
 
   size_t* _slice_points;
   size_t  _slice_size;
-  size_t  _auto_slice_points_count;
+  size_t  _auto_slice_max_idx;
   uint8_t _slice_points_count;
   bool    _is_auto_slice;
   bool    _snap_to_slice;

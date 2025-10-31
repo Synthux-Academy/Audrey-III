@@ -115,7 +115,7 @@ void Generator::slice()
 void Generator::auto_slice(const size_t slice_size, const size_t slice_count)
 {
   _slice_size = slice_size;
-  _auto_slice_points_count = slice_count;
+  _auto_slice_max_idx = slice_count - 1;
   _is_auto_slice = true;
 }
 void Generator::clear_slices()
@@ -126,7 +126,7 @@ void Generator::clear_slices()
 size_t Generator::_snap(const float norm_value) 
 {
   if (_is_auto_slice) {
-    auto idx = static_cast<size_t>(std::round(_auto_slice_points_count * norm_value));
+    auto idx = static_cast<size_t>(std::round(_auto_slice_max_idx * norm_value));
     return _slice_size * idx;
   }
   else {

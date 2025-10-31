@@ -176,6 +176,7 @@ void Deck::_stop_recording()
 {
     _detector.set_armed(false);
     _buffer.set_recording(false);
+    _record_tempo = _tempo;
     _set_grid(_mode == Mode::Poly);
     _set_size();
     _set_start();
@@ -366,12 +367,11 @@ void Deck::_clock_recording()
 
 void Deck::_set_grid(const bool round) 
 {
-    _record_tempo = _tempo;
     auto ticks = _buffer.window_size() * _tempo / 720000.f; //4PPQN
     _max_loop_ticks = round ? std::round(ticks) : ticks;
     _loop_tick_count = -1;
     _through_loop_ticks = -1;
-    _generator.auto_slice(_start_step_kof / _tempo, _max_loop_ticks / 2 - 1);
+    _generator.auto_slice(_start_step_kof / _record_tempo, _max_loop_ticks / 2); //_max_loop_ticks are in 16ths
 }
 
 void Deck::toggle_play() 
