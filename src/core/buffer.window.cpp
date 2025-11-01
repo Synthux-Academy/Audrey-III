@@ -32,6 +32,7 @@ void BufferWindow::set_recording(const bool is_rec_on) {
             if (is_rec_on) {
                 _write_head = _read_head - std::min(size_t(1), _read_head);
                 _state = State::fadein;
+                _fade_counter = 0;
             }
             break;
         
