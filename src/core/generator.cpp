@@ -64,7 +64,8 @@ void Generator::set_vox_start_offset(const float value, const uint8_t idx)
 size_t Generator::_abs_start(const uint8_t idx) 
 {
   auto norm_start = _norm_start[idx] + _norm_start_offset[idx];
-  norm_start = std::max(norm_start, 0.f);
+  while (norm_start > 1.f) norm_start -= 1.f;
+  while (norm_start < 0.f) norm_start += 1.f;
   auto start = _snap_to_slice ? _snap(norm_start) : norm_start * _buffer->window_size();
   return start;
 }
@@ -98,7 +99,9 @@ void Generator::set_vox_size_offset(const float offset, const uint8_t idx)
 }
 size_t Generator::_abs_size(const uint8_t idx)
 {
-  auto size = static_cast<int32_t>((_norm_size[idx] + _norm_size_offset[idx]) * _buffer->window_size());
+  auto norm_size = _norm_size[idx] + _norm_size_offset[idx];
+  norm_size = std::max(norm_size, 0.f);
+  auto size = static_cast<int32_t>(norm_size * _buffer->window_size());
   size = std::max(size, (int32_t)kSliceMinSize);
   return size;
 }
