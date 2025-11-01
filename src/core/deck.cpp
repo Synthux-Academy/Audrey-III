@@ -126,6 +126,15 @@ void Deck::trigger(Event* event, const bool ephemeral, const bool hold)
         _dispatcher.event_on(event); 
     }
 };
+void Deck::clear_sequence() {
+    _track.set_recording(false);
+    _track.clear();
+    _dispatcher.all_off();
+    if (_is_playing) {
+        auto e = make_event();
+        trigger(&e, true, _mode == Mode::Poly);
+    }
+}
 
 void Deck::toggle_recording() 
 {
@@ -396,15 +405,15 @@ void Deck::toggle_play()
     
     if (!is_overdubbing()) {
         _is_playing = !_is_playing;
-    }
-    if (_is_playing) {
-        _do_play();
-    }
-    else {
-        _loop_tick_count = -1;
-        _through_loop_ticks = -1;
-        _dispatcher.all_off();
-        _track.stop();
+        if (_is_playing) {
+            _do_play();
+        }
+        else {
+            _loop_tick_count = -1;
+            _through_loop_ticks = -1;
+            _dispatcher.all_off();
+            _track.stop();
+        }
     }
 };
 void Deck::_play_if_pending()
@@ -415,16 +424,6 @@ void Deck::_play_if_pending()
         _is_play_queued = false;
     }
 };
-
-void Deck::clear_sequence() {
-    _track.set_recording(false);
-    _track.clear();
-    _dispatcher.all_off();
-    if (_is_playing) {
-        auto e = make_event();
-        trigger(&e, true, _mode == Mode::Poly);
-    }
-}
 
 void Deck::_do_play() {
     if (is_overdubbing()) { // playing + recording
