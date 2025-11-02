@@ -13,7 +13,7 @@ public:
   size_t length() const { return _length; }
   void set_length(const size_t);
 
-  void set_shape(const float);
+  void set_shape(float);
 
   void reverse();
 
