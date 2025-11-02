@@ -7,7 +7,7 @@
 using namespace spotykach;
 
 BufferWindow::BufferWindow():
-_fade_curve     { Hann<kSliceSlope>::curve },
+_fade_curve     { Hann<kRecordFade>::curve },
 _buffer         { nullptr },
 _buffer_length  { 0 },
 _feedback       { 0.95 }, //-3dB
@@ -39,7 +39,11 @@ void BufferWindow::set_recording(const bool is_rec_on) {
         case State::fadeout: break;
         
         default:
-            if (!is_rec_on) _state = State::fadeout;
+            if (!is_rec_on) {
+                _state = State::fadeout;
+                //wrap around and fade out
+                if (!_is_cut) _write_head = 0;
+            }
     }
 };
 
@@ -144,7 +148,7 @@ void BufferWindow::write(const float in0, const float in1) {
         case State::sustain: break;
         case State::fadein:
             fade = _fade_curve[_fade_counter];
-            if (++_fade_counter == kSliceSlope - 1) _state = State::sustain;
+            if (++_fade_counter == kRecordFade - 1) _state = State::sustain;
             break;
 
         case State::fadeout:
@@ -159,9 +163,11 @@ void BufferWindow::write(const float in0, const float in1) {
     auto offset_write_head = _write_head + _offset;
     while (offset_write_head >= _buffer_length) offset_write_head -= _buffer_length;
 
+    auto fb = (!_is_cut && _state == State::fadeout) ? 1.f : _feedback;
+
     //Write buffer
-    _buffer[0][offset_write_head] = in0 * fade + _buffer[0][offset_write_head] * _feedback;
-    _buffer[1][offset_write_head] = in1 * fade + _buffer[1][offset_write_head] * _feedback;
+    _buffer[0][offset_write_head] = in0 * fade + _buffer[0][offset_write_head] * fb;
+    _buffer[1][offset_write_head] = in1 * fade + _buffer[1][offset_write_head] * fb;
 
     //Advance write head
     _write_head ++;

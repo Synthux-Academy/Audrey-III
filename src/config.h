@@ -8,6 +8,9 @@ namespace spotykach {
     static constexpr uint8_t kPPQNExtern = 4;
     static constexpr uint8_t kExternPPBar = 4 * kPPQNExtern;
 
+    // Buffer
+    static constexpr size_t kRecordFade = 192; // 4ms
+
     // Grain ........................................
     static constexpr size_t kWindowShortSlope = 384;
     static constexpr size_t kWindowSlope = 960; //20ms @ 48K 1x

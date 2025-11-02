@@ -44,7 +44,7 @@ private:
         fadeout
     };
 
-    const std::array<float, kSliceSlope>& _fade_curve;
+    const std::array<float, kRecordFade>& _fade_curve;
 
     float** _buffer;
     size_t  _buffer_length;
