@@ -144,7 +144,7 @@ void CoreUI::process()
     if (_moved.test(Hardware::CTRL_PITCH_A)) {
         auto speed_a = _deck_a_speed.value();
         if (speed_a > 0.48 && speed_a < 0.52) speed_a = .5f;
-        if (_touched.test(Alt)) {
+        if (_pitch_quantized.test(Deck::A)) {
             speed_a = snapped_speed(speed_a);
         }
         if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
@@ -155,7 +155,7 @@ void CoreUI::process()
     if (_moved.test(Hardware::CTRL_PITCH_B)) {
         auto speed_b = _deck_b_speed.value();
         if (speed_b > 0.48 && speed_b < 0.52) speed_b = .5f;
-        if (_touched.test(Alt)) {
+        if (_pitch_quantized.test(Deck::B)) {
             speed_b = snapped_speed(speed_b);
         }
         if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
@@ -258,9 +258,12 @@ void CoreUI::_process_ui_queue()
     auto& deck_a = _core.deck(Deck::A); 
     auto& deck_b = _core.deck(Deck::B);
 
+    auto is_alt_touched = _touched.test(Alt);
+    auto fx_a_touched = _touched.test(FluxA) || _touched.test(GritA);
+    auto fx_b_touched = _touched.test(FluxB) || _touched.test(GritB);
+
     while(!_ui_queue.IsQueueEmpty())
     {
-        auto is_alt_touched = _touched.test(Alt);
         auto event = _ui_queue.GetAndRemoveNextEvent();
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
@@ -270,10 +273,9 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_SOS_A: {
                     _flux_a_mix.process(val, _touched.test(FluxA));
                     _grit_a_mix.process(val, _touched.test(GritA));
-                    auto fx_touched = _touched.test(FluxA) || _touched.test(GritA);
-                    _click_mix.process(val, _hold_click_mix.passed() && !fx_touched);
-                    _deck_a_mix.process(val, !_hold_click_mix.is_holding() && !is_alt_touched && !fx_touched);
-                    _deck_a_feedback.process(val, !_hold_click_mix.is_holding() && is_alt_touched && !fx_touched);
+                    _click_mix.process(val, !fx_a_touched && _hold_click_mix.passed());
+                    _deck_a_mix.process(val, !fx_a_touched && !is_alt_touched && !_hold_click_mix.is_holding());
+                    _deck_a_feedback.process(val, !fx_a_touched && is_alt_touched && !_hold_click_mix.is_holding());
                     break;
                 }
 
@@ -282,7 +284,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_A:
-                    _deck_a_pos.process(val, !_touched.test(FluxA) && !_touched.test(GritA));
+                    _deck_a_pos.process(val, !fx_a_touched);
                     _flux_a_fb.process(val, _touched.test(FluxA));
                     break;
 
@@ -294,7 +296,10 @@ void CoreUI::_process_ui_queue()
                     if (!_is_init) break;
                     _flux_a_intens.process(val, _touched.test(FluxA));
                     _grit_a_intens.process(val, _touched.test(GritA));
-                    _deck_a_speed.process(val, !_touched.test(FluxA) && !_touched.test(GritA));
+                    _deck_a_speed.process(val, !fx_a_touched);
+                    if (!fx_a_touched) {
+                        _pitch_quantized.set(Deck::A, _touched.test(Alt));
+                    }
                     break;
                 }
 
@@ -310,9 +315,8 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_SOS_B: {
                     _flux_b_mix.process(val, _touched.test(FluxB));
                     _grit_b_mix.process(val, _touched.test(GritB));
-                    auto fx_touched = _touched.test(FluxB) || _touched.test(GritB);
-                    _deck_b_mix.process(val, !is_alt_touched && !fx_touched);
-                    _deck_b_feedback.process(val, is_alt_touched && !fx_touched);
+                    _deck_b_mix.process(val, !fx_b_touched && !is_alt_touched);
+                    _deck_b_feedback.process(val, !fx_b_touched && is_alt_touched);
                     break;
                 }
 
@@ -321,7 +325,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_POS_B: 
-                    _deck_b_pos.process(val, !_touched.test(FluxB) && !_touched.test(GritB));
+                    _deck_b_pos.process(val, !fx_b_touched);
                     _flux_b_fb.process(val, _touched.test(FluxB));
                     break;
 
@@ -333,7 +337,12 @@ void CoreUI::_process_ui_queue()
                     if (!_is_init) break;
                     _flux_b_intens.process(val, _touched.test(FluxB));
                     _grit_b_intens.process(val, _touched.test(GritB));
-                    _deck_b_speed.process(val, !_touched.test(FluxB) && !_touched.test(GritB));
+
+                    auto no_fx_b_touched = !_touched.test(FluxB) && !_touched.test(GritB);
+                    _deck_b_speed.process(val, no_fx_b_touched);
+                    if (no_fx_b_touched) {
+                        _pitch_quantized.set(Deck::B, _touched.test(Alt));
+                    }
                     break;
                 }
 
@@ -351,10 +360,9 @@ void CoreUI::_process_ui_queue()
             }
 
             _pot_latency.start();
-            if(event.asPotMoved.id <= Hardware::CTRL_ENV_A)
-                last_pot_moved_a = event.asPotMoved.id;
-            else if(event.asPotMoved.id <= Hardware::CTRL_ENV_B)
-                last_pot_moved_b = event.asPotMoved.id;
+
+            if (event.asPotMoved.id <= Hardware::CTRL_ENV_A) last_pot_moved_a = event.asPotMoved.id;
+            else if (event.asPotMoved.id <= Hardware::CTRL_ENV_B) last_pot_moved_b = event.asPotMoved.id;
         }
     }
 }

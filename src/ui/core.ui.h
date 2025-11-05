@@ -165,6 +165,7 @@ private:
         TouchedOptions
     };
     std::bitset<TouchedOptions> _touched;
+    std::bitset<Deck::Ref::Count> _pitch_quantized;
 
     bool _led_on;
     bool _was_tapped;
