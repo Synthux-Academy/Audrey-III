@@ -117,7 +117,7 @@ void AppImpl::Init()
     _log_timer.Init();
 #endif
 
-    StartTickCallback(TickCallback, 100);
+    StartTickCallback(TickCallback, 250);
 
     _hw.StartDAC(DACCallback);
 

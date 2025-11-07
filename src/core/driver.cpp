@@ -17,7 +17,7 @@ _tap             { false }
 
 void Driver::init(const float sample_rate, const float buffer_size) 
 {
-    _clock.Init(5000, kPPQNExtern, kPPQN); //5000 mks => 200Hz (see Spotykach.cpp)
+    _clock.Init(2000, kPPQNExtern, kPPQN); //2000 mks => 500Hz (see app.cpp)
 
     using namespace std::placeholders;
 
