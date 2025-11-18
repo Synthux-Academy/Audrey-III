@@ -5,7 +5,6 @@
 #include "monoFx.h"
 #include "polyFx.h"
 #include "biquad.h"
-#include "echo.h"
 #include <memory>
 
 namespace spotykach {
@@ -45,8 +44,8 @@ public:
     Mode mode() const { return _mode; }
     
     private:
-    static constexpr size_t kMaxFeedbackDelaySamp = 10000;
-    static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
+    static constexpr size_t kMaxFeedbackDelaySamp = 1000;
+    
     MonoFx _mono_fx;
     PolyFx _poly_fx;
     
@@ -55,10 +54,7 @@ public:
     const float fb_delay_samp_ = 1000.f;
     const float fb_delay_samp_target_ = 64.f;
     
-    std::unique_ptr<daisysp::DelayLine<float, kMaxFeedbackDelaySamp>> fb_delayline_[2];
     
-    using EchoDelayPtr = std::unique_ptr<infrasonic::EchoDelay<kMaxEchoDelaySamp>>;
-    EchoDelayPtr echo_delay_[2];    
     
     Mode _mode;
     bool _grit_on = false;

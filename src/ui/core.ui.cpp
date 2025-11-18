@@ -602,6 +602,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
 
         case P::Spot:
+            deck_a._engine.NoteOn();
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.collect();
             }
@@ -612,7 +613,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 };
 void CoreUI::_on_pad_release(Hardware::Pad pad) 
 {   
+
     using P = Hardware::Pad;
+    auto& deck_a = _core.deck(Deck::A);
+    deck_a._engine.NoteOff();
     switch (pad) {
         case P::SeqA: 
             _hold_clear_a.end();

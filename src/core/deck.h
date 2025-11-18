@@ -13,6 +13,10 @@
 #include "fx.h"
 #include "daisysp.h"
 
+#include "FeedbackSynthEngine.h"
+
+using infrasonic::FeedbackSynth::Engine;
+
 namespace spotykach  {
 
 class Deck {
@@ -32,6 +36,7 @@ public:
     ~Deck() {};
 
     uint8_t ref;
+    Engine          _engine;
 
     void init(const float sample_rate, float **buf_a, const size_t size, size_t *slices);
     void process_out(const float in0, const float in1, float& out0, float& out1, float& fb0, float& fb1);
@@ -116,12 +121,14 @@ private:
     Dispatcher<Generator::kVoxCount> _dispatcher;
     Detector        _detector;
     Buffer          _buffer;
+    
     XFade           _inout_mix;
     Generator       _generator;
     Divider         _pattern_divider;
     Track           _track;
     Drifter         _drifter;
     Fx              _fx;
+    
     
     float _tempo;
     float _record_tempo;
