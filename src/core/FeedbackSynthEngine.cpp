@@ -1,7 +1,7 @@
 #include "FeedbackSynthEngine.h"
-#include "DSPUtils.h"
 #include "memory/sdram_alloc.h"
 #include "env.h"
+#include "../common.h"
 
 using namespace infrasonic;
 using namespace infrasonic::FeedbackSynth;
