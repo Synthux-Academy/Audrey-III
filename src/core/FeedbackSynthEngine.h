@@ -53,10 +53,9 @@ class Engine {
     private:
 
         // long enough for 250ms at 48kHz
-        static constexpr size_t kMaxFeedbackDelaySamp = 120; // should be 12000
+        static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         // long enough for 5s at 48kHz
-        static constexpr size_t kMaxEchoDelaySamp = 480 * 2; // should be 
-        // static constexpr size_t kMaxEchoDelaySamp = 48000 * 5; // should be 
+        static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
 
         float sample_rate_;
         float fb_gain_ = 0.0f;
@@ -73,7 +72,7 @@ class Engine {
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;
-        daisysp::DelayLine<float, kMaxFeedbackDelaySamp> fb_delayline_[2];
+        daisysp::DelayLine<float, kMaxFeedbackDelaySamp>* fb_delayline_[2];
         daisysp::Overdrive overdrive_[2];
         synthux::Envelope _env;
 

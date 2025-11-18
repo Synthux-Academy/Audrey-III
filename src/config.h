@@ -13,7 +13,7 @@ namespace spotykach {
 
     // Grain ........................................
     static constexpr size_t kWindowShortSlope = 384;
-    static constexpr size_t kWindowSlope = 960; //20ms @ 48K 1x
+    static constexpr size_t kWindowSlope = 320; //20ms @ 48K 1x
     static constexpr size_t kWindowHalf = 14; //30ms @ 48k 1x // TODO: set back to 1440
     static constexpr size_t kWindowSize = 2 * kWindowHalf;
 

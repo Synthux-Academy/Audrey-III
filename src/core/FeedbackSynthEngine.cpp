@@ -30,7 +30,8 @@ void Engine::Init(const float sample_rate) {
     strings_[i].SetFreq(mtof(40.0f));
     strings_[i].SetDamping(0.4f);
 
-    fb_delayline_[i].Init();
+    fb_delayline_[i] = SDRAM::allocate<DelayLine<float, kMaxFeedbackDelaySamp>>();
+    fb_delayline_[i]->Init();
 
 
     overdrive_[i].Init();
@@ -123,8 +124,8 @@ void Engine::Process(float in, float &outL, float &outR) {
   // ---> Feedback Loop
 
   // Get noise + feedback output
-  inL = fb_delayline_[0].Read(fb_delay_samp_) + noise_samp + (in * input_level_);
-  inR = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
+  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + (in * input_level_);
+  inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
         noise_samp + (in * input_level_);
 
   // Process through KS resonator
@@ -151,8 +152,8 @@ void Engine::Process(float in, float &outL, float &outR) {
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0].Write(sampL * (fb_gain_ * (drone ? 1.0f : env)));
-  fb_delayline_[1].Write(sampR * (fb_gain_ * (drone ? 1.0f : env)));
+  fb_delayline_[0]->Write(sampL * (fb_gain_ * (drone ? 1.0f : env)));
+  fb_delayline_[1]->Write(sampR * (fb_gain_ * (drone ? 1.0f : env)));
 
   // ---> Echo Delay
 
