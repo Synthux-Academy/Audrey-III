@@ -26,5 +26,7 @@ And upload it to your hardware using `make program-dfu`.
 
 
 ### Changelog spotykach vs. audrey vs. touch
-In Audrey Touch we use the params_.register functionality to connect knobs to values. 
+- In Audrey Touch we use the params_.register functionality to connect knobs to values. 
 I've replaced this by using daisysp::fmap to be able to get the min, max mapped. However, the params_.Register function also has a `smooth_time`. Is there an equivalent of this in spotykach/daisysp world?
+
+- Both audrey touch and spotykach uses a biquad filter. Their codes are similar but not identical. I've used the spotykach's filter instead.

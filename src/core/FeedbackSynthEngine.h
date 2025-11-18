@@ -25,7 +25,7 @@ class Engine {
 
         void SetStringPitch(const float norm);
 
-        void SetFeedbackGain(const float gain_dbfs); // TODO how is this used?
+        void SetFeedbackGain(const float norm);
 
         void SetFeedbackDelay(const float norm);
         void SetFeedbackLPFCutoff(const float norm);
@@ -49,23 +49,23 @@ class Engine {
         void DroneMode(bool mode);
 
         void Process(float in, float &outL, float &outR);
-        float SimpleProcess();
 
     private:
 
         // long enough for 250ms at 48kHz
-        static constexpr size_t kMaxFeedbackDelaySamp = 120;
+        static constexpr size_t kMaxFeedbackDelaySamp = 120; // should be 12000
         // long enough for 5s at 48kHz
-        static constexpr size_t kMaxEchoDelaySamp = 480 * 2;
+        static constexpr size_t kMaxEchoDelaySamp = 480 * 2; // should be 
+        // static constexpr size_t kMaxEchoDelaySamp = 48000 * 5; // should be 
 
         float sample_rate_;
-        float fb_gain_ = 1.0f;
-        float echo_send_ = 1.0f;
-        float verb_mix_ = 1.0f;
+        float fb_gain_ = 0.0f;
+        float echo_send_ = 0.0f;
+        float verb_mix_ = 0.0f;
         float output_level_ = 1.0f;
         float wet_level = 1.0f;
         float input_level_ = 1.0f;
-        bool drone = false;
+        bool drone = true;
 
         float fb_delay_smooth_coef_;
         float fb_delay_samp_ = 1000.f;

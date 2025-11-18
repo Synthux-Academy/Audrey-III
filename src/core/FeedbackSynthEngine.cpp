@@ -157,7 +157,7 @@ void Engine::Process(float in, float &outL, float &outR) {
   // ---> Echo Delay
 
 
-  sampL = 0.5f * (sampL ); // this might be removed?
+  sampL = 0.5f * (sampL ); // this might be removed since echo delay is no longer there.
   sampR = 0.5f * (sampR );
 
   // Dry/wet level
