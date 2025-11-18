@@ -15,10 +15,7 @@ void Engine::Init(const float sample_rate) {
   _env.SetMode(synthux::Envelope::Mode::ASR);
   _env.SetShape(0.0f);
 
-  _osc.Init(sample_rate);
-  _osc.SetFreq(440);
-  _osc.SetAmp(0.0f);
-  _osc.SetWaveform(daisysp::Oscillator::WAVE_SIN);
+  verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
 
   sample_rate_ = sample_rate;
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
@@ -39,45 +36,50 @@ void Engine::Init(const float sample_rate) {
     overdrive_[i].Init();
     overdrive_[i].SetDrive(0.4);
   }
+
+  verb_->Init(sample_rate);
+  verb_->SetFeedback(0.85f);
+  verb_->SetLpFreq(12000.0f);
+
   fb_lpf_.Init(sample_rate);
   fb_lpf_.SetQ(0.9f);
   fb_lpf_.SetCutoff(18000.0f);
 
   fb_hpf_.Init(sample_rate);
   fb_hpf_.SetQ(0.9f);
-  fb_hpf_.SetCutoff(60.f);
+  fb_hpf_.SetCutoff(250.f);
 }
 
-void Engine::SetStringPitch(const float nn) {
+void Engine::SetStringPitch(const float normal) {
+  const float nn = daisysp::fmap(normal, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
   const auto freq = mtof(nn);
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
 }
 
-void Engine::SetFeedbackGain(const float gain_db) {
-  fb_gain_ = dbfs2lin(gain_db);
+void Engine::SetFeedbackGain(const float norm) {
+  float gain_db = daisysp::fmap(norm, -60.0f, 12.0f, daisysp::Mapping::LINEAR);
+  fb_gain_ = dbfs2lin(gain_db); // TODO check if the init value is correct
+  // TODO check if the mapping is good (nothing around zero currently);
 }
 
-void Engine::SetFeedbackDelay(const float delay_s) {
+void Engine::SetFeedbackDelay(const float norm) {
+  float delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
+
   fb_delay_samp_target_ =
       DSY_CLAMP(delay_s * sample_rate_, 1.0f,
                 static_cast<float>(kMaxFeedbackDelaySamp - 1));
 }
 
-void Engine::SetFeedbackLPFCutoff(const float cutoff_hz) {
+void Engine::SetFeedbackLPFCutoff(const float norm) {
+  // TODO: Note: time smoothing is not in this one - check in.
+  float cutoff_hz = daisysp::fmap(norm, 100.0f, 18000.0f, daisysp::Mapping::LOG);
   fb_lpf_.SetCutoff(cutoff_hz);
 }
 
-void Engine::SetFeedbackHPFCutoff(const float cutoff_hz) {
+void Engine::SetFeedbackHPFCutoff(const float norm) {
+  float cutoff_hz = daisysp::fmap(norm, 10.0f, 4000.0f, daisysp::Mapping::LOG);
   fb_hpf_.SetCutoff(cutoff_hz);
-}
-
-void Engine::SetEchoDelayTime(const float echo_time) {
-  
-}
-
-void Engine::SetEchoDelayFeedback(const float echo_fb) {
-  
 }
 
 void Engine::SetEchoDelaySendAmount(const float echo_send) {
@@ -85,9 +87,13 @@ void Engine::SetEchoDelaySendAmount(const float echo_send) {
 }
 
 void Engine::SetReverbMix(const float mix) {
+  verb_mix_ = fclamp(mix, 0.0f, 1.0f);
 }
 
-void Engine::SetReverbFeedback(const float time) {  }
+void Engine::SetReverbFeedback(const float norm) { 
+  float time = daisysp::fmap(norm, 0.2f, 1.0f, daisysp::Mapping::LINEAR);
+  verb_->SetFeedback(time); 
+}
 
 void Engine::SetOutputLevel(const float level) { output_level_ = level; }
 
@@ -95,17 +101,13 @@ void Engine::SetWetLevel(const float level) { wet_level = level; }
 
 void Engine::SetInputLevel(const float level) { input_level_ = level; }
 
-void Engine::NoteOn() {_env.Trigger(); _osc.SetAmp(1.0f);}
+void Engine::NoteOn() {_env.Trigger(); }
 
-void Engine::NoteOff() {_env.Release(); _osc.SetAmp(0.0f);}
+void Engine::NoteOff() {_env.Release();}
 
 void Engine::DroneMode(bool mode) {drone = mode;}
 
-void Engine::SetShape(const float shape) {_env.SetShape(shape);}
-
-float Engine::SimpleProcess() {
-  
-}
+void Engine::SetShape(const float norm) {_env.SetShape(norm);}
 
 void Engine::Process(float in, float &outL, float &outR) {
   // --- Update audio-rate-smoothed control params ---
@@ -139,10 +141,12 @@ void Engine::Process(float in, float &outL, float &outR) {
 
   // ---> Reverb
 
+  verb_->Process(sampL, sampR, &verbL, &verbR);
 
   //       (sampL * (1.0f - verb_mix_)) + verbL * verb_mix_;
   //       sampL - sampL * verb_mix + verbL * verb_mix_;
-  
+  sampL -= (sampL - verbL) * verb_mix_;
+  sampR -= (sampR - verbR) * verb_mix_;
 
   // ---> Resonator feedback
 
@@ -153,7 +157,7 @@ void Engine::Process(float in, float &outL, float &outR) {
   // ---> Echo Delay
 
 
-  sampL = 0.5f * (sampL );
+  sampL = 0.5f * (sampL ); // this might be removed?
   sampR = 0.5f * (sampR );
 
   // Dry/wet level
@@ -163,6 +167,4 @@ void Engine::Process(float in, float &outL, float &outR) {
   // ---> Output
   outL = outL * output_level_;
   outR = outR * output_level_;
-  // outL= _osc.Process();
-  // outR= _osc.Process();
 }

@@ -280,19 +280,23 @@ void CoreUI::_process_ui_queue()
                 }
 
                 case Hardware::CTRL_SIZE_A:
+                    deck_a._engine.SetReverbFeedback(val);
                     deck_a.set_size(val);
                     break;
 
                 case Hardware::CTRL_POS_A:
+                    deck_a._engine.SetReverbMix(val);
                     _deck_a_pos.process(val, !fx_a_touched);
                     _flux_a_fb.process(val, _touched.test(FluxA));
                     break;
 
                 case Hardware::CTRL_ENV_A: 
+                    deck_a._engine.SetStringPitch(val);
                     deck_a.voxs().set_shape(val);
                     break;
 
                 case Hardware::CTRL_PITCH_A: {
+                    deck_a._engine.SetFeedbackDelay(val);
                     if (!_is_init) break;
                     _flux_a_intens.process(val, _touched.test(FluxA));
                     _grit_a_intens.process(val, _touched.test(GritA));
@@ -308,6 +312,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_MOD_AMT_A: 
+                    deck_a._engine.SetFeedbackHPFCutoff(val);
                     _core.mod(Deck::A).set_amp_norm(val);
                     break;
 
@@ -330,10 +335,12 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_ENV_B: 
+                    deck_a._engine.SetShape(val);
                     deck_b.voxs().set_shape(val);
                     break;
                 
                 case Hardware::CTRL_PITCH_B: {
+                    deck_a._engine.SetFeedbackGain(val);
                     if (!_is_init) break;
                     _flux_b_intens.process(val, _touched.test(FluxB));
                     _grit_b_intens.process(val, _touched.test(GritB));
@@ -351,6 +358,7 @@ void CoreUI::_process_ui_queue()
                     break;
 
                 case Hardware::CTRL_MOD_AMT_B: 
+                    deck_a._engine.SetFeedbackLPFCutoff(val);
                     _core.mod(Deck::B).set_amp_norm(val);
                     break;
 

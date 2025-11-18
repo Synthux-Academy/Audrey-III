@@ -23,13 +23,13 @@ class Engine {
 
         void Init(const float sample_rate);
 
-        void SetStringPitch(const float nn);
+        void SetStringPitch(const float norm);
 
-        void SetFeedbackGain(const float gain_dbfs);
+        void SetFeedbackGain(const float gain_dbfs); // TODO how is this used?
 
-        void SetFeedbackDelay(const float delay_s);
-        void SetFeedbackLPFCutoff(const float cutoff_hz);
-        void SetFeedbackHPFCutoff(const float cutoff_hz);
+        void SetFeedbackDelay(const float norm);
+        void SetFeedbackLPFCutoff(const float norm);
+        void SetFeedbackHPFCutoff(const float norm);
 
         void SetEchoDelayTime(const float echo_time);
         void SetEchoDelayFeedback(const float echo_fb);
@@ -76,12 +76,12 @@ class Engine {
         daisysp::DelayLine<float, kMaxFeedbackDelaySamp> fb_delayline_[2];
         daisysp::Overdrive overdrive_[2];
         synthux::Envelope _env;
-        daisysp::Oscillator      _osc;
 
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;
 
-
+        using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
+        VerbPtr verb_;
 
         Engine(const Engine &other) = delete;
         Engine(Engine &&other) = delete;
