@@ -308,12 +308,11 @@ void CoreUI::_process_ui_queue()
                 }
 
                 case Hardware::CTRL_MODFREQ_A: 
-                    _core.mod(Deck::A).set_speed_norm(val);
+                    _core.mod(Modulator::A).set_speed_norm(val);
                     break;
 
                 case Hardware::CTRL_MOD_AMT_A: 
-                    _core._engine.SetFeedbackHPFCutoff(val);
-                    _core.mod(Deck::A).set_amp_norm(val);
+                    _core.mod(Modulator::A).set_amp_norm(val);
                     break;
 
                 // DECK B //////////////////////////////////////
@@ -326,12 +325,11 @@ void CoreUI::_process_ui_queue()
                 }
 
                 case Hardware::CTRL_SIZE_B: 
-                    deck_b.set_size(val);
+                    _core._engine.SetFeedbackHPFCutoff(val);
                     break;
 
                 case Hardware::CTRL_POS_B: 
-                    _deck_b_pos.process(val, !fx_b_touched);
-                    _flux_b_fb.process(val, _touched.test(FluxB));
+                    _core._engine.SetFeedbackLPFCutoff(val);
                     break;
 
                 case Hardware::CTRL_ENV_B: 
@@ -354,12 +352,11 @@ void CoreUI::_process_ui_queue()
                 }
 
                 case Hardware::CTRL_MODFREQ_B: 
-                    _core.mod(Deck::B).set_speed_norm(val);
+                    _core.mod(Modulator::B).set_speed_norm(val);
                     break;
 
                 case Hardware::CTRL_MOD_AMT_B: 
-                    _core._engine.SetFeedbackLPFCutoff(val);
-                    _core.mod(Deck::B).set_amp_norm(val);
+                    _core.mod(Modulator::B).set_amp_norm(val);
                     break;
 
                 case Hardware::CTRL_CROSSFADE:
@@ -417,7 +414,7 @@ void CoreUI::_process_switches()
     else _core.set_route(Route::Stereo);
 
     // Mod A Type switch
-    auto& mod_a = _core.mod(Deck::A);
+    auto& mod_a = _core.mod(Modulator::A);
     if(sr1.test(1)) {
         mod_a.set_type(Modulator::Type::Follow);
     }
@@ -437,7 +434,7 @@ void CoreUI::_process_switches()
     deck_a.set_size_mod_on(sr1.test(4) || !sr1.test(5));
 
     // Mod B Type switch
-    auto& mod_b = _core.mod(Deck::B);
+    auto& mod_b = _core.mod(Modulator::B);
     if(sr2.test(5)) {
         mod_b.set_type(Modulator::Type::Follow);
     }

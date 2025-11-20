@@ -82,11 +82,11 @@ void CoreUI::_draw_leds()
     t += 0.002f;
 
     int mode_color_a = _mode_color(_core.deck(Deck::A).mode());    
-    auto cycle_a_color = _core.mod(Deck::A).type() == Modulator::Type::Follow ? mode_color_a : 0xffffff;
+    auto cycle_a_color = _core.mod(Modulator::A).type() == Modulator::Type::Follow ? mode_color_a : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b = _mode_color(_core.deck(Deck::B).mode());
-    auto cycle_b_color = _core.mod(Deck::B).type() == Modulator::Type::Follow ? mode_color_b : 0xffffff;
+    auto cycle_b_color = _core.mod(Modulator::B).type() == Modulator::Type::Follow ? mode_color_b : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_B, cycle_b_color, _lfo_b);
 
     switch (_core.route()) {

@@ -11,7 +11,6 @@ Core::Core():
 _driver { Driver(&(_decks[Deck::A]), &(_decks[Deck::B]), _click) },     
 _dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
 {
-    _source.fill(Deck::Source::external);
     _reverb_in.fill(0);
     _reverb_out.fill(0);
     _bus.fill(0);
@@ -24,8 +23,8 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.Init(sample_rate);
 
     _click.init(sample_rate);
-    _mod[Deck::A].init(sample_rate);
-    _mod[Deck::B].init(sample_rate);
+    _mod[Modulator::A].init(sample_rate);
+    _mod[Modulator::B].init(sample_rate);
 
     auto& pool = SDRAMBuffer::pool();
     auto size = pool.sourceBufferSize();
@@ -65,8 +64,8 @@ void Core::process(const float* const* in, float** out, size_t size)
 
         _engine.Process(in_a[0], out_a[0], out_a[1]);
 
-        _mod[Deck::A].follow(out_a[0]);
-        _mod[Deck::B].follow(out_b[0]);
+        _mod[Modulator::A].follow(out_a[0]);
+        _mod[Modulator::B].follow(out_b[0]);
 
         if (stereo) {
             _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);

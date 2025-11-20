@@ -8,6 +8,11 @@ namespace spotykach {
 
 class Modulator {
 public:
+    enum Ref: uint8_t {
+        A,
+        B,
+        Count
+    };
     enum class Type: uint8_t {
         Follow,
         LFO

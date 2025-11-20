@@ -41,7 +41,7 @@ public:
 
   Driver& driver() { return _driver; }
   Deck& deck(const Deck::Ref ref) { return _decks[ref]; }
-  Modulator& mod(const Deck::Ref ref) { return _mod[ref]; }
+  Modulator& mod(const Modulator::Ref ref) { return _mod[ref]; }
 
   void set_source(const Deck::Source source, const Deck::Ref deck) { _source[deck] = source; }
 
