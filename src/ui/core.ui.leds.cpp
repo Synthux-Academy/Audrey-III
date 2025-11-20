@@ -81,21 +81,11 @@ void CoreUI::_draw_leds()
     static float t = 0.0f;
     t += 0.002f;
 
-    int mode_color_a = _mode_color(_core.deck(Deck::A).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_A, _fx_color(_core.deck(Deck::A).fx().mode()), (_touched.test(GritA) || _core.deck(Deck::A).fx().grit_lock) ? pulse_brightness(t, 0.7f, 0.8f) : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_A, kDelayColor, (_touched.test(FluxA) || _core.deck(Deck::A).fx().flux_lock) ? pulse_brightness(t, 0.7f, 0.8f) : 0.5f);
-    _hw.leds.Set(Hardware::LED_GATE_OUT_A, mode_color_a, 0.25f);
-    _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_A, 0xffffff, 1.f - _core.mix());
-    
+    int mode_color_a = _mode_color(_core.deck(Deck::A).mode());    
     auto cycle_a_color = _core.mod(Deck::A).type() == Modulator::Type::Follow ? mode_color_a : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
     int mode_color_b = _mode_color(_core.deck(Deck::B).mode());
-    _hw.leds.Set(Hardware::LED_ORBIT_B, _fx_color(_core.deck(Deck::B).fx().mode()), (_touched.test(GritB) || _core.deck(Deck::B).fx().grit_lock) ? pulse_brightness(t, 0.7f, 0.8f) : 0.5f);
-    _hw.leds.Set(Hardware::LED_DRIFT_B, kDelayColor, (_touched.test(FluxB) || _core.deck(Deck::B).fx().flux_lock) ? pulse_brightness(t, 0.7f, 0.8f) : 0.5f);
-    _hw.leds.Set(Hardware::LED_GATE_OUT_B, mode_color_b, 0.25f);
-    _hw.leds.Set(Hardware::LED_SPOTY_SLIDER_B, 0xffffff, _core.mix());
-
     auto cycle_b_color = _core.mod(Deck::B).type() == Modulator::Type::Follow ? mode_color_b : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_B, cycle_b_color, _lfo_b);
 
@@ -221,97 +211,12 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         }
     };
     
-    // Draw Grit FX LED
     if(!_leds_loaded) {
         _ring.set_hex_color(color);
         _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
         _ring.set_segment(0.0f, 0.999f);
-    } 
-    else if (_touched.test(gritPad)) {
-        _ring.set_brightness(0.6f);
-        _ring.set_hex_color(_fx_color(deck.fx().mode()));
-
-        if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
-            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().grit_mix(), 0.1f, 0.999f));
-        } else {
-            _ring.set_segment(0.f, daisysp::fclamp(deck.fx().grit_intensity(), 0.1f,  0.999f));
-        }
-
-        if (ref == Deck::A) {
-            show_value_point(_grit_a_intens, Hardware::CTRL_PITCH_A);
-            show_value_point(_grit_a_mix, Hardware::CTRL_SOS_A);
-        } 
-        else if (ref == Deck::B) {
-            show_value_point(_grit_b_intens, Hardware::CTRL_PITCH_B);
-            show_value_point(_grit_b_mix, Hardware::CTRL_SOS_B);
-        }
     }
-    else if (_touched.test(fluxPad)) {
-        _ring.set_brightness(0.6f);
-        _ring.set_hex_color(kDelayColor);
 
-        if(last_pot == Hardware::CTRL_SOS_A || last_pot == Hardware::CTRL_SOS_B) {
-            _ring.set_segment(0.0f, deck.fx().flux_mix()); // TODO: this *2 cannot be here!± value should be ti 0,1 always;
-        } else if (last_pot == Hardware::CTRL_POS_A || last_pot == Hardware::CTRL_POS_B) {
-            _ring.set_segment(0.0f, deck.fx().flux_fb());
-        } else {
-            _ring.set_segment(0.0f, deck.fx().flux_intensity());
-        }
-  
-        if (ref == Deck::A) {
-            show_value_point(_flux_a_intens, Hardware::CTRL_PITCH_A);
-            show_value_point(_flux_a_mix, Hardware::CTRL_SOS_A);
-            show_value_point(_flux_a_fb, Hardware::CTRL_POS_A);
-        } 
-        else if (ref == Deck::B) {
-            show_value_point(_flux_b_intens, Hardware::CTRL_PITCH_B);
-            show_value_point(_flux_b_mix, Hardware::CTRL_SOS_B);
-            show_value_point(_flux_b_fb, Hardware::CTRL_POS_B);
-        }
-    } 
-    else if (last_pot == CTRL_SOS && !fx_touched && (!_hold_click_mix.is_holding() || _hold_click_mix.passed())) {
-            auto& feedback = (ref == Deck::A) ? _deck_a_feedback : _deck_b_feedback;
-            auto& mix = (ref == Deck::A) ? _deck_a_mix : _deck_b_mix;
-            auto& val = _touched.test(Alt) ? feedback : _hold_click_mix.passed() ? _click_mix : mix;
-            _ring.set_hex_color(0xffffff);
-            _ring.set_brightness(0.6f);
-            _ring.set_segment(0.0f, daisysp::fclamp(val.value(), 0.0f, 0.999f));            
-            _ring.set_brightness(0.25f);
-            _ring.set_segment(daisysp::fclamp(val.value(), 0.0f,  0.999f),  0.999f);
-            show_value_point(val, last_pot);
-    }
-    else if (deck.is_recording() && !deck.is_overdubbing()) {
-        _ring.set_segment(0.f, offset + size);
-    }  
-    else if (!deck.is_empty()) {
-        _ring.set_point_hex_color(0xffffff);
-        _ring.set_segment(deck.norm_start(), deck.norm_start() + deck.norm_size(true));
-        if (deck.is_generating()) {
-            for (auto i = 0; i < Generator::kVoxCount; i++) {
-                if (deck.envelope_at(i) > 0) {
-                    auto ph = deck.norm_playhead_at(i);
-                    _ring.add_point(ph, deck.envelope_at(i));
-                }
-            }
-
-            if(last_pot == Hardware::CTRL_PITCH_A || last_pot == Hardware::CTRL_PITCH_B) {
-                _draw_pitch_ring(ref, 0xffffff, t);
-            }
-
-            if( ref == Deck::A) {
-                show_value_point(_deck_a_speed, Hardware::CTRL_PITCH_A);
-                show_value_point(_deck_a_pos, Hardware::CTRL_POS_A);
-            } else {
-                show_value_point(_deck_b_speed, Hardware::CTRL_PITCH_B);
-                show_value_point(_deck_b_pos, Hardware::CTRL_POS_B);
-            }
-        }
-    } 
-    else if (deck.is_empty() && !deck.is_armed()) { 
-        _ring.set_hex_color(color);
-        _ring.set_brightness(pulse_brightness(t, 0.5f, 0.8f));
-        _ring.set_segment(0.0f, 0.999f);
-    }
     auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
     _ring.apply(_hw, led_ref);
 }
@@ -323,12 +228,4 @@ int CoreUI::_mode_color(Mode mode)
         case Mode::Chord:   return kDriftColor;
         default:            return kReelColor;
     };
-}
-
-int CoreUI::_fx_color(Mode mode)
-{
-      switch (mode) {
-        case Mode::Poly: return kHarshFxColor;
-        default: return kSoftFxColor;
-    }
 }

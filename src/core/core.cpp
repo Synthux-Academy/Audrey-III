@@ -49,9 +49,6 @@ void Core::process(const float* const* in, float** out, size_t size)
     float out_b[2] = { 0, 0 };
     float fb_a[2] = { 0, 0 };
     float fb_b[2] = { 0, 0 };
-    auto& deck_a = deck(Deck::A);
-    auto& deck_b = deck(Deck::B);
-
     _resolve_mix();
 
     auto stereo = _route != Route::DoubleMono;
@@ -65,9 +62,6 @@ void Core::process(const float* const* in, float** out, size_t size)
             in_a[0] = in_a[1] = in[0][i];
             in_b[0] = in_b[1] = in[1][i];
         }
-
-        deck_a.process_out(in_a[0], in_a[1], out_a[0], out_a[1], fb_a[0], fb_a[1]);
-        deck_b.process_out(in_b[0], in_b[1], out_b[0], out_b[1], fb_b[0], fb_b[1]);
 
         _engine.Process(in_a[0], out_a[0], out_a[1]);
 
