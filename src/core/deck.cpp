@@ -43,8 +43,6 @@ void Deck::init(const float sample_rate, float **buf, const size_t size, size_t 
 
     _buffer.init(buf, size);
 
-    // TODO move this out of the decks as well
-    _engine.Init(sample_rate);
 
     _generator.init(&_buffer, slices);
     _generator.ref = ref;
@@ -493,7 +491,7 @@ void Deck::process_out(const float in0, const float in1, float& out0, float& out
     _generator.process(bus[0], bus[1]);
 
     // TODO: move this out of deck
-    _engine.Process(in0, bus[0], bus[1]);
+
 
     _resolve_in_out_mix();
     _inout_mix.Process(in0, in1, bus[0], bus[1], out0, out1);

@@ -31,6 +31,7 @@ class AppImpl {
         _core.mod(Deck::B).process(out1);
 
         _ui.set_lfo(out0, out1);
+        _core._engine.set_lfo(out0, out1);
     }
     CoreUI& ui() { return _ui; }
 

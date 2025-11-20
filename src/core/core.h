@@ -12,6 +12,10 @@
 #include "modulator.h"
 #include "xfade.h"
 
+#include "FeedbackSynthEngine.h"
+
+using infrasonic::FeedbackSynth::Engine;
+
 namespace spotykach {
 
 enum class Route: uint8_t {
@@ -28,7 +32,10 @@ enum class ModType: uint8_t {
 class Core {
 public:
   Core();
-  ~Core() {}
+  ~Core() {};
+
+  // TODO is this the right place?
+  Engine          _engine;
   
   void init(const float sample_rate, const float buffer_size);
 

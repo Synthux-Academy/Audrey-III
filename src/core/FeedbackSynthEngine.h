@@ -25,6 +25,17 @@ class Engine {
 
         void SetStringPitch(const float norm);
 
+        void set_lfo(const float lfoL, const float lfoR) { 
+            // temp hard patch
+
+            float cutoff_hz = daisysp::fmap(lfoL, 100.0f, 18000.0f, daisysp::Mapping::LOG);
+            fb_lpf_.SetCutoff(cutoff_hz);
+
+            const float nn = daisysp::fmap(lfoR, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
+            const auto freq = daisysp::mtof(nn);
+            strings_[0].SetFreq(freq);
+        };
+
         void SetFeedbackGain(const float norm);
 
         void SetFeedbackDelay(const float norm);

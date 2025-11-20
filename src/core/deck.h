@@ -36,7 +36,6 @@ public:
     ~Deck() {};
 
     uint8_t ref;
-    Engine          _engine;
 
     void init(const float sample_rate, float **buf_a, const size_t size, size_t *slices);
     void process_out(const float in0, const float in1, float& out0, float& out1, float& fb0, float& fb1);

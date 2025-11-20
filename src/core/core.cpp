@@ -21,8 +21,7 @@ _dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
 void Core::init(const float sample_rate, const float callback_buffer_size) {
     _driver.init(sample_rate, callback_buffer_size);
 
-    deck(Deck::A).ref = 1;
-    deck(Deck::B).ref = 2;
+    _engine.Init(sample_rate);
 
     _click.init(sample_rate);
     _mod[Deck::A].init(sample_rate);
@@ -32,12 +31,8 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     auto size = pool.sourceBufferSize();
 
     static float* buf_a[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
-    deck(Deck::A).init(sample_rate, buf_a, size, pool.slices_a());
-    deck(Deck::A).track().init(pool.track_buffer_a());
 
     static float* buf_b[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
-    deck(Deck::B).init(sample_rate, buf_b, size, pool.slices_b());
-    deck(Deck::B).track().init(pool.track_buffer_b());
 };
 
 void Core::prepare() 
@@ -74,15 +69,7 @@ void Core::process(const float* const* in, float** out, size_t size)
         deck_a.process_out(in_a[0], in_a[1], out_a[0], out_a[1], fb_a[0], fb_a[1]);
         deck_b.process_out(in_b[0], in_b[1], out_b[0], out_b[1], fb_b[0], fb_b[1]);
 
-        switch (_source[Deck::A]) {
-            case Deck::Source::internal: deck_a.process_in(out_b[0], out_b[1], fb_a[0], fb_a[1]); break;
-            case Deck::Source::external: deck_a.process_in(in_a[0], in_a[1], fb_a[0], fb_a[1]); break;
-        }
-        
-        switch (_source[Deck::B]) {
-            case Deck::Source::internal: deck_b.process_in(out_a[0], out_a[1], fb_b[0], fb_b[1]); break;
-            case Deck::Source::external: deck_b.process_in(in_b[0], in_b[1], fb_b[0], fb_b[1]); break;
-        }
+        _engine.Process(in_a[0], out_a[0], out_a[1]);
 
         _mod[Deck::A].follow(out_a[0]);
         _mod[Deck::B].follow(out_b[0]);
