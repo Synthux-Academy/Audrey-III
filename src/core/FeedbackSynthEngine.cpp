@@ -51,48 +51,71 @@ void Engine::Init(const float sample_rate) {
   fb_hpf_.SetCutoff(250.f);
 }
 
-void Engine::SetStringPitch(const float normal) {
-  const float nn = daisysp::fmap(normal, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
+// frequency
+void Engine::set_frequency(const float norm) {
+  _p_frequency = daisysp::fclamp(norm, 0.0f, 1.0f);
+  float mod_norm = _p_frequency + (_lfo1 * _p_frequency_mod);
+
+  const float nn = daisysp::fmap(mod_norm, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
   const auto freq = mtof(nn);
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
 }
 
-void Engine::SetFeedbackGain(const float norm) {
-  float gain_db = daisysp::fmap(norm, -60.0f, 12.0f, daisysp::Mapping::LINEAR);
-  fb_gain_ = dbfs2lin(gain_db); // TODO check if the init value is correct
-  // TODO check if the mapping is good (nothing around zero currently);
+// Feedback
+void Engine::set_feedback(const float norm) {
+  _p_feedback = daisysp::fclamp(norm, 0.0f, 1.0f);
+  float mod_norm = _p_feedback + (_lfo1 * _p_feedback_mod);
+
+  float gain_db = daisysp::fmap(mod_norm, -60.0f, 12.0f, daisysp::Mapping::LINEAR);
+  fb_gain_ = dbfs2lin(gain_db); 
 }
 
-void Engine::SetFeedbackDelay(const float norm) {
-  float delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
+// body
+void Engine::set_body(const float norm) {
+  _p_body = daisysp::fclamp(norm, 0.0f, 1.0f);
+  float mod_norm = _p_body + (_lfo1 * _p_body_mod);
+  float delay_s = daisysp::fmap(mod_norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
 
   fb_delay_samp_target_ =
       DSY_CLAMP(delay_s * sample_rate_, 1.0f,
                 static_cast<float>(kMaxFeedbackDelaySamp - 1));
 }
 
-void Engine::SetFeedbackLPFCutoff(const float norm) {
+// LPF
+void Engine::set_lpf(const float norm) {
+  _p_lpf = daisysp::fclamp(norm, 0.0f, 1.0f);
+  float mod_norm = _p_lpf + (_lfo1 * _p_lpf_mod);
   // TODO: Note: time smoothing is not in this one - check in.
-  float cutoff_hz = daisysp::fmap(norm, 100.0f, 18000.0f, daisysp::Mapping::LOG);
+  float cutoff_hz = daisysp::fmap(mod_norm, 100.0f, 18000.0f, daisysp::Mapping::LOG);
   fb_lpf_.SetCutoff(cutoff_hz);
 }
 
-void Engine::SetFeedbackHPFCutoff(const float norm) {
-  float cutoff_hz = daisysp::fmap(norm, 10.0f, 4000.0f, daisysp::Mapping::LOG);
+// HPF
+void Engine::set_hpf(const float norm) {
+  _p_hpf = daisysp::fclamp(norm, 0.0f, 1.0f);
+  float mod_norm = _p_hpf + (_lfo1 * _p_hpf_mod);
+  float cutoff_hz = daisysp::fmap(mod_norm, 10.0f, 4000.0f, daisysp::Mapping::LOG);
   fb_hpf_.SetCutoff(cutoff_hz);
 }
 
+// not used currently
 void Engine::SetEchoDelaySendAmount(const float echo_send) {
   echo_send_ = echo_send;
 }
 
-void Engine::SetReverbMix(const float mix) {
-  verb_mix_ = fclamp(mix, 0.0f, 1.0f);
+// Reverb mix
+void Engine::set_reverb_mix(const float mix) {
+  _p_reverb_mix = daisysp::fclamp(mix, 0.0f, 1.0f);
+  float mod_norm = _p_reverb_mix + (_lfo1 * _p_reverb_mod);
+  verb_mix_ = mod_norm; // TODO double
 }
 
-void Engine::SetReverbFeedback(const float norm) { 
-  float time = daisysp::fmap(norm, 0.2f, 1.0f, daisysp::Mapping::LINEAR);
+// reverb decay
+void Engine::set_reverb_decay(const float norm) { 
+  _p_reverb_decay = daisysp::fclamp(norm, 0.0f, 1.0f);
+  float mod_norm = _p_reverb_decay + (_lfo1 * _p_reverb_decay_mod);
+  float time = daisysp::fmap(mod_norm, 0.2f, 1.0f, daisysp::Mapping::LINEAR);
   verb_->SetFeedback(time); 
 }
 
@@ -111,6 +134,15 @@ void Engine::DroneMode(bool mode) {drone = mode;}
 void Engine::SetShape(const float norm) {_env.SetShape(norm);}
 
 void Engine::Process(float in, float &outL, float &outR) {
+  // process all modulators
+  if(_p_frequency_mod > 0.0f) set_frequency(_p_frequency);
+  if(_p_feedback_mod > 0.0f) set_feedback(_p_feedback);
+  if(_p_body_mod > 0.0f) set_body(_p_body);
+  if(_p_lpf_mod > 0.0f) set_lpf(_p_lpf);
+  if(_p_hpf_mod > 0.0f) set_hpf(_p_hpf);
+  if(_p_reverb_mod > 0.0f) set_reverb_mix(_p_reverb_mix);
+  if(_p_reverb_decay_mod > 0.0f) set_reverb_decay(_p_reverb_decay);
+
   // --- Update audio-rate-smoothed control params ---
 
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);

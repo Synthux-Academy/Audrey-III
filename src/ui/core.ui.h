@@ -92,29 +92,20 @@ private:
     Hold<30> _hold_clear_b; //1.5s
     Hold<10>  _hold_click_mix; //250ms
 
-    MValue _fb_gain;
-
-    MValue _flux_a_mix;
-    MValue _grit_a_mix;
-    MValue _flux_a_intens;
-    MValue _grit_a_intens;
-    MValue _flux_a_fb;
-
-    MValue _flux_b_mix;
-    MValue _grit_b_mix;
-    MValue _flux_b_intens;
-    MValue _grit_b_intens;
-    MValue _flux_b_fb;
-    
-    MValue _deck_a_mix;
-    MValue _deck_a_speed;
-    MValue _deck_a_feedback;
-    MValue _deck_a_pos;
-
-    MValue _deck_b_mix;
-    MValue _deck_b_speed;
-    MValue _deck_b_feedback;
-    MValue _deck_b_pos;
+    MValue _synth_frequency;
+    MValue _synth_frequency_mod;
+    MValue _synth_feedback;
+    MValue _synth_feedback_mod;
+    MValue _synth_body;
+    MValue _synth_body_mod;
+    MValue _synth_lpf;
+    MValue _synth_lpf_mod;
+    MValue _synth_hpf;
+    MValue _synth_hpf_mod;
+    MValue _synth_reverb_mix;
+    MValue _synth_reverb_mod;
+    MValue _synth_reverb_decay;
+    MValue _synth_reverb_decay_mod;
 
     MValue _click_mix;
 
@@ -157,6 +148,8 @@ private:
         GritA,
         FluxB,
         GritB,
+        SeqA,
+        SeqB,
         TouchedOptions
     };
     std::bitset<TouchedOptions> _touched;

@@ -23,32 +23,34 @@ class Engine {
 
         void Init(const float sample_rate);
 
-        void SetStringPitch(const float norm);
+        void set_frequency(const float norm);
 
         void set_lfo(const float lfoL, const float lfoR) { 
-            // temp hard patch
+            _lfo1 = lfoL;
+            _lfo2 = lfoR;
+            // // temp hard patch
 
-            float cutoff_hz = daisysp::fmap(lfoL, 100.0f, 18000.0f, daisysp::Mapping::LOG);
-            fb_lpf_.SetCutoff(cutoff_hz);
+            // float cutoff_hz = daisysp::fmap(lfoL, 100.0f, 18000.0f, daisysp::Mapping::LOG);
+            // fb_lpf_.SetCutoff(cutoff_hz);
 
-            const float nn = daisysp::fmap(lfoR, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
-            const auto freq = daisysp::mtof(nn);
-            strings_[0].SetFreq(freq);
+            // const float nn = daisysp::fmap(lfoR, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
+            // const auto freq = daisysp::mtof(nn);
+            // strings_[0].SetFreq(freq);
         };
 
-        void SetFeedbackGain(const float norm);
+        void set_feedback(const float norm);
 
-        void SetFeedbackDelay(const float norm);
-        void SetFeedbackLPFCutoff(const float norm);
-        void SetFeedbackHPFCutoff(const float norm);
+        void set_body(const float norm);
+        void set_lpf(const float norm);
+        void set_hpf(const float norm);
 
         void SetEchoDelayTime(const float echo_time);
         void SetEchoDelayFeedback(const float echo_fb);
         void SetEchoDelaySendAmount(const float echo_send);
 
         // Both range 0-1
-        void SetReverbMix(const float mix);
-        void SetReverbFeedback(const float time);
+        void set_reverb_mix(const float mix);
+        void set_reverb_decay(const float time);
 
         void SetOutputLevel(const float level);
         void SetInputLevel(const float level);
@@ -63,7 +65,52 @@ class Engine {
 
         float feedback_gain() const { return fb_gain_; };
 
+        void SetBodyModulationAmount(const float norm);
+
+        float frequency() const { return _p_frequency; };
+        float feedback() const { return _p_feedback; };
+        float body() const { return _p_body; };
+        float lpf() const { return _p_lpf; };
+        float hpf() const { return _p_hpf; };
+        float reverb() const { return _p_reverb_mix; };
+        float reverb_decay() const { return _p_reverb_decay; };
+
+        float frequency_mod() const { return _p_frequency_mod; };
+        float feedback_mod() const { return _p_feedback_mod; };
+        float body_mod() const { return _p_body_mod; };
+        float lpf_mod() const { return _p_lpf_mod; };
+        float hpf_mod() const { return _p_hpf_mod; };
+        float reverb_mod() const { return _p_reverb_mod; };
+        float reverb_decay_mod() const { return _p_reverb_decay_mod; };
+
+        void set_frequency_mod(const float val) { _p_frequency_mod = val; };
+        void set_feedback_mod(const float val) { _p_feedback_mod = val; };
+        void set_body_mod(const float val) { _p_body_mod = val; };
+        void set_lpf_mod(const float val) { _p_lpf_mod = val; };
+        void set_hpf_mod(const float val) { _p_hpf_mod = val; };
+        void set_reverb_mod(const float val) { _p_reverb_mod = val; };
+        void set_reverb_decay_mod(const float val) { _p_reverb_decay_mod = val; };
+        
     private:
+        // should be stored somewhere else
+        float _lfo1 = 0.0f;
+        float _lfo2 = 0.0f;
+
+        // parameters in floats
+        float _p_frequency;
+        float _p_frequency_mod;
+        float _p_feedback;
+        float _p_feedback_mod;
+        float _p_body;
+        float _p_body_mod;
+        float _p_lpf;
+        float _p_lpf_mod;
+        float _p_hpf;
+        float _p_hpf_mod;
+        float _p_reverb_mix;
+        float _p_reverb_mod;
+        float _p_reverb_decay;
+        float _p_reverb_decay_mod;
 
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;

@@ -21,14 +21,21 @@ void CoreUI::init() {
 
     _led_timer.Init();
     _startup_timer.Init();
-    
-    _deck_a_mix.set(.5f);
-    _deck_b_mix.set(.5f);
-    
-    _deck_a_feedback.set(kDefaultFeedback);
-    _deck_b_feedback.set(kDefaultFeedback); // TODO can this be removed?
-    
-    _fb_gain.set(_core._engine.feedback_gain());
+
+    _synth_frequency.set(_core._engine.frequency());
+    _synth_frequency_mod.set(_core._engine.frequency_mod());
+    _synth_feedback.set(_core._engine.feedback());
+    _synth_feedback_mod.set(_core._engine.feedback_mod());
+    _synth_body.set(_core._engine.body());
+    _synth_body_mod.set(_core._engine.body_mod());
+    _synth_lpf.set(_core._engine.lpf());
+    _synth_lpf_mod.set(_core._engine.lpf_mod());
+    _synth_hpf.set(_core._engine.hpf());
+    _synth_hpf_mod.set(_core._engine.hpf_mod());
+    _synth_reverb_mix.set(_core._engine.reverb());
+    _synth_reverb_mod.set(_core._engine.reverb_mod());
+    _synth_reverb_decay.set(_core._engine.reverb_decay());
+    _synth_reverb_decay_mod.set(_core._engine.reverb_decay_mod());
 
     _click_mix.set(0.f);
 
@@ -55,8 +62,22 @@ void CoreUI::process()
     _process_switches();
     _process_gate_in();
 
-    // TODO: map all values for audrey here
-    _core._engine.SetFeedbackGain(_fb_gain.value());
+    _core._engine.set_frequency(_synth_frequency.value());
+    _core._engine.set_frequency_mod(_synth_frequency_mod.value());
+    _core._engine.set_feedback(_synth_feedback.value());
+    _core._engine.set_feedback_mod(_synth_feedback_mod.value());
+    _core._engine.set_body(_synth_body.value());
+    _core._engine.set_body_mod(_synth_body_mod.value());
+    _core._engine.set_lpf(_synth_lpf.value());
+    _core._engine.set_lpf_mod(_synth_lpf_mod.value());
+    _core._engine.set_hpf(_synth_hpf.value());
+    _core._engine.set_hpf_mod(_synth_hpf_mod.value());
+    _core._engine.set_reverb_mix(_synth_reverb_mix.value());
+    _core._engine.set_reverb_mod(_synth_reverb_mod.value());
+    _core._engine.set_reverb_decay(_synth_reverb_decay.value());
+    _core._engine.set_reverb_decay_mod(_synth_reverb_decay_mod.value());
+
+
 
 
     // Modified libDaisy MIDI handlers require explicit call to transmit
@@ -109,13 +130,24 @@ void CoreUI::_process_ui_queue()
                 // DECK A //////////////////////////////////////
                 case Hardware::CTRL_SOS_A: break;
 
-                case Hardware::CTRL_SIZE_A: _core._engine.SetReverbFeedback(val); break;
+                case Hardware::CTRL_SIZE_A: {
+                    _synth_reverb_decay.process(val, !_touched.test(SeqA));
+                    _synth_reverb_decay_mod.process(val, _touched.test(SeqA));
+                } break;
 
-                case Hardware::CTRL_POS_A: _core._engine.SetReverbMix(val); break;
+                case Hardware::CTRL_POS_A:  {
+                    _synth_reverb_mix.process(val, !_touched.test(SeqA));
+                    _synth_reverb_mod.process(val, _touched.test(SeqA));
+                } break;
 
-                case Hardware::CTRL_ENV_A:  _core._engine.SetStringPitch(val); break;
-
-                case Hardware::CTRL_PITCH_A: _core._engine.SetFeedbackDelay(val); break;
+                case Hardware::CTRL_ENV_A:  {
+                    _synth_frequency.process(val, !_touched.test(SeqA));
+                    _synth_frequency_mod.process(val, _touched.test(SeqA));
+                } break;
+                case Hardware::CTRL_PITCH_A: {
+                    _synth_body.process(val, !_touched.test(SeqA));
+                    _synth_body_mod.process(val, _touched.test(SeqA));
+                 } break;
 
                 case Hardware::CTRL_MODFREQ_A:  _core.mod(Modulator::A).set_speed_norm(val); break;
 
@@ -124,13 +156,22 @@ void CoreUI::_process_ui_queue()
                 // DECK B //////////////////////////////////////
                 case Hardware::CTRL_SOS_B: break;
 
-                case Hardware::CTRL_SIZE_B:  _core._engine.SetFeedbackHPFCutoff(val); break;
+                case Hardware::CTRL_SIZE_B: {
+                    _synth_hpf.process(val, !_touched.test(SeqA));
+                    _synth_hpf_mod.process(val, _touched.test(SeqA));
+                } break;
 
-                case Hardware::CTRL_POS_B:  _core._engine.SetFeedbackLPFCutoff(val); break;
+                case Hardware::CTRL_POS_B:  {
+                    _synth_lpf.process(val, !_touched.test(SeqA));
+                    _synth_lpf_mod.process(val, _touched.test(SeqA));
+                } break;
 
                 case Hardware::CTRL_ENV_B:  _core._engine.SetShape(val); break;
                 
-                case Hardware::CTRL_PITCH_B: _fb_gain.process(val, true); break;
+                case Hardware::CTRL_PITCH_B: {
+                    _synth_feedback.process(val, !_touched.test(SeqA));
+                    _synth_feedback_mod.process(val, _touched.test(SeqA));
+                } break;
 
                 case Hardware::CTRL_MODFREQ_B:  _core.mod(Modulator::B).set_speed_norm(val); break;
                 case Hardware::CTRL_MOD_AMT_B:  _core.mod(Modulator::B).set_amp_norm(val); break;
@@ -274,6 +315,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         case P::GritB: break;
 
         case P::SeqA: {
+            _touched.set(SeqA);
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.previous();
                 return;
@@ -282,6 +324,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
         case P::SeqB: {
+            _touched.set(SeqB);
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.next();
                 return;

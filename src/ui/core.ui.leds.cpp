@@ -11,28 +11,6 @@ float pulse_brightness(float time, float min_val = 0.5f, float max_val = 1.0f) {
     return min_val + normalized * (max_val - min_val);
 }
 
-void CoreUI::_draw_pitch_ring(const Modulator::Ref ref, const uint32_t color, float t)
-{
-    auto& val = (ref == Modulator::A) ? _deck_a_speed : _deck_b_speed;
-
-    _ring.fill_brightness(0.25f);
-
-    if (_touched.test(Alt)) {
-        _ring.set_brightness(0.5f);
-        _ring.set_hex_color(color);
-        
-        auto steps = kSpeedSteps.size() - 1;
-        auto norm_step = std::round(steps * val.value()) / steps;
-        auto spread = 0.05f;
-        if (norm_step == 0.f) _ring.set_segment(0.f, 2.f * spread, true);
-        else if (norm_step == 1.f) _ring.set_segment(1.f - 2.f * spread, 1.f, true);
-        else _ring.set_segment(norm_step - spread, norm_step + spread, true);
-    }
-    else {
-        _ring.set_point_hex_color(color);
-        _ring.add_point(val.value(), 1.0f, true );
-    }
-}
 
 void CoreUI::_draw_loading_leds()
 {
