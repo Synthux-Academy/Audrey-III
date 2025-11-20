@@ -8,7 +8,6 @@ using namespace spotykach;
 using namespace daisysp;
 
 Core::Core():
-_driver { Driver(&(_decks[Deck::A]), &(_decks[Deck::B]), _click) },     
 _dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
 {
     _reverb_in.fill(0);
@@ -18,8 +17,6 @@ _dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
 };
   
 void Core::init(const float sample_rate, const float callback_buffer_size) {
-    _driver.init(sample_rate, callback_buffer_size);
-
     _engine.Init(sample_rate);
 
     _click.init(sample_rate);

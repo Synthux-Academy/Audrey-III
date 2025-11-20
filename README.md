@@ -27,6 +27,13 @@ I've replaced this by using daisysp::fmap to be able to get the min, max mapped.
 - Dronemode is always enabled
 - I think i moved the delayline to SDRAM. For the quick 'n dirty matter i've just parked audrey inside of spotykach, and got the message that SRAM is overflowing. I'm not very aware of how to resolve these issues, but moving at least causes the firmware to compile
 
-Commands to check if there's leftover unused code
+- I've deleted the following classes from miniaudrey
+  - deck
+    *part of the deck functionality, such as modulation, is moved a level up to the core. Since the current firmware (audrey in spotykach) will still need some difference between A side and B side, i've changed the enum to Modulator instead of Deck*
+  - driver
+    *I was in doubt wether to delete the driver class, as it also intergrates the clock. I've deleted it for now, as there are a lot of references in there for deck that i don't want to change right now. Once we'll re-include the clock, the driver class could also be returned*
+- I've deleted the functionality of CV. The functions itself are still there but they currently do nothing.
+- I left in the calibration firmware. Although maybe it makes sense to at some point create a specific hardware calibration & test firmware? 
+
 ```cppcheck --enable=style,unusedFunction --inconclusive src/ *.cpp```
 ```cppcheck --enable=all --inconclusive src/ *.cpp 2>&1 | grep -E "(class|unused|never used)"```

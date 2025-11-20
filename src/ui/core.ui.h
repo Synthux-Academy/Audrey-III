@@ -68,19 +68,14 @@ private:
 
     void _on_tick();
 
-    int _mode_color(Mode);
-    int _fx_color(Mode);
-
     float snapped_speed(const float speed);
 
     void _draw_leds();
     void _draw_loading_leds();
-    void _draw_ring(const Deck::Ref, const uint32_t color);
-    void _draw_pitch_ring(const Deck::Ref, const uint32_t color, float t);
+    void _draw_ring(const Modulator::Ref, const uint32_t color);
+    void _draw_pitch_ring(const Modulator::Ref, const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix);
-
-    void _on_play_touch(const Deck::Ref, const bool reverse);
 
     Hardware& _hw;
     Core& _core;
@@ -98,6 +93,8 @@ private:
     Hold<30> _hold_clear_a; //1.5s
     Hold<30> _hold_clear_b; //1.5s
     Hold<10>  _hold_click_mix; //250ms
+
+    MValue _fb_gain;
 
     MValue _flux_a_mix;
     MValue _grit_a_mix;
@@ -165,7 +162,7 @@ private:
         TouchedOptions
     };
     std::bitset<TouchedOptions> _touched;
-    std::bitset<Deck::Ref::Count> _pitch_quantized;
+    // std::bitset<Deck::Ref::Count> _pitch_quantized;
 
     bool _led_on;
     bool _was_tapped;

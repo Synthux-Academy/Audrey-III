@@ -7,8 +7,7 @@
 
 #include "nocopy.h"
 #include "config.h"
-
-#include "driver.h"
+#include "click.h"
 #include "modulator.h"
 #include "xfade.h"
 
@@ -39,11 +38,7 @@ public:
   
   void init(const float sample_rate, const float buffer_size);
 
-  Driver& driver() { return _driver; }
-  Deck& deck(const Deck::Ref ref) { return _decks[ref]; }
   Modulator& mod(const Modulator::Ref ref) { return _mod[ref]; }
-
-  void set_source(const Deck::Source source, const Deck::Ref deck) { _source[deck] = source; }
 
   float mix() const { return _xfade.Stage(); }
   void set_mix(const float value) { _mix = value; }
@@ -57,7 +52,8 @@ public:
 
   void set_click_mix(const float value) { _click_mix = value; }
 
-  void tick(const bool external_tick) { _driver.tick(external_tick); }
+  void tick(const bool external_tick) { // _driver.tick(external_tick); 
+    }
   void prepare();
   void process(const float* const* in, float** out, size_t size);
 
@@ -71,18 +67,12 @@ private:
   static constexpr uint8_t kNotesCount = 7;
   static constexpr uint8_t kVoxCount = 4;
 
-  std::array<Deck, Deck::Count> _decks;
-  std::array<Modulator, Deck::Count> _mod;
-  Driver                _driver;
+  std::array<Modulator, Modulator::Count> _mod;
   XFade                 _xfade;
   Click                 _click;
 
-  std::array<float, Deck::Count> _pos_mod_amnt;
-
   std::default_random_engine _rand_engine;
   std::uniform_int_distribution<uint8_t> _dice;
-
-  std::array<Deck::Source, Deck::Count> _source;
 
   Route _route;
 

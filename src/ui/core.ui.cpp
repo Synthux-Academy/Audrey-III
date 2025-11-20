@@ -22,40 +22,16 @@ void CoreUI::init() {
     _led_timer.Init();
     _startup_timer.Init();
     
-    _play_inc_a = 15;
-    _play_inc_b = 15;
-
-    _hold_clear_a.init();
-    _hold_clear_b.init();
-
     _deck_a_mix.set(.5f);
     _deck_b_mix.set(.5f);
-
-    _deck_a_feedback.set(kDefaultFeedback);
-    _deck_b_feedback.set(kDefaultFeedback);
     
-    _deck_a_speed.set(.5f);
-    _deck_b_speed.set(.5f);
+    _deck_a_feedback.set(kDefaultFeedback);
+    _deck_b_feedback.set(kDefaultFeedback); // TODO can this be removed?
+    
+    _fb_gain.set(_core._engine.feedback_gain());
 
     _click_mix.set(0.f);
-    
-    auto& deck_a = _core.deck(Deck::A);
-    auto& deck_b = _core.deck(Deck::B);
-    
-    _deck_a_pos.set(deck_a.norm_start());
-    _deck_b_pos.set(deck_b.norm_start());
 
-    _flux_a_mix.set(deck_a.fx().flux_mix());
-    _grit_a_mix.set(deck_a.fx().grit_mix());
-    _grit_a_intens.set(deck_a.fx().grit_intensity());
-    _flux_a_intens.set(deck_a.fx().flux_intensity());
-    _flux_a_fb.set(deck_a.fx().flux_fb());
-
-    _flux_b_mix.set(deck_b.fx().flux_mix());
-    _grit_b_mix.set(deck_b.fx().grit_mix());
-    _flux_b_intens.set(deck_b.fx().flux_intensity());
-    _flux_b_fb.set(deck_b.fx().flux_fb());
-    _grit_b_intens.set(deck_b.fx().grit_intensity());
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
 
@@ -66,17 +42,8 @@ void CoreUI::init() {
     _hw.SetOnRelease(on_release);
 
     auto on_tick = std::bind(&CoreUI::_on_tick, this);
-    _core.driver().set_on_tick(on_tick);
-
-    _speed_map.init();
+    // _core.driver().set_on_tick(on_tick);
 };
-
-float CoreUI::snapped_speed(const float speed)
-{
-    auto s = static_cast<float>(kSpeedSteps.size() - 1);
-    auto idx = static_cast<int>(std::clamp(std::round(speed * s), 0.f, s));
-    return kSpeedSteps[idx];
-}
 
 void CoreUI::process() 
 {
@@ -88,8 +55,9 @@ void CoreUI::process()
     _process_switches();
     _process_gate_in();
 
-    auto& deck_a = _core.deck(Deck::A);
-    auto& deck_b = _core.deck(Deck::B);
+    // TODO: map all values for audrey here
+    _core._engine.SetFeedbackGain(_fb_gain.value());
+
 
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
@@ -99,70 +67,9 @@ void CoreUI::process()
         _is_init = _startup_timer.HasPassedMs(1000);
     }
 
-    if (_hold_clear_a.process()) {
-        _hold_clear_a.end();
-        deck_a.clear_sequence();
-    }
-
-    if (_hold_clear_b.process()) {
-        _hold_clear_b.end();
-        deck_b.clear_sequence();
-    }
-
     _hold_click_mix.process();
     _core.set_click_mix(_click_mix.value());
-    deck_a.set_inout_mix(_deck_a_mix.value()); 
-    deck_a.set_feedback(_deck_a_feedback.value());
-
-    deck_b.set_inout_mix(_deck_b_mix.value());
-    deck_b.set_feedback(_deck_b_feedback.value());
-
-    if (_moved.test(Hardware::CTRL_POS_A)) {
-        deck_a.set_start(_deck_a_pos.value());
-        _moved.reset(Hardware::CTRL_POS_A);
-    }
-    if (_moved.test(Hardware::CTRL_POS_B)) {
-        deck_b.set_start(_deck_b_pos.value());
-        _moved.reset(Hardware::CTRL_POS_B);
-    }
-
-    auto& fx_a = deck_a.fx();
-    auto& fx_b = deck_b.fx();
-    fx_a.set_flux_mix(_flux_a_mix.value());
-    fx_a.set_grit_intensity(_grit_a_intens.value());
-    fx_a.set_grit_mix(_grit_a_mix.value());
-
-    fx_b.set_flux_mix(_flux_b_mix.value());
-    fx_b.set_grit_intensity(_grit_b_intens.value());
-    fx_b.set_grit_mix(_grit_b_mix.value());
-
-    fx_a.set_flux_intensity(_flux_a_intens.value());
-    fx_b.set_flux_intensity(_flux_b_intens.value());
-    fx_a.set_flux_fb(_flux_a_fb.value());
-    fx_b.set_flux_fb(_flux_b_fb.value());
-    
-    if (_moved.test(Hardware::CTRL_PITCH_A)) {
-        auto speed_a = _deck_a_speed.value();
-        if (speed_a > 0.48 && speed_a < 0.52) speed_a = .5f;
-        if (_pitch_quantized.test(Deck::A)) {
-            speed_a = snapped_speed(speed_a);
-        }
-        if (deck_a.mode() == Mode::Poly) deck_a.voxs().set_pitch(speed_a);
-        else _middle_pitch_a = deck_a.voxs().set_speed(speed_a);
-        _moved.reset(Hardware::CTRL_PITCH_A);
-    }
-
-    if (_moved.test(Hardware::CTRL_PITCH_B)) {
-        auto speed_b = _deck_b_speed.value();
-        if (speed_b > 0.48 && speed_b < 0.52) speed_b = .5f;
-        if (_pitch_quantized.test(Deck::B)) {
-            speed_b = snapped_speed(speed_b);
-        }
-        if (deck_b.mode() == Mode::Poly) deck_b.voxs().set_pitch(speed_b);
-        else _middle_pitch_b = deck_b.voxs().set_speed(speed_b);
-        _moved.reset(Hardware::CTRL_PITCH_B);
-    }
-
+  
     if(_pot_latency.is_passed()) {
         last_pot_moved_a = 99;
         last_pot_moved_b = 99;
@@ -181,86 +88,18 @@ void CoreUI::process()
 
 // Inputs ///////////////////////////////////
 void CoreUI::read_cv() {
-    auto& deck_a = _core.deck(Deck::A);
-
-    auto& val = Expose::values();
-
-    auto mix_mod_a = _hw.GetControlVoltageValue(Hardware::CV_MIX_A);
-    auto cor_mix_mod_a = _calibrator.correct(Hardware::CV_MIX_A, mix_mod_a);
-    val.miom_a = cor_mix_mod_a;
-    deck_a.inout_mix_mod_in(cor_mix_mod_a);
-
-    auto pos_size_mod_a = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_A);
-    auto cor_pos_size_mod_a = _calibrator.correct(Hardware::CV_SIZE_POS_A, pos_size_mod_a);
-    cor_pos_size_mod_a = std::round(cor_pos_size_mod_a * 1000.f) / 1000.f;
-    val.pm_a = cor_pos_size_mod_a;
-
-    deck_a.size_mod_in(cor_pos_size_mod_a);
-    deck_a.start_mod_in(cor_pos_size_mod_a);
-    
-    volatile auto raw_cv_a = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
-    volatile auto voct_a = _calibrator.correctVOctA(raw_cv_a);
-    val.so_a = voct_a;
-    auto speed_delta_a = _speed_map.bipolar_pitch2delta(voct_a);
-    deck_a.voxs().pitch_speed_mod_in(speed_delta_a);
-
-    auto& deck_b = _core.deck(Deck::B);
-
-    auto mix_mod_b = _hw.GetControlVoltageValue(Hardware::CV_MIX_B);
-    auto cor_mix_mod_b = _calibrator.correct(Hardware::CV_MIX_B, mix_mod_b);
-    val.miom_b = cor_mix_mod_b;
-    deck_b.inout_mix_mod_in(cor_mix_mod_b);
-
-    auto pos_size_mod_b = _hw.GetControlVoltageValue(Hardware::CV_SIZE_POS_B);
-    auto cor_pos_size_mod_b = _calibrator.correct(Hardware::CV_SIZE_POS_B, pos_size_mod_b);
-    cor_pos_size_mod_b = std::round(cor_pos_size_mod_b * 1000.f) / 1000.f;
-    val.pm_b = cor_pos_size_mod_b;
-    deck_b.size_mod_in(cor_pos_size_mod_b);
-    deck_b.start_mod_in(cor_pos_size_mod_b);
-
-    auto raw_cv_b = _hw.GetControlVoltageValue(Hardware::CV_V_OCT_B);
-    auto voct_b = _calibrator.correctVOctB(raw_cv_b);
-    val.so_b = voct_b;
-    auto speed_delta_b = _speed_map.bipolar_pitch2delta(voct_b);
-    deck_b.voxs().pitch_speed_mod_in(speed_delta_b);
-
-    auto mix_mod = _hw.GetControlVoltageValue(Hardware::CV_CROSSFADE);
-    auto cor_mix_mod = _calibrator.correct(Hardware::CV_CROSSFADE, mix_mod);
-    val.cf = cor_mix_mod;
-    _core.mix_mod_in(cor_mix_mod);
+   
 }
 void CoreUI::_process_gate_in()
 { 
-    auto a_high = _hw.GetGateInputAState();
-    if (a_high && !_gate_in.test(0)) {
-        _gate_a_latency.start();
-    }
-    _gate_in.set(0, a_high);
-    if (_gate_a_latency.is_passed() && _gate_in.test(0)) {
-        auto e = make_event();
-        _core.deck(Deck::A).trigger(&e);
-    }
     
-    auto b_high = _hw.GetGateInputBState();
-    if (b_high && !_gate_in.test(1)) {
-        _gate_b_latency.start();
-    }
-    _gate_in.set(1, b_high);
-    if (_gate_b_latency.is_passed() && _gate_in.test(1)) {
-        auto e = make_event();
-        _core.deck(Deck::B).trigger(&e);
-    } 
 }
 
 // Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
-    auto& deck_a = _core.deck(Deck::A); 
-    auto& deck_b = _core.deck(Deck::B);
 
     auto is_alt_touched = _touched.test(Alt);
-    auto fx_a_touched = _touched.test(FluxA) || _touched.test(GritA);
-    auto fx_b_touched = _touched.test(FluxB) || _touched.test(GritB);
 
     while(!_ui_queue.IsQueueEmpty())
     {
@@ -270,98 +109,34 @@ void CoreUI::_process_ui_queue()
             _moved.set(event.asPotMoved.id);
             switch (event.asPotMoved.id) {
                 // DECK A //////////////////////////////////////
-                case Hardware::CTRL_SOS_A: {
-                    _flux_a_mix.process(val, _touched.test(FluxA));
-                    _grit_a_mix.process(val, _touched.test(GritA));
-                    _click_mix.process(val, !fx_a_touched && _hold_click_mix.passed());
-                    _deck_a_mix.process(val, !fx_a_touched && !is_alt_touched && !_hold_click_mix.is_holding());
-                    _deck_a_feedback.process(val, !fx_a_touched && is_alt_touched && !_hold_click_mix.is_holding());
-                    break;
-                }
+                case Hardware::CTRL_SOS_A: break;
 
-                case Hardware::CTRL_SIZE_A:
-                    _core._engine.SetReverbFeedback(val);
-                    deck_a.set_size(val);
-                    break;
+                case Hardware::CTRL_SIZE_A: _core._engine.SetReverbFeedback(val); break;
 
-                case Hardware::CTRL_POS_A:
-                    _core._engine.SetReverbMix(val);
-                    _deck_a_pos.process(val, !fx_a_touched);
-                    _flux_a_fb.process(val, _touched.test(FluxA));
-                    break;
+                case Hardware::CTRL_POS_A: _core._engine.SetReverbMix(val); break;
 
-                case Hardware::CTRL_ENV_A: 
-                    _core._engine.SetStringPitch(val);
-                    deck_a.voxs().set_shape(val);
-                    break;
+                case Hardware::CTRL_ENV_A:  _core._engine.SetStringPitch(val); break;
 
-                case Hardware::CTRL_PITCH_A: {
-                    _core._engine.SetFeedbackDelay(val);
-                    if (!_is_init) break;
-                    _flux_a_intens.process(val, _touched.test(FluxA));
-                    _grit_a_intens.process(val, _touched.test(GritA));
-                    _deck_a_speed.process(val, !fx_a_touched);
-                    if (!fx_a_touched) {
-                        _pitch_quantized.set(Deck::A, _touched.test(Alt));
-                    }
-                    break;
-                }
+                case Hardware::CTRL_PITCH_A: _core._engine.SetFeedbackDelay(val); break;
 
-                case Hardware::CTRL_MODFREQ_A: 
-                    _core.mod(Modulator::A).set_speed_norm(val);
-                    break;
+                case Hardware::CTRL_MODFREQ_A:  _core.mod(Modulator::A).set_speed_norm(val); break;
 
-                case Hardware::CTRL_MOD_AMT_A: 
-                    _core.mod(Modulator::A).set_amp_norm(val);
-                    break;
+                case Hardware::CTRL_MOD_AMT_A:  _core.mod(Modulator::A).set_amp_norm(val); break;
 
                 // DECK B //////////////////////////////////////
-                case Hardware::CTRL_SOS_B: {
-                    _flux_b_mix.process(val, _touched.test(FluxB));
-                    _grit_b_mix.process(val, _touched.test(GritB));
-                    _deck_b_mix.process(val, !fx_b_touched && !is_alt_touched);
-                    _deck_b_feedback.process(val, !fx_b_touched && is_alt_touched);
-                    break;
-                }
+                case Hardware::CTRL_SOS_B: break;
 
-                case Hardware::CTRL_SIZE_B: 
-                    _core._engine.SetFeedbackHPFCutoff(val);
-                    break;
+                case Hardware::CTRL_SIZE_B:  _core._engine.SetFeedbackHPFCutoff(val); break;
 
-                case Hardware::CTRL_POS_B: 
-                    _core._engine.SetFeedbackLPFCutoff(val);
-                    break;
+                case Hardware::CTRL_POS_B:  _core._engine.SetFeedbackLPFCutoff(val); break;
 
-                case Hardware::CTRL_ENV_B: 
-                    _core._engine.SetShape(val);
-                    deck_b.voxs().set_shape(val);
-                    break;
+                case Hardware::CTRL_ENV_B:  _core._engine.SetShape(val); break;
                 
-                case Hardware::CTRL_PITCH_B: {
-                    _core._engine.SetFeedbackGain(val);
-                    if (!_is_init) break;
-                    _flux_b_intens.process(val, _touched.test(FluxB));
-                    _grit_b_intens.process(val, _touched.test(GritB));
+                case Hardware::CTRL_PITCH_B: _fb_gain.process(val, true); break;
 
-                    auto no_fx_b_touched = !_touched.test(FluxB) && !_touched.test(GritB);
-                    _deck_b_speed.process(val, no_fx_b_touched);
-                    if (no_fx_b_touched) {
-                        _pitch_quantized.set(Deck::B, _touched.test(Alt));
-                    }
-                    break;
-                }
-
-                case Hardware::CTRL_MODFREQ_B: 
-                    _core.mod(Modulator::B).set_speed_norm(val);
-                    break;
-
-                case Hardware::CTRL_MOD_AMT_B: 
-                    _core.mod(Modulator::B).set_amp_norm(val);
-                    break;
-
-                case Hardware::CTRL_CROSSFADE:
-                    _core.set_mix(val);
-                    break;
+                case Hardware::CTRL_MODFREQ_B:  _core.mod(Modulator::B).set_speed_norm(val); break;
+                case Hardware::CTRL_MOD_AMT_B:  _core.mod(Modulator::B).set_amp_norm(val); break;
+                case Hardware::CTRL_CROSSFADE: _core.set_mix(val); break;
             }
 
             _pot_latency.start();
@@ -400,8 +175,6 @@ void CoreUI::_process_midi()
 // Switchess ////////////////////////////////
 void CoreUI::_process_switches() 
 {
-    auto& deck_a = _core.deck(Deck::A);
-    auto& deck_b = _core.deck(Deck::B);
 
     // construct into 8-bit set from inverted bitmask state
     // (all inputs are inverted due to pullups)
@@ -425,13 +198,10 @@ void CoreUI::_process_switches()
     }
 
     // Mode A switch
-    if(sr1.test(6))         deck_a.set_mode(Mode::Chord);
-    else if(sr1.test(7))    deck_a.set_mode(Mode::Mono);
-    else                    deck_a.set_mode(Mode::Poly);
+    // if(sr1.test(6))         deck_a.set_mode(Mode::Chord);
+    // else if(sr1.test(7))    deck_a.set_mode(Mode::Mono);
+    // else                    deck_a.set_mode(Mode::Poly);
 
-    // Size/Pos A switch
-    deck_a.set_start_mod_on(sr1.test(5) || !sr1.test(4));
-    deck_a.set_size_mod_on(sr1.test(4) || !sr1.test(5));
 
     // Mod B Type switch
     auto& mod_b = _core.mod(Modulator::B);
@@ -444,15 +214,6 @@ void CoreUI::_process_switches()
         else mod_b.set_lfo_type(LFO::Type::sine);
     }
 
-    // Mode B switch
-    if(sr2.test(2))         deck_b.set_mode(Mode::Chord);
-    else if(sr2.test(3))    deck_b.set_mode(Mode::Mono);
-    else                    deck_b.set_mode(Mode::Poly);
-
-    // Size/Pos B switch
-    deck_b.set_start_mod_on(sr2.test(1) || !sr2.test(0));
-    deck_b.set_size_mod_on(sr2.test(0) || !sr2.test(1));
-
     // Manual tempo tap switch
     if(sr2.test(6)) {
         if (_was_tapped) return;
@@ -464,20 +225,10 @@ void CoreUI::_process_switches()
         }
         
         if (_touched.test(Alt)) {
-            _core.driver().toggle_external_sync();
+            // _core.driver().toggle_external_sync();
         } 
-        else if (_touched.test(GritA)) {
-            deck_a.fx().switch_mode();
-            _grit_a_intens.set(deck_a.fx().grit_intensity());
-            _grit_a_mix.set(deck_a.fx().grit_mix());
-        } 
-        else if (_touched.test(GritB)) {
-            deck_b.fx().switch_mode();
-            _grit_b_intens.set(deck_b.fx().grit_intensity());
-            _grit_b_mix.set(deck_b.fx().grit_mix());
-        }
         else {
-            _core.driver().tap();
+            // _core.driver().tap();
             if (!_hold_click_mix.is_holding()) {
                 _hold_click_mix.begin();
             }
@@ -494,16 +245,7 @@ void CoreUI::_process_switches()
 }
 
 // LEDs /////////////////////////////////////
-void CoreUI::show_rec() {
-    static auto led_count = 0;
-    if (_led_on) {
-        led_count ++;
-        if (led_count == 10) {
-            _led_on = false;
-            led_count = 0;
-        }
-    }
-}
+
 void CoreUI::_on_tick() 
 {
     _led_on = true;
@@ -512,73 +254,34 @@ void CoreUI::_on_tick()
 // PADs /////////////////////////////////////
 void CoreUI::_on_pad_touch(Hardware::Pad pad) 
 {
-    auto& driver = _core.driver();
-    auto& deck_a = _core.deck(Deck::A);
-    auto& deck_b = _core.deck(Deck::B);
     auto is_alt_touched = _touched.test(Alt);
     last_pot_moved_a = 99;
     last_pot_moved_b = 99;
 
     using P = Hardware::Pad;
     switch (pad) {
-        case P::PlayA: _on_play_touch(Deck::A, false); break;
+        case P::PlayA: break;
             
-        case P::RevA: _on_play_touch(Deck::A, true); break;
+        case P::RevA: break;
 
-        case P::FluxA: 
-            _touched.set(FluxA);
-            if (is_alt_touched) {
-                deck_a.fx().toggle_flux_lock();
-            } else {
-                deck_a.fx().set_flux_on(true);
-            }
-            break;
+        case P::FluxA: break;
 
-        case P::GritA: 
-            _touched.set(GritA);
-            if (is_alt_touched) {
-                deck_a.fx().toggle_grit_lock();
-            }  else {
-                deck_a.fx().set_grit_on(true);
-            }
-            break;
+        case P::GritA: break;
             
-        case P::PlayB: _on_play_touch(Deck::B, false); break;
+        case P::PlayB: break;
 
-        case P::RevB: _on_play_touch(Deck::B, true); break;
+        case P::RevB: break;
         
-        case P::FluxB: 
-            _touched.set(FluxB);
-             if (is_alt_touched) {
-                deck_b.fx().toggle_flux_lock();
-            } else {
-                deck_b.fx().set_flux_on(true);
-            }
-            break;
+        case P::FluxB: break;
 
-        case P::GritB:
-            _touched.set(GritB);
-            if (is_alt_touched) {
-                deck_b.fx().toggle_grit_lock();
-            } 
-            else {
-                deck_b.fx().set_grit_on(true);
-            }
-            break;
+        case P::GritB: break;
 
         case P::SeqA: {
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.previous();
                 return;
             }
-            if (is_alt_touched) {
-                driver.toggle_sequence_armed(Deck::A);
-                _hold_clear_a.begin();
-            }
-            else {
-                auto e = make_event();
-                deck_a.trigger(&e);
-            }
+           
             break;
         }
         case P::SeqB: {
@@ -586,24 +289,11 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
                 _calibrator.next();
                 return;
             }
-            if (is_alt_touched) {
-                driver.toggle_sequence_armed(Deck::B);
-                _hold_clear_b.begin();
-            }
-            else {
-                auto e = make_event();
-                deck_b.trigger(&e);    
-            }
+           
             break;
         }
         case P::Alt: 
             _touched.set(Alt);
-            if (deck_a.track().is_recording()) {
-                driver.set_sequence_armed(false, Deck::A);
-            }
-            if (deck_b.track().is_recording()) {
-                driver.set_sequence_armed(false, Deck::B);
-            }
             break;
 
         case P::Spot:
@@ -620,38 +310,28 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 {   
 
     using P = Hardware::Pad;
-    auto& deck_a = _core.deck(Deck::A);
     _core._engine.NoteOff();
     switch (pad) {
-        case P::SeqA: 
-            _hold_clear_a.end();
-            break;
-
-        case P::SeqB:
-            _hold_clear_b.end();
-            break;
+        case P::SeqA: break;
+        case P::SeqB: break;
 
         case P::FluxA:
             _touched.reset(FluxA);
-            _core.deck(Deck::A).fx().set_flux_on(false);
             last_pot_moved_a = 99;
             break;
 
         case P::GritA:
             _touched.reset(GritA);
-            _core.deck(Deck::A).fx().set_grit_on(false);
             last_pot_moved_a = 99;
             break;
 
         case P::FluxB:
             _touched.reset(FluxB);
-            _core.deck(Deck::B).fx().set_flux_on(false);
             last_pot_moved_b = 99;
             break;
 
         case P::GritB:
             _touched.reset(GritB);
-            _core.deck(Deck::B).fx().set_grit_on(false);
             last_pot_moved_b = 99;
             break;
 
@@ -664,25 +344,6 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         default: break;
     }
 };
-void CoreUI::_on_play_touch(const Deck::Ref ref, const bool reverse)
-{
-    auto& deck = _core.deck(ref);
-    if (_touched.test(Alt)) {
-        auto src = reverse ? Deck::Source::internal : Deck::Source::external;
-        _core.set_source(src, ref);
-        deck.toggle_recording();
-    }
-    else {
-        deck.disarm();
-        if(!deck.track().is_recording() && deck.is_empty()) {
-            (ref == Deck::A ? _alt_blink_count_a : _alt_blink_count_b) = 4; // blink.2 times
-        }
-        if (!deck.is_playing() || deck.is_reverse() == reverse) {
-            _core.driver().toggle_play(ref);
-        }
-        deck.set_reverse(reverse);
-    }
-}
 
 // Calibration //////////////////////////////
 void CoreUI::calibrate(const bool recalibrate) {

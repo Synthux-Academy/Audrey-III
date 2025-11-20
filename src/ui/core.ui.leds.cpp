@@ -11,9 +11,9 @@ float pulse_brightness(float time, float min_val = 0.5f, float max_val = 1.0f) {
     return min_val + normalized * (max_val - min_val);
 }
 
-void CoreUI::_draw_pitch_ring(const Deck::Ref ref, const uint32_t color, float t)
+void CoreUI::_draw_pitch_ring(const Modulator::Ref ref, const uint32_t color, float t)
 {
-    auto& val = (ref == Deck::A) ? _deck_a_speed : _deck_b_speed;
+    auto& val = (ref == Modulator::A) ? _deck_a_speed : _deck_b_speed;
 
     _ring.fill_brightness(0.25f);
 
@@ -66,8 +66,8 @@ void CoreUI::_draw_loading_leds()
     };
 
     if(t > totalFadeInTime) {
-        _draw_ring(Deck::A, _mode_color(_core.deck(Deck::A).mode()));
-        _draw_ring(Deck::B, _mode_color(_core.deck(Deck::B).mode()));
+        _draw_ring(Modulator::A, 0xffffff);
+        _draw_ring(Modulator::B, 0xffffff);
     }
 }
 
@@ -81,12 +81,10 @@ void CoreUI::_draw_leds()
     static float t = 0.0f;
     t += 0.002f;
 
-    int mode_color_a = _mode_color(_core.deck(Deck::A).mode());    
-    auto cycle_a_color = _core.mod(Modulator::A).type() == Modulator::Type::Follow ? mode_color_a : 0xffffff;
+    auto cycle_a_color = _core.mod(Modulator::A).type() == Modulator::Type::Follow ? 0xff2255 : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
 
-    int mode_color_b = _mode_color(_core.deck(Deck::B).mode());
-    auto cycle_b_color = _core.mod(Modulator::B).type() == Modulator::Type::Follow ? mode_color_b : 0xffffff;
+    auto cycle_b_color = _core.mod(Modulator::B).type() == Modulator::Type::Follow ? 0xff2255 : 0xffffff;
     _hw.leds.Set(Hardware::LED_CYCLE_B, cycle_b_color, _lfo_b);
 
     switch (_core.route()) {
@@ -96,17 +94,15 @@ void CoreUI::_draw_leds()
     }
 
     if(_led_on) {
-        auto clock_color = _core.driver().is_external_sync() ? 0xff0000 : 0xffffff;
+        // auto clock_color = _core.driver().is_external_sync() ? 0xff0000 : 0xffffff;
+        auto clock_color =  0xffffff;
         _hw.leds.Set(Hardware::LED_CLOCK_IN, clock_color, 1.0f);
     }
 
     // RINGS ////////////////////////////////////////////////
     
-    _draw_ring(Deck::A, mode_color_a);
-    _draw_ring(Deck::B, mode_color_b);
-
-    auto& deck_a = _core.deck(Deck::A);
-    auto& deck_b = _core.deck(Deck::B);
+    _draw_ring(Modulator::A, 0xff2255);
+    _draw_ring(Modulator::B, 0xff2255);
     
     if (_blink_timer.HasPassedMs(200)) {
         _show_rec_a = !_show_rec_a;
@@ -115,56 +111,6 @@ void CoreUI::_draw_leds()
         _alt_blink_count_b = _alt_blink_count_b > 0 ? _alt_blink_count_b - 1 : 0;
 
         _blink_timer.Restart();
-    }
-
-    if (_hold_clear_a.is_holding()) {
-        _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _hold_clear_a.inidcate() ? 1.f : 0.f);
-    }
-    else if (deck_a.is_armed()) {
-        if (_core.deck(Deck::A).is_recording()) {
-            _show_rec_a = true;
-        }
-
-        if (deck_a.is_reverse()) {
-            _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
-        }
-
-        if (_show_rec_a) {
-            _hw.leds.Set(Hardware::LED_PLAY_A, 0xff0000, pulse_brightness(t, 0.5f, 0.8f));
-        }
-    }
-    else if (deck_a.is_playing()) {
-        if (deck_a.is_reverse()) {
-            _hw.leds.Set(Hardware::LED_REV_A, mode_color_a);
-        }
-        else {
-            _hw.leds.Set(Hardware::LED_PLAY_A, mode_color_a);
-        }
-    }
-
-    if (_hold_clear_b.is_holding()) {
-        _hw.leds.Set(Hardware::LED_PLAY_B, 0xffffff, _hold_clear_b.inidcate() ? 1.f : 0.f);
-    }
-    else if (deck_b.is_armed()) {
-        if (deck_b.is_recording()) {
-            _show_rec_b = true;
-        }
-
-        if (deck_b.is_reverse()) {
-            _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
-        }
-
-        if (_show_rec_b) {
-            _hw.leds.Set(Hardware::LED_PLAY_B, 0xff0000, pulse_brightness(t, 0.5f, 0.8f));
-        }
-    }
-    else if (deck_b.is_playing()) {
-        if (deck_b.is_reverse()) {
-            _hw.leds.Set(Hardware::LED_REV_B, mode_color_b);
-        }
-        else {
-            _hw.leds.Set(Hardware::LED_PLAY_B, mode_color_b);
-        }
     }
 
     if (_alt_blink_count_a > 0 && _alt_blink_count_a % 2) {
@@ -176,18 +122,10 @@ void CoreUI::_draw_leds()
         _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
     }
 }
-void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
+void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
 {
-    auto& deck = _core.deck(ref);
-    auto& buff = deck.buffer();
-    auto offset = buff.norm_window_offset();
-    auto size = buff.norm_window_size();
-
-    auto fluxPad = (ref == Deck::A) ? FluxA : FluxB;
-    auto gritPad = (ref == Deck::A) ? GritA : GritB;
-    uint16_t last_pot = (ref == Deck::A) ? last_pot_moved_a : last_pot_moved_b;
+    uint16_t last_pot = (ref == Modulator::A) ? last_pot_moved_a : last_pot_moved_b;
     auto fx_touched = _touched.test(FluxA) || _touched.test(GritA);
-    uint16_t CTRL_SOS =  (ref == Deck::A) ? Hardware::CTRL_SOS_A  : Hardware::CTRL_SOS_B;
 
     _ring.clear();
     _ring.set_hex_color(color);
@@ -217,15 +155,6 @@ void CoreUI::_draw_ring(const Deck::Ref ref, const uint32_t color)
         _ring.set_segment(0.0f, 0.999f);
     }
 
-    auto led_ref = ref == Deck::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
+    auto led_ref = ref == Modulator::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
     _ring.apply(_hw, led_ref);
-}
-
-int CoreUI::_mode_color(Mode mode)
-{
-    switch (mode) {
-        case Mode::Poly:    return kSliceColor;
-        case Mode::Chord:   return kDriftColor;
-        default:            return kReelColor;
-    };
 }

@@ -61,6 +61,8 @@ class Engine {
 
         void Process(float in, float &outL, float &outR);
 
+        float feedback_gain() const { return fb_gain_; };
+
     private:
 
         // long enough for 250ms at 48kHz

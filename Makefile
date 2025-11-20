@@ -25,6 +25,7 @@ BOOT_BIN = bootloader-spotykach-v2.bin
 C_INCLUDES = -Isrc/ -Ilib/
 C_USR_FLAGS = -ffast-math -funroll-loops
 C_DEFS += -DINFS_LOG_TARGET=daisy::LOGGER_EXTERNAL
+C_DEFS += -DMINI_AUDREY_BUILD
 
 CPP_SOURCES = \
 	main.cpp \
