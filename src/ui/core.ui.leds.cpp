@@ -59,11 +59,8 @@ void CoreUI::_draw_leds()
     static float t = 0.0f;
     t += 0.002f;
 
-    auto cycle_a_color = _core.mod(Modulator::A).type() == Modulator::Type::Follow ? 0xff2255 : 0xffffff;
-    _hw.leds.Set(Hardware::LED_CYCLE_A, cycle_a_color, _lfo_a);
-
-    auto cycle_b_color = _core.mod(Modulator::B).type() == Modulator::Type::Follow ? 0xff2255 : 0xffffff;
-    _hw.leds.Set(Hardware::LED_CYCLE_B, cycle_b_color, _lfo_b);
+    _hw.leds.Set(Hardware::LED_CYCLE_A, 0xffffff, _lfo_a);
+    _hw.leds.Set(Hardware::LED_CYCLE_B, 0xffffff, _lfo_b);
 
     switch (_core.route()) {
         case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xffffff, 1.f); break;
@@ -91,6 +88,15 @@ void CoreUI::_draw_leds()
         _blink_timer.Restart();
     }
 
+    if(_touched.test(SeqA)) {
+        // show all things we can patch to.
+        _hw.leds.Set(Hardware::LED_DRIFT_A, 0xffffff, _core._engine.body_mod());
+        _hw.leds.Set(Hardware::LED_ORBIT_A, 0xfffff, _core._engine.lpf_mod());
+        _hw.leds.Set(Hardware::LED_REV_A, 0xffffff, _core._engine.reverb_mod());
+        _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _core._engine.frequency_mod());
+        _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff, _core._engine.reverb_mod());
+    }
+
     if (_alt_blink_count_a > 0 && _alt_blink_count_a % 2) {
         _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff);
     } else if (_alt_blink_count_b > 0 && _alt_blink_count_b % 2) {
@@ -102,7 +108,6 @@ void CoreUI::_draw_leds()
 }
 void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
 {
-    uint16_t last_pot = (ref == Modulator::A) ? last_pot_moved_a : last_pot_moved_b;
 
     _ring.clear();
     _ring.set_hex_color(color);
@@ -113,8 +118,8 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
     t += 0.0005f; 
 
     // TODO: move this to a regular function
-    auto show_value_point = [&](MValue& m_value, uint16_t ctrl) {
-        if (!m_value.is_tracking() && last_pot == ctrl) {
+    auto show_value_point = [&](MValue& m_value, uint16_t ctrl, bool show_value = false, uint32_t color = 0xffffff) {
+        if (!m_value.is_tracking() && last_pot_moved == ctrl) {
             _ring.set_brightness(pulse_brightness(t, 0.5f, 0.8f)); 
             _ring.set_hex_color(0xff0000);
             if(m_value.in_value() > m_value.value()) {
@@ -124,8 +129,21 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
             }
             _ring.set_brightness(1.0f); 
             _ring.set_segment(m_value.in_value(), m_value.in_value() + 0.01f); 
+        } else if(show_value) {
+            _ring.set_point_hex_color(color);
+            _ring.add_point(m_value.value(), 1.0f); 
         }
     };
+
+    switch(last_pot_moved) {
+        case Hardware::CTRL_POS_A:
+            if(_touched.test(SeqA)) {
+                show_value_point(_synth_reverb_mod, Hardware::CTRL_POS_A, true, 0x0000ff);
+            } 
+            show_value_point(_synth_reverb_mix, Hardware::CTRL_POS_A, true);
+                
+            break;
+    }
     
     if(!_leds_loaded) {
         _ring.set_hex_color(color);

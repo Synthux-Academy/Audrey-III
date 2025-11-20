@@ -92,8 +92,7 @@ void CoreUI::process()
     _core.set_click_mix(_click_mix.value());
   
     if(_pot_latency.is_passed()) {
-        last_pot_moved_a = 99;
-        last_pot_moved_b = 99;
+        last_pot_moved = 99;
     }
 
     // The LED refresh should run at least 200Hz for temporal dithering,
@@ -180,8 +179,7 @@ void CoreUI::_process_ui_queue()
 
             _pot_latency.start();
 
-            if (event.asPotMoved.id <= Hardware::CTRL_ENV_A) last_pot_moved_a = event.asPotMoved.id;
-            else if (event.asPotMoved.id <= Hardware::CTRL_ENV_B) last_pot_moved_b = event.asPotMoved.id;
+            last_pot_moved = event.asPotMoved.id;
         }
     }
 }
@@ -275,8 +273,7 @@ void CoreUI::_process_switches()
     }
     else {
         if(_was_tapped) {
-            last_pot_moved_a = 99;
-            last_pot_moved_b = 99;
+            last_pot_moved = 99;
         }
         _was_tapped = false;
         _hold_click_mix.end();   
@@ -293,8 +290,7 @@ void CoreUI::_on_tick()
 // PADs /////////////////////////////////////
 void CoreUI::_on_pad_touch(Hardware::Pad pad) 
 {
-    last_pot_moved_a = 99;
-    last_pot_moved_b = 99;
+    last_pot_moved = 99;
 
     using P = Hardware::Pad;
     switch (pad) {
@@ -350,37 +346,16 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 {   
 
     using P = Hardware::Pad;
+    
     _core._engine.NoteOff();
     switch (pad) {
-        case P::SeqA: break;
-        case P::SeqB: break;
-
-        case P::FluxA:
-            _touched.reset(FluxA);
-            last_pot_moved_a = 99;
-            break;
-
-        case P::GritA:
-            _touched.reset(GritA);
-            last_pot_moved_a = 99;
-            break;
-
-        case P::FluxB:
-            _touched.reset(FluxB);
-            last_pot_moved_b = 99;
-            break;
-
-        case P::GritB:
-            _touched.reset(GritB);
-            last_pot_moved_b = 99;
-            break;
-
-        case P::Alt: 
-            _touched.reset(Alt);
-            last_pot_moved_a = 99;
-            last_pot_moved_b = 99;
-            break;
-        
+        case P::SeqA: _touched.reset(SeqA); break;
+        case P::SeqB: _touched.reset(SeqB); break;
+        case P::FluxA: _touched.reset(FluxA); break;
+        case P::GritA: _touched.reset(GritA); break;
+        case P::FluxB: _touched.reset(FluxB); break;
+        case P::GritB: _touched.reset(GritB); break;
+        case P::Alt: _touched.reset(Alt); break;
         default: break;
     }
 };

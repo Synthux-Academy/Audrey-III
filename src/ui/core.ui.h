@@ -85,8 +85,7 @@ private:
     std::bitset<Hardware::CTRL_LAST> _init;
     std::bitset<Hardware::CTRL_LAST> _moved;
 
-    uint16_t last_pot_moved_a = 99;
-    uint16_t last_pot_moved_b = 99;
+    uint16_t last_pot_moved = 99;
 
     Hold<30> _hold_clear_a; //1.5s
     Hold<30> _hold_clear_b; //1.5s
