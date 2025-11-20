@@ -125,7 +125,6 @@ void CoreUI::_draw_leds()
 void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
 {
     uint16_t last_pot = (ref == Modulator::A) ? last_pot_moved_a : last_pot_moved_b;
-    auto fx_touched = _touched.test(FluxA) || _touched.test(GritA);
 
     _ring.clear();
     _ring.set_hex_color(color);
@@ -135,6 +134,7 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
     static float t = 0.0f;
     t += 0.0005f; 
 
+    // TODO: move this to a regular function
     auto show_value_point = [&](MValue& m_value, uint16_t ctrl) {
         if (!m_value.is_tracking() && last_pot == ctrl) {
             _ring.set_brightness(pulse_brightness(t, 0.5f, 0.8f)); 

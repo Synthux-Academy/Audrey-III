@@ -65,8 +65,6 @@ void TickCallback(void* data) {
 	auto newState = impl.read_clock();
 	if (newState && !state) impl.tick(true);
 	state = newState;
-
-    impl.ui().show_rec();
 };
 
 //According to GetPClk2Freq docs, timers run at the frequency twice faster

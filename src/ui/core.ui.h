@@ -29,8 +29,6 @@ public:
     void process();
     void read_cv();
 
-    void show_rec();
-
     void set_lfo(const float a, const float b)  {
         _lfo_a = a;
         _lfo_b = b;

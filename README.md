@@ -28,6 +28,11 @@ I've replaced this by using daisysp::fmap to be able to get the min, max mapped.
 - I think i moved the delayline to SDRAM. For the quick 'n dirty matter i've just parked audrey inside of spotykach, and got the message that SRAM is overflowing. I'm not very aware of how to resolve these issues, but moving at least causes the firmware to compile
 
 - I've deleted the following classes from miniaudrey
+  - vox
+  - generator
+  - drifter
+  - track
+    *had to comment out some references in the buffer.sdram. should revisit this at a later point*
   - deck
     *part of the deck functionality, such as modulation, is moved a level up to the core. Since the current firmware (audrey in spotykach) will still need some difference between A side and B side, i've changed the enum to Modulator instead of Deck*
   - driver

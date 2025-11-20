@@ -5,7 +5,6 @@
 #include "daisy_seed.h"
 #include "nocopy.h"
 #include "config.h"
-#include "../core/track.h"
 
 namespace spotykach {
 
@@ -27,8 +26,8 @@ public:
     float* sourceBuffer();
     size_t sourceBufferSize();
 
-    Event* track_buffer_a() const;
-    Event* track_buffer_b() const;
+    // Event* track_buffer_a() const;
+    // Event* track_buffer_b() const;
 
     size_t* slices_a() const;
     size_t* slices_b() const;

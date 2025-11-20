@@ -41,7 +41,7 @@ void CoreUI::init() {
     _hw.SetOnTouch(on_touch);
     _hw.SetOnRelease(on_release);
 
-    auto on_tick = std::bind(&CoreUI::_on_tick, this);
+    // auto on_tick = std::bind(&CoreUI::_on_tick, this);
     // _core.driver().set_on_tick(on_tick);
 };
 
@@ -98,8 +98,6 @@ void CoreUI::_process_gate_in()
 // Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
-
-    auto is_alt_touched = _touched.test(Alt);
 
     while(!_ui_queue.IsQueueEmpty())
     {
@@ -254,7 +252,6 @@ void CoreUI::_on_tick()
 // PADs /////////////////////////////////////
 void CoreUI::_on_pad_touch(Hardware::Pad pad) 
 {
-    auto is_alt_touched = _touched.test(Alt);
     last_pot_moved_a = 99;
     last_pot_moved_b = 99;
 

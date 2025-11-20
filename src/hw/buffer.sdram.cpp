@@ -17,8 +17,8 @@ static size_t DSY_SDRAM_BSS _slices_b[kMaxSlicePointCount];
 // static float DSY_SDRAM_BSS _srcBuf3L[kSourceBufferLength];
 // static float DSY_SDRAM_BSS _srcBuf3R[kSourceBufferLength];
 
-static Event DSY_SDRAM_BSS _trackBufA[Track::kLength];
-static Event DSY_SDRAM_BSS _trackBufB[Track::kLength];
+// static Event DSY_SDRAM_BSS _trackBufA[Track::kLength];
+// static Event DSY_SDRAM_BSS _trackBufB[Track::kLength];
 
 static constexpr size_t _srcBufsCount = kDecksCount * kBuffersPerDeckCount * kChannelsCount;
 static float* _srcBufs[_srcBufsCount] = {
@@ -52,15 +52,15 @@ size_t SDRAMBuffer::sourceBufferSize()
     return kSourceBufferLength;
 }
 
-Event* SDRAMBuffer::track_buffer_a() const 
-{ 
-    return _trackBufA; 
-}
+// Event* SDRAMBuffer::track_buffer_a() const 
+// { 
+//     return _trackBufA; 
+// }
 
-Event* SDRAMBuffer::track_buffer_b() const 
-{ 
-    return _trackBufB; 
-}
+// Event* SDRAMBuffer::track_buffer_b() const 
+// { 
+//     return _trackBufB; 
+// }
 
 size_t* SDRAMBuffer::slices_a() const
 {
