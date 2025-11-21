@@ -17,6 +17,7 @@
 #include "calibrator.h"
 #include "time.iterval.h"
 #include "led.ring.h"
+#include "../core/mparam.h"
 
 namespace spotykach { 
 
@@ -60,6 +61,7 @@ private:
     void _process_midi();
     void _process_switches();
     void _process_gate_in();
+    void _process_modulator_pads(auto &param, float val);
 
     void _on_pad_touch(Hardware::Pad pad);
     void _on_pad_release(Hardware::Pad pad);
@@ -91,7 +93,7 @@ private:
     Hold<30> _hold_clear_b; //1.5s
     Hold<10>  _hold_click_mix; //250ms
 
-    MValue _synth_frequency;
+    
     MValue _synth_frequency_mod;
     MValue _synth_feedback;
     MValue _synth_feedback_mod;

@@ -7,11 +7,15 @@
 #include "biquad.h"
 #include "KarplusString.h"
 #include "env.h"
+#include "mparam.h"
 
 #ifdef __arm__
 #include <dev/sdram.h>
 #endif
 
+using namespace spotykach;
+
+// TODO change namespace
 namespace infrasonic {
 namespace FeedbackSynth {
 
@@ -21,7 +25,7 @@ class Engine {
         Engine() = default;
         ~Engine() = default;
 
-        void Init(const float sample_rate);
+        void Init(const float sample_rate, ParameterManager* params);
 
         void set_frequency(const float norm);
 
@@ -67,23 +71,6 @@ class Engine {
 
         void SetBodyModulationAmount(const float norm);
 
-        float frequency() const { return _p_frequency; };
-        float feedback() const { return _p_feedback; };
-        float body() const { return _p_body; };
-        float lpf() const { return _p_lpf; };
-        float hpf() const { return _p_hpf; };
-        float reverb() const { return _p_reverb_mix; };
-        float reverb_decay() const { return _p_reverb_decay; };
-
-        float frequency_mod() const { return _p_frequency_mod; };
-        float feedback_mod() const { return _p_feedback_mod; };
-        float body_mod() const { return _p_body_mod; };
-        float lpf_mod() const { return _p_lpf_mod; };
-        float hpf_mod() const { return _p_hpf_mod; };
-        float reverb_mod() const { return _p_reverb_mod; };
-        float reverb_decay_mod() const { return _p_reverb_decay_mod; };
-
-        void set_frequency_mod(const float val) { _p_frequency_mod = val; };
         void set_feedback_mod(const float val) { _p_feedback_mod = val; };
         void set_body_mod(const float val) { _p_body_mod = val; };
         void set_lpf_mod(const float val) { _p_lpf_mod = val; };
@@ -92,13 +79,15 @@ class Engine {
         void set_reverb_decay_mod(const float val) { _p_reverb_decay_mod = val; };
         
     private:
+        ParameterManager* params_;
         // should be stored somewhere else
         float _lfo1 = 0.0f;
         float _lfo2 = 0.0f;
 
         // parameters in floats
-        float _p_frequency;
-        float _p_frequency_mod;
+        // Parameter _p_frequency;
+        
+        // TODO use the new param for this!
         float _p_feedback;
         float _p_feedback_mod;
         float _p_body;

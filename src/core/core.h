@@ -12,6 +12,7 @@
 #include "xfade.h"
 
 #include "FeedbackSynthEngine.h"
+#include "mparam.h"
 
 using infrasonic::FeedbackSynth::Engine;
 
@@ -35,6 +36,7 @@ public:
 
   // TODO is this the right place?
   Engine          _engine;
+  ParameterManager params;
   
   void init(const float sample_rate, const float buffer_size);
 

@@ -7,9 +7,19 @@ using namespace infrasonic;
 using namespace infrasonic::FeedbackSynth;
 using namespace daisysp;
 
+using namespace spotykach;
 
-void Engine::Init(const float sample_rate) {
-  
+
+void Engine::Init(const float sample_rate, ParameterManager* params) {
+  params_ = params; 
+
+  params_->frequency.value.set(0.5f);
+  params_->body.value.set(0.5f);
+  params_->lpf.value.set(0.5f);
+  params_->hpf.value.set(0.5f);
+  params_->reverb_mix.value.set(0.5f);
+  params_->reverb_decay.value.set(0.5f);
+  params_->feedback.value.set(0.5f);
 
   _env.Init(sample_rate);
   _env.SetMode(synthux::Envelope::Mode::ASR);
@@ -51,11 +61,10 @@ void Engine::Init(const float sample_rate) {
   fb_hpf_.SetCutoff(250.f);
 }
 
-// frequency
+// frequency TODO clamp!
 void Engine::set_frequency(const float norm) {
-  _p_frequency = daisysp::fclamp(norm, 0.0f, 1.0f);
-  float mod_norm = _p_frequency + (_lfo1 * _p_frequency_mod);
-
+  // TODO make helper function for all modulation goodies.
+  float mod_norm = params_->frequency.value.value() + (_lfo1 * params_->frequency.lfo1_amount.value());
   const float nn = daisysp::fmap(mod_norm, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
   const auto freq = mtof(nn);
   strings_[0].SetFreq(freq);
@@ -64,18 +73,18 @@ void Engine::set_frequency(const float norm) {
 
 // Feedback
 void Engine::set_feedback(const float norm) {
-  _p_feedback = daisysp::fclamp(norm, 0.0f, 1.0f);
-  float mod_norm = _p_feedback + (_lfo1 * _p_feedback_mod);
+  // _p_feedback = daisysp::fclamp(norm, 0.0f, 1.0f);
+  // float mod_norm = _p_feedback + (_lfo1 * _p_feedback_mod);
 
-  float gain_db = daisysp::fmap(mod_norm, -60.0f, 12.0f, daisysp::Mapping::LINEAR);
+  float gain_db = daisysp::fmap(params_->feedback.value.value(), -60.0f, 12.0f, daisysp::Mapping::LINEAR);
   fb_gain_ = dbfs2lin(gain_db); 
 }
 
 // body
 void Engine::set_body(const float norm) {
-  _p_body = daisysp::fclamp(norm, 0.0f, 1.0f);
-  float mod_norm = _p_body + (_lfo1 * _p_body_mod);
-  float delay_s = daisysp::fmap(mod_norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
+  // _p_body = daisysp::fclamp(norm, 0.0f, 1.0f);
+  // float mod_norm = _p_body + (_lfo1 * _p_body_mod);
+  float delay_s = daisysp::fmap(params_->body.value.value(), 0.001f, 0.1f, daisysp::Mapping::EXP);
 
   fb_delay_samp_target_ =
       DSY_CLAMP(delay_s * sample_rate_, 1.0f,
@@ -84,18 +93,17 @@ void Engine::set_body(const float norm) {
 
 // LPF
 void Engine::set_lpf(const float norm) {
-  _p_lpf = daisysp::fclamp(norm, 0.0f, 1.0f);
-  float mod_norm = _p_lpf + (_lfo1 * _p_lpf_mod);
-  // TODO: Note: time smoothing is not in this one - check in.
-  float cutoff_hz = daisysp::fmap(mod_norm, 100.0f, 18000.0f, daisysp::Mapping::LOG);
+  // _p_lpf = daisysp::fclamp(norm, 0.0f, 1.0f);
+  // float mod_norm = _p_lpf + (_lfo1 * _p_lpf_mod);
+  float cutoff_hz = daisysp::fmap(params_->lpf.value.value(), 100.0f, 18000.0f, daisysp::Mapping::LOG);
   fb_lpf_.SetCutoff(cutoff_hz);
 }
 
 // HPF
 void Engine::set_hpf(const float norm) {
-  _p_hpf = daisysp::fclamp(norm, 0.0f, 1.0f);
-  float mod_norm = _p_hpf + (_lfo1 * _p_hpf_mod);
-  float cutoff_hz = daisysp::fmap(mod_norm, 10.0f, 4000.0f, daisysp::Mapping::LOG);
+  // _p_hpf = daisysp::fclamp(norm, 0.0f, 1.0f);
+  // float mod_norm = _p_hpf + (_lfo1 * _p_hpf_mod);
+  float cutoff_hz = daisysp::fmap(params_->hpf.value.value(), 10.0f, 4000.0f, daisysp::Mapping::LOG);
   fb_hpf_.SetCutoff(cutoff_hz);
 }
 
@@ -106,16 +114,16 @@ void Engine::SetEchoDelaySendAmount(const float echo_send) {
 
 // Reverb mix
 void Engine::set_reverb_mix(const float mix) {
-  _p_reverb_mix = daisysp::fclamp(mix, 0.0f, 1.0f);
-  float mod_norm = _p_reverb_mix + (_lfo1 * _p_reverb_mod);
-  verb_mix_ = mod_norm; // TODO double
+  // _p_reverb_mix = daisysp::fclamp(mix, 0.0f, 1.0f);
+  // float mod_norm = _p_reverb_mix + (_lfo1 * _p_reverb_mod);
+  verb_mix_ = params_->reverb_mix.value.value(); // TODO double
 }
 
 // reverb decay
 void Engine::set_reverb_decay(const float norm) { 
-  _p_reverb_decay = daisysp::fclamp(norm, 0.0f, 1.0f);
-  float mod_norm = _p_reverb_decay + (_lfo1 * _p_reverb_decay_mod);
-  float time = daisysp::fmap(mod_norm, 0.2f, 1.0f, daisysp::Mapping::LINEAR);
+  // _p_reverb_decay = daisysp::fclamp(norm, 0.0f, 1.0f);
+  // float mod_norm = _p_reverb_decay + (_lfo1 * _p_reverb_decay_mod);
+  float time = daisysp::fmap(params_->reverb_decay.value.value(), 0.2f, 1.0f, daisysp::Mapping::LINEAR);
   verb_->SetFeedback(time); 
 }
 
@@ -135,13 +143,6 @@ void Engine::SetShape(const float norm) {_env.SetShape(norm);}
 
 void Engine::Process(float in, float &outL, float &outR) {
   // process all modulators
-  if(_p_frequency_mod > 0.0f) set_frequency(_p_frequency);
-  if(_p_feedback_mod > 0.0f) set_feedback(_p_feedback);
-  if(_p_body_mod > 0.0f) set_body(_p_body);
-  if(_p_lpf_mod > 0.0f) set_lpf(_p_lpf);
-  if(_p_hpf_mod > 0.0f) set_hpf(_p_hpf);
-  if(_p_reverb_mod > 0.0f) set_reverb_mix(_p_reverb_mix);
-  if(_p_reverb_decay_mod > 0.0f) set_reverb_decay(_p_reverb_decay);
 
   // --- Update audio-rate-smoothed control params ---
 

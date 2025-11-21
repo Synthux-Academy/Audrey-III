@@ -90,11 +90,11 @@ void CoreUI::_draw_leds()
 
     if(_touched.test(SeqA)) {
         // show all things we can patch to.
-        _hw.leds.Set(Hardware::LED_DRIFT_A, 0xffffff, _core._engine.body_mod());
-        _hw.leds.Set(Hardware::LED_ORBIT_A, 0xfffff, _core._engine.lpf_mod());
-        _hw.leds.Set(Hardware::LED_REV_A, 0xffffff, _core._engine.reverb_mod());
-        _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _core._engine.frequency_mod());
-        _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff, _core._engine.reverb_mod());
+        // _hw.leds.Set(Hardware::LED_DRIFT_A, 0xffffff, _core._engine.body_mod());
+        // _hw.leds.Set(Hardware::LED_ORBIT_A, 0xfffff, _core._engine.lpf_mod());
+        // _hw.leds.Set(Hardware::LED_REV_A, 0xffffff, _core._engine.reverb_mod());
+        // _hw.leds.Set(Hardware::LED_PLAY_A, 0xffffff, _core._engine.frequency_mod());
+        // _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff, _core._engine.reverb_mod());
     }
 
     if (_alt_blink_count_a > 0 && _alt_blink_count_a % 2) {
@@ -118,6 +118,7 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
     t += 0.0005f; 
 
     // TODO: move this to a regular function
+    // TODO update this to use the param tracker;
     auto show_value_point = [&](MValue& m_value, uint16_t ctrl, bool show_value = false, uint32_t color = 0xffffff) {
         if (!m_value.is_tracking() && last_pot_moved == ctrl) {
             _ring.set_brightness(pulse_brightness(t, 0.5f, 0.8f)); 
@@ -139,8 +140,11 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
         case Hardware::CTRL_POS_A:
             if(_touched.test(SeqA)) {
                 show_value_point(_synth_reverb_mod, Hardware::CTRL_POS_A, true, 0x0000ff);
-            } 
-            show_value_point(_synth_reverb_mix, Hardware::CTRL_POS_A, true);
+                _ring.set_point_hex_color(0xffffff);
+                _ring.add_point(_synth_reverb_mix.value(), 1.0f); 
+            } else {
+                show_value_point(_synth_reverb_mix, Hardware::CTRL_POS_A, true);
+            }
                 
             break;
     }

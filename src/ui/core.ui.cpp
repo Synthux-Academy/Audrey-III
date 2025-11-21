@@ -22,21 +22,6 @@ void CoreUI::init() {
     _led_timer.Init();
     _startup_timer.Init();
 
-    _synth_frequency.set(_core._engine.frequency());
-    _synth_frequency_mod.set(_core._engine.frequency_mod());
-    _synth_feedback.set(_core._engine.feedback());
-    _synth_feedback_mod.set(_core._engine.feedback_mod());
-    _synth_body.set(_core._engine.body());
-    _synth_body_mod.set(_core._engine.body_mod());
-    _synth_lpf.set(_core._engine.lpf());
-    _synth_lpf_mod.set(_core._engine.lpf_mod());
-    _synth_hpf.set(_core._engine.hpf());
-    _synth_hpf_mod.set(_core._engine.hpf_mod());
-    _synth_reverb_mix.set(_core._engine.reverb());
-    _synth_reverb_mod.set(_core._engine.reverb_mod());
-    _synth_reverb_decay.set(_core._engine.reverb_decay());
-    _synth_reverb_decay_mod.set(_core._engine.reverb_decay_mod());
-
     _click_mix.set(0.f);
 
 
@@ -62,20 +47,14 @@ void CoreUI::process()
     _process_switches();
     _process_gate_in();
 
-    _core._engine.set_frequency(_synth_frequency.value());
-    _core._engine.set_frequency_mod(_synth_frequency_mod.value());
-    _core._engine.set_feedback(_synth_feedback.value());
-    _core._engine.set_feedback_mod(_synth_feedback_mod.value());
-    _core._engine.set_body(_synth_body.value());
-    _core._engine.set_body_mod(_synth_body_mod.value());
-    _core._engine.set_lpf(_synth_lpf.value());
-    _core._engine.set_lpf_mod(_synth_lpf_mod.value());
-    _core._engine.set_hpf(_synth_hpf.value());
-    _core._engine.set_hpf_mod(_synth_hpf_mod.value());
-    _core._engine.set_reverb_mix(_synth_reverb_mix.value());
-    _core._engine.set_reverb_mod(_synth_reverb_mod.value());
-    _core._engine.set_reverb_decay(_synth_reverb_decay.value());
-    _core._engine.set_reverb_decay_mod(_synth_reverb_decay_mod.value());
+    _core._engine.set_frequency(_core.params.frequency.value.value());
+    _core._engine.set_feedback(_core.params.feedback.value.value());
+    _core._engine.set_body(_core.params.body.value.value());
+    _core._engine.set_lpf(_core.params.lpf.value.value());
+    _core._engine.set_hpf(_core.params.hpf.value.value());
+    _core._engine.set_reverb_mix(_core.params.reverb_mix.value.value());
+    _core._engine.set_reverb_decay(_core.params.reverb_decay.value.value());
+
 
 
 
@@ -115,6 +94,15 @@ void CoreUI::_process_gate_in()
     
 }
 
+void CoreUI::_process_modulator_pads(auto& param, float val) {
+    bool touched_modulator = (_touched.test(SeqA) || _touched.test(SeqB));
+    param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
+    param.lfo1_amount.process(val, _touched.test(SeqA));
+    param.lfo2_amount.process(val, _touched.test(SeqB));
+
+    // TODO PROCESS THE ENVELOPES
+}
+
 // Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
@@ -130,22 +118,18 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_SOS_A: break;
 
                 case Hardware::CTRL_SIZE_A: {
-                    _synth_reverb_decay.process(val, !_touched.test(SeqA));
-                    _synth_reverb_decay_mod.process(val, _touched.test(SeqA));
+                    _process_modulator_pads(_core.params.reverb_decay, val);
                 } break;
 
                 case Hardware::CTRL_POS_A:  {
-                    _synth_reverb_mix.process(val, !_touched.test(SeqA));
-                    _synth_reverb_mod.process(val, _touched.test(SeqA));
+                    _process_modulator_pads(_core.params.reverb_mix, val);
                 } break;
 
                 case Hardware::CTRL_ENV_A:  {
-                    _synth_frequency.process(val, !_touched.test(SeqA));
-                    _synth_frequency_mod.process(val, _touched.test(SeqA));
+                    _process_modulator_pads(_core.params.frequency, val);
                 } break;
                 case Hardware::CTRL_PITCH_A: {
-                    _synth_body.process(val, !_touched.test(SeqA));
-                    _synth_body_mod.process(val, _touched.test(SeqA));
+                    _process_modulator_pads(_core.params.body, val);
                  } break;
 
                 case Hardware::CTRL_MODFREQ_A:  _core.mod(Modulator::A).set_speed_norm(val); break;
@@ -156,20 +140,17 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_SOS_B: break;
 
                 case Hardware::CTRL_SIZE_B: {
-                    _synth_hpf.process(val, !_touched.test(SeqA));
-                    _synth_hpf_mod.process(val, _touched.test(SeqA));
+                    _process_modulator_pads(_core.params.hpf, val);
                 } break;
 
                 case Hardware::CTRL_POS_B:  {
-                    _synth_lpf.process(val, !_touched.test(SeqA));
-                    _synth_lpf_mod.process(val, _touched.test(SeqA));
+                    _process_modulator_pads(_core.params.lpf, val);
                 } break;
 
                 case Hardware::CTRL_ENV_B:  _core._engine.SetShape(val); break;
                 
                 case Hardware::CTRL_PITCH_B: {
-                    _synth_feedback.process(val, !_touched.test(SeqA));
-                    _synth_feedback_mod.process(val, _touched.test(SeqA));
+                    _process_modulator_pads(_core.params.feedback, val);
                 } break;
 
                 case Hardware::CTRL_MODFREQ_B:  _core.mod(Modulator::B).set_speed_norm(val); break;
