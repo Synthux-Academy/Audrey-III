@@ -44,5 +44,7 @@ I've replaced this by using daisysp::fmap to be able to get the min, max mapped.
 - I left in the calibration firmware. Although maybe it makes sense to at some point create a specific hardware calibration & test firmware? 
 - Touch firmware. is using casing like SetStringPitch, spotykach style would be set_string_pitch (and _set_string_pitch for private). Which is preferred? 
 
+- To manage all modulations, i created the ParameterManager. As its still a bit a of a proof of concept, the only function in the feedbacksynthengine that makes use of it is the frequency. But, you can set the frequency with a knob, attach modulation, and then the modulation is calculated. The parametermanager acts as a single-source-of-truth for all modulatable parameters of the synthesizer. 
+
 ```cppcheck --enable=style,unusedFunction --inconclusive src/ *.cpp```
 ```cppcheck --enable=all --inconclusive src/ *.cpp 2>&1 | grep -E "(class|unused|never used)"```
