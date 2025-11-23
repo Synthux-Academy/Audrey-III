@@ -13,6 +13,7 @@
 
 #include "FeedbackSynthEngine.h"
 #include "mparam.h"
+#include "adenv.h"
 
 using infrasonic::FeedbackSynth::Engine;
 
@@ -37,6 +38,7 @@ public:
   // TODO is this the right place?
   Engine          _engine;
   ParameterManager params;
+  ADEnvelope      _env;
   
   void init(const float sample_rate, const float buffer_size);
 

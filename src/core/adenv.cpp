@@ -16,7 +16,7 @@ ADEnvelope::ADEnvelope():
 
 void ADEnvelope::set_length(const size_t value) { 
     if (value != _length) {
-        _length = value;
+        _length = (value +0.05) * 48000;
         _make_shape();
         _smooth_shape = true;
     }
@@ -56,24 +56,42 @@ void ADEnvelope::reverse() {
 }
 
 void ADEnvelope::trigger() {
-    if (_phase > _decay_phase) {
-        _phase = _ph_attack(_out);
-    }
-    else {
+    _phase = 0.f;
+    _state = State::Attack;
+    _smooth_shape = false;
+}
+
+void ADEnvelope::release() {
+    if(_state == State::Attack || _state == State::Decay) {
+        _state = State::Decay;
         _phase = 0.f;
     }
-    _smooth_shape = false;
-};
+}
 
 float ADEnvelope::process(const float increment) {
-    if (_phase < _t_attack) {
-        _target_out = _amp_attack(_phase * _t_attack_kof);
-    }
-    else if (_phase >= _t_attack && _phase <= _decay_phase) {
-        _target_out = 1.f;
-    }
-    else if (_phase > _decay_phase && _phase < _length) {
-        _target_out = _amp_decay((_phase - _decay_phase) * _t_decay_kof);
+    switch(_state) {
+        case State::Idle:
+            _out = 0.f;
+            break;
+
+        case State::Attack:
+            if(_phase < _t_attack) {
+                _target_out = _amp_attack(_phase * _t_attack_kof);
+            } else {
+                _target_out = 1.f;
+            }
+            _phase += increment;
+            break;
+
+        case State::Decay:
+            if(_phase < _t_decay) {
+                _target_out = _amp_decay(_phase * _t_decay_kof);
+                _phase += increment;
+            } else {
+                _state = State::Idle;
+                _target_out = 0.f;
+            }
+            break;
     }
 
     _phase += increment;

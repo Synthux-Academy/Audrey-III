@@ -19,6 +19,10 @@ public:
 
   void trigger();
 
+  void release();
+
+  void decay();
+
   float process(const float increment);
 
   void reset();
@@ -57,6 +61,10 @@ private:
   float _phase;
   float _length;
   bool  _smooth_shape;
+
+  enum class State { Idle, Attack, Decay };
+  State _state = State::Idle;
+  
 };
 
 };

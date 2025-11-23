@@ -147,14 +147,17 @@ void CoreUI::_process_ui_queue()
                     _process_modulator_pads(_core.params.lpf, val);
                 } break;
 
-                case Hardware::CTRL_ENV_B:  _core._engine.SetShape(val); break;
+                case Hardware::CTRL_ENV_B:  _core._env.set_shape(val); break;
                 
                 case Hardware::CTRL_PITCH_B: {
                     _process_modulator_pads(_core.params.feedback, val);
                 } break;
 
                 case Hardware::CTRL_MODFREQ_B:  _core.mod(Modulator::B).set_speed_norm(val); break;
-                case Hardware::CTRL_MOD_AMT_B:  _core.mod(Modulator::B).set_amp_norm(val); break;
+
+                case Hardware::CTRL_MOD_AMT_B:  _core._env.set_length(val); break;
+
+
                 case Hardware::CTRL_CROSSFADE: _core.set_mix(val); break;
             }
 
@@ -285,9 +288,9 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             
         case P::PlayB: break;
 
-        case P::RevB: break;
+        case P::RevB: _core._env.trigger(); break;
         
-        case P::FluxB: break;
+        case P::FluxB: _core._engine.DroneMode(); break;
 
         case P::GritB: break;
 
@@ -314,7 +317,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
 
         case P::Spot:
-            _core._engine.NoteOn();
             if (_calibrator.phase() == Calibrator::Phase::calibrating) {
                 _calibrator.collect();
             }
@@ -327,8 +329,7 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
 {   
 
     using P = Hardware::Pad;
-    
-    _core._engine.NoteOff();
+
     switch (pad) {
         case P::SeqA: _touched.reset(SeqA); break;
         case P::SeqB: _touched.reset(SeqB); break;
@@ -337,6 +338,7 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         case P::FluxB: _touched.reset(FluxB); break;
         case P::GritB: _touched.reset(GritB); break;
         case P::Alt: _touched.reset(Alt); break;
+        case P::RevB: _core._env.release(); break;
         default: break;
     }
 };

@@ -6,8 +6,8 @@
 #include <daisysp.h>
 #include "biquad.h"
 #include "KarplusString.h"
-#include "env.h"
 #include "mparam.h"
+#include "adenv.h"
 
 #ifdef __arm__
 #include <dev/sdram.h>
@@ -60,10 +60,11 @@ class Engine {
         void SetInputLevel(const float level);
         void SetWetLevel(const float level);
 
-        void NoteOn();
-        void NoteOff();
-        void SetShape(const float shape);
-        void DroneMode(bool mode);
+        // void NoteOn();
+        // void NoteOff();
+        // void SetShape(const float shape);
+        void SetEnvelope(spotykach::ADEnvelope* env) { _env = env; }
+        void DroneMode();
 
         void Process(float in, float &outL, float &outR);
 
@@ -113,7 +114,7 @@ class Engine {
         float output_level_ = 1.0f;
         float wet_level = 1.0f;
         float input_level_ = 1.0f;
-        bool drone = true;
+        bool drone = false;
 
         float fb_delay_smooth_coef_;
         float fb_delay_samp_ = 1000.f;
@@ -123,7 +124,7 @@ class Engine {
         daisysp::WhiteNoise noise_;
         daisysp::DelayLine<float, kMaxFeedbackDelaySamp>* fb_delayline_[2];
         daisysp::Overdrive overdrive_[2];
-        synthux::Envelope _env;
+        spotykach::ADEnvelope* _env = nullptr;
 
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;

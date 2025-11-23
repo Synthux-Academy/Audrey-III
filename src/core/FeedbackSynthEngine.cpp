@@ -21,10 +21,6 @@ void Engine::Init(const float sample_rate, ParameterManager* params) {
   params_->reverb_decay.value.set(0.5f);
   params_->feedback.value.set(0.5f);
 
-  _env.Init(sample_rate);
-  _env.SetMode(synthux::Envelope::Mode::ASR);
-  _env.SetShape(0.0f);
-
   verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
 
   sample_rate_ = sample_rate;
@@ -133,13 +129,17 @@ void Engine::SetWetLevel(const float level) { wet_level = level; }
 
 void Engine::SetInputLevel(const float level) { input_level_ = level; }
 
-void Engine::NoteOn() {_env.Trigger(); }
+// void Engine::NoteOn() {_env.trigger(); }
 
-void Engine::NoteOff() {_env.Release();}
+// void Engine::NoteOff() {_env.release();}
 
-void Engine::DroneMode(bool mode) {drone = mode;}
+void Engine::DroneMode() {
+  drone = !drone;
+  }
 
-void Engine::SetShape(const float norm) {_env.SetShape(norm);}
+//void Engine::SetShape(const float norm) {_env.SetShape(norm);}
+
+//void Engine::SetLength(const float norm) {_env.SetLength(norm);}
 
 void Engine::Process(float in, float &outL, float &outR) {
   // process all modulators
@@ -152,7 +152,6 @@ void Engine::Process(float in, float &outL, float &outR) {
 
   float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR;
   const float noise_samp = noise_.Process();
-  auto env = _env.Process();
 
   // ---> Feedback Loop
 
@@ -185,8 +184,9 @@ void Engine::Process(float in, float &outL, float &outR) {
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0]->Write(sampL * (fb_gain_ * (drone ? 1.0f : env)));
-  fb_delayline_[1]->Write(sampR * (fb_gain_ * (drone ? 1.0f : env)));
+  float env_val = drone ? 1.0f : _env->process(1.0f);
+  fb_delayline_[0]->Write(sampL * fb_gain_ * env_val);
+  fb_delayline_[1]->Write(sampR * fb_gain_ * env_val);
 
   // ---> Echo Delay
 

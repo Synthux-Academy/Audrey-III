@@ -18,6 +18,7 @@ _dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
   
 void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.Init(sample_rate, &params);
+    _engine.SetEnvelope(&_env);
 
     _click.init(sample_rate);
     _mod[Modulator::A].init(sample_rate);
