@@ -152,10 +152,10 @@ void CoreUI::_process_ui_queue()
 
                 case Hardware::CTRL_MODFREQ_B:  _core.mod(Modulator::B).set_speed_norm(val); break;
 
-                case Hardware::CTRL_MOD_AMT_B:  _core._env.set_length(val); break;
+                case Hardware::CTRL_MOD_AMT_B:  _core.mod(Modulator::B).set_amp_norm(val);  break;
 
 
-                case Hardware::CTRL_CROSSFADE: _core.set_mix(val); break;
+                case Hardware::CTRL_CROSSFADE: _core._env.set_length(val); break;
             }
 
             _pot_latency.start();
