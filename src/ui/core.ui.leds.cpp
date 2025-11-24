@@ -117,25 +117,6 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
     static float t = 0.0f;
     t += 0.0005f; 
 
-    // TODO: move this to a regular function
-    // TODO update this to use the param tracker;
-    auto show_value_point = [&](MValue& m_value, uint16_t ctrl, bool show_value = false, uint32_t color = 0xffffff) {
-        if (!m_value.is_tracking() && last_pot_moved == ctrl) {
-            _ring.set_brightness(pulse_brightness(t, 0.5f, 0.8f)); 
-            _ring.set_hex_color(0xff0000);
-            if(m_value.in_value() > m_value.value()) {
-                _ring.set_segment(m_value.value(), m_value.in_value());    
-            } else {
-                _ring.set_segment(m_value.in_value(), m_value.value());
-            }
-            _ring.set_brightness(1.0f); 
-            _ring.set_segment(m_value.in_value(), m_value.in_value() + 0.01f); 
-        } else if(show_value) {
-            _ring.set_point_hex_color(color);
-            _ring.add_point(m_value.value(), 1.0f); 
-        }
-    };
-
     auto show_mvalue = [&](MValue& m_value) {
         _ring.set_point_hex_color(0xffffff);
         _ring.add_point(m_value.value(), 1.0f); 
@@ -183,9 +164,6 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
         _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
         _ring.set_segment(0.0f, 0.999f);
     } else {
-        // _ring.set_hex_color(color);
-        // _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
-        // _ring.set_segment(0.0f, 0.999f);
         show_value_param(_core.params.body, Hardware::CTRL_PITCH_A);
         show_value_param(_core.params.frequency, Hardware::CTRL_ENV_A);
         show_value_param(_core.params.lpf, Hardware::CTRL_POS_B);
@@ -193,11 +171,6 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
         show_value_param(_core.params.reverb_mix, Hardware::CTRL_POS_A);
         show_value_param(_core.params.reverb_decay, Hardware::CTRL_SIZE_A);
         show_value_param(_core.params.feedback, Hardware::CTRL_PITCH_B);
-
-
-        // if(last_pot_moved ==Hardware::CTRL_PITCH_A)  {
-        //     show_value_point(_core.params.frequency.value, Hardware::CTRL_PITCH_A, false);
-        // }
     }
 
     auto led_ref = ref == Modulator::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;

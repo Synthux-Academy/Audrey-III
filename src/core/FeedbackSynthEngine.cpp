@@ -80,8 +80,6 @@ void Engine::set_frequency(const float norm) {
 
 // Feedback
 void Engine::set_feedback(const float norm) {
-  // _p_feedback = daisysp::fclamp(norm, 0.0f, 1.0f);
-  // float mod_norm = _p_feedback + (_lfo1 * _p_feedback_mod);
   float mod_norm = params_->feedback.value.value() + _calc_modulated_params(params_->feedback);
   float gain_db = daisysp::fmap(mod_norm, -60.0f, 12.0f, daisysp::Mapping::LINEAR);
   fb_gain_ = dbfs2lin(gain_db); 
@@ -89,8 +87,6 @@ void Engine::set_feedback(const float norm) {
 
 // body
 void Engine::set_body(const float norm) {
-  // _p_body = daisysp::fclamp(norm, 0.0f, 1.0f);
-  // float mod_norm = _p_body + (_lfo1 * _p_body_mod);
   float mod_norm = params_->body.value.value() + _calc_modulated_params(params_->body);
   float delay_s = daisysp::fmap(mod_norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
 

@@ -62,34 +62,10 @@ class Engine {
         float feedback_gain() const { return fb_gain_; };
 
         void SetBodyModulationAmount(const float norm);
-
-        void set_feedback_mod(const float val) { _p_feedback_mod = val; };
-        void set_body_mod(const float val) { _p_body_mod = val; };
-        void set_lpf_mod(const float val) { _p_lpf_mod = val; };
-        void set_hpf_mod(const float val) { _p_hpf_mod = val; };
-        void set_reverb_mod(const float val) { _p_reverb_mod = val; };
-        void set_reverb_decay_mod(const float val) { _p_reverb_decay_mod = val; };
         
     private:
         ParameterManager* params_ = nullptr;
         spotykach::Core* core_ = nullptr;
-
-        // parameters in floats
-        // Parameter _p_frequency;
-        
-        // TODO use the new param for this!
-        float _p_feedback;
-        float _p_feedback_mod;
-        float _p_body;
-        float _p_body_mod;
-        float _p_lpf;
-        float _p_lpf_mod;
-        float _p_hpf;
-        float _p_hpf_mod;
-        float _p_reverb_mix;
-        float _p_reverb_mod;
-        float _p_reverb_decay;
-        float _p_reverb_decay_mod;
 
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
