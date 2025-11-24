@@ -136,23 +136,48 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
         }
     };
 
-    switch(last_pot_moved) {
-        case Hardware::CTRL_POS_A:
-            if(_touched.test(SeqA)) {
-                show_value_point(_synth_reverb_mod, Hardware::CTRL_POS_A, true, 0x0000ff);
-                _ring.set_point_hex_color(0xffffff);
-                _ring.add_point(_synth_reverb_mix.value(), 1.0f); 
-            } else {
-                show_value_point(_synth_reverb_mix, Hardware::CTRL_POS_A, true);
-            }
-                
-            break;
-    }
+    auto show_mvalue = [&](MValue& m_value) {
+        _ring.set_point_hex_color(0xffffff);
+        _ring.add_point(m_value.value(), 1.0f); 
+
+        if (!m_value.is_tracking()) {
+            _ring.set_point_hex_color(0xff0000);
+            _ring.add_point(m_value.in_value(), 1.0f); 
+        }
+    };
+
+    auto show_value_param = [&](auto& param, uint16_t ctrl) {
+        if(last_pot_moved == ctrl) {
+            // for each touch pad, show the modulation value. If no touch pad is touched, show the actual value
+            // NEXT TODO: if no touch pad is touched, show the actual modulated value
+            if(_touched.test(SeqA)) show_mvalue(param.lfo1_amount);
+            else if(_touched.test(SeqB)) show_mvalue(param.lfo2_amount);
+            else show_mvalue(param.value);
+            // TODO add the other touchpads
+        }
+    };
+
     
     if(!_leds_loaded) {
         _ring.set_hex_color(color);
         _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
         _ring.set_segment(0.0f, 0.999f);
+    } else {
+        // _ring.set_hex_color(color);
+        // _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
+        // _ring.set_segment(0.0f, 0.999f);
+        show_value_param(_core.params.body, Hardware::CTRL_PITCH_A);
+        show_value_param(_core.params.frequency, Hardware::CTRL_ENV_A);
+        show_value_param(_core.params.lpf, Hardware::CTRL_POS_B);
+        show_value_param(_core.params.hpf, Hardware::CTRL_SIZE_B);
+        show_value_param(_core.params.reverb_mix, Hardware::CTRL_POS_A);
+        show_value_param(_core.params.reverb_decay, Hardware::CTRL_SIZE_A);
+        show_value_param(_core.params.feedback, Hardware::CTRL_PITCH_B);
+
+
+        // if(last_pot_moved ==Hardware::CTRL_PITCH_A)  {
+        //     show_value_point(_core.params.frequency.value, Hardware::CTRL_PITCH_A, false);
+        // }
     }
 
     auto led_ref = ref == Modulator::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
