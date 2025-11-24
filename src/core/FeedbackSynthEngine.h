@@ -125,6 +125,8 @@ class Engine {
         Engine(Engine &&other) = delete;
         Engine& operator=(const Engine &other) = delete;
         Engine& operator=(Engine &&other) = delete;
+
+        float _calc_modulated_params(auto& param);
 };
 
 }

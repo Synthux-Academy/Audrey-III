@@ -59,11 +59,20 @@ void Engine::Init(const float sample_rate, ParameterManager* params, spotykach::
   fb_hpf_.SetCutoff(250.f);
 }
 
+float Engine::_calc_modulated_params(auto& param) {
+  float val = 0.0f;
+  val += (core_->mod(spotykach::Modulator::A).value() * param.lfo1_amount.value());
+  val += (core_->mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
+  // TODO make this nicer
+  // TODO add envs
+  return val;
+}
+
 // frequency TODO clamp!
 void Engine::set_frequency(const float norm) {
   // TODO make helper function for all modulation goodies.
   float lfo_val = core_->mod(spotykach::Modulator::A).value();
-  float mod_norm = params_->frequency.value.value() + (lfo_val * params_->frequency.lfo1_amount.value());
+  float mod_norm = params_->frequency.value.value() + _calc_modulated_params(params_->frequency);
   const float nn = daisysp::fmap(mod_norm, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
   const auto freq = mtof(nn);
   strings_[0].SetFreq(freq);
