@@ -59,8 +59,9 @@ void CoreUI::_draw_leds()
     static float t = 0.0f;
     t += 0.002f;
 
-    _hw.leds.Set(Hardware::LED_CYCLE_A, 0xffffff, _lfo_a);
-    _hw.leds.Set(Hardware::LED_CYCLE_B, 0xffffff, _lfo_b);
+    // TODO: Modulator A not working anymore?
+    _hw.leds.Set(Hardware::LED_CYCLE_A, 0xffffff, _core.mod(Modulator::A).value());
+    _hw.leds.Set(Hardware::LED_CYCLE_B, 0xffffff, _core.mod(Modulator::B).value());
 
     switch (_core.route()) {
         case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xffffff, 1.f); break;

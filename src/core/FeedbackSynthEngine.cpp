@@ -1,4 +1,5 @@
 #include "FeedbackSynthEngine.h"
+#include "core.h"
 #include "memory/sdram_alloc.h"
 #include "env.h"
 #include "../common.h"
@@ -10,8 +11,9 @@ using namespace daisysp;
 using namespace spotykach;
 
 
-void Engine::Init(const float sample_rate, ParameterManager* params) {
-  params_ = params; 
+void Engine::Init(const float sample_rate, ParameterManager* params, spotykach::Core* core) {
+  params_ = params;
+  core_ = core; 
 
   params_->frequency.value.set(0.5f);
   params_->body.value.set(0.5f);
@@ -60,7 +62,8 @@ void Engine::Init(const float sample_rate, ParameterManager* params) {
 // frequency TODO clamp!
 void Engine::set_frequency(const float norm) {
   // TODO make helper function for all modulation goodies.
-  float mod_norm = params_->frequency.value.value() + (_lfo1 * params_->frequency.lfo1_amount.value());
+  float lfo_val = core_->mod(spotykach::Modulator::A).value();
+  float mod_norm = params_->frequency.value.value() + (lfo_val * params_->frequency.lfo1_amount.value());
   const float nn = daisysp::fmap(mod_norm, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
   const auto freq = mtof(nn);
   strings_[0].SetFreq(freq);

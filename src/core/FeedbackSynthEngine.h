@@ -9,6 +9,8 @@
 #include "mparam.h"
 #include "adenv.h"
 
+namespace spotykach { class Core; }
+
 #ifdef __arm__
 #include <dev/sdram.h>
 #endif
@@ -25,22 +27,10 @@ class Engine {
         Engine() = default;
         ~Engine() = default;
 
-        void Init(const float sample_rate, ParameterManager* params);
+        void Init(const float sample_rate, ParameterManager* params, spotykach::Core* core);
 
         void set_frequency(const float norm);
 
-        void set_lfo(const float lfoL, const float lfoR) { 
-            _lfo1 = lfoL;
-            _lfo2 = lfoR;
-            // // temp hard patch
-
-            // float cutoff_hz = daisysp::fmap(lfoL, 100.0f, 18000.0f, daisysp::Mapping::LOG);
-            // fb_lpf_.SetCutoff(cutoff_hz);
-
-            // const float nn = daisysp::fmap(lfoR, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
-            // const auto freq = daisysp::mtof(nn);
-            // strings_[0].SetFreq(freq);
-        };
 
         void set_feedback(const float norm);
 
@@ -81,10 +71,8 @@ class Engine {
         void set_reverb_decay_mod(const float val) { _p_reverb_decay_mod = val; };
         
     private:
-        ParameterManager* params_;
-        // should be stored somewhere else
-        float _lfo1 = 0.0f;
-        float _lfo2 = 0.0f;
+        ParameterManager* params_ = nullptr;
+        spotykach::Core* core_ = nullptr;
 
         // parameters in floats
         // Parameter _p_frequency;

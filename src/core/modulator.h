@@ -32,6 +32,9 @@ public:
 
     void follow(const float);
     void process(float& out);
+    float value() {
+        return _out;
+    }
 
 private:
     NOCOPY(Modulator)
@@ -40,6 +43,7 @@ private:
     Follower    _follower;
     
     Type _type;
+    float _out;
 
 };
 

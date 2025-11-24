@@ -44,4 +44,6 @@ void Modulator::process(float& out)
         case Type::Follow: out = _follower.value(); break;
         case Type::LFO: out = _lfo.process(); break;
     }
+
+    _out = out;
 }
