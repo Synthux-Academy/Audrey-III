@@ -59,7 +59,6 @@ void CoreUI::_draw_leds()
     static float t = 0.0f;
     t += 0.002f;
 
-    // TODO: Modulator A not working anymore?
     _hw.leds.Set(Hardware::LED_CYCLE_A, 0xffffff, _core.mod(Modulator::A).value());
     _hw.leds.Set(Hardware::LED_CYCLE_B, 0xffffff, _core.mod(Modulator::B).value());
 
@@ -153,7 +152,27 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
             // NEXT TODO: if no touch pad is touched, show the actual modulated value
             if(_touched.test(SeqA)) show_mvalue(param.lfo1_amount);
             else if(_touched.test(SeqB)) show_mvalue(param.lfo2_amount);
-            else show_mvalue(param.value);
+            else {
+                
+                // TODO put this function somewhere else so it's the same as in the engine
+                float val = 0.0f;
+                val += (_core.mod(spotykach::Modulator::A).value() * param.lfo1_amount.value());
+                val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
+                
+                if(val > 0.01f) {
+                    _ring.set_point_hex_color(0x0000ff);
+                    _ring.add_point(param.value.value() + val, 0.8f);
+                }
+                
+                _ring.set_point_hex_color(0xffffff);
+                _ring.add_point(param.value.value(), 1.0f);
+
+                 if (!param.value.is_tracking()) {
+                    _ring.set_point_hex_color(0xff0000);
+                    _ring.add_point(param.value.in_value(), 1.0f); 
+                }
+
+            }
             // TODO add the other touchpads
         }
     };
