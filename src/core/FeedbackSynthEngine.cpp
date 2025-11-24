@@ -135,7 +135,11 @@ void Engine::SetInputLevel(const float level) { input_level_ = level; }
 
 void Engine::DroneMode() {
   drone = !drone;
-  }
+}
+
+void Engine::SetDroneMode(bool val) {
+  drone = val;
+}
 
 //void Engine::SetShape(const float norm) {_env.SetShape(norm);}
 

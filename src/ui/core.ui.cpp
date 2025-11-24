@@ -56,9 +56,6 @@ void CoreUI::process()
     _core._engine.set_reverb_decay(_core.params.reverb_decay.value.value());
 
 
-
-
-
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
     _hw.midi_uart.TransmitEnqueuedMessages();
@@ -219,9 +216,9 @@ void CoreUI::_process_switches()
     }
 
     // Mode A switch
-    // if(sr1.test(6))         deck_a.set_mode(Mode::Chord);
-    // else if(sr1.test(7))    deck_a.set_mode(Mode::Mono);
-    // else                    deck_a.set_mode(Mode::Poly);
+    if(sr1.test(6))         _core._engine.SetDroneMode(true);
+    else if(sr1.test(7))    _core._engine.SetDroneMode(false);
+    else                    _core._engine.SetDroneMode(true);
 
 
     // Mod B Type switch

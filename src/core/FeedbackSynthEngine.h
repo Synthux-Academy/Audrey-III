@@ -65,6 +65,7 @@ class Engine {
         // void SetShape(const float shape);
         void SetEnvelope(spotykach::ADEnvelope* env) { _env = env; }
         void DroneMode();
+        void SetDroneMode(bool val);
 
         void Process(float in, float &outL, float &outR);
 
