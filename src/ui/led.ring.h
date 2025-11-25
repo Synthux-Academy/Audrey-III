@@ -21,6 +21,7 @@ namespace spotykach
         void set_point_hex_color(const uint32_t);
 
         void add_point(float norm_position, const float brightness, const bool sharp = false);
+        void add_cluster(float norm_position, const float brightness, const int size = 3);
 
         void apply(Hardware&, const Hardware::LedId);
 

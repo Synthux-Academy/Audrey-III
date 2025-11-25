@@ -26,6 +26,15 @@ public:
     CoreUI(Hardware&, Core&, Settings&);
     ~CoreUI() = default;
 
+    struct Cluster
+    {
+        float brightness;
+        float position;
+        float size;
+        float time;
+        int state; // 0 is idle, 1 is growing, 2 is shrinking
+    };
+
     void init();
     void process();
     void read_cv();
@@ -93,20 +102,8 @@ private:
     Hold<30> _hold_clear_b; //1.5s
     Hold<10>  _hold_click_mix; //250ms
 
-    
-    MValue _synth_frequency_mod;
-    MValue _synth_feedback;
-    MValue _synth_feedback_mod;
-    MValue _synth_body;
-    MValue _synth_body_mod;
-    MValue _synth_lpf;
-    MValue _synth_lpf_mod;
-    MValue _synth_hpf;
-    MValue _synth_hpf_mod;
-    MValue _synth_reverb_mix;
-    MValue _synth_reverb_mod;
-    MValue _synth_reverb_decay;
-    MValue _synth_reverb_decay_mod;
+    std::array<Cluster, 5> _clusters;
+
 
     MValue _click_mix;
 

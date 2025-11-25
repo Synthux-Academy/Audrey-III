@@ -14,6 +14,7 @@ float pulse_brightness(float time, float min_val = 0.5f, float max_val = 1.0f) {
 
 void CoreUI::_draw_loading_leds()
 {
+    _leds_loaded = true; // temp disable loading animation
     static float t = 0.0f;
     t += 0.001f;
     const size_t num = 14;
@@ -158,12 +159,48 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
         }
     };
 
-    
     if(!_leds_loaded) {
         _ring.set_hex_color(color);
         _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
         _ring.set_segment(0.0f, 0.999f);
     } else {
+        static float next_spawn_time = 0.0f;
+        static std::default_random_engine ui_rng(std::random_device{}());
+        static std::uniform_real_distribution<float> pos_dist(0.0f, 1.0f);
+    
+        for(auto& cluster : _clusters) {
+            if(cluster.state == 0) continue;
+            _ring.set_point_hex_color(0xFFD524); // TODO set the color based on HP/LP
+            _ring.add_cluster(cluster.position, cluster.brightness, cluster.size);
+    
+            if(cluster.state == 1) { // growing
+                cluster.brightness += 0.005f;
+                if(cluster.brightness >= 0.99f) {
+                    cluster.state = 2; 
+                }
+            } else if(cluster.state == 2) { // shrinking
+                cluster.brightness -= 0.0008f; // TODO: make fade out exponential. Unless reverb is on, then it should "bloom" more. This bloom should be set in the led.ring.h, as it means that the fade out to the sides should happen exponentially.
+                if(cluster.brightness <= 0.0f) {
+                    cluster.state = 0; 
+                    cluster.brightness = 0.0f;
+                }
+            }
+        }
+    
+        // function to duplicate the brightness
+        if(t > next_spawn_time) {
+            for(auto& cluster : _clusters) {
+                if(cluster.state == 0) {
+                    cluster.position = pos_dist(ui_rng); // TODO: make sure the clusters do not overlap. Also TODO make the position based on magnet idea regarding pitch. Also TODO take the size of the surrounding clusters into acocunt
+                    cluster.size = 3; // WHen reverb is active, make this bigger
+                    cluster.brightness = 0.0f;
+                    cluster.time = 1.0f;
+                    cluster.state = 1;
+                    break;
+                }
+            }
+            next_spawn_time = t + .85f; // Make this next spwan time based on logic
+        }
         show_value_param(_core.params.body, Hardware::CTRL_PITCH_A);
         show_value_param(_core.params.frequency, Hardware::CTRL_ENV_A);
         show_value_param(_core.params.lpf, Hardware::CTRL_POS_B);
