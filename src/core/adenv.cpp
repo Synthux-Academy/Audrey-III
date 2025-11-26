@@ -47,7 +47,7 @@ void ADEnvelope::set_shape(float shape) {
 
 void ADEnvelope::_make_shape() {
     if (_shape < 0.33) {
-        _t_attack = 0;
+        _t_attack = 0.f;
         _t_decay = 4.f * _length * _shape;
     }
     else if (_shape >= 0.33 && _shape < 0.99) {
@@ -56,8 +56,8 @@ void ADEnvelope::_make_shape() {
         _t_decay = _length * (1.f - shape);
     }
     else {
-        _t_decay = 0;
-        _t_attack = _length * (1.f - 4.f * (_shape - .75f));
+        _t_decay = 0.f;
+        _t_attack = _length;
     }
     _decay_phase = _length - _t_decay;
     _t_attack_kof = 1.f / _t_attack;
@@ -67,13 +67,12 @@ void ADEnvelope::_make_shape() {
 void ADEnvelope::trigger() {
     _state = State::Attack;
     _phase = 0.f;
-    _smooth_shape = true;
+    _smooth_shape = false;
 }
 
 void ADEnvelope::release() {
     if (_state == State::Attack || _state == State::Decay) {
         _state = State::Decay;
-        _phase = 0.f;
     }
 }
 
@@ -91,7 +90,7 @@ float ADEnvelope::process(const float increment) {
         _phase += increment;
     } else if (_state == State::Decay) {
         if (_t_decay > 0.f && _phase < _t_decay) {
-            _target_out = _amp_decay((_phase) * _t_decay_kof);
+            _target_out = _amp_decay((_phase - _decay_phase) * _t_decay_kof);
             _phase += increment;
         } else {
             _state = State::Idle;

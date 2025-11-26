@@ -287,7 +287,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 
         case P::RevB: _core._env.trigger(); break;
         
-        case P::FluxB: _core._engine.DroneMode(); break;
+        case P::FluxB: break;
 
         case P::GritB: break;
 
