@@ -10,7 +10,6 @@ CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw            { hw },
 _core          { core },
 _settings      { settings },
-_calibrator    { Calibrator(hw, settings) },
 _led_on        { false },
 _was_tapped    { false },
 _leds_loaded   { false }
@@ -288,20 +287,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 
         case P::PAD4: {
             _touched.set(PAD4);
-            if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-                _calibrator.previous();
-                return;
-            }
-           
             break;
         }
         case P::PAD5: {
             _touched.set(PAD5);
-            if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-                _calibrator.next();
-                return;
-            }
-           
             break;
         }
         default: break;
@@ -327,7 +316,7 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     }
 };
 
-// Calibration //////////////////////////////
-void CoreUI::calibrate(const bool recalibrate) {
-    _calibrator.init(recalibrate);
-}
+// // Calibration //////////////////////////////
+// void CoreUI::calibrate(const bool recalibrate) {
+//     _calibrator.init(recalibrate);
+// }

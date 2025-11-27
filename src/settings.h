@@ -13,12 +13,9 @@ public:
     ~Settings() = default;
 
     struct Data {
-        Data() { memset(&offset, 0, sizeof(float) * Hardware::CV_LAST); }
+        Data() = default;
         ~Data() = default;
 
-        float offset[Hardware::CV_LAST];
-        infrasonic::CalibratedVOct::ReferenceReadings v_oct_a;
-        infrasonic::CalibratedVOct::ReferenceReadings v_oct_b;
         uint8_t version = 1;
 
         bool operator != (const Data& other) const { return true; }

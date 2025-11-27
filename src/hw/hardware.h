@@ -71,10 +71,10 @@ class Hardware
         ALT     = 2,
         LFO     = 3,
         INPUT   = 4,
-        PAD1   = 9,
+        PAD1    = 9,
         PAD2    = 8,
-        PAD3   = 7,
-        PAD4   = 6,
+        PAD3    = 7,
+        PAD4    = 6,
         PAD5    = 5,
     };
 
@@ -136,7 +136,7 @@ class Hardware
     daisy::Switch swPush_;
     daisy::Switch sw1A_;
     daisy::Switch sw1B_;
-    
+
     daisy::Switch boot_btn_;
 
     daisy::AnalogControl controls_[kNumAnalogControls];

@@ -14,10 +14,10 @@
 #include "hold.h"
 #include "mvalue.h"
 #include "speed.map.h"
-#include "calibrator.h"
 #include "time.iterval.h"
 #include "led.ring.h"
 #include "../core/mparam.h"
+#include "settings.h"
 
 namespace spotykach { 
 
@@ -91,7 +91,6 @@ private:
     Hardware& _hw;
     Core& _core;
     Settings& _settings;
-    Calibrator _calibrator;
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
