@@ -166,40 +166,83 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
     } else {
         static float next_spawn_time = 0.0f;
         static std::default_random_engine ui_rng(std::random_device{}());
-        static std::uniform_real_distribution<float> pos_dist(0.0f, 1.0f);
+        static std::uniform_real_distribution<float> pos_dist(0.3f, 0.8f);
+        static int last_cluster_index = 0;
+
+            
+        // auto get_cluster_pos = [&](int cluster_index, int last_index) -> float {
+        //     float new_position = _clusters[last_index].position + pos_dist(ui_rng);
+        //     float wrapped = new_position - floorf(new_position);
+        //     return wrapped;
+        // };
+        
+        auto get_cluster_pos = [&](int cluster_index, int last_index, float magnet_pos, float magnet_strength) -> float {
+            // Step 1: get basic random offset
+            float base_pos = _clusters[last_index].position + pos_dist(ui_rng);
+            float wrapped = base_pos - floorf(base_pos);  // wrap to 0..1
+
+            // Step 2: compute bias toward magnet
+            // The closer wrapped is to magnet_pos, the smaller the "pull"
+            float delta = magnet_pos - wrapped;
+
+            // Apply exponential-style pull (smooth, stronger with magnet_strength)
+            float biased = wrapped + delta * magnet_strength;
+
+            // Step 3: wrap again to 0..1
+            biased = biased - floorf(biased);
+
+            return biased;
+        };
+
     
-        for(auto& cluster : _clusters) {
-            if(cluster.state == 0) continue;
-            _ring.set_point_hex_color(0xFFD524); // TODO set the color based on HP/LP
-            _ring.add_cluster(cluster.position, cluster.brightness, cluster.size);
+        for (int i = 0; i < 5; i++) {
+            if(_clusters[i].state == 0) continue;
+            // _ring.set_point_hex_color(0x0000ff); // TODO set the color based on HP/LP
+            _ring.set_point_rgb_color(255, 255 * _core.params.hpf.value.value(), 0);  // Gold/yellow
+
+            _ring.add_cluster(_clusters[i].position, _clusters[i].brightness, _clusters[i].size);
     
-            if(cluster.state == 1) { // growing
-                cluster.brightness += 0.005f;
-                if(cluster.brightness >= 0.99f) {
-                    cluster.state = 2; 
+            if(_clusters[i].state == 1) { // growing
+                float fade_duration = 0.25f;
+                constexpr float dt = 0.0005f; // 2ms per frame
+                float bstep = dt / fade_duration; // brightness decrease per frame
+                _clusters[i].brightness += bstep;
+                if(_clusters[i].brightness >= 0.99f) {
+                    _clusters[i].state = 2; 
                 }
-            } else if(cluster.state == 2) { // shrinking
-                cluster.brightness -= 0.0008f; // TODO: make fade out exponential. Unless reverb is on, then it should "bloom" more. This bloom should be set in the led.ring.h, as it means that the fade out to the sides should happen exponentially.
-                if(cluster.brightness <= 0.0f) {
-                    cluster.state = 0; 
-                    cluster.brightness = 0.0f;
+            } else if(_clusters[i].state == 2) { // shrinking
+                float fade_duration =  3.0f; // should be dynamic but somehow this mapping does ntow ork.
+                constexpr float dt = 0.0005f; // 2ms per frame
+                float bstep = dt / fade_duration; // brightness decrease per frame
+                _clusters[i].brightness -= bstep; // TODO: make fade out exponential. Unless reverb is on, then it should "bloom" more. This bloom should be set in the led.ring.h, as it means that the fade out to the sides should happen exponentially.
+                if(_clusters[i].brightness <= 0.0f) {
+                    _clusters[i].state = 0; 
+                    _clusters[i].brightness = 0.0f;
                 }
             }
         }
     
-        // function to duplicate the brightness
         if(t > next_spawn_time) {
-            for(auto& cluster : _clusters) {
-                if(cluster.state == 0) {
-                    cluster.position = pos_dist(ui_rng); // TODO: make sure the clusters do not overlap. Also TODO make the position based on magnet idea regarding pitch. Also TODO take the size of the surrounding clusters into acocunt
-                    cluster.size = 3; // WHen reverb is active, make this bigger
-                    cluster.brightness = 0.0f;
-                    cluster.time = 1.0f;
-                    cluster.state = 1;
+            for (int i = 0; i < 5; i++) {
+                if(_clusters[i].state == 0) {
+                    _clusters[i].position = get_cluster_pos(i, last_cluster_index, _core.params.frequency.value.value(), .2); // TODO: make sure the clusters do not overlap. Also TODO make the position based on magnet idea regarding pitch. Also TODO take the size of the surrounding clusters into acocunt
+                    _clusters[i].size = 3; // WHen reverb is active, make this bigger
+                    _clusters[i].brightness = 0.0f;
+                    _clusters[i].time = 1.0f;
+                    _clusters[i].state = 1;
+                    last_cluster_index = i;
                     break;
                 }
             }
-            next_spawn_time = t + .85f; // Make this next spwan time based on logic
+
+            // Helper: convert seconds to t-units (t increments 0.0005 per 2ms frame)
+            auto seconds_to_t = [](float seconds) -> float {
+                constexpr float t_per_frame = 0.0005f;
+                constexpr float frame_period_s = 0.002f;
+                return seconds * (t_per_frame / frame_period_s);
+            };
+            
+            next_spawn_time = t + seconds_to_t(2.0f); // 3 seconds between spawns. TODO add a bit of randomness here. Also mapc
         }
         show_value_param(_core.params.body, Hardware::CTRL_PITCH_A);
         show_value_param(_core.params.frequency, Hardware::CTRL_ENV_A);
@@ -213,3 +256,5 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color)
     auto led_ref = ref == Modulator::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
     _ring.apply(_hw, led_ref);
 }
+
+    
