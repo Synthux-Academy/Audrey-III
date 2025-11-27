@@ -39,6 +39,11 @@ void LEDRing::set_point_hex_color(const uint32_t hex)
     _point_color = Color(hex);
 }
 
+void LEDRing::set_point_rgb_color(uint8_t r, uint8_t g, uint8_t b)
+{
+    _point_color = Color(r, g, b);
+}
+
 void LEDRing::set_segment(float norm_start, float norm_end, const bool sharp)
 {
     int32_t sp1, sp2;
