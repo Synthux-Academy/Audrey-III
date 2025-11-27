@@ -19,13 +19,13 @@ void CoreUI::_draw_loading_leds(const float t)
     const float totalFadeInTime = 0.05f * (num - 1) + 0.1f;
 
     const uint16_t leds[num] = {
-        Hardware::LED_DRIFT_A, Hardware::LED_DRIFT_B,
-        Hardware::LED_ORBIT_A, Hardware::LED_ORBIT_B,
-        Hardware::LED_REV_A, Hardware::LED_REV_B,
-        Hardware::LED_PLAY_A, Hardware::LED_PLAY_B,
-        Hardware::LED_ALT_A, Hardware::LED_ALT_B,
-        Hardware::LED_CYCLE_A, Hardware::LED_CYCLE_B,
-        Hardware::LED_GATE_OUT_A, Hardware::LED_GATE_OUT_B,
+        Hardware::LED_BODY, Hardware::LED_ALT,
+        Hardware::LED_ENV_A, Hardware::LED_LFO,
+        Hardware::LED_VERB_MIX, Hardware::LED_VERB_SEND,
+        Hardware::LED_VERB_DECAU, Hardware::LED_FDBACK,
+        Hardware::LED_INPUT, Hardware::LED_FREQ,
+        Hardware::LED_HIGH_PASS, Hardware::LED_ENV_B,
+        Hardware::LED_LOW_PASS
     };
 
     for(size_t i = 0; i < num; i += 2)
@@ -132,43 +132,20 @@ void CoreUI::_draw_leds()
         return;
     }
 
-    _hw.leds.Set(Hardware::LED_CYCLE_A, 0xffffff, _core.mod(Modulator::A).value());
-    _hw.leds.Set(Hardware::LED_CYCLE_B, 0xffffff, _core.mod(Modulator::B).value());
-
-    switch (_core.route()) {
-        case Route::DoubleMono: _hw.leds.Set(Hardware::LED_MODE_LEFT, 0xffffff, 1.f); break;
-        case Route::Stereo: _hw.leds.Set(Hardware::LED_MODE_CENTER, 0xffffff, 1.f); break;
-        case Route::GenerativeStereo: _hw.leds.Set(Hardware::LED_MODE_RIGHT, 0xffffff, 1.f); break;
-    }
+    _hw.leds.Set(Hardware::LED_BODY, 0xffffff, _core.mod(Modulator::A).value());
+    _hw.leds.Set(Hardware::LED_ENV_A, 0xffffff, _core.mod(Modulator::A).value());
 
     if(_led_on) {
         // auto clock_color = _core.driver().is_external_sync() ? 0xff0000 : 0xffffff;
         auto clock_color =  0xffffff;
-        _hw.leds.Set(Hardware::LED_CLOCK_IN, clock_color, 1.0f);
+        _hw.leds.Set(Hardware::LED_ALT, clock_color, 1.0f);
     }
 
     // RINGS ////////////////////////////////////////////////
     
     _draw_ring(Modulator::A, 0xff2255, t);
     _draw_ring(Modulator::B, 0xff2255, t);
-    
-    if (_blink_timer.HasPassedMs(200)) {
-        _show_rec_a = !_show_rec_a;
-        _show_rec_b = !_show_rec_b;
-        _alt_blink_count_a = _alt_blink_count_a > 0 ? _alt_blink_count_a - 1 : 0;
-        _alt_blink_count_b = _alt_blink_count_b > 0 ? _alt_blink_count_b - 1 : 0;
-
-        _blink_timer.Restart();
-    }
-
-    if (_alt_blink_count_a > 0 && _alt_blink_count_a % 2) {
-        _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff);
-    } else if (_alt_blink_count_b > 0 && _alt_blink_count_b % 2) {
-        _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
-    } else if (_touched.test(Alt)) {
-        _hw.leds.Set(Hardware::LED_ALT_A, 0xffffff);
-        _hw.leds.Set(Hardware::LED_ALT_B, 0xffffff);
-    }
+   
 }
 void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color, const float t)
 {
@@ -192,8 +169,7 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color, const fl
         _draw_value_to_ring(ref, _core.params.feedback, Hardware::CTRL_PITCH_B);
     }
 
-    auto led_ref = ref == Modulator::A ? Hardware::LED_RING_A : Hardware::LED_RING_B;
-    _ring.apply(_hw, led_ref);
+    _ring.apply(_hw, Hardware::LED_RING_A);
 }
 
 void CoreUI::_draw_value_to_ring(const Modulator::Ref ref, spotykach::ParameterManager::Parameter& param, uint16_t ctrl)
