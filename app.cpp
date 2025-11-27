@@ -24,8 +24,6 @@ class AppImpl {
 
     void Init();
     void Loop();
-    void tick(const bool);
-    bool read_clock();
     void mod_src(float& out0, float& out1) {
         _core.mod(Modulator::A).process(out0);
         _core.mod(Modulator::B).process(out1);
@@ -59,12 +57,6 @@ using namespace spotykach;
 static AppImpl impl;
 
 bool state = false;
-void TickCallback(void* data) {
-	impl.tick(false);
-	auto newState = impl.read_clock();
-	if (newState && !state) impl.tick(true);
-	state = newState;
-};
 
 //According to GetPClk2Freq docs, timers run at the frequency twice faster
 //as their peripheral frequency. So call_freq_hz should be twise smaller 
@@ -115,10 +107,6 @@ void AppImpl::Init()
     _log_timer.Init();
 #endif
 
-    StartTickCallback(TickCallback, 250);
-
-    _hw.StartDAC(DACCallback);
-
     auto& audio = _hw.seed.audio_handle;
     audio.SetSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
     audio.SetBlockSize(16);
@@ -127,7 +115,6 @@ void AppImpl::Init()
     _settings.init(_hw);
     _settings.read();
 
-    _ui.calibrate(false);
 }
 
 void AppImpl::Loop()
@@ -158,16 +145,7 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
 {
     _hw.ProcessAnalogControls();
 
-    _ui.read_cv();
     _core.process(in, out, size);
-}
-
-void AppImpl::tick(const bool external) {
-    _core.tick(external);
-}
-
-bool AppImpl::read_clock() {
-    return _hw.GetClockInputState();
 }
 
 #if DEBUG

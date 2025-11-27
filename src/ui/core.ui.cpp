@@ -44,7 +44,6 @@ void CoreUI::process()
     _process_ui_queue();
     _process_midi();
     _process_switches();
-    _process_gate_in();
 
     _core._engine.set_frequency(_core.params.frequency.value.value());
     _core._engine.set_feedback(_core.params.feedback.value.value());
@@ -82,19 +81,12 @@ void CoreUI::process()
 };
 
 // Inputs ///////////////////////////////////
-void CoreUI::read_cv() {
-   
-}
-void CoreUI::_process_gate_in()
-{ 
-    
-}
 
-void CoreUI::_process_modulator_pads(auto& param, float val) {
-    bool touched_modulator = (_touched.test(SeqA) || _touched.test(SeqB));
+    void CoreUI::_process_modulator_pads(auto& param, float val) {
+    bool touched_modulator = (_touched.test(ENV_A) || _touched.test(ENV_B));
     param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
-    param.lfo1_amount.process(val, _touched.test(SeqA));
-    param.lfo2_amount.process(val, _touched.test(SeqB));
+    param.lfo1_amount.process(val, _touched.test(ENV_A));
+    param.lfo2_amount.process(val, _touched.test(ENV_B));
 
     // TODO PROCESS THE ENVELOPES
 }
@@ -185,75 +177,12 @@ void CoreUI::_process_midi()
 }
 
 // Switchess ////////////////////////////////
-// void CoreUI::_process_switches() 
-// {
-
-//     // construct into 8-bit set from inverted bitmask state
-//     // (all inputs are inverted due to pullups)
-//     std::bitset<8> sr1 = ~_hw.GetShiftRegState(0);
-//     std::bitset<8> sr2 = ~_hw.GetShiftRegState(1);
-
-//     // Mode A/B/C switch (mutex)
-//     if(sr1.test(2)) _core.set_route(Route::GenerativeStereo);
-//     else if(sr1.test(3)) _core.set_route(Route::DoubleMono);
-//     else _core.set_route(Route::Stereo);
-
-//     // Mod A Type switch
-//     auto& mod_a = _core.mod(Modulator::A);
-//     if(sr1.test(1)) {
-//         mod_a.set_type(Modulator::Type::Follow);
-//     }
-//     else {
-//         mod_a.set_type(Modulator::Type::LFO);
-//         if(sr1.test(0)) mod_a.set_lfo_type(LFO::Type::square);
-//         else mod_a.set_lfo_type(LFO::Type::random);
-//     }
-
-//     // Mode A switch
-//     if(sr1.test(6))         _core._engine.SetDroneMode(true);
-//     else if(sr1.test(7))    _core._engine.SetDroneMode(false);
-//     else                    _core._engine.SetDroneMode(true);
-
-
-//     // Mod B Type switch
-//     auto& mod_b = _core.mod(Modulator::B);
-//     if(sr2.test(5)) {
-//         mod_b.set_type(Modulator::Type::Follow);
-//     }
-//     else {
-//         mod_b.set_type(Modulator::Type::LFO);
-//         if(sr2.test(4)) mod_b.set_lfo_type(LFO::Type::saw);
-//         else mod_b.set_lfo_type(LFO::Type::sine);
-//     }
-
-//     // Manual tempo tap switch
-//     if(sr2.test(6)) {
-//         if (_was_tapped) return;
-//         _was_tapped = true;
-//         if (_calibrator.phase() == Calibrator::Phase::calibrating) {
-//             if (!_touched.test(Alt) && _calibrator.is_done()) _settings.write();
-//             _calibrator.apply_and_exit();
-//             return;
-//         }
-        
-//         if (_touched.test(Alt)) {
-//             // _core.driver().toggle_external_sync();
-//         } 
-//         else {
-//             // _core.driver().tap();
-//             if (!_hold_click_mix.is_holding()) {
-//                 _hold_click_mix.begin();
-//             }
-//         }
-//     }
-//     else {
-//         if(_was_tapped) {
-//             last_pot_moved = 99;
-//         }
-//         _was_tapped = false;
-//         _hold_click_mix.end();   
-//     }
-// }
+void CoreUI::_process_switches() 
+{
+    bool swA = _hw.GetSw1AState();
+    bool swB = _hw.GetSw1BState();
+    bool swPush = _hw.GetSwPushState();
+}
 
 // LEDs /////////////////////////////////////
 
