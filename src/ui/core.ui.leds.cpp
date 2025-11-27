@@ -185,9 +185,9 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
     };
 
     if(last_pot_moved == ctrl) {
-        if(_touched.test(ENV_A)) show_mvalue(param.lfo1_amount);
-        else if(_touched.test(ENV_B)) show_mvalue(param.lfo2_amount);
-        else {
+        //if(_touched.test(ENV_A)) show_mvalue(param.lfo1_amount);
+        //else if(_touched.test(ENV_B)) show_mvalue(param.lfo2_amount);
+        //else {
             
             // TODO put this function somewhere else so it's the same as in the engine
             float val = 0.0f;
@@ -208,6 +208,6 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
             }
 
         }
-    }
+    // }
 }
     
