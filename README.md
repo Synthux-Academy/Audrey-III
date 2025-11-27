@@ -1,7 +1,7 @@
 # spotykach-mk2
 This repository currently contains a fork of spotykach, marking as the starting point for miniaudrey development.
-Here's a picture of the spotykach and how the potentiometers are mapped
-![Knob Map](knob_map.jpg) 
+Here are the inputs mapped
+![Knob Map](knob_map.png) 
 
 ## Run the repo
 

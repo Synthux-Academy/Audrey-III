@@ -197,33 +197,36 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
     last_pot_moved = 99;
 
     using P = Hardware::Pad;
-    switch (pad) {
-        case P::ENV_A: _core._env.trigger(); break;
+    // switch (pad) {
+    //     case P::ENV_A: _core._env.trigger(); break;
             
-        case P::ENV_B: break;
+    //     case P::ENV_B: break;
 
-        case P::ALT: break;
+    //     case P::ALT: break;
 
-        case P::LFO: break;
+    //     case P::LFO: break;
             
-        case P::INPUT: break;
+    //     case P::INPUT: break;
 
-        case P::PAD1: break;
+    //     case P::PAD1: break;
         
-        case P::PAD2: break;
+    //     case P::PAD2: break;
 
-        case P::PAD3: break;
+    //     case P::PAD3: break;
 
-        case P::PAD4: {
-            _touched.set(PAD4);
-            break;
-        }
-        case P::PAD5: {
-            _touched.set(PAD5);
-            break;
-        }
-        default: break;
-    }
+    //     case P::PAD4: {
+    //         _touched.set(PAD4);
+    //         break;
+    //     }
+    //     case P::PAD5: {
+    //         _touched.set(PAD5);
+    //         break;
+    //     }
+    //     default: break;
+    // }
+
+    
+   
 };
 void CoreUI::_on_pad_release(Hardware::Pad pad) 
 {   
@@ -240,7 +243,6 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         case P::PAD2: _touched.reset(PAD2); break;
         case P::PAD3: _touched.reset(PAD3); break;
         case P::PAD4: _touched.reset(PAD4); break;
-        case P::PAD5: _touched.reset(PAD5); break;
         default: break;
     }
 };

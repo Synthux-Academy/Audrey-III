@@ -66,16 +66,16 @@ class Hardware
     static constexpr size_t kNumAnalogControls = CTRL_LAST;
 
     enum class Pad: uint8_t {
-        ENV_A   = 0,
-        ENV_B   = 1,
-        ALT     = 2,
+        INPUT   = 2,
         LFO     = 3,
-        INPUT   = 4,
+        ENV_A   = 4,
+        PAD0    = 10,
         PAD1    = 9,
         PAD2    = 8,
         PAD3    = 7,
         PAD4    = 6,
-        PAD5    = 5,
+        ALT     = 5,
+        ENV_B   = 11,
     };
 
     Hardware()  = default;
