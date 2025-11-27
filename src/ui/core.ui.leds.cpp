@@ -160,13 +160,13 @@ void CoreUI::_draw_ring(const uint32_t color, const float t)
         _ring.set_segment(0.0f, 0.999f);
     } else {
         _draw_audrey_ledring(t);
-        _draw_value_to_ring(_core.params.body, Hardware::CTRL_PITCH_A);
-        _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_ENV_A);
-        _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_POS_B);
-        _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_SIZE_B);
-        _draw_value_to_ring(_core.params.reverb_mix, Hardware::CTRL_POS_A);
-        _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_SIZE_A);
-        _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_PITCH_B);
+        // _draw_value_to_ring(_core.params.body, Hardware::CTRL_PITCH_A);
+        // _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_ENV_A);
+        // _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_POS_B);
+        // _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_SIZE_B);
+        // _draw_value_to_ring(_core.params.reverb_mix, Hardware::CTRL_POS_A);
+        // _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_SIZE_A);
+        // _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_PITCH_B);
     }
 
     _ring.apply(_hw, Hardware::LED_RING_A);
@@ -185,9 +185,9 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
     };
 
     if(last_pot_moved == ctrl) {
-        if(_touched.test(SeqA)) show_mvalue(param.lfo1_amount);
-        else if(_touched.test(SeqB)) show_mvalue(param.lfo2_amount);
-        else {
+        // if(_touched.test(SeqA)) show_mvalue(param.lfo1_amount);
+        // else if(_touched.test(SeqB)) show_mvalue(param.lfo2_amount);
+        // else {
             
             // TODO put this function somewhere else so it's the same as in the engine
             float val = 0.0f;
@@ -208,6 +208,6 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
             }
 
         }
-    }
+    // }
 }
     

@@ -91,10 +91,10 @@ void CoreUI::_process_gate_in()
 }
 
 void CoreUI::_process_modulator_pads(auto& param, float val) {
-    bool touched_modulator = (_touched.test(SeqA) || _touched.test(SeqB));
-    param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
-    param.lfo1_amount.process(val, _touched.test(SeqA));
-    param.lfo2_amount.process(val, _touched.test(SeqB));
+    // bool touched_modulator = (_touched.test(PAD4) || _touched.test(PAD4));
+    // param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
+    // param.lfo1_amount.process(val, _touched.test(PAD4));
+    // param.lfo2_amount.process(val, _touched.test(PAD4));
 
     // TODO PROCESS THE ENVELOPES
 }
