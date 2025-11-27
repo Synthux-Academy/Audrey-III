@@ -81,14 +81,13 @@ private:
 
     void _draw_leds();
     void _draw_loading_leds(const float t);
-    void _draw_ring(const Modulator::Ref, const uint32_t color, const float t);
-    void _draw_pitch_ring(const Modulator::Ref, const uint32_t color, float t);
+    void _draw_ring( const uint32_t color, const float t);
+    void _draw_pitch_ring( const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix);
-    void _draw_audrey_ledring(const Modulator::Ref ref, const float t);
-
+    void _draw_audrey_ledring(const float t);
     float _seconds_to_t(float seconds);
-    void _draw_value_to_ring(const Modulator::Ref ref, spotykach::ParameterManager::Parameter& param, uint16_t ctrl);
+    void _draw_value_to_ring(spotykach::ParameterManager::Parameter& param, uint16_t ctrl);
     Hardware& _hw;
     Core& _core;
     Settings& _settings;
