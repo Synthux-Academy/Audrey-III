@@ -11,8 +11,8 @@ TARGET = spotykach_hwtest
 
 CPP_STANDARD = -std=c++17
 
-LIBDAISY_DIR = lib/libDaisy
-DAISYSP_DIR = lib/DaisySP
+LIBDAISY_DIR = ../lib/libDaisy
+DAISYSP_DIR = ../lib/DaisySP
 CMSIS_DSP_SRC_DIR = ${LIBDAISY_DIR}/Drivers/CMSIS-DSP/Source
 
 # Daisy Bootloader - SRAM Linkage
