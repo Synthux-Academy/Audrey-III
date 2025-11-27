@@ -80,7 +80,7 @@ void CoreUI::_draw_audrey_ledring(const float t)
         _ring.set_point_rgb_color(255, 255 * _core.params.hpf.value.value(), 0);  // Gold/yellow
 
         _ring.add_cluster(_clusters[i].position, _clusters[i].brightness, _clusters[i].size);
-
+        
         if(_clusters[i].state == 1) { // growing
             float fade_duration = 0.25f;
             float bstep = _t_frame / fade_duration; // brightness decrease per frame

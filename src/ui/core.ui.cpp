@@ -82,9 +82,9 @@ void CoreUI::process()
 
 // Inputs ///////////////////////////////////
 
-    void CoreUI::_process_modulator_pads(auto& param, float val) {
-    //bool touched_modulator = (_touched.test(ENV_A) || _touched.test(ENV_B));
-    //param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
+void CoreUI::_process_modulator_pads(auto& param, float val) {
+    bool touched_modulator = _touched.test(ALT);
+    param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
     //param.lfo1_amount.process(val, _touched.test(ENV_A));
     //param.lfo2_amount.process(val, _touched.test(ENV_B));
 
