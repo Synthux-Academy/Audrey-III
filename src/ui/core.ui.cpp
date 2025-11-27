@@ -185,8 +185,8 @@ void CoreUI::_process_midi()
 }
 
 // Switchess ////////////////////////////////
-// void CoreUI::_process_switches() 
-// {
+void CoreUI::_process_switches() 
+{
 
 //     // construct into 8-bit set from inverted bitmask state
 //     // (all inputs are inverted due to pullups)
@@ -253,7 +253,7 @@ void CoreUI::_process_midi()
 //         _was_tapped = false;
 //         _hold_click_mix.end();   
 //     }
-// }
+}
 
 // LEDs /////////////////////////////////////
 
