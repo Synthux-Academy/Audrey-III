@@ -43,13 +43,12 @@ void CoreUI::_draw_loading_leds(const float t)
     };
 
     if(t > totalFadeInTime) {
-        _draw_ring(Modulator::A, 0xffffff, t);
-        _draw_ring(Modulator::B, 0xffffff, t);
+        _draw_ring(0xffffff, t);
     }
 }
 
 
-void CoreUI::_draw_audrey_ledring(const Modulator::Ref ref, const float t)
+void CoreUI::_draw_audrey_ledring(const float t)
 {
     static float next_spawn_time = 0.0f;
     static std::default_random_engine ui_rng(std::random_device{}());
@@ -143,11 +142,12 @@ void CoreUI::_draw_leds()
 
     // RINGS ////////////////////////////////////////////////
     
-    _draw_ring(Modulator::A, 0xff2255, t);
-    _draw_ring(Modulator::B, 0xff2255, t);
+    _draw_ring(0xff2255, t);
    
 }
-void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color, const float t)
+
+// TODO make this part of draw_leds again
+void CoreUI::_draw_ring(const uint32_t color, const float t)
 {
 
     _ring.clear();
@@ -159,20 +159,20 @@ void CoreUI::_draw_ring(const Modulator::Ref ref, const uint32_t color, const fl
         _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
         _ring.set_segment(0.0f, 0.999f);
     } else {
-        _draw_audrey_ledring(ref, t);
-        _draw_value_to_ring(ref, _core.params.body, Hardware::CTRL_PITCH_A);
-        _draw_value_to_ring(ref, _core.params.frequency, Hardware::CTRL_ENV_A);
-        _draw_value_to_ring(ref, _core.params.lpf, Hardware::CTRL_POS_B);
-        _draw_value_to_ring(ref, _core.params.hpf, Hardware::CTRL_SIZE_B);
-        _draw_value_to_ring(ref, _core.params.reverb_mix, Hardware::CTRL_POS_A);
-        _draw_value_to_ring(ref, _core.params.reverb_decay, Hardware::CTRL_SIZE_A);
-        _draw_value_to_ring(ref, _core.params.feedback, Hardware::CTRL_PITCH_B);
+        _draw_audrey_ledring(t);
+        _draw_value_to_ring(_core.params.body, Hardware::CTRL_PITCH_A);
+        _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_ENV_A);
+        _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_POS_B);
+        _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_SIZE_B);
+        _draw_value_to_ring(_core.params.reverb_mix, Hardware::CTRL_POS_A);
+        _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_SIZE_A);
+        _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_PITCH_B);
     }
 
     _ring.apply(_hw, Hardware::LED_RING_A);
 }
 
-void CoreUI::_draw_value_to_ring(const Modulator::Ref ref, spotykach::ParameterManager::Parameter& param, uint16_t ctrl)
+void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, uint16_t ctrl)
 {
     auto show_mvalue = [&](MValue& m_value) {
         _ring.set_point_hex_color(0xffffff);
