@@ -26,7 +26,6 @@ static constexpr Pin kSwPushPin = seed::D32;
 static constexpr Pin kSw1APin = seed::D0;
 static constexpr Pin kSw1BPin = seed::D27;
 
-
 static constexpr Pin kMidiUartRxPin = seed::D14;
 static constexpr Pin kMidiUartTxPin = seed::D13;
 
@@ -130,15 +129,6 @@ void Hardware::Init(float sr, size_t blocksize)
     midi_cfg.transport_config.tx     = kMidiUartTxPin;
     midi_uart.Init(midi_cfg);
     midi_uart.StartReceive();
-
-    // -- DAC --
-    DacHandle::Config config;
-    config.target_samplerate = 48000;
-    config.chn        = DacHandle::Channel::BOTH;
-    config.bitdepth   = DacHandle::BitDepth::BITS_12;
-    config.mode       = DacHandle::Mode::DMA;
-    config.buff_state = DacHandle::BufferState::ENABLED;
-    seed.dac.Init(config);
 }
 
 void Hardware::StartAdcs()

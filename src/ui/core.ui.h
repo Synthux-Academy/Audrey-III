@@ -146,14 +146,16 @@ private:
     TimeInterval<1500/*ms*/> _pot_latency;
 
     enum Touched: uint8_t {
-        Shift,
-        Alt,
-        FluxA,
-        GritA,
-        FluxB,
-        GritB,
-        SeqA,
-        SeqB,
+        ENV_A,
+        ENV_B,
+        ALT,
+        LFO,
+        INPUT,
+        PAD1,
+        PAD2,
+        PAD3,
+        PAD4,
+        PAD5,
         TouchedOptions
     };
     std::bitset<TouchedOptions> _touched;
