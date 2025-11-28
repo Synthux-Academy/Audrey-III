@@ -48,32 +48,20 @@ void Core::process(const float* const* in, float** out, size_t size)
     float fb_b[2] = { 0, 0 };
     _resolve_mix();
 
-    auto stereo = _route != Route::DoubleMono;
+    auto stereo = true;
 
     for (size_t i = 0; i < size; i++) {
-        if (stereo) {
-            in_a[0] = in_b[0] = in[0][i];
-            in_a[1] = in_b[1] = in[1][i];
-        }
-        else {
-            in_a[0] = in_a[1] = in[0][i];
-            in_b[0] = in_b[1] = in[1][i];
-        }
+
+        in_a[0] = in_b[0] = in[0][i];
+        in_a[1] = in_b[1] = in[1][i];
 
         _engine.Process(in_a[0], out_a[0], out_a[1]);
 
         _mod[Modulator::A].follow(out_a[0]);
         _mod[Modulator::B].follow(out_b[0]);
 
-        if (stereo) {
-            _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
-        }
-        else {
-            auto sum_a = (out_a[0] + out_a[1]);
-            auto sum_b = (out_b[0] + out_b[1]);
-            _xfade.Process(sum_a, 0, 0, sum_b, _bus[0], _bus[1]);
-        }
-        
+        _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
+
         auto click = _click.process() * _click_mix;
         
         out[0][i] = SoftLimit(_bus[0] + click);

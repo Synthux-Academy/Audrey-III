@@ -19,12 +19,6 @@ using infrasonic::FeedbackSynth::Engine;
 
 namespace spotykach {
 
-enum class Route: uint8_t {
-  DoubleMono,
-  Stereo,
-  GenerativeStereo
-};
-
 enum class ModType: uint8_t {
   Follow,
   LFO
@@ -51,9 +45,6 @@ public:
     else _mix_mod = value; 
   }
 
-  void set_route(const Route val) { _route = val; }
-  Route route() const { return _route; }
-
   void set_click_mix(const float value) { _click_mix = value; }
 
   void tick(const bool external_tick) { // _driver.tick(external_tick); 
@@ -77,8 +68,6 @@ private:
 
   std::default_random_engine _rand_engine;
   std::uniform_int_distribution<uint8_t> _dice;
-
-  Route _route;
 
   std::array<float, 2> _reverb_in;
   std::array<float, 2> _reverb_out;

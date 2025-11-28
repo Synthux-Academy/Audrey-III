@@ -79,7 +79,7 @@ class Engine {
         float output_level_ = 1.0f;
         float wet_level = 1.0f;
         float input_level_ = 1.0f;
-        bool drone = false;
+        bool drone = true;
 
         float fb_delay_smooth_coef_;
         float fb_delay_samp_ = 1000.f;
