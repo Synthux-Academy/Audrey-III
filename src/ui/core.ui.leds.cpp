@@ -132,9 +132,9 @@ void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, u
         }
     } else if(_touched.test(ENV_B)) {
         if(param.env_b_amount.value() > 0.01f) {
-            _hw.leds.Set(led, kEenvAColor, param.env_b_amount.value());
+            _hw.leds.Set(led, kEnvAColor, param.env_b_amount.value());
         } else {
-            _hw.leds.Set(led, kEenvAColor,  pulse_brightness(t, 0.5f, 0.8f));
+            _hw.leds.Set(led, kEnvAColor,  pulse_brightness(t, 0.5f, 0.8f));
         }
     }
     else {
@@ -156,7 +156,9 @@ void CoreUI::_draw_leds()
     }
 
     // Single LEDS ///////////////////////////////////////
-    _hw.leds.Set(Hardware::LED_LFO, kLFOColor, _core.mod().value());
+    _hw.leds.Set(Hardware::LED_LFO, kLFOColor, _core.mod().lfo_value());
+    _hw.leds.Set(Hardware::LED_ENV_A, kEnvAColor, _core.mod().env_value());
+    _hw.leds.Set(Hardware::LED_ENV_B, kEnvBColor, _core.mod().env_value());
     
     _draw_value_to_LED(_core.params.body, Hardware::LED_BODY, t);
     _draw_value_to_LED(_core.params.frequency, Hardware::LED_FREQ, t);
@@ -212,18 +214,18 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
     if(last_pot_moved == ctrl) {
         // TODO put this function somewhere else so it's the same as in the engine
         float val = 0.0f;
-        val += (_core.mod().value() * param.lfo_amount.value());
+        val += (_core.mod().lfo_value() * param.lfo_amount.value());
         // val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
-        
+        val += (_core.mod().env_value() * param.env_a_amount.value());
 
         if(_touched.test(ENV_A)) {
-            _draw_mvalue(param.env_a_amount, kEenvAColor);
+            _draw_mvalue(param.env_a_amount, kEnvAColor);
         } else if(_touched.test(ENV_B)) {
             _draw_mvalue(param.env_b_amount, kEnvBColor);
         } else if (_touched.test(LFO)) {
             // _draw_mvalue(param.lfo_amount, kLFOColor);
             _ring.set_point_hex_color(kLFOColor); 
-             _ring.add_point(param.value.value() + param.lfo_amount.value(), 0.8f);
+            _ring.add_point(param.value.value() + param.lfo_amount.value(), 0.8f);
             _ring.add_point(param.value.value() + val, 0.6f);
 
              _ring.set_point_hex_color(0xffffff); 

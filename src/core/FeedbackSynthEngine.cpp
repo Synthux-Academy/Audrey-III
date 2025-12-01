@@ -1,7 +1,6 @@
 #include "FeedbackSynthEngine.h"
 #include "core.h"
 #include "memory/sdram_alloc.h"
-#include "env.h"
 #include "../common.h"
 
 using namespace infrasonic;
@@ -52,7 +51,8 @@ void Engine::Init(const float sample_rate, ParameterManager* params, spotykach::
 
 float Engine::_calc_modulated_params(auto& param) {
   float val = 0.0f;
-  val += (core_->mod().value() * param.lfo_amount.value());
+  val += (core_->mod().lfo_value() * param.lfo_amount.value());
+  val += (core_->mod().env_value() * param.env_a_amount.value());
   
   // TODO make this nicer
   // TODO add envs
@@ -122,10 +122,6 @@ void Engine::SetWetLevel(const float level) { wet_level = level; }
 
 void Engine::SetInputLevel(const float level) { input_level_ = level; }
 
-// void Engine::NoteOn() {_env.trigger(); }
-
-// void Engine::NoteOff() {_env.release();}
-
 void Engine::DroneMode() {
   drone = !drone;
 }
@@ -133,10 +129,6 @@ void Engine::DroneMode() {
 void Engine::SetDroneMode(bool val) {
   drone = val;
 }
-
-//void Engine::SetShape(const float norm) {_env.SetShape(norm);}
-
-//void Engine::SetLength(const float norm) {_env.SetLength(norm);}
 
 void Engine::Process(float in, float &outL, float &outR) {
   // process all modulators
@@ -181,9 +173,8 @@ void Engine::Process(float in, float &outL, float &outR) {
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  float env_val = drone ? 1.0f : _env->process(1.0f);
-  fb_delayline_[0]->Write(sampL * fb_gain_ * env_val);
-  fb_delayline_[1]->Write(sampR * fb_gain_ * env_val);
+  fb_delayline_[0]->Write(sampL * fb_gain_);
+  fb_delayline_[1]->Write(sampR * fb_gain_);
 
   // ---> Echo Delay
 

@@ -47,7 +47,7 @@ void Core::process(const float* const* in, float** out, size_t size)
     float fb_b[2] = { 0, 0 };
     _resolve_mix();
 
-    _mod.process(out_a[0]);
+    _mod.process();
     
     auto stereo = true;
 

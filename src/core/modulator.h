@@ -3,6 +3,7 @@
 #include "lfo.h"
 #include "follower.h"
 #include "nocopy.h"
+#include "adenv.h"
 
 namespace spotykach {
 
@@ -15,7 +16,8 @@ public:
     };
     enum class Type: uint8_t {
         Follow,
-        LFO
+        LFO,
+        Envelope
     };
 
     Modulator() = default;
@@ -29,10 +31,21 @@ public:
 
     void set_speed_norm(const float); //also follower speed
 
+    void set_envelope_shape(const float);
+    void set_envelope_length(const float);
+    void envelope_trigger() { _envelope.trigger(); }
+    void envelope_release() { _envelope.release(); }
+
     void follow(const float);
-    void process(float& out);
-    float value() {
-        return _out;
+    void process();
+    float lfo_value() {
+        return _out_lfo;
+    }
+    float env_value() {
+        return _out_env;
+    }
+    float follower_value() {
+        return _out_follower;
     }
 
 private:
@@ -40,9 +53,12 @@ private:
 
     LFO         _lfo;
     Follower    _follower;
+    ADEnvelope  _envelope;
     
     Type _type;
-    float _out;
+    float _out_lfo;
+    float _out_env;
+    float _out_follower;
 
 };
 

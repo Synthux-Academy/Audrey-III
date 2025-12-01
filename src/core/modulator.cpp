@@ -22,6 +22,16 @@ void Modulator::set_lfo_type(const LFO::Type type)
     _lfo.set_type(type);
 }
 
+void Modulator::set_envelope_shape(const float shape) 
+{
+    _envelope.set_shape(shape);
+}
+
+void Modulator::set_envelope_length(const float length) 
+{
+    _envelope.set_length(length);
+}
+
 void Modulator::set_speed_norm(const float norm_val)
 {
     _lfo.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
@@ -35,12 +45,10 @@ void Modulator::follow(const float in)
     }
 }
 
-void Modulator::process(float& out)
+void Modulator::process()
 {
-    switch (_type) {
-        case Type::Follow: out = _follower.value(); break;
-        case Type::LFO: out = _lfo.process(); break;
-    }
+    _out_follower = _follower.value();
+    _out_lfo = _lfo.process();
+    _out_env = _envelope.process(1.0f);
 
-    _out = out;
 }
