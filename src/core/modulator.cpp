@@ -24,7 +24,6 @@ void Modulator::set_lfo_type(const LFO::Type type)
 
 void Modulator::set_speed_norm(const float norm_val)
 {
-    volatile auto a = 1;
     _lfo.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
     _follower.set_speed(norm_val); 
 }

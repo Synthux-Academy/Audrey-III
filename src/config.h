@@ -23,7 +23,7 @@ namespace spotykach {
 
     // LFO ..........................................
     static constexpr float kLFOFreqMin = .01f;
-    static constexpr float kLFOFreqRange = 11.99f;
+    static constexpr float kLFOFreqRange = 24.99f;
 
     // Overdub ......................................
     static constexpr float kDefaultFeedback = 0.95f; //-3db at -60...0dB scale

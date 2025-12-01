@@ -182,6 +182,14 @@ void CoreUI::_process_switches()
     bool swA = _hw.GetSw1AState();
     bool swB = _hw.GetSw1BState();
     bool swPush = _hw.GetSwPushState();
+    
+    if (!swA && !swB) {
+        _core.mod().set_lfo_type(LFO::Type::square);
+    } else if (!swA && swB) {
+        _core.mod().set_lfo_type(LFO::Type::saw);
+    } else {
+        _core.mod().set_lfo_type(LFO::Type::sine);
+    }
 }
 
 // LEDs /////////////////////////////////////
