@@ -22,7 +22,7 @@ void CoreUI::_draw_loading_leds(const float t)
         Hardware::LED_BODY, Hardware::LED_ALT,
         Hardware::LED_ENV_A, Hardware::LED_LFO,
         Hardware::LED_VERB_MIX, Hardware::LED_VERB_SEND,
-        Hardware::LED_VERB_DECAU, Hardware::LED_FDBACK,
+        Hardware::LED_VERB_DECAY, Hardware::LED_FDBACK,
         Hardware::LED_INPUT, Hardware::LED_FREQ,
         Hardware::LED_HIGH_PASS, Hardware::LED_ENV_B,
         Hardware::LED_LOW_PASS
@@ -41,10 +41,6 @@ void CoreUI::_draw_loading_leds(const float t)
         _hw.leds.Set(leds[i], 0xffffff, brightness);
         _hw.leds.Set(leds[i + 1], 0xffffff, brightness);
     };
-
-    if(t > totalFadeInTime) {
-        _draw_ring(0xffffff, t);
-    }
 }
 
 
@@ -127,12 +123,36 @@ void CoreUI::_draw_leds()
     t += _t_frame;
 
     if(!_leds_loaded) {
+        _ring.set_hex_color(0xffffff);
+        _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
+        _ring.set_segment(0.0f, 0.999f);
         _draw_loading_leds(t);
         return;
     }
 
-    _hw.leds.Set(Hardware::LED_LFO, 0xffffff, _core.mod().value());
+    // Single LEDS ///////////////////////////////////////
 
+    if(_touched.test(LFO)) {
+        _hw.leds.Set(Hardware::LED_LFO, 0x903f98, _core.mod().value());
+        _hw.leds.Set(Hardware::LED_BODY, 0x903f98, _core.params.body.value.value());
+        _hw.leds.Set(Hardware::LED_FREQ, 0x903f98, _core.params.frequency.value.value());
+        _hw.leds.Set(Hardware::LED_LOW_PASS, 0x903f98, _core.params.lpf.value.value());
+        _hw.leds.Set(Hardware::LED_HIGH_PASS, 0x903f98, _core.params.hpf.value.value());
+        _hw.leds.Set(Hardware::LED_VERB_MIX, 0x903f98, _core.params.reverb_mix.value.value());
+        _hw.leds.Set(Hardware::LED_VERB_DECAY, 0x903f98, _core.params.reverb_decay.value.value());
+        _hw.leds.Set(Hardware::LED_FDBACK, 0x903f98, _core.params.feedback.value.value());
+    } else {
+        _hw.leds.Set(Hardware::LED_LFO, 0xffffff, _core.mod().value());
+        _hw.leds.Set(Hardware::LED_BODY, 0xffffff, _core.params.body.value.value());
+        _hw.leds.Set(Hardware::LED_FREQ, 0xffffff, _core.params.frequency.value.value());
+        _hw.leds.Set(Hardware::LED_LOW_PASS, 0xffffff, _core.params.lpf.value.value());
+        _hw.leds.Set(Hardware::LED_HIGH_PASS, 0xffffff, _core.params.hpf.value.value());
+        _hw.leds.Set(Hardware::LED_VERB_MIX, 0xffffff, _core.params.reverb_mix.value.value());
+        _hw.leds.Set(Hardware::LED_VERB_DECAY, 0xffffff, _core.params.reverb_decay.value.value());
+        _hw.leds.Set(Hardware::LED_FDBACK, 0xffffff, _core.params.feedback.value.value());
+    }
+    
+    // BLINKING LEDS ///////////////////////////////////////
     if(_led_on) {
         // auto clock_color = _core.driver().is_external_sync() ? 0xff0000 : 0xffffff;
         auto clock_color =  0xffffff;
@@ -140,33 +160,20 @@ void CoreUI::_draw_leds()
     }
 
     // RINGS ////////////////////////////////////////////////
-    
-    _draw_ring(0xff2255, t);
-   
-}
-
-// TODO make this part of draw_leds again
-void CoreUI::_draw_ring(const uint32_t color, const float t)
-{
 
     _ring.clear();
-    _ring.set_hex_color(color);
+    _ring.set_hex_color(0xffffff);
     _ring.set_brightness(.5f);
 
-    if(!_leds_loaded) {
-        _ring.set_hex_color(color);
-        _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
-        _ring.set_segment(0.0f, 0.999f);
-    } else {
-        _draw_audrey_ledring(t);
-        _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
-        _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
-        _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
-        _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
-        _draw_value_to_ring(_core.params.reverb_mix, Hardware::CTRL_VERB_MIX);
-        _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
-        _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
-    }
+    _draw_audrey_ledring(t);
+    _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
+    _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
+    _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
+    _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
+    _draw_value_to_ring(_core.params.reverb_mix, Hardware::CTRL_VERB_MIX);
+    _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
+    _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
+
 
     _ring.apply(_hw, Hardware::LED_RING_A);
 }

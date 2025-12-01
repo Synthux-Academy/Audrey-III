@@ -27,7 +27,7 @@ class Hardware
         LED_RING_A,
         LED_RING_A_LAST = LED_RING_A + kNumLedsPerRing - 1,
 
-        LED_VERB_DECAU,
+        LED_VERB_DECAY,
         LED_FDBACK,
         LED_INPUT,
         LED_FREQ,

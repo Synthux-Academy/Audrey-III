@@ -58,3 +58,7 @@ I've replaced this by using daisysp::fmap to be able to get the min, max mapped.
 
 ```cppcheck --enable=style,unusedFunction --inconclusive src/ *.cpp```
 ```cppcheck --enable=all --inconclusive src/ *.cpp 2>&1 | grep -E "(class|unused|never used)"```
+
+
+## Questions
+- Since we only 1 LED ring we might be able to set the max brightness back to 100%
