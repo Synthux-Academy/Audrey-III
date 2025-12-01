@@ -22,6 +22,12 @@ make
 And upload it to your hardware using `make program-dfu`.
 
 
+### Using STLINK
+- Compile & upload your firmware, and power the hardware as you did before
+- Connect the STLINK
+- Now in the debugger view (left side of VS code) place a breakpoint. The code will now pause when it hits that breakpoint
+- Because of the optimisation of the code, your breakpoint might not be on the exact same line. A fix is to add `volatile auto a = 1;` to the line (compile and upload) and place your breakpoint there.
+
 ### Changelog spotykach vs. audrey vs. touch
 - In Audrey Touch we use the params_.register functionality to connect knobs to values. 
 I've replaced this by using daisysp::fmap to be able to get the min, max mapped. However, the params_.Register function also has a `smooth_time`. Is there an equivalent of this in spotykach/daisysp world?
