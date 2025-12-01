@@ -85,9 +85,15 @@ void CoreUI::process()
 void CoreUI::_process_modulator_pads(auto& param, float val) {
     bool touched_modulator = _touched.test(LFO) || _touched.test(ENV_A) || _touched.test(ENV_B);
     param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
-    param.lfo_amount.process(val, _touched.test(LFO));
-    param.env_a_amount.process(val, _touched.test(ENV_A));
-    param.env_b_amount.process(val, _touched.test(ENV_B));
+    
+    float offset = val - param.value.value();
+    if(abs(offset) < 0.001f) {
+        offset = 0.f;
+    }
+
+    param.lfo_amount.process(offset, _touched.test(LFO));
+    param.env_a_amount.process(offset, _touched.test(ENV_A));
+    param.env_b_amount.process(offset, _touched.test(ENV_B));
 
     // TODO PROCESS THE ENVELOPES
 }
