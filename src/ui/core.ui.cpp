@@ -132,7 +132,7 @@ void CoreUI::_process_ui_queue()
 
                 //LFO//
 
-                case Hardware::CTRL_LFO_RATE:  _core.mod(Modulator::A).set_speed_norm(val); break;
+                case Hardware::CTRL_LFO_RATE:  _core.mod().set_speed_norm(val); break;
 
                 //ENVELOPES//
 

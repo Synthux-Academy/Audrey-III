@@ -24,12 +24,6 @@ class AppImpl {
 
     void Init();
     void Loop();
-    void mod_src(float& out0, float& out1) {
-        _core.mod(Modulator::A).process(out0);
-        _core.mod(Modulator::B).process(out1);
-
-        _ui.set_lfo(out0, out1);
-    }
     CoreUI& ui() { return _ui; }
 
     void ProcessAudio(AudioHandle::InputBuffer  in,
@@ -73,19 +67,6 @@ void StartTickCallback(TimerHandle::PeriodElapsedCallback cb, uint32_t call_freq
     tim5_handle.Start();
 };
 
-void DACCallback(uint16_t **out, size_t size) 
-{
-    for (size_t i = 0; i < size; i++) {
-        float out_a = 0;
-        float out_b = 0;
-        impl.mod_src(out_a, out_b);
-        uint16_t a = __USAT(out_a * (1 << 12), 12);
-        uint16_t b = __USAT(out_b * (1 << 12), 12);
-
-        out[0][i] = a;
-        out[1][i] = b;
-    }
-};
 
 static void AudioCallback(AudioHandle::InputBuffer  in,
                           AudioHandle::OutputBuffer out,

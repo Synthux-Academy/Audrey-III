@@ -39,11 +39,6 @@ public:
     void process();
     void read_cv();
 
-    void set_lfo(const float a, const float b)  {
-        _lfo_a = a;
-        _lfo_b = b;
-    }
-
     void calibrate(const bool recalibrate);
 
 private:
@@ -109,9 +104,6 @@ private:
     MValue _click_mix;
 
     LEDRing _ring;
-
-    float _lfo_a;
-    float _lfo_b;
 
     const float _t_frame = 0.0005f;
     const float _t_step = 0.002f;

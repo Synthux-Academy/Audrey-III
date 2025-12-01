@@ -131,8 +131,7 @@ void CoreUI::_draw_leds()
         return;
     }
 
-    _hw.leds.Set(Hardware::LED_BODY, 0xffffff, _core.mod(Modulator::A).value());
-    _hw.leds.Set(Hardware::LED_ENV_A, 0xffffff, _core.mod(Modulator::A).value());
+    _hw.leds.Set(Hardware::LED_LFO, 0xffffff, _core.mod().value());
 
     if(_led_on) {
         // auto clock_color = _core.driver().is_external_sync() ? 0xff0000 : 0xffffff;
@@ -191,8 +190,8 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
             
             // TODO put this function somewhere else so it's the same as in the engine
             float val = 0.0f;
-            val += (_core.mod(spotykach::Modulator::A).value() * param.lfo1_amount.value());
-            val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
+            val += (_core.mod().value() * param.lfo1_amount.value());
+            // val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
             
             if(val > 0.01f) {
                 _ring.set_point_hex_color(0x0000ff);

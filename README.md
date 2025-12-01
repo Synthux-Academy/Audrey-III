@@ -52,6 +52,9 @@ I've replaced this by using daisysp::fmap to be able to get the min, max mapped.
 
 - To manage all modulations, i created the ParameterManager. As its still a bit a of a proof of concept, the only function in the feedbacksynthengine that makes use of it is the frequency. But, you can set the frequency with a knob, attach modulation, and then the modulation is calculated. The parametermanager acts as a single-source-of-truth for all modulatable parameters of the synthesizer. 
 
-- Since miniaudrey is a lot about patching, i wanted to expose the 2 LFO values to be more accessible from anywhere. I made it so during the LFO.process function the out is stored as a local float. Now, 
+- Since miniaudrey is a lot about patching, i wanted to expose the 2 LFO values to be more accessible from anywhere. I made it so during the LFO.process function the out is stored as a local float.
+- Since there is no more CV out, DACCallback is no longer called. In order to still process the LFO values, I moved _mod.process(out_a[0]); to CORE::Process
+
+
 ```cppcheck --enable=style,unusedFunction --inconclusive src/ *.cpp```
 ```cppcheck --enable=all --inconclusive src/ *.cpp 2>&1 | grep -E "(class|unused|never used)"```

@@ -21,8 +21,7 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.SetEnvelope(&_env);
 
     _click.init(sample_rate);
-    _mod[Modulator::A].init(sample_rate);
-    _mod[Modulator::B].init(sample_rate);
+    _mod.init(sample_rate);
 
     auto& pool = SDRAMBuffer::pool();
     auto size = pool.sourceBufferSize();
@@ -48,6 +47,8 @@ void Core::process(const float* const* in, float** out, size_t size)
     float fb_b[2] = { 0, 0 };
     _resolve_mix();
 
+    _mod.process(out_a[0]);
+    
     auto stereo = true;
 
     for (size_t i = 0; i < size; i++) {
@@ -57,8 +58,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 
         _engine.Process(in_a[0], out_a[0], out_a[1]);
 
-        _mod[Modulator::A].follow(out_a[0]);
-        _mod[Modulator::B].follow(out_b[0]);
+        _mod.follow(out_a[0]);
 
         _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
 

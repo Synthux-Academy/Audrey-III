@@ -36,7 +36,7 @@ public:
   
   void init(const float sample_rate, const float buffer_size);
 
-  Modulator& mod(const Modulator::Ref ref) { return _mod[ref]; }
+  Modulator& mod() { return _mod; }
 
   float mix() const { return _xfade.Stage(); }
   void set_mix(const float value) { _mix = value; }
@@ -62,7 +62,7 @@ private:
   static constexpr uint8_t kNotesCount = 7;
   static constexpr uint8_t kVoxCount = 4;
 
-  std::array<Modulator, Modulator::Count> _mod;
+  Modulator _mod;
   XFade                 _xfade;
   Click                 _click;
 

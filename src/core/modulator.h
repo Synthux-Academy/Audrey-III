@@ -28,7 +28,6 @@ public:
     void set_lfo_type(const LFO::Type);
 
     void set_speed_norm(const float); //also follower speed
-    void set_amp_norm(const float);
 
     void follow(const float);
     void process(float& out);

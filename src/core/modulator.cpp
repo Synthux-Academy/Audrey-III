@@ -6,6 +6,9 @@ using namespace spotykach;
 void Modulator::init(const float sample_rate)
 {
     _lfo.init(sample_rate);
+    _type = Type::LFO;
+    _lfo.set_glow(1.0f);
+    _follower.set_amp(1.0f);
 }
 
 void Modulator::set_type(const Type type)
@@ -21,14 +24,9 @@ void Modulator::set_lfo_type(const LFO::Type type)
 
 void Modulator::set_speed_norm(const float norm_val)
 {
+    volatile auto a = 1;
     _lfo.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
     _follower.set_speed(norm_val); 
-}
-
-void Modulator::set_amp_norm(const float norm_val)
-{
-    _follower.set_amp(norm_val);
-    _lfo.set_glow(norm_val);
 }
 
 void Modulator::follow(const float in) 
