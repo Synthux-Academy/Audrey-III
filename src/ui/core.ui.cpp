@@ -83,10 +83,11 @@ void CoreUI::process()
 // Inputs ///////////////////////////////////
 
 void CoreUI::_process_modulator_pads(auto& param, float val) {
-    bool touched_modulator = _touched.test(ALT);
+    bool touched_modulator = _touched.test(LFO) || _touched.test(ENV_A) || _touched.test(ENV_B);
     param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
-    //param.lfo1_amount.process(val, _touched.test(ENV_A));
-    //param.lfo2_amount.process(val, _touched.test(ENV_B));
+    param.lfo_amount.process(val, _touched.test(LFO));
+    param.env_a_amount.process(val, _touched.test(ENV_A));
+    param.env_b_amount.process(val, _touched.test(ENV_B));
 
     // TODO PROCESS THE ENVELOPES
 }
@@ -206,9 +207,9 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 
     using P = Hardware::Pad;
     switch (pad) {
-        case P::ENV_A: _core._env.trigger(); break;
+        case P::ENV_A: _touched.set(ENV_A); _core._env.trigger(); break;
             
-        case P::ENV_B: break;
+        case P::ENV_B: _touched.set(ENV_B); break;
 
         case P::ALT: break;
 

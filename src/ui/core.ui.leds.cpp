@@ -7,7 +7,7 @@ using namespace infrasonic;
 using namespace daisy;
 
 float pulse_brightness(float time, float min_val = 0.5f, float max_val = 1.0f) {
-    float normalized = (sinf(time * 2.0f * M_PI) + 1.0f) / 2.0f; // 0–1
+    float normalized = (sinf(time * 6.0f * M_PI) + 1.0f) / 2.0f; // 0–1
     return min_val + normalized * (max_val - min_val);
 }
 
@@ -117,6 +117,31 @@ float CoreUI::_seconds_to_t(float seconds)
     return seconds * (_t_frame / _t_step);
 }
 
+void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t ) {
+    if(_touched.test(LFO)) {
+        if(param.lfo_amount.value() > 0.01f) {
+            _hw.leds.Set(led, 0x1df55e, param.lfo_amount.value());
+        } else {
+            _hw.leds.Set(led, 0x1df55e,  pulse_brightness(t, 0.5f, 0.8f));
+        }
+    } else if(_touched.test(ENV_A)) {
+        if(param.env_a_amount.value() > 0.01f) {
+            _hw.leds.Set(led, 0x8934eb, param.env_a_amount.value());
+        } else {
+            _hw.leds.Set(led, 0x8934eb,  pulse_brightness(t, 0.5f, 0.8f));
+        }
+    } else if(_touched.test(ENV_B)) {
+        if(param.env_b_amount.value() > 0.01f) {
+            _hw.leds.Set(led, 0x8934eb, param.env_b_amount.value());
+        } else {
+            _hw.leds.Set(led, 0x8934eb,  pulse_brightness(t, 0.5f, 0.8f));
+        }
+    }
+    else {
+        _hw.leds.Set(led, 0xffffff, param.value.value());
+    }
+}
+
 void CoreUI::_draw_leds() 
 {
     static float t = 0.0f;
@@ -131,26 +156,16 @@ void CoreUI::_draw_leds()
     }
 
     // Single LEDS ///////////////////////////////////////
-
-    if(_touched.test(LFO)) {
-        _hw.leds.Set(Hardware::LED_LFO, 0x903f98, _core.mod().value());
-        _hw.leds.Set(Hardware::LED_BODY, 0x903f98, _core.params.body.value.value());
-        _hw.leds.Set(Hardware::LED_FREQ, 0x903f98, _core.params.frequency.value.value());
-        _hw.leds.Set(Hardware::LED_LOW_PASS, 0x903f98, _core.params.lpf.value.value());
-        _hw.leds.Set(Hardware::LED_HIGH_PASS, 0x903f98, _core.params.hpf.value.value());
-        _hw.leds.Set(Hardware::LED_VERB_MIX, 0x903f98, _core.params.reverb_mix.value.value());
-        _hw.leds.Set(Hardware::LED_VERB_DECAY, 0x903f98, _core.params.reverb_decay.value.value());
-        _hw.leds.Set(Hardware::LED_FDBACK, 0x903f98, _core.params.feedback.value.value());
-    } else {
-        _hw.leds.Set(Hardware::LED_LFO, 0xffffff, _core.mod().value());
-        _hw.leds.Set(Hardware::LED_BODY, 0xffffff, _core.params.body.value.value());
-        _hw.leds.Set(Hardware::LED_FREQ, 0xffffff, _core.params.frequency.value.value());
-        _hw.leds.Set(Hardware::LED_LOW_PASS, 0xffffff, _core.params.lpf.value.value());
-        _hw.leds.Set(Hardware::LED_HIGH_PASS, 0xffffff, _core.params.hpf.value.value());
-        _hw.leds.Set(Hardware::LED_VERB_MIX, 0xffffff, _core.params.reverb_mix.value.value());
-        _hw.leds.Set(Hardware::LED_VERB_DECAY, 0xffffff, _core.params.reverb_decay.value.value());
-        _hw.leds.Set(Hardware::LED_FDBACK, 0xffffff, _core.params.feedback.value.value());
-    }
+    _hw.leds.Set(Hardware::LED_LFO, 0x903f98, _core.mod().value());
+    
+    _draw_value_to_LED(_core.params.body, Hardware::LED_BODY, t);
+    _draw_value_to_LED(_core.params.frequency, Hardware::LED_FREQ, t);
+    _draw_value_to_LED(_core.params.lpf, Hardware::LED_LOW_PASS, t);
+    _draw_value_to_LED(_core.params.hpf, Hardware::LED_HIGH_PASS, t);
+    _draw_value_to_LED(_core.params.reverb_mix, Hardware::LED_VERB_MIX, t);
+    _draw_value_to_LED(_core.params.reverb_decay, Hardware::LED_VERB_DECAY, t);
+    _draw_value_to_LED(_core.params.feedback, Hardware::LED_FDBACK, t);
+    
     
     // BLINKING LEDS ///////////////////////////////////////
     if(_led_on) {
@@ -191,13 +206,13 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
     };
 
     if(last_pot_moved == ctrl) {
-        //if(_touched.test(ENV_A)) show_mvalue(param.lfo1_amount);
+        //if(_touched.test(ENV_A)) show_mvalue(param.lfo_amount);
         //else if(_touched.test(ENV_B)) show_mvalue(param.lfo2_amount);
         //else {
             
             // TODO put this function somewhere else so it's the same as in the engine
             float val = 0.0f;
-            val += (_core.mod().value() * param.lfo1_amount.value());
+            val += (_core.mod().value() * param.lfo_amount.value());
             // val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
             
             if(val > 0.01f) {

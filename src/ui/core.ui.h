@@ -82,6 +82,7 @@ private:
     void _draw_audrey_ledring(const float t);
     float _seconds_to_t(float seconds);
     void _draw_value_to_ring(spotykach::ParameterManager::Parameter& param, uint16_t ctrl);
+    void _draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t);
     Hardware& _hw;
     Core& _core;
     Settings& _settings;

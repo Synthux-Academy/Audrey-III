@@ -16,10 +16,9 @@ namespace spotykach
         struct Parameter
         {
             MValue value;
-            MValue lfo1_amount;
-            MValue lfo2_amount;
-            MValue env1_amount;
-            MValue env2_amount;
+            MValue lfo_amount;
+            MValue env_a_amount;
+            MValue env_b_amount;
         };
 
         Parameter frequency;

@@ -61,7 +61,8 @@ void Engine::Init(const float sample_rate, ParameterManager* params, spotykach::
 
 float Engine::_calc_modulated_params(auto& param) {
   float val = 0.0f;
-  val += (core_->mod().value() * param.lfo1_amount.value());
+  val += (core_->mod().value() * param.lfo_amount.value());
+  
   // TODO make this nicer
   // TODO add envs
   return val;
