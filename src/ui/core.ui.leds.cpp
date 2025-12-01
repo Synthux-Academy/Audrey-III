@@ -156,7 +156,7 @@ void CoreUI::_draw_leds()
     }
 
     // Single LEDS ///////////////////////////////////////
-    _hw.leds.Set(Hardware::LED_LFO, 0x903f98, _core.mod().value());
+    _hw.leds.Set(Hardware::LED_LFO, kLFOColor, _core.mod().value());
     
     _draw_value_to_LED(_core.params.body, Hardware::LED_BODY, t);
     _draw_value_to_LED(_core.params.frequency, Hardware::LED_FREQ, t);
@@ -191,7 +191,6 @@ void CoreUI::_draw_leds()
     _draw_value_to_ring(_core.params.reverb_mix, Hardware::CTRL_VERB_MIX);
     _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
     _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
-
 
     _ring.apply(_hw, Hardware::LED_RING_A);
 }
