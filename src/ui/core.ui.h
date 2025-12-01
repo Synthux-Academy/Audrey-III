@@ -54,9 +54,9 @@ private:
         1.f             // 24
     };
 
-    static constexpr int kReelColor     = 0xff9400;
-    static constexpr int kSliceColor    = 0x0000ff;
-    static constexpr int kDriftColor    = 0x00ff00;
+    static constexpr int kLFOColor      = 0x0000ff;
+    static constexpr int kEnvBColor     = 0xff9400;
+    static constexpr int kEenvAColor    = 0x00ff00;
     static constexpr int kDelayColor    = 0xFF6565;
     static constexpr int kSoftFxColor   = 0xFFD524;
     static constexpr int kHarshFxColor  = 0xFF9A24;
@@ -83,6 +83,8 @@ private:
     float _seconds_to_t(float seconds);
     void _draw_value_to_ring(spotykach::ParameterManager::Parameter& param, uint16_t ctrl);
     void _draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t);
+    void _draw_mvalue(MValue& m_value, int color);
+    
     Hardware& _hw;
     Core& _core;
     Settings& _settings;

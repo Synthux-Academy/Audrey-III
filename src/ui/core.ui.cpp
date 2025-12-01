@@ -24,7 +24,7 @@ void CoreUI::init() {
     _click_mix.set(0.f);
 
 
-    _pot_monitor.Init(_ui_queue, _hw, 500, 0.005f, 0.002f);
+    _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
 
     using namespace std::placeholders;
     auto on_touch = std::bind(&CoreUI::_on_pad_touch, this, _1);
@@ -101,7 +101,7 @@ void CoreUI::_process_ui_queue()
         auto event = _ui_queue.GetAndRemoveNextEvent();
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
-            _moved.set(event.asPotMoved.id);
+            _moved.set(event.asPotMoved.id); // use this instead of last pot moved
             switch (event.asPotMoved.id) {
 
                 //REVERB//

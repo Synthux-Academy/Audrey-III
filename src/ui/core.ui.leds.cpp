@@ -120,21 +120,21 @@ float CoreUI::_seconds_to_t(float seconds)
 void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t ) {
     if(_touched.test(LFO)) {
         if(param.lfo_amount.value() > 0.01f) {
-            _hw.leds.Set(led, 0x1df55e, param.lfo_amount.value());
+            _hw.leds.Set(led, kLFOColor, param.lfo_amount.value());
         } else {
-            _hw.leds.Set(led, 0x1df55e,  pulse_brightness(t, 0.5f, 0.8f));
+            _hw.leds.Set(led, kLFOColor,  pulse_brightness(t, 0.5f, 0.8f));
         }
     } else if(_touched.test(ENV_A)) {
         if(param.env_a_amount.value() > 0.01f) {
-            _hw.leds.Set(led, 0x8934eb, param.env_a_amount.value());
+            _hw.leds.Set(led, kEnvBColor, param.env_a_amount.value());
         } else {
-            _hw.leds.Set(led, 0x8934eb,  pulse_brightness(t, 0.5f, 0.8f));
+            _hw.leds.Set(led, kEnvBColor,  pulse_brightness(t, 0.5f, 0.8f));
         }
     } else if(_touched.test(ENV_B)) {
         if(param.env_b_amount.value() > 0.01f) {
-            _hw.leds.Set(led, 0x8934eb, param.env_b_amount.value());
+            _hw.leds.Set(led, kEenvAColor, param.env_b_amount.value());
         } else {
-            _hw.leds.Set(led, 0x8934eb,  pulse_brightness(t, 0.5f, 0.8f));
+            _hw.leds.Set(led, kEenvAColor,  pulse_brightness(t, 0.5f, 0.8f));
         }
     }
     else {
@@ -180,7 +180,10 @@ void CoreUI::_draw_leds()
     _ring.set_hex_color(0xffffff);
     _ring.set_brightness(.5f);
 
-    _draw_audrey_ledring(t);
+    if( last_pot_moved > Hardware::CTRL_LAST) {
+        _draw_audrey_ledring(t);
+    }
+
     _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
     _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
     _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
@@ -193,42 +196,41 @@ void CoreUI::_draw_leds()
     _ring.apply(_hw, Hardware::LED_RING_A);
 }
 
+void CoreUI::_draw_mvalue(MValue& m_value, int color)
+{
+    _ring.set_point_hex_color(color);
+    _ring.add_point(m_value.value(), 1.0f); 
+
+    if (!m_value.is_tracking()) {
+        _ring.set_point_hex_color(0xff0000);
+        _ring.add_point(m_value.in_value(), 1.0f); 
+    }
+}
+
 void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, uint16_t ctrl)
 {
-    auto show_mvalue = [&](MValue& m_value) {
-        _ring.set_point_hex_color(0xffffff);
-        _ring.add_point(m_value.value(), 1.0f); 
-
-        if (!m_value.is_tracking()) {
-            _ring.set_point_hex_color(0xff0000);
-            _ring.add_point(m_value.in_value(), 1.0f); 
-        }
-    };
 
     if(last_pot_moved == ctrl) {
-        //if(_touched.test(ENV_A)) show_mvalue(param.lfo_amount);
-        //else if(_touched.test(ENV_B)) show_mvalue(param.lfo2_amount);
-        //else {
-            
-            // TODO put this function somewhere else so it's the same as in the engine
-            float val = 0.0f;
-            val += (_core.mod().value() * param.lfo_amount.value());
-            // val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
-            
+        // TODO put this function somewhere else so it's the same as in the engine
+        float val = 0.0f;
+        val += (_core.mod().value() * param.lfo_amount.value());
+        // val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
+        
+
+        if(_touched.test(ENV_A)) {
+            _draw_mvalue(param.env_a_amount, kEenvAColor);
+        } else if(_touched.test(ENV_B)) {
+            _draw_mvalue(param.env_b_amount, kEnvBColor);
+        } else if (_touched.test(LFO)) {
+            _draw_mvalue(param.lfo_amount, kLFOColor);
+        } else {
+
             if(val > 0.01f) {
-                _ring.set_point_hex_color(0x0000ff);
+                _ring.set_point_hex_color(kLFOColor); // TODO mix colors based on modulators
                 _ring.add_point(param.value.value() + val, 0.8f);
             }
-            
-            _ring.set_point_hex_color(0xffffff);
-            _ring.add_point(param.value.value(), 1.0f);
-
-                if (!param.value.is_tracking()) {
-                _ring.set_point_hex_color(0xff0000);
-                _ring.add_point(param.value.in_value(), 1.0f); 
-            }
-
+            _draw_mvalue(param.value, 0xffffff);
         }
-    // }
+    }
 }
     

@@ -14,15 +14,6 @@ using namespace spotykach;
 void Engine::Init(const float sample_rate, ParameterManager* params, spotykach::Core* core) {
   params_ = params;
   core_ = core; 
-
-  params_->frequency.value.set(0.5f);
-  params_->body.value.set(0.5f);
-  params_->lpf.value.set(0.5f);
-  params_->hpf.value.set(0.5f);
-  params_->reverb_mix.value.set(0.5f);
-  params_->reverb_decay.value.set(0.5f);
-  params_->feedback.value.set(0.5f);
-
   verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
 
   sample_rate_ = sample_rate;

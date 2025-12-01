@@ -62,3 +62,4 @@ I've replaced this by using daisysp::fmap to be able to get the min, max mapped.
 
 ## Questions
 - Since we only 1 LED ring we might be able to set the max brightness back to 100%
+- Can it be that the pots are more noisy?
