@@ -61,6 +61,7 @@ private:
   float _phase;
   float _length;
   bool  _smooth_shape;
+  float _release_start;
 
   enum class State { Idle, Attack, Decay };
   State _state = State::Idle;

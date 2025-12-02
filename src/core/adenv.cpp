@@ -71,8 +71,10 @@ void ADEnvelope::trigger() {
 }
 
 void ADEnvelope::release() {
-    if (_state == State::Attack || _state == State::Decay) {
+    if (_state != State::Idle) {
         _state = State::Decay;
+        _phase = 0.f;
+        _release_start = _out;
     }
 }
 
@@ -89,15 +91,15 @@ float ADEnvelope::process(const float increment) {
         }
         _phase += increment;
     } else if (_state == State::Decay) {
-        if (_t_decay > 0.f && _phase < _t_decay) {
-            _target_out = _amp_decay((_phase - _decay_phase) * _t_decay_kof);
-            _phase += increment;
-        } else {
-            _state = State::Idle;
-            _target_out = 0.f;
-            _phase = 0.f;
-        }
+    if (_phase < _t_decay) {
+        float norm = _phase * _t_decay_kof;
+        _target_out = _release_start * (1.0f - norm);
+        _phase += increment;
+    } else {
+        _state = State::Idle;
+        _target_out = 0.f;
     }
+}
 
     if (_smooth_shape && std::abs(_target_out - _out) > 0.02f) {
         _out += (_target_out - _out) * 0.005208333333f; //4ms //0.002083333333f; //10ms
