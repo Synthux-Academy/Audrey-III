@@ -119,27 +119,15 @@ float CoreUI::_seconds_to_t(float seconds)
 
 void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t ) {
     if(_touched.test(LFO)) {
-        if(param.lfo_amount.value() > 0.01f) {
-            _hw.leds.Set(led, kLFOColor, param.lfo_amount.value());
-        } else {
-            _hw.leds.Set(led, kLFOColor,  pulse_brightness(t, 0.5f, 0.8f));
-        }
+        float lfo_amount = param.lfo_amount.value();
+        _hw.leds.Set(led, kLFOColor, lfo_amount > 0.0f ? lfo_amount : 0.0f);
     } else if(_touched.test(ENV_A)) {
-        if(param.env_a_amount.value() > 0.01f) {
-            _hw.leds.Set(led, kEnvBColor, param.env_a_amount.value());
-        } else {
-            _hw.leds.Set(led, kEnvBColor,  pulse_brightness(t, 0.5f, 0.8f));
-        }
+        float env_a_amount = param.env_a_amount.value();
+        _hw.leds.Set(led, kEnvBColor, env_a_amount > 0.0f ? env_a_amount : 0.0f);
     } else if(_touched.test(ENV_B)) {
-        if(param.env_b_amount.value() > 0.01f) {
-            _hw.leds.Set(led, kEnvAColor, param.env_b_amount.value());
-        } else {
-            _hw.leds.Set(led, kEnvAColor,  pulse_brightness(t, 0.5f, 0.8f));
-        }
-    }
-    else {
-        _hw.leds.Set(led, 0xffffff, param.value.value());
-    }
+        float env_b_amount = param.env_b_amount.value();
+        _hw.leds.Set(led, kEnvAColor, env_b_amount > 0.0f ? env_b_amount : 0.0f);
+    } 
 }
 
 void CoreUI::_draw_leds() 
