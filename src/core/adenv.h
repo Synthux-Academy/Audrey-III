@@ -15,6 +15,8 @@ public:
 
   void set_shape(float);
 
+  void set_loop(bool loop);
+
   void reverse();
 
   void trigger();
@@ -62,6 +64,7 @@ private:
   float _length;
   bool  _smooth_shape;
   float _release_start;
+  bool _loop = false;
 
   enum class State { Idle, Attack, Decay };
   State _state = State::Idle;

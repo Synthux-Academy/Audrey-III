@@ -45,6 +45,10 @@ void ADEnvelope::set_shape(float shape) {
     }
 }
 
+void ADEnvelope::set_loop(bool loop) {
+    _loop = loop;
+}
+
 void ADEnvelope::_make_shape() {
     if (_shape < 0.33) {
         _t_attack = 0.f;
@@ -96,9 +100,13 @@ float ADEnvelope::process(const float increment) {
         _target_out = _release_start * (1.0f - norm);
         _phase += increment;
     } else {
+        if (_loop == false){
         _state = State::Idle;
         _target_out = 0.f;
-    }
+        } else {
+            trigger();
+        }
+    }   
 }
 
     if (_smooth_shape && std::abs(_target_out - _out) > 0.02f) {
