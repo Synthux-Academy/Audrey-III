@@ -17,7 +17,7 @@ class Hardware
     enum LedId : uint16_t {
         LED_BODY,
         LED_ALT,
-        LED_ENV_A,
+        LED_ENV_B,
         LED_LFO,
         LED_VERB_MIX,
         LED_VERB_SEND,
@@ -32,7 +32,7 @@ class Hardware
         LED_INPUT,
         LED_FREQ,
         LED_HIGH_PASS,
-        LED_ENV_B,
+        LED_ENV_A,
         LED_LOW_PASS,
 
         LED_LAST

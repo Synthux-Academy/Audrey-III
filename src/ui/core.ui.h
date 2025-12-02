@@ -55,11 +55,8 @@ private:
     };
 
     static constexpr int kLFOColor      = 0x0000ff;
-    static constexpr int kEnvBColor     = 0xff9400;
+    static constexpr int kEnvBColor     = 0xff0f99;
     static constexpr int kEnvAColor     = 0x00ff00;
-    static constexpr int kDelayColor    = 0xFF6565;
-    static constexpr int kSoftFxColor   = 0xFFD524;
-    static constexpr int kHarshFxColor  = 0xFF9A24;
 
     void _process_ui_queue();
     void _process_midi();

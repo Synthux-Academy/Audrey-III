@@ -145,8 +145,8 @@ void CoreUI::_draw_leds()
 
     // Single LEDS ///////////////////////////////////////
     _hw.leds.Set(Hardware::LED_LFO, kLFOColor, _core.mod().lfo_value());
-    _hw.leds.Set(Hardware::LED_ENV_A, kEnvAColor, _core.mod().env_value(Modulator::Ref::A));
-    _hw.leds.Set(Hardware::LED_ENV_B, kEnvBColor, _core.mod().env_value(Modulator::Ref::B));
+    _hw.leds.Set(Hardware::LED_ENV_A, kEnvAColor, _core.mod().envelope_get_loop(Modulator::Ref::A) ? 1.0f : _core.mod().env_value(Modulator::Ref::A));
+    _hw.leds.Set(Hardware::LED_ENV_B, kEnvBColor, _core.mod().envelope_get_loop(Modulator::Ref::B) ? 1.0f : _core.mod().env_value(Modulator::Ref::B));
     
     _draw_value_to_LED(_core.params.body, Hardware::LED_BODY, t);
     _draw_value_to_LED(_core.params.frequency, Hardware::LED_FREQ, t);
@@ -204,12 +204,12 @@ void CoreUI::_draw_leds()
         _ring.add_point(_core.mod().lfo_value(), 1.0f); 
     }
 
-    if(last_pot_moved == Hardware::CTRL_ENV_LEN_A || last_pot_moved == Hardware::CTRL_ENV_SHAPE_A) {
+    if(last_pot_moved == Hardware::CTRL_ENV_LEN_A || last_pot_moved == Hardware::CTRL_ENV_SHAPE_A || _touched.test(ENV_A)) {
         _ring.set_point_hex_color(kEnvAColor);
         _ring.add_point(_core.mod().env_value(Modulator::Ref::A), 1.0f);
     }
 
-    if(last_pot_moved == Hardware::CTRL_ENV_LEN_B || last_pot_moved == Hardware::CTRL_ENV_SHAPE_B) {
+    if(last_pot_moved == Hardware::CTRL_ENV_LEN_B || last_pot_moved == Hardware::CTRL_ENV_SHAPE_B || _touched.test(ENV_B)) {
         _ring.set_point_hex_color(kEnvBColor);
         _ring.add_point(_core.mod().env_value(Modulator::Ref::B), 1.0f);
     }
