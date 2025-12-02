@@ -95,8 +95,7 @@ private:
 
     uint16_t last_pot_moved = 99;
 
-    Hold<30> _hold_clear_a; //1.5s
-    Hold<30> _hold_clear_b; //1.5s
+    Hold<30> _hold_clear; //1.5s
     Hold<10>  _hold_click_mix; //250ms
 
     std::array<Cluster, 5> _clusters;

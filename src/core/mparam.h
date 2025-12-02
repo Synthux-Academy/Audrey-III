@@ -10,6 +10,11 @@ namespace spotykach
     class ParameterManager
     {
     public:
+        enum class Type: uint8_t {
+            LFO,
+            ENV_A,
+            ENV_B
+        };
         ParameterManager() = default;
         ~ParameterManager() = default;
 
@@ -45,6 +50,46 @@ namespace spotykach
         void save_preset(/* preset data */)
         {
             // TODO: save all values to preset
+        }
+
+        void clear_modulator(Type type) {
+            switch(type) {
+                case Type::LFO:
+                    frequency.lfo_amount.set(0.f);
+                    body.lfo_amount.set(0.f);
+                    lpf.lfo_amount.set(0.f);
+                    hpf.lfo_amount.set(0.f);
+                    reverb_mix.lfo_amount.set(0.f);
+                    reverb_decay.lfo_amount.set(0.f);
+                    feedback.lfo_amount.set(0.f);
+                    break;
+                case Type::ENV_A:
+                    frequency.env_a_amount.set(0.f);
+                    body.env_a_amount.set(0.f);
+                    lpf.env_a_amount.set(0.f);
+                    hpf.env_a_amount.set(0.f);
+                    reverb_mix.env_a_amount.set(0.f);
+                    reverb_decay.env_a_amount.set(0.f);
+                    feedback.env_a_amount.set(0.f);
+                    break;
+                case Type::ENV_B:
+                    frequency.env_b_amount.set(0.f);
+                    body.env_b_amount.set(0.f);
+                    lpf.env_b_amount.set(0.f);
+                    hpf.env_b_amount.set(0.f);
+                    reverb_mix.env_b_amount.set(0.f);
+                    reverb_decay.env_b_amount.set(0.f);
+                    feedback.env_b_amount.set(0.f);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        void clear_all_modulators() {
+            clear_modulator(Type::LFO);
+            clear_modulator(Type::ENV_A);
+            clear_modulator(Type::ENV_B);
         }
 
     private:

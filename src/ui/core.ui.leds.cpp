@@ -176,6 +176,18 @@ void CoreUI::_draw_leds()
         _hw.leds.Set(Hardware::LED_ALT, clock_color, 1.0f);
     }
 
+    _hw.leds.Set(Hardware::LED_ALT, 0xffffff, _touched.test(ALT) ? 1.0f : 0.0f);
+    
+    if (_hold_clear.is_holding()) {
+         if(_touched.test(LFO)) {
+            _hw.leds.Set(Hardware::LED_LFO, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
+        } else if (_touched.test(ENV_A)) {
+            _hw.leds.Set(Hardware::LED_ENV_A, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
+        } else if (_touched.test(ENV_B)) {
+            _hw.leds.Set(Hardware::LED_ENV_B, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
+        }
+    }
+
     // RINGS ////////////////////////////////////////////////
 
     _ring.clear();

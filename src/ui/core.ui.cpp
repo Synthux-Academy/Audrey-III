@@ -23,7 +23,7 @@ void CoreUI::init() {
 
     _click_mix.set(0.f);
 
-
+    _hold_clear.init();
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
 
     using namespace std::placeholders;
@@ -67,6 +67,17 @@ void CoreUI::process()
   
     if(_pot_latency.is_passed()) {
         last_pot_moved = 99;
+    }
+
+    if (_hold_clear.process()) {
+        _hold_clear.end();
+        if(_touched.test(LFO)) {
+            _core.params.clear_modulator(ParameterManager::Type::LFO);
+        } else if(_touched.test(ENV_A)) {
+            _core.params.clear_modulator(ParameterManager::Type::ENV_A);
+        } else if(_touched.test(ENV_B)) {
+            _core.params.clear_modulator(ParameterManager::Type::ENV_B);
+        }
     }
 
     // The LED refresh should run at least 200Hz for temporal dithering,
@@ -210,17 +221,37 @@ void CoreUI::_on_tick()
 void CoreUI::_on_pad_touch(Hardware::Pad pad) 
 {
     last_pot_moved = 99;
+    bool is_alt_touched = _touched.test(ALT);
 
     using P = Hardware::Pad;
     switch (pad) {
-        case P::ENV_A: _touched.set(ENV_A); _core.mod().envelope_trigger(Modulator::Ref::A); break;
+        case P::ENV_A: {
+            _touched.set(ENV_A); 
+            _core.mod().envelope_trigger(Modulator::Ref::A); 
             
-        case P::ENV_B: _touched.set(ENV_B); _core.mod().envelope_trigger(Modulator::Ref::B); break;
+            if(is_alt_touched) {
+                _hold_clear.begin();
+            }
+            break;
+        }
+            
+        case P::ENV_B: {
+            _touched.set(ENV_B); 
+            _core.mod().envelope_trigger(Modulator::Ref::B); 
+            
+            if(is_alt_touched) {
+                _hold_clear.begin();
+            }
+            break;
+        }
 
-        case P::ALT: break;
+        case P::ALT: _touched.set(ALT); break;
 
         case P::LFO: { 
              _touched.set(LFO);
+             if(is_alt_touched) {
+                _hold_clear.begin();
+             }
             break;
         }
             
@@ -251,7 +282,7 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         case P::ENV_A: _touched.reset(ENV_A); _core.mod().envelope_release(Modulator::Ref::A);  break;
         case P::ENV_B: _touched.reset(ENV_B); _core.mod().envelope_release(Modulator::Ref::B); break;
         case P::ALT: _touched.reset(ALT); break;
-        case P::LFO: _touched.reset(LFO); break;
+        case P::LFO: _hold_clear.end(); _touched.reset(LFO); break;
         case P::INPUT: _touched.reset(INPUT); break;
         case P::PAD1: _touched.reset(PAD1); break;
         case P::PAD2: _touched.reset(PAD2); break;

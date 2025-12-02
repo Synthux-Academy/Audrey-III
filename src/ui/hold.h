@@ -25,7 +25,7 @@ public:
             return _passed;
         }
     }
-    bool inidcate() {
+    bool indicate() {
         return _indicate && _count > std::min(uint8_t(5), counts);
     }
     bool is_holding() { 
