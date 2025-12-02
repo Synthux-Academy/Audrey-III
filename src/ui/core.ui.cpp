@@ -226,6 +226,14 @@ void CoreUI::_process_switches()
     } else {
         _core.mod().set_lfo_type(LFO::Type::sine);
     }
+
+    if(swPush && _touched.test(ENV_A)) {
+        _core.mod().envelope_set_loop(Modulator::Ref::A, !_core.mod().envelope_get_loop(Modulator::Ref::A));
+    }
+
+    if(swPush && _touched.test(ENV_B)) {
+        _core.mod().envelope_set_loop(Modulator::Ref::B, !_core.mod().envelope_get_loop(Modulator::Ref::B));
+    }
 }
 
 // LEDs /////////////////////////////////////
@@ -245,7 +253,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
     switch (pad) {
         case P::ENV_A: {
             _touched.set(ENV_A); 
-            _core.mod().envelope_trigger(Modulator::Ref::A); 
             
             if(is_alt_touched) {
                 _hold_clear.begin();
@@ -255,7 +262,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             
         case P::ENV_B: {
             _touched.set(ENV_B); 
-            _core.mod().envelope_trigger(Modulator::Ref::B); 
             
             if(is_alt_touched) {
                 _hold_clear.begin();
@@ -274,17 +280,17 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
         }
             
         case P::INPUT: break;
-
+        
+        case P::PAD0: _core.mod().envelope_trigger(Modulator::Ref::A); break;
+        
         case P::PAD1: break;
         
         case P::PAD2: break;
 
         case P::PAD3: break;
 
-        case P::PAD4: {
-            _touched.set(PAD4);
-            break;
-        }
+        case P::PAD4: _core.mod().envelope_trigger(Modulator::Ref::B); break;
+        
         default: break;
     }
 
@@ -297,15 +303,16 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     using P = Hardware::Pad;
 
     switch (pad) {
-        case P::ENV_A: _touched.reset(ENV_A); _core.mod().envelope_release(Modulator::Ref::A);  break;
-        case P::ENV_B: _touched.reset(ENV_B); _core.mod().envelope_release(Modulator::Ref::B); break;
+        case P::ENV_A: _touched.reset(ENV_A);  break;
+        case P::ENV_B: _touched.reset(ENV_B); break;
         case P::ALT: _touched.reset(ALT); break;
         case P::LFO: _hold_clear.end(); _touched.reset(LFO); break;
         case P::INPUT: _touched.reset(INPUT); break;
-        case P::PAD1: _touched.reset(PAD1); break;
+        case P::PAD0: _touched.reset(PAD0); _core.mod().envelope_release(Modulator::Ref::A);  break;
+        case P::PAD1: _touched.reset(PAD1);  break;
         case P::PAD2: _touched.reset(PAD2); break;
         case P::PAD3: _touched.reset(PAD3); break;
-        case P::PAD4: _touched.reset(PAD4); break;
+        case P::PAD4: _touched.reset(PAD4); _core.mod().envelope_release(Modulator::Ref::B); break;
         default: break;
     }
 };

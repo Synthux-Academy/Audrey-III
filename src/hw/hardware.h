@@ -68,14 +68,14 @@ class Hardware
     enum class Pad: uint8_t {
         INPUT   = 2,
         LFO     = 3,
-        ENV_A   = 4,
+        ENV_A   = 11,
         PAD0    = 10,
         PAD1    = 9,
         PAD2    = 8,
         PAD3    = 7,
         PAD4    = 6,
         ALT     = 5,
-        ENV_B   = 11,
+        ENV_B   = 4,
     };
 
     Hardware()  = default;

@@ -98,9 +98,9 @@ void Hardware::Init(float sr, size_t blocksize)
         seed.adc.GetMuxPtr(0, 3), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_FREQ].Init(
         seed.adc.GetMuxPtr(0, 4), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_ENV_LEN_B].Init(
+    controls_[CTRL_ENV_LEN_A].Init(
         seed.adc.GetMuxPtr(0, 5), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_ENV_SHAPE_B].Init(
+    controls_[CTRL_ENV_SHAPE_A].Init(
         seed.adc.GetMuxPtr(0, 6), kProcessRate, false, false, kPotSmoothTime);
 
     controls_[CTRL_VERB_SEND].Init(
@@ -109,11 +109,11 @@ void Hardware::Init(float sr, size_t blocksize)
         seed.adc.GetPtr(2), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_LFO_RATE].Init(
         seed.adc.GetPtr(3), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_ENV_LEN_A].Init(
+    controls_[CTRL_ENV_LEN_B].Init(
         seed.adc.GetPtr(4), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_BODY].Init(
         seed.adc.GetPtr(5), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_ENV_SHAPE_A].Init(
+    controls_[CTRL_ENV_SHAPE_B].Init(
         seed.adc.GetPtr(6), kProcessRate, false, false, kPotSmoothTime);
 
     // --- SW controls ---

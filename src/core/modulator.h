@@ -35,6 +35,8 @@ public:
     void set_envelope_length(Ref which, const float);
     void envelope_trigger(Ref which) { _envelope[which].trigger(); }
     void envelope_release(Ref which) { _envelope[which].release(); }
+    void envelope_set_loop(Ref which, bool loop) { _envelope[which].set_loop(loop); }
+    bool envelope_get_loop(Ref which) { return _envelope[which].get_loop(); }
 
     void follow(const float);
     void process();

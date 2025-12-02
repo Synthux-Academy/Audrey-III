@@ -16,6 +16,7 @@ public:
   void set_shape(float);
 
   void set_loop(bool loop);
+  bool get_loop() { return _loop; };
 
   void reverse();
 
