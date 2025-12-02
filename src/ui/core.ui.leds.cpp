@@ -212,12 +212,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
 {
 
     if(last_pot_moved == ctrl) {
-        // TODO put this function somewhere else so it's the same as in the engine
-        float val = 0.0f;
-        val += (_core.mod().lfo_value() * param.lfo_amount.value());
-        // val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
-        val += (_core.mod().env_value(Modulator::Ref::A) * param.env_a_amount.value());
-        val += (_core.mod().env_value(Modulator::Ref::B) * param.env_b_amount.value());
+        float val = _core.params.get_modulated_value(param, _core.mod().lfo_value(), _core.mod().env_value(Modulator::Ref::A), _core.mod().env_value(Modulator::Ref::B));
 
         if(_touched.test(ENV_A)) {
             _ring.set_point_hex_color(kEnvAColor); 
@@ -245,7 +240,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
 
         } else {
 
-            if(val > 0.01f) {
+            if(val != 0.00f) {
                 _ring.set_point_hex_color(kLFOColor); // TODO mix colors based on modulators
                 _ring.add_point(param.value.value() + val, 0.8f);
             }

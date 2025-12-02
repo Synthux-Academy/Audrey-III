@@ -52,6 +52,14 @@ namespace spotykach
             // TODO: save all values to preset
         }
 
+        float get_modulated_value(Parameter& param, float lfo, float env_a, float env_b) {
+            float val = 0.0f;
+            val += (lfo * param.lfo_amount.value());
+            val += (env_a * param.env_a_amount.value());
+            val += (env_b * param.env_b_amount.value());
+            return val;
+        }
+
         void clear_modulator(Type type) {
             switch(type) {
                 case Type::LFO:
