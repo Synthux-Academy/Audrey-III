@@ -219,7 +219,12 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
         val += (_core.mod().env_value() * param.env_a_amount.value());
 
         if(_touched.test(ENV_A)) {
-            _draw_mvalue(param.env_a_amount, kEnvAColor);
+            _ring.set_point_hex_color(kEnvAColor); 
+            _ring.add_point(param.value.value() + param.env_a_amount.value(), 0.8f);
+            _ring.add_point(param.value.value() + val, 0.6f);
+
+             _ring.set_point_hex_color(0xffffff); 
+             _ring.add_point(param.value.value(), 0.8f);
         } else if(_touched.test(ENV_B)) {
             _draw_mvalue(param.env_b_amount, kEnvBColor);
         } else if (_touched.test(LFO)) {
