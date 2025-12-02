@@ -7,9 +7,9 @@
 
 #include "nocopy.h"
 #include "config.h"
-#include "click.h"
+// #include "click.h"
 #include "modulator.h"
-#include "xfade.h"
+// #include "xfade.h"
 
 #include "FeedbackSynthEngine.h"
 #include "mparam.h"
@@ -38,7 +38,7 @@ public:
 
   Modulator& mod() { return _mod; }
 
-  float mix() const { return _xfade.Stage(); }
+  // float mix() const { return _xfade.Stage(); }
   void set_mix(const float value) { _mix = value; }
   void mix_mod_in(const float value) { 
     if (value < 0.01) _mix_mod = 0.f;
@@ -55,16 +55,16 @@ public:
 private:
   NOCOPY(Core)
   
-  void _resolve_mix() {
-    _xfade.SetStage(std::clamp(_mix + _mix_mod, 0.f, 1.f));
-  }
+  // void _resolve_mix() {
+  //   _xfade.SetStage(std::clamp(_mix + _mix_mod, 0.f, 1.f));
+  // }
 
   static constexpr uint8_t kNotesCount = 7;
   static constexpr uint8_t kVoxCount = 4;
 
   Modulator _mod;
-  XFade                 _xfade;
-  Click                 _click;
+  // XFade                 _xfade;
+  // Click                 _click;
 
   std::default_random_engine _rand_engine;
   std::uniform_int_distribution<uint8_t> _dice;

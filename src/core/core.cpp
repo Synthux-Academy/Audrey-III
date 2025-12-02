@@ -7,28 +7,26 @@
 using namespace spotykach;
 using namespace daisysp;
 
-Core::Core():
-_dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
-{
-    _reverb_in.fill(0);
-    _reverb_out.fill(0);
-    _bus.fill(0);
-    _xfade.SetStage(.5f);
-};
+Core::Core() = default;
+// _dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
+// {
+//     _reverb_in.fill(0);
+//     _reverb_out.fill(0);
+//     _bus.fill(0);
+//     _xfade.SetStage(.5f);
+// };
   
 void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.Init(sample_rate, &params, this);
     _engine.SetEnvelope(&_env);
 
-    _click.init(sample_rate);
+    // _click.init(sample_rate);
     _mod.init(sample_rate);
 
     auto& pool = SDRAMBuffer::pool();
     auto size = pool.sourceBufferSize();
 
     static float* buf_a[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
-
-    static float* buf_b[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
 };
 
 void Core::prepare() 
@@ -40,12 +38,9 @@ void Core::prepare()
 void Core::process(const float* const* in, float** out, size_t size) 
 {
     float in_a[2] = { 0, 0 };
-    float in_b[2] = { 0, 0 };
     float out_a[2] = { 0, 0 };
-    float out_b[2] = { 0, 0 };
     float fb_a[2] = { 0, 0 };
-    float fb_b[2] = { 0, 0 };
-    _resolve_mix();
+    // _resolve_mix();
 
     _mod.process();
     
@@ -53,18 +48,16 @@ void Core::process(const float* const* in, float** out, size_t size)
 
     for (size_t i = 0; i < size; i++) {
 
-        in_a[0] = in_b[0] = in[0][i];
-        in_a[1] = in_b[1] = in[1][i];
+        in_a[0] = in[0][i];
+        in_a[1] = in[1][i];
 
         _engine.Process(in_a[0], out_a[0], out_a[1]);
 
         _mod.follow(out_a[0]);
 
-        _xfade.Process(out_a[0], out_a[1], out_b[0], out_b[1], _bus[0], _bus[1]);
-
-        auto click = _click.process() * _click_mix;
+        //auto click = _click.process() * _click_mix;
         
-        out[0][i] = SoftLimit(_bus[0] + click);
-        out[1][i] = SoftLimit(_bus[1] + click);
+        out[0][i] = SoftLimit(out_a[0]); //+ click);
+        out[1][i] = SoftLimit(out_a[1]); //+ click);
     }
 };
