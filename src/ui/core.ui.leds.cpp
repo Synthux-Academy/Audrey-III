@@ -193,6 +193,27 @@ void CoreUI::_draw_leds()
     _draw_value_to_ring(_core.params.reverb_mix, Hardware::CTRL_VERB_MIX);
     _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
     _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
+    _draw_value_to_ring(_core.params.lfo_rate, Hardware::CTRL_LFO_RATE);
+    _draw_value_to_ring(_core.params.env_a_length, Hardware::CTRL_ENV_LEN_A);
+    _draw_value_to_ring(_core.params.env_a_shape, Hardware::CTRL_ENV_SHAPE_A);
+    _draw_value_to_ring(_core.params.env_b_length, Hardware::CTRL_ENV_LEN_B);
+    _draw_value_to_ring(_core.params.env_b_shape, Hardware::CTRL_ENV_SHAPE_B);
+    
+    if(last_pot_moved == Hardware::CTRL_LFO_RATE) {
+        _ring.set_point_hex_color(kLFOColor);
+        _ring.add_point(_core.mod().lfo_value(), 1.0f); 
+    }
+
+    if(last_pot_moved == Hardware::CTRL_ENV_LEN_A || last_pot_moved == Hardware::CTRL_ENV_SHAPE_A) {
+        _ring.set_point_hex_color(kEnvAColor);
+        _ring.add_point(_core.mod().env_value(Modulator::Ref::A), 1.0f);
+    }
+
+    if(last_pot_moved == Hardware::CTRL_ENV_LEN_B || last_pot_moved == Hardware::CTRL_ENV_SHAPE_B) {
+        _ring.set_point_hex_color(kEnvBColor);
+        _ring.add_point(_core.mod().env_value(Modulator::Ref::B), 1.0f);
+    }
+    
 
     _ring.apply(_hw, Hardware::LED_RING_A);
 }

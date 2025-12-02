@@ -33,6 +33,11 @@ namespace spotykach
         Parameter reverb_mix;
         Parameter reverb_decay;
         Parameter feedback;
+        Parameter env_a_shape;
+        Parameter env_a_length;
+        Parameter env_b_shape;
+        Parameter env_b_length;
+        Parameter lfo_rate;
 
         // Helper to initialize all from saved values
         void init_from_engine(float freq, float freq_mod)
@@ -61,36 +66,21 @@ namespace spotykach
         }
 
         void clear_modulator(Type type) {
-            switch(type) {
-                case Type::LFO:
-                    frequency.lfo_amount.set(0.f);
-                    body.lfo_amount.set(0.f);
-                    lpf.lfo_amount.set(0.f);
-                    hpf.lfo_amount.set(0.f);
-                    reverb_mix.lfo_amount.set(0.f);
-                    reverb_decay.lfo_amount.set(0.f);
-                    feedback.lfo_amount.set(0.f);
-                    break;
-                case Type::ENV_A:
-                    frequency.env_a_amount.set(0.f);
-                    body.env_a_amount.set(0.f);
-                    lpf.env_a_amount.set(0.f);
-                    hpf.env_a_amount.set(0.f);
-                    reverb_mix.env_a_amount.set(0.f);
-                    reverb_decay.env_a_amount.set(0.f);
-                    feedback.env_a_amount.set(0.f);
-                    break;
-                case Type::ENV_B:
-                    frequency.env_b_amount.set(0.f);
-                    body.env_b_amount.set(0.f);
-                    lpf.env_b_amount.set(0.f);
-                    hpf.env_b_amount.set(0.f);
-                    reverb_mix.env_b_amount.set(0.f);
-                    reverb_decay.env_b_amount.set(0.f);
-                    feedback.env_b_amount.set(0.f);
-                    break;
-                default:
-                    break;
+            // Array of all parameters
+            Parameter* params[] = {
+                &frequency, &body, &lpf, &hpf, 
+                &reverb_mix, &reverb_decay, &feedback,
+                &lfo_rate, &env_a_length, &env_a_shape,
+                &env_b_length, &env_b_shape
+            };
+
+            // Clear the appropriate modulation amount for each parameter
+            for (auto* param : params) {
+                switch(type) {
+                    case Type::LFO:   param->lfo_amount.set(0.f); break;
+                    case Type::ENV_A: param->env_a_amount.set(0.f); break;
+                    case Type::ENV_B: param->env_b_amount.set(0.f); break;
+                }
             }
         }
 

@@ -53,6 +53,11 @@ void CoreUI::process()
     _core._engine.set_reverb_mix(_core.params.reverb_mix.value.value());
     _core._engine.set_reverb_decay(_core.params.reverb_decay.value.value());
 
+    _core.mod().set_envelope_shape(Modulator::Ref::A, _core.params.env_a_shape.value.value());
+    _core.mod().set_envelope_shape(Modulator::Ref::B, _core.params.env_b_shape.value.value());
+    _core.mod().set_envelope_length(Modulator::Ref::A, _core.params.env_a_length.value.value());
+    _core.mod().set_envelope_length(Modulator::Ref::B, _core.params.env_b_length.value.value());
+    _core.mod().set_speed_norm(_core.params.lfo_rate.value.value());
 
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
@@ -64,7 +69,7 @@ void CoreUI::process()
 
     _hold_click_mix.process();
     _core.set_click_mix(_click_mix.value());
-  
+    
     if(_pot_latency.is_passed()) {
         last_pot_moved = 99;
     }
@@ -150,16 +155,29 @@ void CoreUI::_process_ui_queue()
 
                 //LFO//
 
-                case Hardware::CTRL_LFO_RATE:  _core.mod().set_speed_norm(val); break;
+                case Hardware::CTRL_LFO_RATE: {
+                    _process_modulator_pads(_core.params.lfo_rate, val); 
+                    break;
+                }
 
                 //ENVELOPES//
 
-                case Hardware::CTRL_ENV_SHAPE_A:  _core.mod().set_envelope_shape(Modulator::Ref::A, val); break;
-                case Hardware::CTRL_ENV_LEN_A: _core.mod().set_envelope_length(Modulator::Ref::A, val); break;
-
-                case Hardware::CTRL_ENV_SHAPE_B: _core.mod().set_envelope_shape(Modulator::Ref::B, val); break;
-                case Hardware::CTRL_ENV_LEN_B: _core.mod().set_envelope_length(Modulator::Ref::B, val); break;
-                
+                case Hardware::CTRL_ENV_SHAPE_A: {
+                    _process_modulator_pads(_core.params.env_a_shape, val); 
+                    break;
+                }
+                case Hardware::CTRL_ENV_SHAPE_B: {
+                    _process_modulator_pads(_core.params.env_b_shape, val); 
+                    break;
+                }
+                case Hardware::CTRL_ENV_LEN_A: {
+                    _process_modulator_pads(_core.params.env_a_length, val); 
+                    break;
+                }
+                case Hardware::CTRL_ENV_LEN_B: {
+                    _process_modulator_pads(_core.params.env_b_length, val); 
+                    break;
+                }
             }
 
             _pot_latency.start();
