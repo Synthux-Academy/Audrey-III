@@ -191,7 +191,7 @@ void CoreUI::_process_switches()
     bool swPush = _hw.GetSwPushState();
     
     if (!swA && !swB) {
-        _core.mod().set_lfo_type(LFO::Type::square);
+        _core.mod().set_lfo_type(LFO::Type::random);
     } else if (!swA && swB) {
         _core.mod().set_lfo_type(LFO::Type::saw);
     } else {
