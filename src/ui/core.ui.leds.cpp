@@ -157,8 +157,8 @@ void CoreUI::_draw_leds()
 
     // Single LEDS ///////////////////////////////////////
     _hw.leds.Set(Hardware::LED_LFO, kLFOColor, _core.mod().lfo_value());
-    _hw.leds.Set(Hardware::LED_ENV_A, kEnvAColor, _core.mod().env_value());
-    _hw.leds.Set(Hardware::LED_ENV_B, kEnvBColor, _core.mod().env_value());
+    _hw.leds.Set(Hardware::LED_ENV_A, kEnvAColor, _core.mod().env_value(Modulator::Ref::A));
+    _hw.leds.Set(Hardware::LED_ENV_B, kEnvBColor, _core.mod().env_value(Modulator::Ref::B));
     
     _draw_value_to_LED(_core.params.body, Hardware::LED_BODY, t);
     _draw_value_to_LED(_core.params.frequency, Hardware::LED_FREQ, t);
@@ -216,7 +216,8 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
         float val = 0.0f;
         val += (_core.mod().lfo_value() * param.lfo_amount.value());
         // val += (_core.mod(spotykach::Modulator::B).value() * param.lfo2_amount.value());
-        val += (_core.mod().env_value() * param.env_a_amount.value());
+        val += (_core.mod().env_value(Modulator::Ref::A) * param.env_a_amount.value());
+        val += (_core.mod().env_value(Modulator::Ref::B) * param.env_b_amount.value());
 
         if(_touched.test(ENV_A)) {
             _ring.set_point_hex_color(kEnvAColor); 
@@ -226,7 +227,12 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
              _ring.set_point_hex_color(0xffffff); 
              _ring.add_point(param.value.value(), 0.8f);
         } else if(_touched.test(ENV_B)) {
-            _draw_mvalue(param.env_b_amount, kEnvBColor);
+            _ring.set_point_hex_color(kEnvBColor); 
+            _ring.add_point(param.value.value() + param.env_b_amount.value(), 0.8f);
+            _ring.add_point(param.value.value() + val, 0.6f);
+
+             _ring.set_point_hex_color(0xffffff); 
+             _ring.add_point(param.value.value(), 0.8f);
         } else if (_touched.test(LFO)) {
             // _draw_mvalue(param.lfo_amount, kLFOColor);
             _ring.set_point_hex_color(kLFOColor); 

@@ -22,14 +22,14 @@ void Modulator::set_lfo_type(const LFO::Type type)
     _lfo.set_type(type);
 }
 
-void Modulator::set_envelope_shape(const float shape) 
+void Modulator::set_envelope_shape(Ref which, const float shape) 
 {
-    _envelope.set_shape(shape);
+    _envelope[which].set_shape(shape);
 }
 
-void Modulator::set_envelope_length(const float length) 
+void Modulator::set_envelope_length(Ref which, const float length) 
 {
-    _envelope.set_length(length);
+    _envelope[which].set_length(length);
 }
 
 void Modulator::set_speed_norm(const float norm_val)
@@ -49,6 +49,7 @@ void Modulator::process()
 {
     _out_follower = _follower.value();
     _out_lfo = _lfo.process();
-    _out_env = _envelope.process(1.0f);
+    for (int i = 0; i < Ref::Count; i++)
+        _out_env[i] = _envelope[i].process(1.0f);
 
 }

@@ -31,18 +31,18 @@ public:
 
     void set_speed_norm(const float); //also follower speed
 
-    void set_envelope_shape(const float);
-    void set_envelope_length(const float);
-    void envelope_trigger() { _envelope.trigger(); }
-    void envelope_release() { _envelope.release(); }
+    void set_envelope_shape(Ref which, const float);
+    void set_envelope_length(Ref which, const float);
+    void envelope_trigger(Ref which) { _envelope[which].trigger(); }
+    void envelope_release(Ref which) { _envelope[which].release(); }
 
     void follow(const float);
     void process();
     float lfo_value() {
         return _out_lfo;
     }
-    float env_value() {
-        return _out_env;
+    float env_value(Ref which) {
+        return _out_env[which];
     }
     float follower_value() {
         return _out_follower;
@@ -53,11 +53,11 @@ private:
 
     LFO         _lfo;
     Follower    _follower;
-    ADEnvelope  _envelope;
+    ADEnvelope  _envelope[Ref::Count];
     
     Type _type;
     float _out_lfo;
-    float _out_env;
+    float _out_env[Ref::Count];
     float _out_follower;
 
 };

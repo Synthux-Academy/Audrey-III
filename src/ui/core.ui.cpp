@@ -143,11 +143,11 @@ void CoreUI::_process_ui_queue()
 
                 //ENVELOPES//
 
-                case Hardware::CTRL_ENV_SHAPE_A:  _core.mod().set_envelope_shape(val); break;
-                case Hardware::CTRL_ENV_LEN_A: _core.mod().set_envelope_length(val); break;
+                case Hardware::CTRL_ENV_SHAPE_A:  _core.mod().set_envelope_shape(Modulator::Ref::A, val); break;
+                case Hardware::CTRL_ENV_LEN_A: _core.mod().set_envelope_length(Modulator::Ref::A, val); break;
 
-                case Hardware::CTRL_ENV_SHAPE_B: break;
-                case Hardware::CTRL_ENV_LEN_B: break;
+                case Hardware::CTRL_ENV_SHAPE_B: _core.mod().set_envelope_shape(Modulator::Ref::B, val); break;
+                case Hardware::CTRL_ENV_LEN_B: _core.mod().set_envelope_length(Modulator::Ref::B, val); break;
                 
             }
 
@@ -213,9 +213,9 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
 
     using P = Hardware::Pad;
     switch (pad) {
-        case P::ENV_A: _touched.set(ENV_A); _core.mod().envelope_trigger(); break;
+        case P::ENV_A: _touched.set(ENV_A); _core.mod().envelope_trigger(Modulator::Ref::A); break;
             
-        case P::ENV_B: _touched.set(ENV_B); break;
+        case P::ENV_B: _touched.set(ENV_B); _core.mod().envelope_trigger(Modulator::Ref::B); break;
 
         case P::ALT: break;
 
@@ -248,8 +248,8 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
     using P = Hardware::Pad;
 
     switch (pad) {
-        case P::ENV_A: _touched.reset(ENV_A); _core.mod().envelope_release();  break;
-        case P::ENV_B: _touched.reset(ENV_B); break;
+        case P::ENV_A: _touched.reset(ENV_A); _core.mod().envelope_release(Modulator::Ref::A);  break;
+        case P::ENV_B: _touched.reset(ENV_B); _core.mod().envelope_release(Modulator::Ref::B); break;
         case P::ALT: _touched.reset(ALT); break;
         case P::LFO: _touched.reset(LFO); break;
         case P::INPUT: _touched.reset(INPUT); break;
