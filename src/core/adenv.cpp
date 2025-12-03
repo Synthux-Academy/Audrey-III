@@ -25,7 +25,7 @@ void ADEnvelope::set_length(float norm) {
     const float min_s = 0.05f;
     const float max_s = 10.0f;
     const float sample_rate = 48000.f;
-    float seconds = min_s + norm * (max_s - min_s);
+    float seconds = min_s * powf(max_s - min_s, norm);
     float new_len = seconds * sample_rate;
 
     if (std::abs(new_len - _length) > 1.0f) {
@@ -91,7 +91,13 @@ float ADEnvelope::process(const float increment) {
         if (_t_attack > 0.f && _phase < _t_attack) {
             _target_out = _amp_attack((_phase) * _t_attack_kof);
         } else {
-            _target_out = 1.f;
+            if (_loop == false){
+                _target_out = 1.f;
+            } else{
+                _state = State::Decay;
+                _phase = 0.f;
+                _release_start = _out;
+            }
         }
         _phase += increment;
     } else if (_state == State::Decay) {

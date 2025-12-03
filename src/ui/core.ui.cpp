@@ -256,6 +256,7 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             _core.mod().envelope_trigger(Modulator::Ref::A); 
 
             if(is_alt_touched) {
+                _core.mod().envelope_set_loop(Modulator::Ref::A, !_core.mod().envelope_get_loop(Modulator::Ref::A));
                 _hold_clear.begin();
             }
             break;
@@ -263,9 +264,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             
         case P::ENV_B: {
             _touched.set(ENV_B); 
-            _core.mod().envelope_trigger(Modulator::Ref::B); 
+            _core.mod().envelope_trigger(Modulator::Ref::B);
             
             if(is_alt_touched) {
+                _core.mod().envelope_set_loop(Modulator::Ref::B, !_core.mod().envelope_get_loop(Modulator::Ref::B));
                 _hold_clear.begin();
             }
             break;
