@@ -8,7 +8,7 @@ void Modulator::init(const float sample_rate)
     _lfo.init(sample_rate);
     _type = Type::LFO;
     _lfo.set_glow(1.0f);
-    _follower.set_amp(1.0f);
+    _follower.set_amp(4.0f);
 }
 
 void Modulator::set_type(const Type type)
@@ -35,14 +35,16 @@ void Modulator::set_envelope_length(Ref which, const float length)
 void Modulator::set_speed_norm(const float norm_val)
 {
     _lfo.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
+}
+
+void Modulator::set_follower_speed_norm(const float norm_val)
+{
     _follower.set_speed(norm_val); 
 }
 
 void Modulator::follow(const float in) 
 {
-    if (_type == Type::Follow) {
         _follower.process(in);
-    }
 }
 
 void Modulator::process()

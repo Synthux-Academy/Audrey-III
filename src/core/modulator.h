@@ -30,6 +30,8 @@ public:
     void set_lfo_type(const LFO::Type);
 
     void set_speed_norm(const float); //also follower speed
+    void set_follower_speed_norm(const float);
+
 
     void set_envelope_shape(Ref which, const float);
     void set_envelope_length(Ref which, const float);

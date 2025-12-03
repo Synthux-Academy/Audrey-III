@@ -127,7 +127,10 @@ void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, u
     } else if(_touched.test(ENV_B)) {
         float env_b_amount = param.env_b_amount.value();
         _hw.leds.Set(led, kEnvAColor, env_b_amount > 0.0f ? env_b_amount : 0.0f);
-    } 
+    }  else if(_touched.test(INPUT)) {
+        float follower_amount = param.follower_amount.value();
+        _hw.leds.Set(led, kFollowerColor, follower_amount > 0.0f ? follower_amount : 0.0f);
+    }
 }
 
 void CoreUI::_draw_leds() 
@@ -147,12 +150,13 @@ void CoreUI::_draw_leds()
     _hw.leds.Set(Hardware::LED_LFO, kLFOColor, _core.mod().lfo_value());
     _hw.leds.Set(Hardware::LED_ENV_A, kEnvAColor, _core.mod().envelope_get_loop(Modulator::Ref::A) ? 1.0f : _core.mod().env_value(Modulator::Ref::A));
     _hw.leds.Set(Hardware::LED_ENV_B, kEnvBColor, _core.mod().envelope_get_loop(Modulator::Ref::B) ? 1.0f : _core.mod().env_value(Modulator::Ref::B));
+    _hw.leds.Set(Hardware::LED_INPUT, kFollowerColor, _core.mod().follower_value());
     
     _draw_value_to_LED(_core.params.body, Hardware::LED_BODY, t);
     _draw_value_to_LED(_core.params.frequency, Hardware::LED_FREQ, t);
     _draw_value_to_LED(_core.params.lpf, Hardware::LED_LOW_PASS, t);
     _draw_value_to_LED(_core.params.hpf, Hardware::LED_HIGH_PASS, t);
-    _draw_value_to_LED(_core.params.reverb_mix, Hardware::LED_VERB_MIX, t);
+    _draw_value_to_LED(_core.params.reverb_send, Hardware::LED_VERB_MIX, t);
     _draw_value_to_LED(_core.params.reverb_decay, Hardware::LED_VERB_DECAY, t);
     _draw_value_to_LED(_core.params.feedback, Hardware::LED_FDBACK, t);
     
@@ -173,6 +177,8 @@ void CoreUI::_draw_leds()
             _hw.leds.Set(Hardware::LED_ENV_A, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
         } else if (_touched.test(ENV_B)) {
             _hw.leds.Set(Hardware::LED_ENV_B, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
+        } else if (_touched.test(INPUT)) {
+            _hw.leds.Set(Hardware::LED_INPUT, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
         }
     }
 
@@ -190,18 +196,24 @@ void CoreUI::_draw_leds()
     _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
     _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
     _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
-    _draw_value_to_ring(_core.params.reverb_mix, Hardware::CTRL_VERB_MIX);
+    _draw_value_to_ring(_core.params.reverb_send, Hardware::CTRL_VERB_MIX);
     _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
     _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
     _draw_value_to_ring(_core.params.lfo_rate, Hardware::CTRL_LFO_RATE);
-    _draw_value_to_ring(_core.params.env_a_length, Hardware::CTRL_ENV_LEN_A);
-    _draw_value_to_ring(_core.params.env_a_shape, Hardware::CTRL_ENV_SHAPE_A);
+    _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_ENV_LEN_A); // test input level
+    _draw_value_to_ring(_core.params.dj, Hardware::CTRL_ENV_SHAPE_A); // test dj filter
+    _draw_value_to_ring(_core.params.follower_speed, Hardware::CTRL_VERB_SEND); // test follower decay
     _draw_value_to_ring(_core.params.env_b_length, Hardware::CTRL_ENV_LEN_B);
     _draw_value_to_ring(_core.params.env_b_shape, Hardware::CTRL_ENV_SHAPE_B);
     
     if(last_pot_moved == Hardware::CTRL_LFO_RATE) {
         _ring.set_point_hex_color(kLFOColor);
         _ring.add_point(_core.mod().lfo_value(), 1.0f); 
+    }
+
+    if(last_pot_moved == Hardware::CTRL_VERB_SEND) {
+        _ring.set_point_hex_color(kFollowerColor);
+        _ring.add_point(_core.mod().follower_value(), 1.0f); 
     }
 
     if(last_pot_moved == Hardware::CTRL_ENV_LEN_A || last_pot_moved == Hardware::CTRL_ENV_SHAPE_A || _touched.test(ENV_A)) {
@@ -233,7 +245,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
 {
 
     if(last_pot_moved == ctrl) {
-        float val = _core.params.get_modulated_value(param, _core.mod().lfo_value(), _core.mod().env_value(Modulator::Ref::A), _core.mod().env_value(Modulator::Ref::B));
+        float val = _core.params.get_modulated_value(param, _core.mod().lfo_value(), _core.mod().env_value(Modulator::Ref::A), _core.mod().env_value(Modulator::Ref::B), _core.mod().follower_value());
 
         if(_touched.test(ENV_A)) {
             _ring.set_point_hex_color(kEnvAColor); 
@@ -259,6 +271,13 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
              _ring.add_point(param.value.value(), 0.8f);
 
 
+        } else if (_touched.test(INPUT)) {
+            _ring.set_point_hex_color(kFollowerColor); 
+            _ring.add_point(param.value.value() + param.follower_amount.value(), 0.8f);
+            _ring.add_point(param.value.value() + val, 0.6f);
+
+             _ring.set_point_hex_color(0xffffff); 
+             _ring.add_point(param.value.value(), 0.8f);
         } else {
 
             if(val != 0.00f) {

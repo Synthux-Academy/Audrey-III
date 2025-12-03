@@ -7,7 +7,7 @@
 #include "biquad.h"
 #include "KarplusString.h"
 #include "mparam.h"
-#include "adenv.h"
+#include "modulator.h"
 
 namespace spotykach { class Core; }
 
@@ -45,10 +45,13 @@ class Engine {
         // Both range 0-1
         void set_reverb_mix(const float mix);
         void set_reverb_decay(const float time);
+        void set_reverb_send(const float send);
 
         void SetOutputLevel(const float level);
-        void SetInputLevel(const float level);
+        void Set_Input_Level(const float level);
         void SetWetLevel(const float level);
+
+        void set_dj_filter(const float norm);
 
         // void NoteOn();
         // void NoteOff();
@@ -79,6 +82,9 @@ class Engine {
         float output_level_ = 1.0f;
         float wet_level = 1.0f;
         float input_level_ = 1.0f;
+        float reverb_send_ = 0.f;
+        float cutoff_hz_lp = 18000.0f;
+        float cutoff_hz_hp = 10.0f;
         bool drone = true;
 
         float fb_delay_smooth_coef_;
@@ -93,6 +99,9 @@ class Engine {
 
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;
+
+        LPF12 in_lpf_;
+        HPF12 in_hpf_;
 
         using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
         VerbPtr verb_;

@@ -50,14 +50,18 @@ void CoreUI::process()
     _core._engine.set_body(_core.params.body.value.value());
     _core._engine.set_lpf(_core.params.lpf.value.value());
     _core._engine.set_hpf(_core.params.hpf.value.value());
-    _core._engine.set_reverb_mix(_core.params.reverb_mix.value.value());
+    _core._engine.set_dj_filter(_core.params.dj.value.value());
+    _core._engine.set_reverb_mix(_core.params.reverb_send.value.value());
     _core._engine.set_reverb_decay(_core.params.reverb_decay.value.value());
+    _core._engine.Set_Input_Level(_core.params.input_level.value.value());
+    _core._engine.set_reverb_send(_core.params.reverb_send.value.value());
 
     _core.mod().set_envelope_shape(Modulator::Ref::A, _core.params.env_a_shape.value.value());
     _core.mod().set_envelope_shape(Modulator::Ref::B, _core.params.env_b_shape.value.value());
     _core.mod().set_envelope_length(Modulator::Ref::A, _core.params.env_a_length.value.value());
     _core.mod().set_envelope_length(Modulator::Ref::B, _core.params.env_b_length.value.value());
     _core.mod().set_speed_norm(_core.params.lfo_rate.value.value());
+    _core.mod().set_follower_speed_norm(_core.params.follower_speed.value.value());
 
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
@@ -82,6 +86,8 @@ void CoreUI::process()
             _core.params.clear_modulator(ParameterManager::Type::ENV_A);
         } else if(_touched.test(ENV_B)) {
             _core.params.clear_modulator(ParameterManager::Type::ENV_B);
+        } else if(_touched.test(INPUT)) {
+            _core.params.clear_modulator(ParameterManager::Type::FOLLOWER);
         }
     }
 
@@ -99,7 +105,7 @@ void CoreUI::process()
 // Inputs ///////////////////////////////////
 
 void CoreUI::_process_modulator_pads(auto& param, float val) {
-    bool touched_modulator = _touched.test(LFO) || _touched.test(ENV_A) || _touched.test(ENV_B);
+    bool touched_modulator = _touched.test(LFO) || _touched.test(ENV_A) || _touched.test(ENV_B) || _touched.test(INPUT);
     param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
     
     float offset = val - param.value.value();
@@ -110,6 +116,7 @@ void CoreUI::_process_modulator_pads(auto& param, float val) {
     param.lfo_amount.process(offset, _touched.test(LFO));
     param.env_a_amount.process(offset, _touched.test(ENV_A));
     param.env_b_amount.process(offset, _touched.test(ENV_B));
+    param.follower_amount.process(offset, _touched.test(INPUT));
 
     // TODO PROCESS THE ENVELOPES
 }
@@ -128,12 +135,13 @@ void CoreUI::_process_ui_queue()
 
                 //REVERB//
                 case Hardware::CTRL_VERB_SEND: {
+                    _process_modulator_pads(_core.params.follower_speed, val);
                 } break;
                 case Hardware::CTRL_VERB_DECAY: {
                     _process_modulator_pads(_core.params.reverb_decay, val);
                 } break;
                 case Hardware::CTRL_VERB_MIX:  {
-                    _process_modulator_pads(_core.params.reverb_mix, val);
+                    _process_modulator_pads(_core.params.reverb_send, val);
                 } break;
 
                 //FEEDBACK//
@@ -163,7 +171,7 @@ void CoreUI::_process_ui_queue()
                 //ENVELOPES//
 
                 case Hardware::CTRL_ENV_SHAPE_A: {
-                    _process_modulator_pads(_core.params.env_a_shape, val); 
+                    _process_modulator_pads(_core.params.dj, val); 
                     break;
                 }
                 case Hardware::CTRL_ENV_SHAPE_B: {
@@ -171,7 +179,7 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_ENV_LEN_A: {
-                    _process_modulator_pads(_core.params.env_a_length, val); 
+                    _process_modulator_pads(_core.params.input_level, val); 
                     break;
                 }
                 case Hardware::CTRL_ENV_LEN_B: {
@@ -287,7 +295,13 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
             
-        case P::INPUT: break;
+        case P::INPUT: {
+            _touched.set(INPUT);
+            if(is_alt_touched) {
+                _hold_clear.begin();
+             }
+            break;
+        }
         
         case P::PAD0: break;
         
@@ -323,7 +337,7 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         }
         case P::ALT: _touched.reset(ALT); break;
         case P::LFO: _hold_clear.end(); _touched.reset(LFO); break;
-        case P::INPUT: _touched.reset(INPUT); break;
+        case P::INPUT: _touched.reset(INPUT); _touched.reset(INPUT); break;
         case P::PAD0: _touched.reset(PAD0);  break;
         case P::PAD1: _touched.reset(PAD1);  break;
         case P::PAD2: _touched.reset(PAD2); break;

@@ -47,13 +47,22 @@ void Engine::Init(const float sample_rate, ParameterManager* params, spotykach::
   fb_hpf_.Init(sample_rate);
   fb_hpf_.SetQ(0.9f);
   fb_hpf_.SetCutoff(250.f);
+
+  in_lpf_.Init(sample_rate);
+  in_lpf_.SetQ(0.9f);
+  in_lpf_.SetCutoff(18000.0f);
+
+  in_hpf_.Init(sample_rate);
+  in_hpf_.SetQ(0.9f);
+  in_hpf_.SetCutoff(250.0f);
 }
 
 float Engine::_calc_modulated_params(auto& param) {
   float val = 0.0f;
   val += (core_->mod().lfo_value() * param.lfo_amount.value());
-  val += core_->mod().env_value(Modulator::Ref::A) * param.env_a_amount.value();
-  val += core_->mod().env_value(Modulator::Ref::B) * param.env_b_amount.value();
+  val += (core_->mod().env_value(Modulator::Ref::A) * param.env_a_amount.value());
+  val += (core_->mod().env_value(Modulator::Ref::B) * param.env_b_amount.value());
+  val += (core_->mod().follower_value() * param.follower_amount.value());
   
   // TODO make this nicer
   // TODO add envs
@@ -99,6 +108,25 @@ void Engine::set_hpf(const float norm) {
   fb_hpf_.SetCutoff(cutoff_hz);
 }
 
+void Engine::set_dj_filter(const float norm) {
+ float mod_norm = params_->dj.value.value() + _calc_modulated_params(params_->dj);
+  if (mod_norm < 0.49f) {
+    mod_norm = mod_norm * 2.0f;
+    cutoff_hz_lp = daisysp::fmap(mod_norm, 50.0f, 13000.0f, daisysp::Mapping::LOG);
+    cutoff_hz_hp = 10.0f;
+  } else if( mod_norm >= 0.49f && mod_norm <= 0.51f) {
+    cutoff_hz_lp = 18000.0f;
+    cutoff_hz_hp = 10.0f;
+  } else if (mod_norm > 0.51f) {
+    mod_norm = (mod_norm - 0.5f) * 2.0f;
+    cutoff_hz_lp = 18000.0f;
+    cutoff_hz_hp = daisysp::fmap(mod_norm, 50.0f, 13000.0f, daisysp::Mapping::LOG);
+  }
+  in_lpf_.SetCutoff(cutoff_hz_lp);
+  in_hpf_.SetCutoff(cutoff_hz_hp);
+
+}
+
 // not used currently
 void Engine::SetEchoDelaySendAmount(const float echo_send) {
   echo_send_ = echo_send;
@@ -108,6 +136,11 @@ void Engine::SetEchoDelaySendAmount(const float echo_send) {
 void Engine::set_reverb_mix(const float mix) {
   float mod_norm = params_->reverb_mix.value.value() + _calc_modulated_params(params_->reverb_mix);
   verb_mix_ = mod_norm; // TODO double
+}
+
+void Engine::set_reverb_send(const float send) {
+  float mod_norm = params_->reverb_send.value.value() + _calc_modulated_params(params_->reverb_send);
+  reverb_send_ = mod_norm;
 }
 
 // reverb decay
@@ -121,7 +154,7 @@ void Engine::SetOutputLevel(const float level) { output_level_ = level; }
 
 void Engine::SetWetLevel(const float level) { wet_level = level; }
 
-void Engine::SetInputLevel(const float level) { input_level_ = level; }
+void Engine::Set_Input_Level(const float level) { input_level_ = level*4; }
 
 void Engine::DroneMode() {
   drone = !drone;
@@ -140,15 +173,20 @@ void Engine::Process(float in, float &outL, float &outR) {
 
   // --- Process Samples ---
 
-  float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR;
+  float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR, infiltr;
   const float noise_samp = noise_.Process();
+
+  infiltr = in_lpf_.Process(in);
+  infiltr = in_hpf_.Process(infiltr);
+
+  core_->mod().follow(infiltr);
 
   // ---> Feedback Loop
 
   // Get noise + feedback output
-  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + (in * input_level_);
+  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + (infiltr * input_level_);
   inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-        noise_samp + (in * input_level_);
+        noise_samp + (infiltr * input_level_);
 
   // Process through KS resonator
   sampL = strings_[0].Process(inL);
@@ -164,12 +202,14 @@ void Engine::Process(float in, float &outL, float &outR) {
 
   // ---> Reverb
 
-  verb_->Process(sampL, sampR, &verbL, &verbR);
+  verb_->Process(sampL * reverb_send_, sampR * reverb_send_, &verbL, &verbR);
 
   //       (sampL * (1.0f - verb_mix_)) + verbL * verb_mix_;
   //       sampL - sampL * verb_mix + verbL * verb_mix_;
-  sampL -= (sampL - verbL) * verb_mix_;
-  sampR -= (sampR - verbR) * verb_mix_;
+  // sampL -= (sampL - verbL) * verb_mix_;
+  // sampR -= (sampR - verbR) * verb_mix_;
+  sampL = (sampL + verbL)/2.0f;
+  sampR = (sampR + verbR)/2.0f;
 
   // ---> Resonator feedback
 

@@ -13,7 +13,8 @@ namespace spotykach
         enum class Type: uint8_t {
             LFO,
             ENV_A,
-            ENV_B
+            ENV_B,
+            FOLLOWER
         };
         ParameterManager() = default;
         ~ParameterManager() = default;
@@ -24,15 +25,20 @@ namespace spotykach
             MValue lfo_amount;
             MValue env_a_amount;
             MValue env_b_amount;
+            MValue follower_amount;
         };
 
         Parameter frequency;
         Parameter body;
         Parameter lpf;
         Parameter hpf;
+        Parameter dj;
         Parameter reverb_mix;
         Parameter reverb_decay;
+        Parameter reverb_send;
         Parameter feedback;
+        Parameter input_level;
+        Parameter follower_speed;
         Parameter env_a_shape;
         Parameter env_a_length;
         Parameter env_b_shape;
@@ -57,21 +63,22 @@ namespace spotykach
             // TODO: save all values to preset
         }
 
-        float get_modulated_value(Parameter& param, float lfo, float env_a, float env_b) {
+        float get_modulated_value(Parameter& param, float lfo, float env_a, float env_b, float follower) {
             float val = 0.0f;
             val += (lfo * param.lfo_amount.value());
             val += (env_a * param.env_a_amount.value());
             val += (env_b * param.env_b_amount.value());
+            val += (follower * param.follower_amount.value());
             return val;
         }
 
         void clear_modulator(Type type) {
             // Array of all parameters
             Parameter* params[] = {
-                &frequency, &body, &lpf, &hpf, 
-                &reverb_mix, &reverb_decay, &feedback,
+                &frequency, &body, &lpf, &hpf, &dj,
+                &reverb_mix, &reverb_decay, &reverb_send, &feedback, &input_level,
                 &lfo_rate, &env_a_length, &env_a_shape,
-                &env_b_length, &env_b_shape
+                &env_b_length, &env_b_shape, &follower_speed
             };
 
             // Clear the appropriate modulation amount for each parameter
@@ -80,6 +87,7 @@ namespace spotykach
                     case Type::LFO:   param->lfo_amount.set(0.f); break;
                     case Type::ENV_A: param->env_a_amount.set(0.f); break;
                     case Type::ENV_B: param->env_b_amount.set(0.f); break;
+                    case Type::FOLLOWER: param->follower_amount.set(0.f); break;
                 }
             }
         }
@@ -88,6 +96,7 @@ namespace spotykach
             clear_modulator(Type::LFO);
             clear_modulator(Type::ENV_A);
             clear_modulator(Type::ENV_B);
+            clear_modulator(Type::FOLLOWER);
         }
 
     private:

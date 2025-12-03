@@ -13,7 +13,6 @@
 
 #include "FeedbackSynthEngine.h"
 #include "mparam.h"
-#include "adenv.h"
 
 using infrasonic::FeedbackSynth::Engine;
 

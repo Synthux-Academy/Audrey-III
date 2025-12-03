@@ -57,6 +57,7 @@ private:
     static constexpr int kLFOColor      = 0x0000ff;
     static constexpr int kEnvBColor     = 0xff0f99;
     static constexpr int kEnvAColor     = 0x00ff00;
+    static constexpr int kFollowerColor = 0x00e1ff;
 
     void _process_ui_queue();
     void _process_midi();
