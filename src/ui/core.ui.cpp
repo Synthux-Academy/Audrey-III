@@ -60,6 +60,7 @@ void CoreUI::process()
     _core.mod().set_envelope_shape(Modulator::Ref::B, _core.params.env_b_shape.value.value());
     _core.mod().set_envelope_length(Modulator::Ref::A, _core.params.env_a_length.value.value());
     _core.mod().set_envelope_length(Modulator::Ref::B, _core.params.env_b_length.value.value());
+    
     _core.mod().set_speed_norm(_core.params.lfo_rate.value.value());
     _core.mod().set_follower_speed_norm(_core.params.follower_speed.value.value());
 

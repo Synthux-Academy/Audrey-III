@@ -3,12 +3,26 @@
 
 using namespace spotykach;
 
-void Modulator::init(const float sample_rate)
+void Modulator::init(const float sample_rate, ParameterManager* params, spotykach::Core* core)
 {
+    params_ = params;
+    core_ = core; 
     _lfo.init(sample_rate);
     _type = Type::LFO;
     _lfo.set_glow(1.0f);
     _follower.set_amp(4.0f);
+}
+
+float Modulator::_calc_modulated_params(auto& param) {
+  float val = 0.0f;
+  val += (_out_lfo * param.lfo_amount.value());
+  val += (_out_env[Modulator::Ref::A] * param.env_a_amount.value());
+  val += (_out_env[Modulator::Ref::B] * param.env_b_amount.value());
+  val += (_out_follower * param.follower_amount.value());
+  
+  // TODO make this nicer
+  // TODO add envs
+  return val;
 }
 
 void Modulator::set_type(const Type type)
@@ -24,17 +38,29 @@ void Modulator::set_lfo_type(const LFO::Type type)
 
 void Modulator::set_envelope_shape(Ref which, const float shape) 
 {
-    _envelope[which].set_shape(shape);
+    float mod_norm = params_->env_b_shape.value.value() + _calc_modulated_params(params_->env_b_shape);
+    
+    if(which >= Ref::A) {
+        float mod_norm = params_->env_a_shape.value.value() + _calc_modulated_params(params_->env_a_shape);
+    }
+    _envelope[which].set_shape(mod_norm);
 }
 
 void Modulator::set_envelope_length(Ref which, const float length) 
 {
-    _envelope[which].set_length(length);
+    float mod_norm = params_->env_b_length.value.value() + _calc_modulated_params(params_->env_b_length);
+
+    if(which >= Ref::A) {
+        float mod_norm = params_->env_a_length.value.value() + _calc_modulated_params(params_->env_a_length);
+    }
+    _envelope[which].set_length(mod_norm);
 }
 
 void Modulator::set_speed_norm(const float norm_val)
 {
-    _lfo.set_speed(norm_val * kLFOFreqRange + kLFOFreqMin);
+    float mod_norm = params_->lfo_rate.value.value() + _calc_modulated_params(params_->lfo_rate);
+
+    _lfo.set_speed(mod_norm * kLFOFreqRange + kLFOFreqMin);
 }
 
 void Modulator::set_follower_speed_norm(const float norm_val)

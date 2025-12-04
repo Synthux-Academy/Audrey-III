@@ -10,7 +10,7 @@ using namespace daisysp;
 using namespace spotykach;
 
 
-void Engine::Init(const float sample_rate, ParameterManager* params, spotykach::Core* core) {
+void Engine::init(const float sample_rate, ParameterManager* params, spotykach::Core* core) {
   params_ = params;
   core_ = core; 
   verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());

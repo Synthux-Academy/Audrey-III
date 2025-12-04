@@ -22,8 +22,8 @@ namespace spotykach {
     static constexpr size_t kSliceMinSize = 2 * kSliceSlope + 1056; //22ms sustain @ 48K 1x
 
     // LFO ..........................................
-    static constexpr float kLFOFreqMin = .01f;
-    static constexpr float kLFOFreqRange = 24.99f;
+    static constexpr float kLFOFreqMin = .001f;
+    static constexpr float kLFOFreqRange = 32.99f;
 
     // Overdub ......................................
     static constexpr float kDefaultFeedback = 0.95f; //-3db at -60...0dB scale

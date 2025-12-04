@@ -17,11 +17,11 @@ Core::Core() = default;
 // };
   
 void Core::init(const float sample_rate, const float callback_buffer_size) {
-    _engine.Init(sample_rate, &params, this);
+    _engine.init(sample_rate, &params, this);
     _engine.SetEnvelope(&_env);
 
     // _click.init(sample_rate);
-    _mod.init(sample_rate);
+    _mod.init(sample_rate, &params,  this);
 
     auto& pool = SDRAMBuffer::pool();
     auto size = pool.sourceBufferSize();

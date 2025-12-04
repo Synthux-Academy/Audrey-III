@@ -4,9 +4,12 @@
 #include "follower.h"
 #include "nocopy.h"
 #include "adenv.h"
+#include "mparam.h"
+
+namespace spotykach { class Core; }
+
 
 namespace spotykach {
-
 class Modulator {
 public:
     enum Ref: uint8_t {
@@ -23,7 +26,7 @@ public:
     Modulator() = default;
     ~Modulator() = default;
 
-    void init(const float sample_rate);
+    void init(const float sample_rate, ParameterManager* params, spotykach::Core* core);
 
     Type type() const { return _type; };
     void set_type(const Type type);
@@ -31,7 +34,6 @@ public:
 
     void set_speed_norm(const float); //also follower speed
     void set_follower_speed_norm(const float);
-
 
     void set_envelope_shape(Ref which, const float);
     void set_envelope_length(Ref which, const float);
@@ -53,7 +55,9 @@ public:
     }
 
 private:
-    NOCOPY(Modulator)
+    // NOCOPY(Modulator)
+    ParameterManager* params_ = nullptr;
+    spotykach::Core* core_ = nullptr;
 
     LFO         _lfo;
     Follower    _follower;
@@ -63,6 +67,8 @@ private:
     float _out_lfo;
     float _out_env[Ref::Count];
     float _out_follower;
+
+    float _calc_modulated_params(auto& param);
 
 };
 

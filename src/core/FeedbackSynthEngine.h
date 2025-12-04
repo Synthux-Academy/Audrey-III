@@ -27,7 +27,7 @@ class Engine {
         Engine() = default;
         ~Engine() = default;
 
-        void Init(const float sample_rate, ParameterManager* params, spotykach::Core* core);
+        void init(const float sample_rate, ParameterManager* params, spotykach::Core* core);
 
         void set_frequency(const float norm);
 
