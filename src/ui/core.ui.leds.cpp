@@ -118,19 +118,23 @@ float CoreUI::_seconds_to_t(float seconds)
 }
 
 void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t ) {
+    int color = 0;
+    float amount = 0.0f;
     if(_touched.test(LFO)) {
-        float lfo_amount = param.lfo_amount.value();
-        _hw.leds.Set(led, kLFOColor, lfo_amount > 0.0f ? lfo_amount : 0.0f);
+        amount = param.lfo_amount.value();
+        color = kLFOColor;
     } else if(_touched.test(ENV_A)) {
-        float env_a_amount = param.env_a_amount.value();
-        _hw.leds.Set(led, kEnvBColor, env_a_amount > 0.0f ? env_a_amount : 0.0f);
+        amount = param.env_a_amount.value();
+        color = kEnvAColor;
     } else if(_touched.test(ENV_B)) {
-        float env_b_amount = param.env_b_amount.value();
-        _hw.leds.Set(led, kEnvAColor, env_b_amount > 0.0f ? env_b_amount : 0.0f);
+        amount = param.env_b_amount.value();
+        color = kEnvBColor;
     }  else if(_touched.test(INPUT)) {
-        float follower_amount = param.follower_amount.value();
-        _hw.leds.Set(led, kFollowerColor, follower_amount > 0.0f ? follower_amount : 0.0f);
+        amount = param.follower_amount.value();
+        color = kFollowerColor;
     }
+
+    _hw.leds.Set(led, color, amount > 0.01f || amount < -0.01f ? daisysp::fmap(amount, 0.0f, 1.0f) : 0.0f);
 }
 
 void CoreUI::_draw_leds() 
@@ -192,6 +196,45 @@ void CoreUI::_draw_leds()
         _draw_audrey_ledring(t);
     }
 
+    // Show the modulators itself;
+    if(_touched.test(LFO)) {
+        _ring.clear();
+        _ring.set_hex_color(kLFOColor);
+
+        _ring.set_brightness(_core.mod().lfo_value()); 
+        _ring.set_segment(0.0f, 0.999f);
+    }
+
+    if(_touched.test(INPUT)) {
+
+        _ring.clear();
+        _ring.set_hex_color(kFollowerColor);
+
+        _ring.set_brightness(_core.mod().follower_value()); 
+        _ring.set_segment(0.0f, 0.999f);
+    }
+
+    if(_touched.test(ENV_A)) {
+
+        _ring.clear();
+        _ring.set_hex_color(kEnvAColor);
+
+        _ring.set_brightness(_core.mod().env_value(Modulator::Ref::A)); 
+        _ring.set_segment(0.0f, 0.999f);
+    }
+
+    if(_touched.test(ENV_B)) {
+
+        _ring.clear();
+        _ring.set_hex_color(kEnvBColor);
+
+        _ring.set_brightness(daisysp::fmap(0.3f, 1.0f, _core.mod().env_value(Modulator::Ref::B))); 
+        _ring.set_segment(0.0f, 0.999f);
+    }
+
+    _ring.set_brightness(1.0f);
+
+    // Show the modulated parametrer values
     _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
     _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
     _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
@@ -205,39 +248,18 @@ void CoreUI::_draw_leds()
     _draw_value_to_ring(_core.params.follower_speed, Hardware::CTRL_VERB_SEND); // test follower decay
     _draw_value_to_ring(_core.params.env_b_length, Hardware::CTRL_ENV_LEN_B);
     _draw_value_to_ring(_core.params.env_b_shape, Hardware::CTRL_ENV_SHAPE_B);
-    
-    if(last_pot_moved == Hardware::CTRL_LFO_RATE) {
-        _ring.set_point_hex_color(kLFOColor);
-        _ring.add_point(_core.mod().lfo_value(), 1.0f); 
-    }
-
-    if(last_pot_moved == Hardware::CTRL_VERB_SEND) {
-        _ring.set_point_hex_color(kFollowerColor);
-        _ring.add_point(_core.mod().follower_value(), 1.0f); 
-    }
-
-    if(last_pot_moved == Hardware::CTRL_ENV_LEN_A || last_pot_moved == Hardware::CTRL_ENV_SHAPE_A || _touched.test(ENV_A)) {
-        _ring.set_point_hex_color(kEnvAColor);
-        _ring.add_point(_core.mod().env_value(Modulator::Ref::A), 1.0f);
-    }
-
-    if(last_pot_moved == Hardware::CTRL_ENV_LEN_B || last_pot_moved == Hardware::CTRL_ENV_SHAPE_B || _touched.test(ENV_B)) {
-        _ring.set_point_hex_color(kEnvBColor);
-        _ring.add_point(_core.mod().env_value(Modulator::Ref::B), 1.0f);
-    }
-    
 
     _ring.apply(_hw, Hardware::LED_RING_A);
 }
 
-void CoreUI::_draw_mvalue(MValue& m_value, int color)
+void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
 {
     _ring.set_point_hex_color(color);
-    _ring.add_point(m_value.value(), 1.0f); 
+    _ring.add_point(m_value.value() + additional_val, 1.0f); 
 
     if (!m_value.is_tracking()) {
         _ring.set_point_hex_color(0xff0000);
-        _ring.add_point(m_value.in_value(), 1.0f); 
+        _ring.add_point(m_value.in_value() + additional_val, 1.0f); 
     }
 }
 
@@ -246,6 +268,8 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
 
     if(last_pot_moved == ctrl) {
         float val = _core.params.get_modulated_value(param, _core.mod().lfo_value(), _core.mod().env_value(Modulator::Ref::A), _core.mod().env_value(Modulator::Ref::B), _core.mod().follower_value());
+        
+        _ring.clear();
 
         if(_touched.test(ENV_A)) {
             _ring.set_point_hex_color(kEnvAColor); 
@@ -262,11 +286,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
              _ring.set_point_hex_color(0xffffff); 
              _ring.add_point(param.value.value(), 0.8f);
         } else if (_touched.test(LFO)) {
-            // _draw_mvalue(param.lfo_amount, kLFOColor);
-            _ring.set_point_hex_color(kLFOColor); 
-            _ring.add_point(param.value.value() + param.lfo_amount.value(), 0.8f);
-            _ring.add_point(param.value.value() + val, 0.6f);
-
+            _draw_mvalue(param.lfo_amount, kLFOColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
              _ring.set_point_hex_color(0xffffff); 
              _ring.add_point(param.value.value(), 0.8f);
 
@@ -284,7 +304,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
                 _ring.set_point_hex_color(kLFOColor); // TODO mix colors based on modulators
                 _ring.add_point(param.value.value() + val, 0.8f);
             }
-            _draw_mvalue(param.value, 0xffffff);
+            _draw_mvalue(param.value, 0xffffff, 0.0f);
         }
     }
 }
