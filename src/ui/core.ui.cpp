@@ -109,6 +109,7 @@ void CoreUI::_process_modulator_pads(auto& param, float val) {
     param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
     
     float offset = val - param.value.value();
+
     if(abs(offset) < 0.001f) {
         offset = 0.f;
     }
@@ -162,14 +163,12 @@ void CoreUI::_process_ui_queue()
                 } break;
 
                 //LFO//
-
                 case Hardware::CTRL_LFO_RATE: {
                     _process_modulator_pads(_core.params.lfo_rate, val); 
                     break;
                 }
 
                 //ENVELOPES//
-
                 case Hardware::CTRL_ENV_SHAPE_A: {
                     _process_modulator_pads(_core.params.dj, val); 
                     break;

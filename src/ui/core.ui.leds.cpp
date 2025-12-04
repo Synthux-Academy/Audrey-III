@@ -234,7 +234,7 @@ void CoreUI::_draw_leds()
 
     _ring.set_brightness(1.0f);
 
-    // Show the modulated parametrer values
+    // Show the modulated parameter values
     _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
     _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
     _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
@@ -272,32 +272,25 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
         _ring.clear();
 
         if(_touched.test(ENV_A)) {
-            _ring.set_point_hex_color(kEnvAColor); 
-            _ring.add_point(param.value.value() + param.env_a_amount.value(), 0.8f);
-            _ring.add_point(param.value.value() + val, 0.6f);
-
-             _ring.set_point_hex_color(0xffffff); 
-             _ring.add_point(param.value.value(), 0.8f);
+            _draw_mvalue(param.env_a_amount, kEnvAColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
+            _ring.set_point_hex_color(0xffffff); 
+            _ring.add_point(param.value.value(), 0.8f);
+            _ring.add_point(param.value.value() + val, 0.4f);
         } else if(_touched.test(ENV_B)) {
-            _ring.set_point_hex_color(kEnvBColor); 
-            _ring.add_point(param.value.value() + param.env_b_amount.value(), 0.8f);
-            _ring.add_point(param.value.value() + val, 0.6f);
-
-             _ring.set_point_hex_color(0xffffff); 
-             _ring.add_point(param.value.value(), 0.8f);
+            _draw_mvalue(param.env_b_amount, kEnvBColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
+            _ring.set_point_hex_color(0xffffff); 
+            _ring.add_point(param.value.value(), 0.8f);
+            _ring.add_point(param.value.value() + val, 0.4f);
         } else if (_touched.test(LFO)) {
             _draw_mvalue(param.lfo_amount, kLFOColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
-             _ring.set_point_hex_color(0xffffff); 
-             _ring.add_point(param.value.value(), 0.8f);
-
-
+            _ring.set_point_hex_color(0xffffff); 
+            _ring.add_point(param.value.value(), 0.8f);
+            _ring.add_point(param.value.value() + val, 0.4f);
         } else if (_touched.test(INPUT)) {
-            _ring.set_point_hex_color(kFollowerColor); 
-            _ring.add_point(param.value.value() + param.follower_amount.value(), 0.8f);
-            _ring.add_point(param.value.value() + val, 0.6f);
-
-             _ring.set_point_hex_color(0xffffff); 
-             _ring.add_point(param.value.value(), 0.8f);
+            _draw_mvalue(param.follower_amount, kFollowerColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
+            _ring.set_point_hex_color(0xffffff); 
+            _ring.add_point(param.value.value(), 0.8f);
+            _ring.add_point(param.value.value() + val, 0.4f);
         } else {
 
             if(val != 0.00f) {
@@ -308,4 +301,4 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
         }
     }
 }
-    
+
