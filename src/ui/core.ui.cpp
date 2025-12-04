@@ -106,7 +106,32 @@ void CoreUI::process()
 // Inputs ///////////////////////////////////
 
 void CoreUI::_process_modulator_pads(auto& param, float val) {
-    bool touched_modulator = _touched.test(LFO) || _touched.test(ENV_A) || _touched.test(ENV_B) || _touched.test(INPUT);
+
+    bool mod_LFO     = _touched.test(LFO);
+    bool mod_ENV_A   = _touched.test(ENV_A);
+    bool mod_ENV_B   = _touched.test(ENV_B);
+    bool mod_FOLLOW  = _touched.test(INPUT);
+
+    if (&param == &_core.params.env_a_length ||
+        &param == &_core.params.env_a_shape)
+    {
+        mod_ENV_A = false;
+    }
+    if (&param == &_core.params.env_b_length ||
+        &param == &_core.params.env_b_shape)
+    {
+        mod_ENV_B = false;
+    }
+    if (&param == &_core.params.lfo_rate)
+    {
+        mod_LFO = false;
+    }
+    if (&param == &_core.params.follower_speed)
+    {
+        mod_FOLLOW = false;
+    }
+
+    bool touched_modulator = mod_LFO || mod_ENV_A || mod_ENV_B || mod_FOLLOW;
     param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
     
     float offset = val - param.value.value();
@@ -114,11 +139,11 @@ void CoreUI::_process_modulator_pads(auto& param, float val) {
     if(abs(offset) < 0.001f) {
         offset = 0.f;
     }
-
-    param.lfo_amount.process(offset, _touched.test(LFO));
-    param.env_a_amount.process(offset, _touched.test(ENV_A));
-    param.env_b_amount.process(offset, _touched.test(ENV_B));
-    param.follower_amount.process(offset, _touched.test(INPUT));
+    
+    param.lfo_amount.process(offset, mod_LFO);
+    param.env_a_amount.process(offset, mod_ENV_A);
+    param.env_b_amount.process(offset, mod_ENV_B);
+    param.follower_amount.process(offset, mod_FOLLOW);
 
     // TODO PROCESS THE ENVELOPES
 }

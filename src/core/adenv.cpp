@@ -23,7 +23,7 @@ ADEnvelope::ADEnvelope():
 void ADEnvelope::set_length(float norm) {
     norm = std::clamp(norm, 0.f, 1.f);
     const float min_s = 0.05f;
-    const float max_s = 10.0f;
+    const float max_s = 60.0f;
     const float sample_rate = 48000.f;
     float seconds = min_s * powf(max_s - min_s, norm);
     float new_len = seconds * sample_rate;
