@@ -55,6 +55,7 @@ void CoreUI::process()
     _core._engine.set_reverb_decay(_core.params.reverb_decay.value.value());
     _core._engine.Set_Input_Level(_core.params.input_level.value.value());
     _core._engine.set_reverb_send(_core.params.reverb_send.value.value());
+    _core._engine.set_brightness(_core.params.brightness.value.value());
 
     _core.mod().set_envelope_shape(Modulator::Ref::A, _core.params.env_a_shape.value.value());
     _core.mod().set_envelope_shape(Modulator::Ref::B, _core.params.env_b_shape.value.value());
@@ -173,7 +174,7 @@ void CoreUI::_process_ui_queue()
 
                 //FEEDBACK//
                 case Hardware::CTRL_FREQ:  {
-                    _process_modulator_pads(_core.params.frequency, val);
+                    _process_modulator_pads(_core.params.brightness, val);
                 } break;
                 case Hardware::CTRL_BODY: {
                     _process_modulator_pads(_core.params.body, val);
@@ -320,15 +321,15 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
         
-        case P::PAD0: break;
+        case P::PAD0: _core._engine.NoteOn(220.0f, 1.0f); break;
         
-        case P::PAD1: break;
+        case P::PAD1:  _core._engine.NoteOn(440.0f, 1.0f);break;
         
-        case P::PAD2: break;
+        case P::PAD2:  _core._engine.NoteOn(330.0f, 1.0f); break;
 
-        case P::PAD3: break;
+        case P::PAD3:  _core._engine.NoteOn(480.0f, 1.0f); break;
 
-        case P::PAD4: break;
+        case P::PAD4:  _core._engine.NoteOn(520.0f, 1.0f); break;
         
         default: break;
     }   
@@ -361,11 +362,11 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         case P::ALT: _touched.reset(ALT); break;
         case P::LFO: _hold_clear.end(); _touched.reset(LFO); break;
         case P::INPUT: _touched.reset(INPUT); _touched.reset(INPUT); break;
-        case P::PAD0: _touched.reset(PAD0);  break;
-        case P::PAD1: _touched.reset(PAD1);  break;
-        case P::PAD2: _touched.reset(PAD2); break;
-        case P::PAD3: _touched.reset(PAD3); break;
-        case P::PAD4: _touched.reset(PAD4); break;
+        case P::PAD0: _core._engine.NoteOff(220.0f); _touched.reset(PAD0);  break;
+        case P::PAD1: _core._engine.NoteOff(440.0f); _touched.reset(PAD1);  break;
+        case P::PAD2: _core._engine.NoteOff(330.0f); _touched.reset(PAD2); break;
+        case P::PAD3: _core._engine.NoteOff(480.0f); _touched.reset(PAD3); break;
+        case P::PAD4: _core._engine.NoteOff(520.0f); _touched.reset(PAD4); break;
         default: break;
     }
 };

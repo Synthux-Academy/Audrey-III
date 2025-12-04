@@ -22,96 +22,71 @@ namespace infrasonic {
 namespace FeedbackSynth {
 
 class Engine {
+public:
+    Engine(): _freq_mult { 1.0f } {}
+    ~Engine() {}
 
-    public:
-        Engine() = default;
-        ~Engine() = default;
+    void init(const float sample_rate, ParameterManager* params, spotykach::Core* core);
 
-        void init(const float sample_rate, ParameterManager* params, spotykach::Core* core);
-
-        void set_frequency(const float norm);
+    void set_frequency(const float norm);
 
 
-        void set_feedback(const float norm);
+    void set_feedback(const float norm);
 
-        void set_body(const float norm);
-        void set_lpf(const float norm);
-        void set_hpf(const float norm);
+    void set_body(const float norm);
+    void set_lpf(const float norm);
+    void set_hpf(const float norm);
 
-        void SetEchoDelayTime(const float echo_time);
-        void SetEchoDelayFeedback(const float echo_fb);
-        void SetEchoDelaySendAmount(const float echo_send);
+    void SetEchoDelayTime(const float echo_time);
+    void SetEchoDelayFeedback(const float echo_fb);
+    void SetEchoDelaySendAmount(const float echo_send);
 
-        // Both range 0-1
-        void set_reverb_mix(const float mix);
-        void set_reverb_decay(const float time);
-        void set_reverb_send(const float send);
+    void set_reverb_mix(const float mix);
+    void set_reverb_decay(const float time);
+    void set_reverb_send(const float send);
 
-        void SetOutputLevel(const float level);
-        void Set_Input_Level(const float level);
-        void SetWetLevel(const float level);
+    void SetOutputLevel(const float level);
+    void Set_Input_Level(const float level);
+    void SetWetLevel(const float level);
 
-        void set_dj_filter(const float norm);
+    void set_dj_filter(const float norm);
 
-        // void NoteOn();
-        // void NoteOff();
-        // void SetShape(const float shape);
-        void SetEnvelope(spotykach::ADEnvelope* env) { _env = env; }
-        void DroneMode();
-        void SetDroneMode(bool val);
+    void SetEnvelope(spotykach::ADEnvelope* env) { _env = env; }
+    void DroneMode();
+    void SetDroneMode(bool val);
 
-        void Process(float in, float &outL, float &outR);
 
-        float feedback_gain() const { return fb_gain_; };
+    void set_brightness(const float value);
 
-        void SetBodyModulationAmount(const float norm);
-        
-    private:
-        ParameterManager* params_ = nullptr;
-        spotykach::Core* core_ = nullptr;
+    void SetStructure(const float value) {
+      _osc.SetStructure(daisysp::fmap(value, 0.f, 0.8f));
+    }
 
-        // long enough for 250ms at 48kHz
-        static constexpr size_t kMaxFeedbackDelaySamp = 12000;
-        // long enough for 5s at 48kHz
-        static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
+    void SetDamping(const float value) {
+      _osc.SetDamping(value);
+    }
 
-        float sample_rate_;
-        float fb_gain_ = 0.0f;
-        float echo_send_ = 0.0f;
-        float verb_mix_ = 0.0f;
-        float output_level_ = 1.0f;
-        float wet_level = 1.0f;
-        float input_level_ = 1.0f;
-        float reverb_send_ = 0.f;
-        float cutoff_hz_lp = 18000.0f;
-        float cutoff_hz_hp = 10.0f;
-        bool drone = true;
+    void NoteOn(float freq, float amp) {
+      _osc.SetFreq(freq * _freq_mult);
+      _osc.Trig();
+    }
+    void NoteOff(uint8_t note) {
+      // _release_note(note);∫
+    }
 
-        float fb_delay_smooth_coef_;
-        float fb_delay_samp_ = 1000.f;
-        float fb_delay_samp_target_ = 64.f;
+    void SetMult(const float value) {
+      _freq_mult = value;
+    }
 
-        infrasonic::KarplusString strings_[2];
-        daisysp::WhiteNoise noise_;
-        daisysp::DelayLine<float, kMaxFeedbackDelaySamp>* fb_delayline_[2];
-        daisysp::Overdrive overdrive_[2];
-        spotykach::ADEnvelope* _env = nullptr;
+    void Process(float in, float &outL, float &outR);
 
-        LPF12 fb_lpf_;
-        HPF12 fb_hpf_;
-
-        LPF12 in_lpf_;
-        HPF12 in_hpf_;
-
-        using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
-        VerbPtr verb_;
-
-        Engine(const Engine &other) = delete;
-        Engine(Engine &&other) = delete;
-        Engine& operator=(const Engine &other) = delete;
-        Engine& operator=(Engine &&other) = delete;
-
-        float _calc_modulated_params(auto& param);
+private:
+    float _freq_mult;
+    daisysp::StringVoice _osc;
+    ParameterManager* params_ = nullptr;
+    spotykach::Core* core_ = nullptr;
+    spotykach::ADEnvelope* _env = nullptr;
+    float _calc_modulated_params(auto& param);
 };
 
 }

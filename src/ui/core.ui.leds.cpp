@@ -236,7 +236,7 @@ void CoreUI::_draw_leds()
 
     // Show the modulated parameter values
     _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
-    _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
+    _draw_value_to_ring(_core.params.brightness, Hardware::CTRL_FREQ);
     _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
     _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
     _draw_value_to_ring(_core.params.reverb_send, Hardware::CTRL_VERB_MIX);
