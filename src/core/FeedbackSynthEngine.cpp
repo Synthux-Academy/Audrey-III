@@ -147,6 +147,22 @@ void Engine::SetDroneMode(bool val)
   // drone = val;
 }
 
+void Engine::set_structure(const float value) {
+  float mod_norm = params_->structure.value.value() + _calc_modulated_params(params_->structure);
+  
+  _osc.SetStructure(daisysp::fmap(mod_norm, 0.f, 0.8f));
+}
+
+void Engine::set_damping(const float value) {
+  float mod_norm = params_->damping.value.value() + _calc_modulated_params(params_->damping);
+  _osc.SetDamping(mod_norm);
+}
+
+void Engine::set_mult(const float value) {
+  float mod_norm = params_->mult.value.value() + _calc_modulated_params(params_->mult);
+  _freq_mult = mod_norm;
+}
+
 void Engine::set_brightness(const float value)
 {
   // With high brightness and pitch the osc crashes.

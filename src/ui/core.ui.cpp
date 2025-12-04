@@ -56,6 +56,9 @@ void CoreUI::process()
     _core._engine.Set_Input_Level(_core.params.input_level.value.value());
     _core._engine.set_reverb_send(_core.params.reverb_send.value.value());
     _core._engine.set_brightness(_core.params.brightness.value.value());
+    _core._engine.set_structure(_core.params.structure.value.value());
+    _core._engine.set_damping(_core.params.damping.value.value());
+    _core._engine.set_mult(_core.params.mult.value.value());
 
     _core.mod().set_envelope_shape(Modulator::Ref::A, _core.params.env_a_shape.value.value());
     _core.mod().set_envelope_shape(Modulator::Ref::B, _core.params.env_b_shape.value.value());
@@ -169,7 +172,7 @@ void CoreUI::_process_ui_queue()
                     _process_modulator_pads(_core.params.reverb_decay, val);
                 } break;
                 case Hardware::CTRL_VERB_MIX:  {
-                    _process_modulator_pads(_core.params.reverb_send, val);
+                    _process_modulator_pads(_core.params.mult, val);
                 } break;
 
                 //FEEDBACK//
@@ -177,7 +180,7 @@ void CoreUI::_process_ui_queue()
                     _process_modulator_pads(_core.params.brightness, val);
                 } break;
                 case Hardware::CTRL_BODY: {
-                    _process_modulator_pads(_core.params.body, val);
+                    _process_modulator_pads(_core.params.structure, val);
                  } break;
                 case Hardware::CTRL_HIGH_PASS: {
                     _process_modulator_pads(_core.params.hpf, val);
@@ -186,7 +189,7 @@ void CoreUI::_process_ui_queue()
                     _process_modulator_pads(_core.params.lpf, val);
                 } break;
                 case Hardware::CTRL_FDBACK: {
-                    _process_modulator_pads(_core.params.feedback, val);
+                    _process_modulator_pads(_core.params.damping, val);
                 } break;
 
                 //LFO//

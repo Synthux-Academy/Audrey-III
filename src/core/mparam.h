@@ -45,6 +45,9 @@ namespace spotykach
         Parameter env_b_length;
         Parameter lfo_rate;
         Parameter brightness;
+        Parameter structure;
+        Parameter damping;
+        Parameter mult;
 
         // Helper to initialize all from saved values
         void init_from_engine(float freq, float freq_mod)
