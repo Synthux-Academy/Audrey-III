@@ -271,31 +271,20 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
         
         _ring.clear();
 
-        if(_touched.test(ENV_A)) {
-            _ring.set_point_hex_color(kEnvAColor); 
-            _ring.add_point(param.value.value() + param.env_a_amount.value(), 0.8f);
-            _ring.add_point(param.value.value() + val, 0.6f);
-
+        if(_touched.test(ENV_A) && last_pot_moved != Hardware::CTRL_ENV_LEN_A && last_pot_moved != Hardware::CTRL_ENV_SHAPE_A) {
+            _draw_mvalue(param.env_a_amount, kEnvAColor, param.value.value());
              _ring.set_point_hex_color(0xffffff); 
              _ring.add_point(param.value.value(), 0.8f);
-        } else if(_touched.test(ENV_B)) {
-            _ring.set_point_hex_color(kEnvBColor); 
-            _ring.add_point(param.value.value() + param.env_b_amount.value(), 0.8f);
-            _ring.add_point(param.value.value() + val, 0.6f);
-
+        } else if(_touched.test(ENV_B) && last_pot_moved != Hardware::CTRL_ENV_LEN_B && last_pot_moved != Hardware::CTRL_ENV_SHAPE_B) {
+                _draw_mvalue(param.env_b_amount, kEnvBColor, param.value.value());
              _ring.set_point_hex_color(0xffffff); 
              _ring.add_point(param.value.value(), 0.8f);
-        } else if (_touched.test(LFO)) {
+        } else if (_touched.test(LFO) && last_pot_moved != Hardware::CTRL_LFO_RATE) {
             _draw_mvalue(param.lfo_amount, kLFOColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
              _ring.set_point_hex_color(0xffffff); 
              _ring.add_point(param.value.value(), 0.8f);
-
-
-        } else if (_touched.test(INPUT)) {
-            _ring.set_point_hex_color(kFollowerColor); 
-            _ring.add_point(param.value.value() + param.follower_amount.value(), 0.8f);
-            _ring.add_point(param.value.value() + val, 0.6f);
-
+        } else if (_touched.test(INPUT) && last_pot_moved != Hardware::CTRL_VERB_SEND) {
+            _draw_mvalue(param.follower_amount, kFollowerColor, param.value.value());
              _ring.set_point_hex_color(0xffffff); 
              _ring.add_point(param.value.value(), 0.8f);
         } else {
