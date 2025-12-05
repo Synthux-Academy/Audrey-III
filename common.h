@@ -46,7 +46,7 @@ namespace infrasonic
 #if INFS_LOG
 using Log = daisy::Logger<INFS_LOG_TARGET>;
 #else
-using Log = daisy::Logger<daisy::LOGGER_NONE>;
+using Log = daisy::Logger<daisy::LOGGER_INTERNAL>;
 #endif
 
 inline void FailAssertion(const char* msg = NULL, ...)

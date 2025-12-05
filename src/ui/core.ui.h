@@ -38,6 +38,7 @@ public:
     void init();
     void process();
     void read_cv();
+    void clock_led();
 
     void calibrate(const bool recalibrate);
 
@@ -144,9 +145,10 @@ private:
     std::bitset<TouchedOptions> _touched;
     // std::bitset<Deck::Ref::Count> _pitch_quantized;
 
-    bool _led_on;
+    bool _clock_on;
     bool _was_tapped;
     bool _leds_loaded;
+    int _clock_timeout;
 };
 
 };

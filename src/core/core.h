@@ -7,9 +7,10 @@
 
 #include "nocopy.h"
 #include "config.h"
-// #include "click.h"
+#include "synclock.h"
 #include "modulator.h"
-// #include "xfade.h"
+#include "tempo.h"
+#include "divider.h"
 
 #include "FeedbackSynthEngine.h"
 #include "mparam.h"
@@ -46,24 +47,34 @@ public:
 
   void set_click_mix(const float value) { _click_mix = value; }
 
-  void tick(const bool external_tick) { // _driver.tick(external_tick); 
-    }
+  float tempo() { return _clock.Tempo(); }
+  void tap() { _tempo.tap(); }
+  void toggle_external_sync();
+  bool is_external_sync() const { return _clock.ExternalClock(); };
   void prepare();
   void process(const float* const* in, float** out, size_t size);
+  void set_on_tick(std::function<void()> on_tick) { _on_tick = on_tick; }
+  void tick(const bool external_tick) { 
+    if (external_tick) _clock.Process(true);
+    else _clock.Tick(); 
+    _tempo.process();
+    _clock.SetTempo(_tempo.bpm());
+  }
 
 private:
   NOCOPY(Core)
+
+  void _on_clock_tick(const bool external_tick);
+  void _toggle_clock();
   
-  // void _resolve_mix() {
-  //   _xfade.SetStage(std::clamp(_mix + _mix_mod, 0.f, 1.f));
-  // }
 
   static constexpr uint8_t kNotesCount = 7;
   static constexpr uint8_t kVoxCount = 4;
 
-  Modulator _mod;
-  // XFade                 _xfade;
-  // Click                 _click;
+  Modulator     _mod;
+  SynClock      _clock;
+  Tempo         _tempo; 
+  Divider     _divider;
 
   std::default_random_engine _rand_engine;
   std::uniform_int_distribution<uint8_t> _dice;
@@ -75,6 +86,12 @@ private:
   float _click_mix;
   float _mix;
   float _mix_mod;
+
+  std::function<void()> _on_tick;
+
+  int8_t _reset_count;
+  int8_t _tick_count;
+  bool _tap;
 };
 
 };

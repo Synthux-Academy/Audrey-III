@@ -3,11 +3,13 @@
 #include <functional>
 #include "hw/buffer.sdram.h"
 #include "expose.h"
-
 using namespace spotykach;
 using namespace daisysp;
 
-Core::Core() = default;
+Core::Core():
+_divider {Divider(kPPQN) }
+{};
+
 // _dice   { std::uniform_int_distribution<uint8_t>(0, 100) }
 // {
 //     _reverb_in.fill(0);
@@ -20,13 +22,20 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.init(sample_rate, &params, this, callback_buffer_size);
     _engine.SetEnvelope(&_env);
 
-    // _click.init(sample_rate);
+    _clock.Init(2000, kPPQNExtern, kPPQN);
     _mod.init(sample_rate, &params,  this);
 
     auto& pool = SDRAMBuffer::pool();
     auto size = pool.sourceBufferSize();
 
     static float* buf_a[2] = { pool.sourceBuffer(), pool.sourceBuffer() };
+
+    using namespace std::placeholders;
+
+    auto on_clock = std::bind(&Core::_on_clock_tick, this, _1);
+    _clock.SetTempo(_tempo.bpm());
+    _clock.SetOnTick(on_clock);
+    _clock.Run();
 };
 
 void Core::prepare() 
@@ -34,6 +43,26 @@ void Core::prepare()
     // auto lfo_1_freq = _driver.tempo() * 0.001041666667f * round(_lfo_1_norm_freq * 100.f);
     // _lfo_a.set_freq(lfo_1_freq); // tempo / 240
 }
+
+void Core::_on_clock_tick(const bool external_tick) { 
+    if (external_tick) {
+        if (++_reset_count == 16) _reset_count = 0;
+        if (_reset_count == 0) {
+            _divider.reset();
+        }
+    }
+
+    auto tick = _divider.tick();
+    auto quarter = false;
+    if (tick && _on_tick && _tick_count-- == 0) {
+        _on_tick();
+        _tick_count = 3;
+        quarter = true;
+    }   
+
+
+    _engine.tick();
+};
 
 void Core::process(const float* const* in, float** out, size_t size) 
 {

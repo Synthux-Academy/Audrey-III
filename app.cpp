@@ -24,6 +24,7 @@ class AppImpl {
 
     void Init();
     void Loop();
+    void tick(const bool);
     CoreUI& ui() { return _ui; }
 
     void ProcessAudio(AudioHandle::InputBuffer  in,
@@ -49,6 +50,11 @@ class AppImpl {
 using namespace spotykach;
 
 static AppImpl impl;
+
+void TickCallback(void* data) {
+	impl.tick(false);
+    impl.ui().clock_led();
+};
 
 bool state = false;
 
@@ -87,7 +93,7 @@ void AppImpl::Init()
 #if DEBUG
     _log_timer.Init();
 #endif
-
+    StartTickCallback(TickCallback, 250);
     auto& audio = _hw.seed.audio_handle;
     audio.SetSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
     audio.SetBlockSize(16);
@@ -125,9 +131,13 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
                            size_t                    size)
 {
     _hw.ProcessAnalogControls();
-
     _core.process(in, out, size);
 }
+
+void AppImpl::tick(const bool external) {
+    _core.tick(external);
+}
+
 
 #if DEBUG
 void AppImpl::logDebugInfo()

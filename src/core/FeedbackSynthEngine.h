@@ -83,6 +83,7 @@ namespace infrasonic
       void set_arp_on(const bool value);
       void set_latch(const bool latch);
       void set_drive(const float value); 
+      void tick();
 
     private:
       float _freq_mult;

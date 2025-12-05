@@ -109,6 +109,13 @@
         "Sysex"
     ],
     "editor.tabSize": 4,
+    "editor.smoothScrolling": true,
+    "editor.cursorBlinking": "smooth",
+    "editor.cursorSmoothCaretAnimation": "on",
+    "workbench.list.smoothScrolling": true,
+    "terminal.integrated.smoothScrolling": true,
+    "terminal.integrated.cursorBlinking": true,
+
     "cortex-debug.variableUseNaturalFormat": true,
     "C_Cpp.default.compilerPath": "/usr/local/bin/arm-none-eabi-g++",
 }

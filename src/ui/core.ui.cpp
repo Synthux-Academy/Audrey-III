@@ -10,7 +10,7 @@ CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw            { hw },
 _core          { core },
 _settings      { settings },
-_led_on        { false },
+_clock_on        { false },
 _was_tapped    { false },
 _leds_loaded   { false }
 {};
@@ -32,8 +32,8 @@ void CoreUI::init() {
     _hw.SetOnTouch(on_touch);
     _hw.SetOnRelease(on_release);
 
-    // auto on_tick = std::bind(&CoreUI::_on_tick, this);
-    // _core.driver().set_on_tick(on_tick);
+    auto on_tick = std::bind(&CoreUI::_on_tick, this);
+    _core.set_on_tick(on_tick);
 };
 
 void CoreUI::process() 
@@ -266,10 +266,20 @@ void CoreUI::_process_switches()
 }
 
 // LEDs /////////////////////////////////////
+void CoreUI::clock_led() {
+    static auto led_count = 0;
+    if (_clock_on) {
+        led_count ++;
+        if (led_count == 10) {
+            _clock_on = false;
+            led_count = 0;
+        }
+    }
+}
 
 void CoreUI::_on_tick() 
 {
-    _led_on = true;
+    _clock_on = true;
 }
 
 // PADs /////////////////////////////////////
@@ -279,6 +289,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
     bool is_alt_touched = _touched.test(ALT);
 
     using P = Hardware::Pad;
+    daisy::Logger<daisy::LOGGER_INTERNAL>::PrintLine("Clock tick");
+    Log::PrintLine("Pad touched");
+    
+    
     switch (pad) {
         case P::ENV_A: {
             _touched.set(ENV_A);

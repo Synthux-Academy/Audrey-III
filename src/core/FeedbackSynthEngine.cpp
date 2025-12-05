@@ -187,7 +187,7 @@ void Engine::set_brightness(const float value)
 
  void Engine::single_note(float freq, float amp)
 {
-  _osc.SetFreq(freq * 1.0f);
+  _osc.SetFreq(freq * _freq_mult);
   _osc.Trig();
 }
 
@@ -279,4 +279,12 @@ float Engine::_humanized_note(uint8_t note) {
     else return freq; //60% of freq passes through unchanged
   }
   return freq; // Fallback to satisfy -Wreturn-type in some compilers
+}
+
+// Called from Core::_on_clock_tick(...) — perform engine tick actions.
+void Engine::tick()
+{
+    // Forward to the engine's internal clock-tick handler.
+    // This keeps behavior identical to when the engine's own clock triggers.
+    _on_clock_tick();
 }
