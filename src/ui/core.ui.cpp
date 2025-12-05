@@ -166,20 +166,24 @@ void CoreUI::_process_ui_queue()
 
                 //REVERB//
                 case Hardware::CTRL_VERB_SEND: {
+                    _process_modulator_pads(_core.params.reverb_send, val);
                     _process_modulator_pads(_core.params.follower_speed, val);
                 } break;
                 case Hardware::CTRL_VERB_DECAY: {
                     _process_modulator_pads(_core.params.reverb_decay, val);
                 } break;
                 case Hardware::CTRL_VERB_MIX:  {
+                    _process_modulator_pads(_core.params.reverb_mix, val);
                     _process_modulator_pads(_core.params.mult, val);
                 } break;
 
                 //FEEDBACK//
                 case Hardware::CTRL_FREQ:  {
+                    _process_modulator_pads(_core.params.frequency, val);
                     _process_modulator_pads(_core.params.brightness, val);
                 } break;
                 case Hardware::CTRL_BODY: {
+                    _process_modulator_pads(_core.params.body, val);
                     _process_modulator_pads(_core.params.structure, val);
                  } break;
                 case Hardware::CTRL_HIGH_PASS: {
@@ -189,6 +193,7 @@ void CoreUI::_process_ui_queue()
                     _process_modulator_pads(_core.params.lpf, val);
                 } break;
                 case Hardware::CTRL_FDBACK: {
+                    _process_modulator_pads(_core.params.feedback, val);
                     _process_modulator_pads(_core.params.damping, val);
                 } break;
 

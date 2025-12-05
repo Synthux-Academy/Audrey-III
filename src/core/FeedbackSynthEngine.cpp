@@ -279,7 +279,10 @@ void Engine::Process(float in, float &outL, float &outR) {
     // ---> Output
     outL = outL * output_level_;
     outR = outR * output_level_;
+    
+    // Strings:
     // _clock.Tick();
+    
     // outL = outR = _osc.Process();
 }
 
