@@ -86,11 +86,52 @@ namespace infrasonic
       void tick();
 
     private:
+      // long enough for 250ms at 48kHz
+      static constexpr size_t kMaxFeedbackDelaySamp = 12000;
+      // long enough for 5s at 48kHz
+      static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
+
+      float sample_rate_;
+      float fb_gain_ = 0.0f;
+      float echo_send_ = 0.0f;
+      float verb_mix_ = 0.0f;
+      float output_level_ = 1.0f;
+      float wet_level = 1.0f;
+      float input_level_ = 1.0f;
+      float reverb_send_ = 0.f;
+      float cutoff_hz_lp = 18000.0f;
+      float cutoff_hz_hp = 10.0f;
+      bool drone = true;
+
+      float fb_delay_smooth_coef_;
+      float fb_delay_samp_ = 1000.f;
+      float fb_delay_samp_target_ = 64.f;
       float _freq_mult;
+
+      infrasonic::KarplusString strings_[2];
+      daisysp::WhiteNoise noise_;
+      daisysp::DelayLine<float, kMaxFeedbackDelaySamp>* fb_delayline_[2];
+      daisysp::Overdrive overdrive_[2];
+      spotykach::ADEnvelope* _env = nullptr;
+
+      LPF12 fb_lpf_;
+      HPF12 fb_hpf_;
+
+      LPF12 in_lpf_;
+      HPF12 in_hpf_;
+
+      using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
+      VerbPtr verb_;
+
+      Engine(const Engine &other) = delete;
+      Engine(Engine &&other) = delete;
+      Engine& operator=(const Engine &other) = delete;
+      Engine& operator=(Engine &&other) = delete;
+      
       daisysp::StringVoice _osc;
       ParameterManager *params_ = nullptr;
       spotykach::Core *core_ = nullptr;
-      spotykach::ADEnvelope *_env = nullptr;
+
       float _calc_modulated_params(auto &param);
 
       void _on_clock_tick();

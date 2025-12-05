@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdlib>
-#include "daisysp.h"
 
 namespace spotykach {
     // Clock ........................................
