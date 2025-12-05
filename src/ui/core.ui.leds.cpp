@@ -166,12 +166,10 @@ void CoreUI::_draw_leds()
     
     
     // BLINKING LEDS ///////////////////////////////////////
-    if(_clock_on) {
+    if(_clock_on || _touched.test(ALT)) {
         auto clock_color = _core.is_external_sync() ? 0xff0000 : 0xffffff;
         _hw.leds.Set(Hardware::LED_ALT, clock_color, 1.0f);
     }
-
-    // _hw.leds.Set(Hardware::LED_ALT, 0xffffff, _touched.test(ALT) ? 1.0f : 0.0f);
     
     if (_hold_clear.is_holding()) {
          if(_touched.test(LFO)) {

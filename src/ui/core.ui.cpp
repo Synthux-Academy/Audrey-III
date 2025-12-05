@@ -294,10 +294,6 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
     bool is_alt_touched = _touched.test(ALT);
 
     using P = Hardware::Pad;
-    daisy::Logger<daisy::LOGGER_INTERNAL>::PrintLine("Clock tick");
-    Log::PrintLine("Pad touched");
-    
-    
     switch (pad) {
         case P::ENV_A: {
             _touched.set(ENV_A);

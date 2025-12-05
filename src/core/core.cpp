@@ -3,6 +3,8 @@
 #include <functional>
 #include "hw/buffer.sdram.h"
 #include "expose.h"
+#include "../common.h"
+
 using namespace spotykach;
 using namespace daisysp;
 
