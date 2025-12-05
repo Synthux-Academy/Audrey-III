@@ -17,7 +17,7 @@ Core::Core() = default;
 // };
   
 void Core::init(const float sample_rate, const float callback_buffer_size) {
-    _engine.init(sample_rate, &params, this);
+    _engine.init(sample_rate, &params, this, callback_buffer_size);
     _engine.SetEnvelope(&_env);
 
     // _click.init(sample_rate);

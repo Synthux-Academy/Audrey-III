@@ -235,13 +235,13 @@ void CoreUI::_draw_leds()
     _ring.set_brightness(1.0f);
 
     // Show the modulated parameter values
-    _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
+    _draw_value_to_ring(_core.params.structure, Hardware::CTRL_BODY);
     _draw_value_to_ring(_core.params.brightness, Hardware::CTRL_FREQ);
     _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
     _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
-    _draw_value_to_ring(_core.params.reverb_send, Hardware::CTRL_VERB_MIX);
+    _draw_value_to_ring(_core.params.mult, Hardware::CTRL_VERB_MIX);
     _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
-    _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
+    _draw_value_to_ring(_core.params.damping, Hardware::CTRL_FDBACK);
     _draw_value_to_ring(_core.params.lfo_rate, Hardware::CTRL_LFO_RATE);
     _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_ENV_LEN_A); // test input level
     _draw_value_to_ring(_core.params.dj, Hardware::CTRL_ENV_SHAPE_A); // test dj filter

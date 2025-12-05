@@ -8,6 +8,9 @@
 #include "KarplusString.h"
 #include "mparam.h"
 #include "modulator.h"
+#include "scale.h"
+#include "trigger.h"
+#include "synclock.h"
 
 namespace spotykach
 {
@@ -19,6 +22,7 @@ namespace spotykach
 #endif
 
 using namespace spotykach;
+using namespace synthux;
 
 // TODO change namespace
 namespace infrasonic
@@ -32,7 +36,7 @@ namespace infrasonic
       Engine() : _freq_mult{1.0f} {}
       ~Engine() {}
 
-      void init(const float sample_rate, ParameterManager *params, spotykach::Core *core);
+      void init(const float sample_rate, ParameterManager *params, spotykach::Core *core, const float buffer_size);
 
       void set_frequency(const float norm);
 
@@ -67,19 +71,18 @@ namespace infrasonic
 
       void set_damping(const float value);
 
-      void NoteOn(float freq, float amp)
-      {
-        _osc.SetFreq(freq * _freq_mult);
-        _osc.Trig();
-      }
-      void NoteOff(uint8_t note)
-      {
-        // _release_note(note);∫
-      }
-
+      void single_note(float freq, float amp);
+      void single_note_off(uint8_t note);
       void set_mult(const float value);
+      void reset();
+      void process_clock_in(const bool state);
 
       void Process(float in, float &outL, float &outR);
+      void note_on(const uint8_t note);
+      void note_off(const uint8_t note);
+      void set_arp_on(const bool value);
+      void set_latch(const bool latch);
+      void set_drive(const float value); 
 
     private:
       float _freq_mult;
@@ -88,6 +91,41 @@ namespace infrasonic
       spotykach::Core *core_ = nullptr;
       spotykach::ADEnvelope *_env = nullptr;
       float _calc_modulated_params(auto &param);
+
+      void _on_clock_tick();
+      void _on_arp_note_on(uint8_t num, uint8_t vel);
+      void _on_arp_note_off(uint8_t num);
+
+      void _humanize_string();
+      float _humanized_note(uint8_t note);
+
+      static constexpr uint8_t kPPQN = 48;
+      static constexpr uint8_t kPPQNExtern = 24;
+      static constexpr uint8_t kNotesCount = 7;
+      static constexpr uint8_t kVoxCount = 4;
+      
+      SynClock             _clock;
+      Trigger<kPPQN>       _trigger;
+      Scale                _scale;
+
+      std::default_random_engine _rand_engine;
+      std::uniform_int_distribution<uint8_t> _dice{0, 100};            
+
+      std::array<float, 2> _bus;
+      std::array<bool, 128> _hold;
+
+      float _volume;
+      float  _tempo = 100.f;
+      // TODO fix varnames
+      // TODO shuould this be here or somehwere else?
+      float brightness;
+      float structure;
+      float damping;
+      uint8_t human_string_chance;
+      uint8_t human_note_chance;
+      uint8_t _note_on_count;
+      bool _is_latched;
+      bool _is_arp_on;
     };
 
   }
