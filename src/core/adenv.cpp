@@ -4,17 +4,16 @@
 
 using namespace spotykach;
 
-ADEnvelope::ADEnvelope():
+ADEnvelope::ADEnvelope():  
+  _length(48000.f),
+  _shape(0.f),
+  _state(State::Idle),
   _out(0.f),
   _target_out(0.f),
-  _shape(0.f),
-  _length(48000.f),
   _t_attack_kof(0.f),
   _t_decay_kof(0.f),
   _t_attack(0.f),
   _t_decay(0.f),
-  _decay_phase(0.f),
-  _state(State::Idle),
   _smooth_shape(false)
 {
   _make_shape();
@@ -67,7 +66,6 @@ void ADEnvelope::_make_shape() {
         _t_decay = 0.f;
         _t_attack = _length;
     }
-    _decay_phase = _length - _t_decay;
     _t_attack_kof = 1.f / _t_attack;
     _t_decay_kof = 1.f / _t_decay;
 }
@@ -95,7 +93,7 @@ float ADEnvelope::process(const float increment) {
         _target_out = 0.f;
     } else if (_state == State::Attack) {
         if (_t_attack > 0.f && _phase < _t_attack) {
-            _target_out = _amp_attack((_phase) * _t_attack_kof);
+            _target_out = _s_curve(_phase * _t_attack_kof);
             _phase += increment;
         } else {
             _target_out = 1.f;
@@ -109,7 +107,7 @@ float ADEnvelope::process(const float increment) {
     } else if (_state == State::Decay) {
         if (_t_decay > 0.f && _phase < _t_decay) {
             float norm = _phase * _t_decay_kof;
-            _target_out = _release_start * (1.0f - norm);
+            _target_out = _release_start * (1.f - _s_curve(norm));
             _phase += increment;
         } else {
             _target_out = 0.f;
