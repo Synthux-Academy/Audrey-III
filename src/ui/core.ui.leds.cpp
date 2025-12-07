@@ -268,17 +268,17 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
         
         _ring.clear();
 
-        if(_touched.test(ENV_A)) {
+        if(_touched.test(ENV_A) && last_pot_moved != Hardware::CTRL_ENV_LEN_A && last_pot_moved != Hardware::CTRL_ENV_SHAPE_A) {
             _draw_mvalue(param.env_a_amount, kEnvAColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
             _ring.set_point_hex_color(0xffffff); 
             _ring.add_point(param.value.value(), 0.8f);
             _ring.add_point(param.value.value() + val, 0.4f);
-        } else if(_touched.test(ENV_B)) {
+        } else if(_touched.test(ENV_B) && last_pot_moved != Hardware::CTRL_ENV_LEN_B && last_pot_moved != Hardware::CTRL_ENV_SHAPE_B) {
             _draw_mvalue(param.env_b_amount, kEnvBColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
             _ring.set_point_hex_color(0xffffff); 
             _ring.add_point(param.value.value(), 0.8f);
             _ring.add_point(param.value.value() + val, 0.4f);
-        } else if (_touched.test(LFO)) {
+        } else if (_touched.test(LFO) && last_pot_moved != Hardware::CTRL_LFO_RATE) {
             _draw_mvalue(param.lfo_amount, kLFOColor, param.value.value()); // draw the lfo amount and show a red dot if it is not tracking
             _ring.set_point_hex_color(0xffffff); 
             _ring.add_point(param.value.value(), 0.8f);
