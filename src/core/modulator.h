@@ -54,6 +54,10 @@ public:
         return _out_follower;
     }
 
+    void tick(float tempo) {
+        _tempo = tempo;
+    }
+
 private:
     // NOCOPY(Modulator)
     ParameterManager* params_ = nullptr;
@@ -67,6 +71,7 @@ private:
     float _out_lfo;
     float _out_env[Ref::Count];
     float _out_follower;
+    float _tempo;
 
     float _calc_modulated_params(auto& param);
 

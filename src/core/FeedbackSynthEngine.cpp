@@ -353,5 +353,5 @@ float Engine::_humanized_note(uint8_t note) {
 
 void Engine::tick()
 {
-  if (_trigger.Tick() && _pattern.Tick()) _arp.Trigger();
+  // if (_trigger.Tick() && _pattern.Tick()) _arp.Trigger();
 }

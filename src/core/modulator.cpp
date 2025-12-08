@@ -20,8 +20,6 @@ float Modulator::_calc_modulated_params(auto& param) {
   val += (_out_env[Modulator::Ref::B] * param.env_b_amount.value());
   val += (_out_follower * param.follower_amount.value());
   
-  // TODO make this nicer
-  // TODO add envs
   return val;
 }
 
@@ -58,9 +56,10 @@ void Modulator::set_envelope_length(Ref which, const float length)
 
 void Modulator::set_speed_norm(const float norm_val)
 {
-    float mod_norm = params_->lfo_rate.value.value() + _calc_modulated_params(params_->lfo_rate);
+    float v = params_->lfo_rate.value.value() + _calc_modulated_params(params_->lfo_rate); 
 
-    _lfo.set_speed(mod_norm * kLFOFreqRange + kLFOFreqMin);
+    _lfo.set_speed((_tempo * 16) * v);
+    // _lfo.set_speed(mod_norm * kLFOFreqRange + kLFOFreqMin);
 }
 
 void Modulator::set_follower_speed_norm(const float norm_val)

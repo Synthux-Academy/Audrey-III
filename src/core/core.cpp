@@ -46,6 +46,11 @@ void Core::prepare()
     // _lfo_a.set_freq(lfo_1_freq); // tempo / 240
 }
 
+void Core::toggle_external_sync() 
+{ 
+    _clock.SetExternalClock(!_clock.ExternalClock());
+}
+
 void Core::_on_clock_tick(const bool external_tick) { 
     if (external_tick) {
         if (++_reset_count == 16) _reset_count = 0;
@@ -62,8 +67,8 @@ void Core::_on_clock_tick(const bool external_tick) {
         quarter = true;
     }   
 
-
     _engine.tick();
+    _mod.tick(_clock.Tempo() * 0.01666667); // convert bpm to hz
 };
 
 void Core::process(const float* const* in, float** out, size_t size) 

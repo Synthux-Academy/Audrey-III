@@ -12,6 +12,7 @@
 #include "trigger.h"
 #include "synclock.h"
 
+
 namespace spotykach
 {
   class Core;
