@@ -48,6 +48,8 @@ namespace spotykach
         Parameter structure;
         Parameter damping;
         Parameter mult;
+        Parameter trigger;
+        Parameter divider;
 
         // Helper to initialize all from saved values
         void init_from_engine(float freq, float freq_mod)
