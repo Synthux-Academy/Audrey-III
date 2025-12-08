@@ -260,13 +260,30 @@ void CoreUI::_process_switches()
     bool swA = _hw.GetSw1AState();
     bool swB = _hw.GetSw1BState();
     bool swPush = _hw.GetSwPushState();
-    
-    if (!swA && !swB) {
-        _core.mod().set_lfo_type(LFO::Type::random);
-    } else if (!swA && swB) {
+
+
+    if (!swA && !swB) { // centered
+        _core.mod().set_lfo_type(LFO::Type::square);
+    } else if (!swA && swB) { // up
         _core.mod().set_lfo_type(LFO::Type::saw);
-    } else {
+    } else { // down
+
         _core.mod().set_lfo_type(LFO::Type::sine);
+    }
+
+     if(swPush) {
+        if (_was_tapped) return;
+        _was_tapped = true;
+        
+        if (_touched.test(ALT)) {
+            _core.toggle_external_sync();
+        } 
+        else {
+            _core.tap();
+        }
+    }
+    else {
+        _was_tapped = false;
     }
 }
 

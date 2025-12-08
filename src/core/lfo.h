@@ -7,6 +7,7 @@
 #include "daisysp.h"
 #include "random.lfo.h"
 
+
 namespace spotykach {
 
 class LFO {
@@ -24,7 +25,6 @@ public:
     void init(const float sample_rate) { 
         _sine.init(sample_rate); 
         _osc.Init(sample_rate);
-        _osc.SetAmp(1.f);
         _random.init(sample_rate);
     }
     
