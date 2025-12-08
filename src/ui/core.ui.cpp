@@ -46,6 +46,7 @@ void CoreUI::process()
     _process_switches();
 
     _core._engine.set_frequency(_core.params.frequency.value.value());
+    _core._engine.set_divider(_core.params.divider.value.value());
     _core._engine.set_feedback(_core.params.feedback.value.value());
     _core._engine.set_body(_core.params.body.value.value());
     _core._engine.set_lpf(_core.params.lpf.value.value());
@@ -168,12 +169,13 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_VERB_SEND: {
                     _process_modulator_pads(_core.params.reverb_send, val);
                     _process_modulator_pads(_core.params.follower_speed, val);
+                    _process_modulator_pads(_core.params.divider, val);
                 } break;
                 case Hardware::CTRL_VERB_DECAY: {
                     _process_modulator_pads(_core.params.reverb_decay, val);
                 } break;
                 case Hardware::CTRL_VERB_MIX:  {
-                    _process_modulator_pads(_core.params.reverb_mix, val);
+                    // _process_modulator_pads(_core.params.reverb_mix, val);
                     _process_modulator_pads(_core.params.mult, val);
                 } break;
 

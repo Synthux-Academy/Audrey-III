@@ -58,8 +58,8 @@ void Engine::init(const float sample_rate, ParameterManager *params, spotykach::
   in_hpf_.SetCutoff(250.0f);
 
   // strings
-  // _osc.Init(sample_rate);
-  // _osc.SetSustain(false);
+  _osc.Init(sample_rate);
+  _osc.SetSustain(false);
 }
 
 
@@ -83,6 +83,7 @@ void Engine::set_frequency(const float norm) {
   const auto freq = mtof(nn);
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
+  _osc.SetFreq(freq);
 }
 
 // Feedback
@@ -185,6 +186,11 @@ void Engine::set_mult(const float value) {
   _freq_mult = mod_norm;
 }
 
+void Engine::set_divider(const float value) { 
+  float mod_norm = params_->divider.value.value() + _calc_modulated_params(params_->divider);
+  _divider = static_cast<int>(daisysp::fmap(mod_norm, 1.0f, 62.0f, daisysp::Mapping::LINEAR));
+};
+
 void Engine::set_brightness(const float value)
 {
   // With high brightness and pitch the osc crashes.
@@ -218,17 +224,18 @@ void Engine::Process(float in, float &outL, float &outR) {
     float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR, infiltr;
     const float noise_samp = noise_.Process();
 
-    infiltr = in_lpf_.Process(in);
-    infiltr = in_hpf_.Process(infiltr);
+    _osc.Process(count % _divider == 0);
+    in = _osc.GetAux();
 
     core_->mod().follow(infiltr);
 
     // ---> Feedback Loop
 
     // Get noise + feedback output
-    inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + (infiltr * input_level_);
+    inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + (_osc.GetAux());
     inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-          noise_samp + (infiltr * input_level_);
+          noise_samp + (_osc.GetAux());
+    
 
     // Process through KS resonator
     sampL = strings_[0].Process(inL);
@@ -259,11 +266,7 @@ void Engine::Process(float in, float &outL, float &outR) {
     fb_delayline_[0]->Write(sampL * fb_gain_);
     fb_delayline_[1]->Write(sampR * fb_gain_);
 
-    // ---> Echo Delay
-
-
-    sampL = 0.5f * (sampL ); // this might be removed since echo delay is no longer there.
-    sampR = 0.5f * (sampR );
+    
 
     // Dry/wet level
     outL = (inL * (1.0f - wet_level)) + (sampL * wet_level);
@@ -274,9 +277,6 @@ void Engine::Process(float in, float &outL, float &outR) {
     outR = outR * output_level_;
     
     // Strings:
-    // _clock.Tick();
-    
-    // outL = outR = _osc.Process();
 }
 
 void Engine::reset() {
@@ -353,5 +353,15 @@ float Engine::_humanized_note(uint8_t note) {
 
 void Engine::tick()
 {
+  if(_divider > 60)  return;
+
+  if(count % _divider == 0) {
+    _osc.SetAccent(count % (_divider/3) == 0);
+    note_on(1);
+    count = 0;
+  } else {
+    note_off(1);
+  }
+  count++;
   // if (_trigger.Tick() && _pattern.Tick()) _arp.Trigger();
 }

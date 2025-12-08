@@ -84,7 +84,8 @@ namespace infrasonic
       void set_arp_on(const bool value);
       void set_latch(const bool latch);
       void set_drive(const float value); 
-      void tick();
+      void set_divider(const float value) ;
+    void tick();
 
     private:
       // long enough for 250ms at 48kHz
@@ -108,7 +109,8 @@ namespace infrasonic
       float fb_delay_samp_ = 1000.f;
       float fb_delay_samp_target_ = 64.f;
       float _freq_mult;
-
+      int _divider;
+      int count = 0;
       infrasonic::KarplusString strings_[2];
       daisysp::WhiteNoise noise_;
       daisysp::DelayLine<float, kMaxFeedbackDelaySamp>* fb_delayline_[2];
