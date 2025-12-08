@@ -57,16 +57,9 @@ void Engine::init(const float sample_rate, ParameterManager *params, spotykach::
   in_hpf_.SetQ(0.9f);
   in_hpf_.SetCutoff(250.0f);
 
-
+  // strings
   // _osc.Init(sample_rate);
-
-  // using namespace std::placeholders;
-
-  // _clock.Init(1e6 * buffer_size / sample_rate, kPPQNExtern, kPPQN);
-
-  // auto on_clock = std::bind(&Engine::_on_clock_tick, this);
-  // _clock.SetOnTick(on_clock);
-  // _osc.SetSustain(true);
+  // _osc.SetSustain(false);
 }
 
 
@@ -306,12 +299,6 @@ void Engine::note_off(const uint8_t note) {
   single_note_off(note);
 }
 
-
-void Engine::_on_clock_tick() { 
-  // if (_trigger.Tick() && _pattern.Tick()) _arp.Trigger();
-}
-
-
 void Engine::_humanize_string() {
   if (human_string_chance > 2) {
     auto chance_dice = _dice(_rand_engine);
@@ -364,10 +351,7 @@ float Engine::_humanized_note(uint8_t note) {
   return freq; // Fallback to satisfy -Wreturn-type in some compilers
 }
 
-// Called from Core::_on_clock_tick(...) — perform engine tick actions.
 void Engine::tick()
 {
-    // Forward to the engine's internal clock-tick handler.
-    // This keeps behavior identical to when the engine's own clock triggers.
-    _on_clock_tick();
+  if (_trigger.Tick() && _pattern.Tick()) _arp.Trigger();
 }
