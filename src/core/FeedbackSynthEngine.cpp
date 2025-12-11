@@ -225,13 +225,13 @@ void Engine::Process(float in, float &outL, float &outR) {
 
     // --- Process Samples ---
 
-    float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR;
+    float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR, infiltr;
     const float noise_samp = noise_.Process();
 
     _osc.Process(count % _divider == 0);
     in = _osc.GetAux();
 
-    core_->mod().follow(in);
+    core_->mod().follow(infiltr);
 
     // ---> Feedback Loop
 
