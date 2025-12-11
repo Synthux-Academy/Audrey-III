@@ -42,6 +42,7 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
 
 void Core::prepare() 
 {
+    params.prepare(mod().lfo_value(), mod().env_value(Modulator::Ref::A), mod().env_value(Modulator::Ref::B), mod().follower_value());
     // auto lfo_1_freq = _driver.tempo() * 0.001041666667f * round(_lfo_1_norm_freq * 100.f);
     // _lfo_a.set_freq(lfo_1_freq); // tempo / 240
 }

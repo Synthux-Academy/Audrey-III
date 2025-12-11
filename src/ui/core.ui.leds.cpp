@@ -264,7 +264,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
 {
 
     if(last_pot_moved == ctrl) {
-        float val = _core.params.get_modulated_value(param, _core.mod().lfo_value(), _core.mod().env_value(Modulator::Ref::A), _core.mod().env_value(Modulator::Ref::B), _core.mod().follower_value());
+        float val = _core.params.get_modulation(param);
         
         _ring.clear();
 

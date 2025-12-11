@@ -69,12 +69,29 @@ namespace spotykach
             // TODO: save all values to preset
         }
 
-        float get_modulated_value(Parameter& param, float lfo, float env_a, float env_b, float follower) {
+        void prepare(float lfo, float env_a, float env_b, float follower)
+        {
+            _lfo = lfo;
+            _env_a = env_a;
+            _env_b = env_b;
+            _follower = follower;
+        }
+
+        float get_modulation(Parameter& param) {
             float val = 0.0f;
-            val += (lfo * param.lfo_amount.value());
-            val += (env_a * param.env_a_amount.value());
-            val += (env_b * param.env_b_amount.value());
-            val += (follower * param.follower_amount.value());
+            val += (_lfo * param.lfo_amount.value());
+            val += (_env_a * param.env_a_amount.value());
+            val += (_env_b * param.env_b_amount.value());
+            val += (_follower * param.follower_amount.value());
+            return val;
+        }
+
+        float get_modulated_value(Parameter& param) {
+            float val = param.value.value();;
+            val += (_lfo * param.lfo_amount.value());
+            val += (_env_a * param.env_a_amount.value());
+            val += (_env_b * param.env_b_amount.value());
+            val += (_follower * param.follower_amount.value());
             return val;
         }
 
@@ -108,6 +125,11 @@ namespace spotykach
     private:
         ParameterManager(const ParameterManager &) = delete;
         ParameterManager &operator=(const ParameterManager &) = delete;
+
+        float _lfo;
+        float _env_a;
+        float _env_b;
+        float _follower;
     };
 
 }
