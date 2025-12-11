@@ -51,22 +51,15 @@ namespace spotykach
         Parameter trigger;
         Parameter divider;
 
-        // Helper to initialize all from saved values
-        void init_from_engine(float freq, float freq_mod)
-        {
-            frequency.value.set(freq);
-            // frequency.mod1_amount.set(freq_mod);
-        }
-
         // For preset loading later
         void load_preset(/* preset data */)
         {
-            // TODO: load all values from preset
+            
         }
 
         void save_preset(/* preset data */)
         {
-            // TODO: save all values to preset
+            
         }
 
         void prepare(float lfo, float env_a, float env_b, float follower)
