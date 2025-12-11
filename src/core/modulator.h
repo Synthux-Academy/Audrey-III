@@ -72,9 +72,6 @@ private:
     float _out_env[Ref::Count];
     float _out_follower;
     float _tempo;
-
-    float _calc_modulated_params(auto& param);
-
 };
 
 };
