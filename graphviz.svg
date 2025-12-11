@@ -1,132 +1,186 @@
-<svg width="591pt" height="188pt" viewBox="0.00 0.00 591.00 188.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 184)">
+<svg width="603pt" height="260pt" viewBox="0.00 0.00 603.00 260.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 256)">
 <title>G</title>
-<polygon fill="white" stroke="none" points="-4,4 -4,-184 587.08,-184 587.08,4 -4,4"/>
+<polygon fill="white" stroke="none" points="-4,4 -4,-256 598.57,-256 598.57,4 -4,4"/>
 <!-- app -->
 <g id="node1" class="node">
 <title>app</title>
-<polygon fill="yellow" stroke="black" points="259.47,-180 205.47,-180 205.47,-144 259.47,-144 259.47,-180"/>
-<text xml:space="preserve" text-anchor="middle" x="232.47" y="-157.8" font-family="Times,serif" font-size="14.00">App</text>
+<polygon fill="yellow" stroke="black" points="212.47,-252 158.47,-252 158.47,-216 212.47,-216 212.47,-252"/>
+<text xml:space="preserve" text-anchor="middle" x="185.47" y="-229.8" font-family="Times,serif" font-size="14.00">App</text>
 </g>
 <!-- UI -->
 <g id="node2" class="node">
 <title>UI</title>
-<polygon fill="yellow" stroke="black" points="111.47,-108 57.47,-108 57.47,-72 111.47,-72 111.47,-108"/>
-<text xml:space="preserve" text-anchor="middle" x="84.47" y="-85.8" font-family="Times,serif" font-size="14.00">UI</text>
+<polygon fill="yellow" stroke="black" points="79.47,-180 25.47,-180 25.47,-144 79.47,-144 79.47,-180"/>
+<text xml:space="preserve" text-anchor="middle" x="52.47" y="-157.8" font-family="Times,serif" font-size="14.00">UI</text>
 </g>
 <!-- app&#45;&gt;UI -->
 <g id="edge1" class="edge">
 <title>app-&gt;UI</title>
-<path fill="none" stroke="black" d="M204.98,-148C181.61,-136.95 147.85,-120.98 122,-108.75"/>
-<polygon fill="black" stroke="black" points="123.72,-105.69 113.18,-104.58 120.72,-112.02 123.72,-105.69"/>
+<path fill="none" stroke="black" d="M158.23,-218.67C138.42,-208.24 111.36,-194 89.57,-182.53"/>
+<polygon fill="black" stroke="black" points="91.49,-179.58 81.01,-178.02 88.22,-185.77 91.49,-179.58"/>
 </g>
 <!-- Hardware -->
 <g id="node3" class="node">
 <title>Hardware</title>
-<polygon fill="yellow" stroke="black" points="226.06,-108 154.87,-108 154.87,-72 226.06,-72 226.06,-108"/>
-<text xml:space="preserve" text-anchor="middle" x="190.47" y="-85.8" font-family="Times,serif" font-size="14.00">Hardware</text>
+<polygon fill="yellow" stroke="black" points="179.06,-180 107.87,-180 107.87,-144 179.06,-144 179.06,-180"/>
+<text xml:space="preserve" text-anchor="middle" x="143.47" y="-157.8" font-family="Times,serif" font-size="14.00">Hardware</text>
 </g>
 <!-- app&#45;&gt;Hardware -->
 <g id="edge2" class="edge">
 <title>app-&gt;Hardware</title>
-<path fill="none" stroke="black" d="M222.09,-143.7C217.41,-135.9 211.77,-126.51 206.56,-117.83"/>
-<polygon fill="black" stroke="black" points="209.65,-116.18 201.51,-109.4 203.65,-119.78 209.65,-116.18"/>
+<path fill="none" stroke="black" d="M175.09,-215.7C170.41,-207.9 164.77,-198.51 159.56,-189.83"/>
+<polygon fill="black" stroke="black" points="162.65,-188.18 154.51,-181.4 156.65,-191.78 162.65,-188.18"/>
 </g>
 <!-- Settings -->
 <g id="node4" class="node">
 <title>Settings</title>
-<polygon fill="yellow" stroke="black" points="305.03,-108 243.91,-108 243.91,-72 305.03,-72 305.03,-108"/>
-<text xml:space="preserve" text-anchor="middle" x="274.47" y="-85.8" font-family="Times,serif" font-size="14.00">Settings</text>
+<polygon fill="yellow" stroke="black" points="258.03,-180 196.91,-180 196.91,-144 258.03,-144 258.03,-180"/>
+<text xml:space="preserve" text-anchor="middle" x="227.47" y="-157.8" font-family="Times,serif" font-size="14.00">Settings</text>
 </g>
 <!-- app&#45;&gt;Settings -->
 <g id="edge3" class="edge">
 <title>app-&gt;Settings</title>
-<path fill="none" stroke="black" d="M242.85,-143.7C247.53,-135.9 253.16,-126.51 258.37,-117.83"/>
-<polygon fill="black" stroke="black" points="261.28,-119.78 263.43,-109.4 255.28,-116.18 261.28,-119.78"/>
+<path fill="none" stroke="black" d="M195.85,-215.7C200.53,-207.9 206.16,-198.51 211.37,-189.83"/>
+<polygon fill="black" stroke="black" points="214.28,-191.78 216.43,-181.4 208.28,-188.18 214.28,-191.78"/>
 </g>
 <!-- Core -->
 <g id="node5" class="node">
 <title>Core</title>
-<polygon fill="yellow" stroke="black" points="390.47,-108 336.47,-108 336.47,-72 390.47,-72 390.47,-108"/>
-<text xml:space="preserve" text-anchor="middle" x="363.47" y="-85.8" font-family="Times,serif" font-size="14.00">Core</text>
+<polygon fill="yellow" stroke="black" points="335.47,-180 281.47,-180 281.47,-144 335.47,-144 335.47,-180"/>
+<text xml:space="preserve" text-anchor="middle" x="308.47" y="-157.8" font-family="Times,serif" font-size="14.00">Core</text>
 </g>
 <!-- app&#45;&gt;Core -->
 <g id="edge4" class="edge">
 <title>app-&gt;Core</title>
-<path fill="none" stroke="black" d="M259.93,-146.33C279.14,-136.06 305.04,-122.22 326.13,-110.95"/>
-<polygon fill="black" stroke="black" points="327.54,-114.17 334.71,-106.37 324.24,-107.99 327.54,-114.17"/>
+<path fill="none" stroke="black" d="M212.76,-217.46C230.04,-207.63 252.6,-194.79 271.48,-184.05"/>
+<polygon fill="black" stroke="black" points="272.97,-187.23 279.93,-179.24 269.51,-181.14 272.97,-187.23"/>
 </g>
 <!-- UILeds -->
 <g id="node11" class="node">
 <title>UILeds</title>
-<polygon fill="yellow" stroke="black" points="66.93,-36 0,-36 0,0 66.93,0 66.93,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="33.47" y="-13.8" font-family="Times,serif" font-size="14.00">UI LEDs</text>
+<polygon fill="yellow" stroke="black" points="66.93,-108 0,-108 0,-72 66.93,-72 66.93,-108"/>
+<text xml:space="preserve" text-anchor="middle" x="33.47" y="-85.8" font-family="Times,serif" font-size="14.00">UI LEDs</text>
 </g>
 <!-- UI&#45;&gt;UILeds -->
 <g id="edge10" class="edge">
 <title>UI-&gt;UILeds</title>
-<path fill="none" stroke="black" d="M71.86,-71.7C66.06,-63.73 59.04,-54.1 52.6,-45.26"/>
-<polygon fill="black" stroke="black" points="55.54,-43.35 46.82,-37.33 49.88,-47.47 55.54,-43.35"/>
+<path fill="none" stroke="black" d="M47.77,-143.7C45.75,-136.24 43.33,-127.32 41.06,-118.97"/>
+<polygon fill="black" stroke="black" points="44.5,-118.3 38.51,-109.57 37.75,-120.13 44.5,-118.3"/>
 </g>
 <!-- SynthEngine -->
 <g id="node6" class="node">
 <title>SynthEngine</title>
-<polygon fill="yellow" stroke="black" points="173.63,-36 85.3,-36 85.3,0 173.63,0 173.63,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="129.47" y="-13.8" font-family="Times,serif" font-size="14.00">SynthEngine</text>
+<polygon fill="yellow" stroke="black" points="357.63,-108 269.3,-108 269.3,-72 357.63,-72 357.63,-108"/>
+<text xml:space="preserve" text-anchor="middle" x="313.47" y="-85.8" font-family="Times,serif" font-size="14.00">SynthEngine</text>
 </g>
 <!-- Core&#45;&gt;SynthEngine -->
 <g id="edge5" class="edge">
 <title>Core-&gt;SynthEngine</title>
-<path fill="none" stroke="black" d="M336.1,-79.14C329.08,-76.71 321.52,-74.18 314.47,-72 259.67,-55.04 242.67,-53.43 184.83,-36.62"/>
-<polygon fill="black" stroke="black" points="185.99,-33.32 175.41,-33.85 184.02,-40.03 185.99,-33.32"/>
+<path fill="none" stroke="black" d="M309.7,-143.7C310.22,-136.41 310.84,-127.73 311.43,-119.54"/>
+<polygon fill="black" stroke="black" points="314.92,-119.84 312.14,-109.61 307.93,-119.34 314.92,-119.84"/>
 </g>
 <!-- ParameterManager -->
 <g id="node7" class="node">
 <title>ParameterManager</title>
-<polygon fill="yellow" stroke="black" points="313.72,-36 191.22,-36 191.22,0 313.72,0 313.72,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="252.47" y="-13.8" font-family="Times,serif" font-size="14.00">ParameterManager</text>
+<polygon fill="yellow" stroke="black" points="163.56,-108 85.37,-108 85.37,-72 163.56,-72 163.56,-108"/>
+<text xml:space="preserve" text-anchor="middle" x="124.47" y="-85.8" font-family="Times,serif" font-size="14.00">Parameters</text>
 </g>
 <!-- Core&#45;&gt;ParameterManager -->
 <g id="edge6" class="edge">
 <title>Core-&gt;ParameterManager</title>
-<path fill="none" stroke="black" d="M336.03,-71.7C322.02,-62.86 304.78,-51.99 289.6,-42.41"/>
-<polygon fill="black" stroke="black" points="291.58,-39.53 281.25,-37.15 287.85,-45.45 291.58,-39.53"/>
+<path fill="none" stroke="black" d="M281.18,-149.52C276.61,-147.64 271.91,-145.75 267.47,-144 236.68,-131.92 201.89,-119.01 174.33,-108.95"/>
+<polygon fill="black" stroke="black" points="175.78,-105.76 165.19,-105.63 173.39,-112.33 175.78,-105.76"/>
 </g>
-<!-- ADEnvelope -->
+<!-- Envelope -->
 <g id="node8" class="node">
-<title>ADEnvelope</title>
-<polygon fill="yellow" stroke="black" points="421.01,-36 331.92,-36 331.92,0 421.01,0 421.01,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="376.47" y="-13.8" font-family="Times,serif" font-size="14.00">ADEnvelope</text>
+<title>Envelope</title>
+<polygon fill="yellow" stroke="black" points="250.9,-108 182.03,-108 182.03,-72 250.9,-72 250.9,-108"/>
+<text xml:space="preserve" text-anchor="middle" x="216.47" y="-85.8" font-family="Times,serif" font-size="14.00">Envelope</text>
 </g>
-<!-- Core&#45;&gt;ADEnvelope -->
+<!-- Core&#45;&gt;Envelope -->
 <g id="edge7" class="edge">
-<title>Core-&gt;ADEnvelope</title>
-<path fill="none" stroke="black" d="M366.68,-71.7C368.05,-64.32 369.68,-55.52 371.22,-47.25"/>
-<polygon fill="black" stroke="black" points="374.63,-48.06 373.01,-37.59 367.75,-46.79 374.63,-48.06"/>
+<title>Core-&gt;Envelope</title>
+<path fill="none" stroke="black" d="M285.73,-143.7C274.45,-135.11 260.64,-124.61 248.32,-115.24"/>
+<polygon fill="black" stroke="black" points="250.55,-112.53 240.47,-109.26 246.31,-118.1 250.55,-112.53"/>
 </g>
-<!-- LFO -->
+<!-- Modulator -->
 <g id="node9" class="node">
-<title>LFO</title>
-<polygon fill="yellow" stroke="black" points="493.47,-36 439.47,-36 439.47,0 493.47,0 493.47,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="466.47" y="-13.8" font-family="Times,serif" font-size="14.00">LFO</text>
+<title>Modulator</title>
+<polygon fill="yellow" stroke="black" points="451.02,-108 375.92,-108 375.92,-72 451.02,-72 451.02,-108"/>
+<text xml:space="preserve" text-anchor="middle" x="413.47" y="-85.8" font-family="Times,serif" font-size="14.00">Modulator</text>
 </g>
-<!-- Core&#45;&gt;LFO -->
+<!-- Core&#45;&gt;Modulator -->
 <g id="edge8" class="edge">
-<title>Core-&gt;LFO</title>
-<path fill="none" stroke="black" d="M389.19,-71.52C402.07,-62.76 417.85,-52.04 431.78,-42.58"/>
-<polygon fill="black" stroke="black" points="433.51,-45.63 439.82,-37.11 429.58,-39.84 433.51,-45.63"/>
+<title>Core-&gt;Modulator</title>
+<path fill="none" stroke="black" d="M334.69,-143.52C347.82,-134.76 363.9,-124.04 378.1,-114.58"/>
+<polygon fill="black" stroke="black" points="379.94,-117.56 386.32,-109.1 376.06,-111.73 379.94,-117.56"/>
 </g>
 <!-- SynClock -->
 <g id="node10" class="node">
 <title>SynClock</title>
-<polygon fill="yellow" stroke="black" points="583.08,-36 511.85,-36 511.85,0 583.08,0 583.08,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="547.47" y="-13.8" font-family="Times,serif" font-size="14.00">SynClock</text>
+<polygon fill="yellow" stroke="black" points="540.08,-108 468.85,-108 468.85,-72 540.08,-72 540.08,-108"/>
+<text xml:space="preserve" text-anchor="middle" x="504.47" y="-85.8" font-family="Times,serif" font-size="14.00">SynClock</text>
 </g>
 <!-- Core&#45;&gt;SynClock -->
 <g id="edge9" class="edge">
 <title>Core-&gt;SynClock</title>
-<path fill="none" stroke="black" d="M390.62,-78.67C419.7,-67.61 466.37,-49.85 501.25,-36.58"/>
-<polygon fill="black" stroke="black" points="502.15,-39.99 510.25,-33.16 499.66,-33.44 502.15,-39.99"/>
+<path fill="none" stroke="black" d="M335.75,-151.79C364.16,-142.14 410.2,-126.31 457.95,-108.88"/>
+<polygon fill="black" stroke="black" points="458.88,-112.26 467.06,-105.53 456.47,-105.69 458.88,-112.26"/>
+</g>
+<!-- Envelope&#45;&gt;SynthEngine -->
+<g id="edge15" class="edge">
+<title>Envelope-&gt;SynthEngine</title>
+<path fill="none" stroke="black" stroke-dasharray="1,5" d="M251.33,-90C253.33,-90 255.33,-90 257.33,-90"/>
+<polygon fill="black" stroke="black" points="257.29,-93.5 267.29,-90 257.29,-86.5 257.29,-93.5"/>
+</g>
+<!-- LFO -->
+<g id="node12" class="node">
+<title>LFO</title>
+<polygon fill="yellow" stroke="black" points="316.47,-36 262.47,-36 262.47,0 316.47,0 316.47,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="289.47" y="-13.8" font-family="Times,serif" font-size="14.00">LFO</text>
+</g>
+<!-- Modulator&#45;&gt;LFO -->
+<g id="edge11" class="edge">
+<title>Modulator-&gt;LFO</title>
+<path fill="none" stroke="black" d="M382.5,-71.52C365.51,-61.93 344.33,-49.97 326.47,-39.89"/>
+<polygon fill="black" stroke="black" points="328.42,-36.97 317.99,-35.1 324.98,-43.07 328.42,-36.97"/>
+</g>
+<!-- Follower -->
+<g id="node13" class="node">
+<title>Follower</title>
+<polygon fill="yellow" stroke="black" points="400.74,-36 334.19,-36 334.19,0 400.74,0 400.74,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="367.47" y="-13.8" font-family="Times,serif" font-size="14.00">Follower</text>
+</g>
+<!-- Modulator&#45;&gt;Follower -->
+<g id="edge12" class="edge">
+<title>Modulator-&gt;Follower</title>
+<path fill="none" stroke="black" d="M402.1,-71.7C396.92,-63.81 390.67,-54.3 384.91,-45.55"/>
+<polygon fill="black" stroke="black" points="387.96,-43.8 379.54,-37.37 382.11,-47.65 387.96,-43.8"/>
+</g>
+<!-- EnvelopeA -->
+<g id="node14" class="node">
+<title>EnvelopeA</title>
+<polygon fill="yellow" stroke="black" points="497.96,-36 418.98,-36 418.98,0 497.96,0 497.96,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="458.47" y="-13.8" font-family="Times,serif" font-size="14.00">EnvelopeA</text>
+</g>
+<!-- Modulator&#45;&gt;EnvelopeA -->
+<g id="edge13" class="edge">
+<title>Modulator-&gt;EnvelopeA</title>
+<path fill="none" stroke="black" d="M424.59,-71.7C429.66,-63.81 435.77,-54.3 441.4,-45.55"/>
+<polygon fill="black" stroke="black" points="444.19,-47.68 446.65,-37.38 438.3,-43.9 444.19,-47.68"/>
+</g>
+<!-- EnvelopeB -->
+<g id="node15" class="node">
+<title>EnvelopeB</title>
+<polygon fill="yellow" stroke="black" points="594.57,-36 516.36,-36 516.36,0 594.57,0 594.57,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="555.47" y="-13.8" font-family="Times,serif" font-size="14.00">EnvelopeB</text>
+</g>
+<!-- Modulator&#45;&gt;EnvelopeB -->
+<g id="edge14" class="edge">
+<title>Modulator-&gt;EnvelopeB</title>
+<path fill="none" stroke="black" d="M448.93,-71.52C467.54,-62.34 490.54,-51.01 510.39,-41.22"/>
+<polygon fill="black" stroke="black" points="511.67,-44.49 519.1,-36.93 508.58,-38.21 511.67,-44.49"/>
 </g>
 </g>
 </svg>
