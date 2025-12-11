@@ -11,7 +11,7 @@
 #include "scale.h"
 #include "trigger.h"
 #include "synclock.h"
-
+#include "echo.h"
 
 namespace spotykach
 {
@@ -116,6 +116,9 @@ namespace infrasonic
       daisysp::DelayLine<float, kMaxFeedbackDelaySamp>* fb_delayline_[2];
       daisysp::Overdrive overdrive_[2];
       spotykach::ADEnvelope* _env = nullptr;
+
+      using EchoDelayPtr = std::unique_ptr<EchoDelay<kMaxEchoDelaySamp>>;
+      EchoDelayPtr echo_delay_[2];
 
       LPF12 fb_lpf_;
       HPF12 fb_hpf_;
