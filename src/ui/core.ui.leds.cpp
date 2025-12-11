@@ -72,7 +72,6 @@ void CoreUI::_draw_audrey_ledring(const float t)
 
     for (int i = 0; i < 5; i++) {
         if(_clusters[i].state == 0) continue;
-        // _ring.set_point_hex_color(0x0000ff); // TODO set the color based on HP/LP
         _ring.set_point_rgb_color(255, 255 * _core.params.hpf.value.value(), 0);  // Gold/yellow
 
         _ring.add_cluster(_clusters[i].position, _clusters[i].brightness, _clusters[i].size);
@@ -87,7 +86,7 @@ void CoreUI::_draw_audrey_ledring(const float t)
         } else if(_clusters[i].state == 2) { // shrinking
             float fade_duration =  3.0f; // should be dynamic but somehow this mapping does ntow ork.
             float bstep = _t_frame / fade_duration; // brightness decrease per frame
-            _clusters[i].brightness -= bstep; // TODO: make fade out exponential. Unless reverb is on, then it should "bloom" more. This bloom should be set in the led.ring.h, as it means that the fade out to the sides should happen exponentially.
+            _clusters[i].brightness -= bstep; 
             if(_clusters[i].brightness <= 0.0f) {
                 _clusters[i].state = 0; 
                 _clusters[i].brightness = 0.0f;
@@ -98,7 +97,7 @@ void CoreUI::_draw_audrey_ledring(const float t)
     if(t > next_spawn_time) {
         for (int i = 0; i < 5; i++) {
             if(_clusters[i].state == 0) {
-                _clusters[i].position = get_cluster_pos(i, last_cluster_index, _core.params.frequency.value.value(), .2); // TODO: make sure the clusters do not overlap. Also TODO make the position based on magnet idea regarding pitch. Also TODO take the size of the surrounding clusters into acocunt
+                _clusters[i].position = get_cluster_pos(i, last_cluster_index, _core.params.frequency.value.value(), .2);
                 _clusters[i].size = 3; // WHen reverb is active, make this bigger
                 _clusters[i].brightness = 0.0f;
                 _clusters[i].time = 1.0f;

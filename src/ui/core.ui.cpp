@@ -149,8 +149,6 @@ void CoreUI::_process_modulator_pads(auto& param, float val) {
     param.env_a_amount.process(offset, mod_ENV_A);
     param.env_b_amount.process(offset, mod_ENV_B);
     param.follower_amount.process(offset, mod_FOLLOW);
-
-    // TODO PROCESS THE ENVELOPES
 }
 
 // Knobs ////////////////////////////////////
