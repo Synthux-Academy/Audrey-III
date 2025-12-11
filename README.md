@@ -78,7 +78,8 @@ The boilerplate is set up with the following controls:
 #### Your code
 Instead of highlighting the entire codebase, here are a few highlights of the codebase.
 
-![Code graph](graphviz.svg) 
+![Code graph](graphviz.svg).
+Editable via [graphviz](https://dreampuf.github.io/GraphvizOnline/?engine=dot#digraph%20G%20%7B%0A%20%20rank%20%3D%20%22same%22%3B%0A%0A%20%20node%20%5B%0A%20%20%20%20shape%20%3D%20box%2C%0A%20%20%20%20color%20%3D%20black%2C%0A%20%20%20%20fillcolor%20%3D%20yellow%2C%0A%20%20%20%20style%20%3D%20filled%0A%20%20%5D%3B%0A%0A%20%20edge%20%5Blblstyle%3D%22above%2C%20sloped%22%5D%3B%0A%20%20color%20%3D%20red%3B%0A%0A%20%20app%20-%3E%20UI%3B%0A%20%20app%20-%3E%20Hardware%3B%0A%20%20app%20-%3E%20Settings%3B%0A%20%20app%20-%3E%20Core%3B%0A%0A%20%20Core%20-%3E%20SynthEngine%3B%0A%20%20Core%20-%3E%20ParameterManager%3B%0A%20%20Core%20-%3E%20Envelope%3B%0A%20%20Core%20-%3E%20Modulator%3B%0A%20%20Core%20-%3E%20SynClock%3B%0A%0A%20%20UI%20-%3E%20UILeds%3B%0A%0A%20%20Modulator%20-%3E%20LFO%3B%0A%20%20Modulator%20-%3E%20Follower%3B%0A%20%20Modulator%20-%3E%20EnvelopeA%3B%0A%20%20Modulator%20-%3E%20EnvelopeB%3B%0A%0A%20%20Envelope%20-%3E%20SynthEngine%20%5Bstyle%3D%22dotted%22%5D%3B%0A%0A%20%20UILeds%20%20%20%20%20%20%20%20%20%20%20%20%5Blabel%3D%22UI%20LEDs%22%5D%3B%0A%20%20ParameterManager%20%20%5Blabel%3D%22Parameters%22%5D%3B%0A%20%20app%20%20%20%20%20%20%20%20%20%20%20%20%20%20%20%5Blabel%3D%22App%22%5D%3B%0A%20%20SynthEngine%20%20%20%20%20%20%20%5Bfill%3D%22yellow%22%5D%3B%0A%0A%20%20%7B%20rank%20%3D%20same%3B%20ParameterManager%3B%20SynthEngine%3B%20Envelope%3B%20Modulator%3B%20SynClock%3B%20%7D%0A%7D%0A)
 
 ##### App
 The starting point, includes the audiocallback & DAC functionality. 
@@ -98,8 +99,8 @@ The sound source. Currently this includes the audrey synth engine, but can be re
 Central place for storing parameters and their modulation. Serves as a hub that connects all of the parameter values (for instance, frequency), and how much they should be modulated. 
 In the future, this can also be the place to store and recall patches. 
 ##### ADEnvelope
-The envelope that can be patched via the parametermanager.
+There are a couple of envelopes. One main one, connected to the synth engine, and 2 more, part of the modulator.
 ##### Modulator
-THe LFO that can be patched via the parametermanager.
+Contains all modulation sources (LFO, envelopes, followers).
 ##### SynClock
 The main clock. Includes functionality for external clocks, and tap to set tempo.
