@@ -11,6 +11,7 @@ using namespace spotykach;
 
 void Engine::init(const float sample_rate, ParameterManager *params, spotykach::Core *core, float buffer_size)
 {
+  using ED = EchoDelay<kMaxEchoDelaySamp>;
   params_ = params;
   core_ = core;
   verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
@@ -18,6 +19,9 @@ void Engine::init(const float sample_rate, ParameterManager *params, spotykach::
   sample_rate_ = sample_rate;
 
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
+
+  echo_delay_[0] = EchoDelayPtr(SDRAM::allocate<ED>());
+  echo_delay_[1] = EchoDelayPtr(SDRAM::allocate<ED>());
 
   noise_.Init();
   noise_.SetAmp(dbfs2lin(-90.0f));
@@ -31,6 +35,12 @@ void Engine::init(const float sample_rate, ParameterManager *params, spotykach::
 
     fb_delayline_[i] = SDRAM::allocate<DelayLine<float, kMaxFeedbackDelaySamp>>();
     fb_delayline_[i]->Init();
+
+       echo_delay_[i]->Init(sample_rate);
+    echo_delay_[i]->SetDelayTime(5.0f, true);
+    echo_delay_[i]->SetFeedback(0.5f);
+    echo_delay_[i]->SetLagTime(0.5f);
+
 
 
     overdrive_[i].Init();
@@ -266,7 +276,13 @@ void Engine::Process(float in, float &outL, float &outR) {
     fb_delayline_[0]->Write(sampL * fb_gain_);
     fb_delayline_[1]->Write(sampR * fb_gain_);
 
+
+      echoL = echo_delay_[0]->Process(sampL * echo_send_);
+      echoR = echo_delay_[1]->Process(sampR * echo_send_);
+
     
+  sampL = 0.5f * (sampL + echoL);
+  sampR = 0.5f * (sampR + echoR);
 
     // Dry/wet level
     outL = (inL * (1.0f - wet_level)) + (sampL * wet_level);

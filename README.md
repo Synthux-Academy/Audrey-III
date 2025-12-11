@@ -1,26 +1,45 @@
-# spotykach-mk2
-This repository currently contains a fork of spotykach, marking as the starting point for miniaudrey development.
-Here are the inputs mapped
-![Knob Map](knob_map.png) 
+# MiniAudrey Synth Boilerplate
 
-## Run the repo
+This repository currently contains a boilerplate for building SynthUX prototypes, using code from Spotykach, Audrey, and the DaisySP library. Fork it, hack it, stretch it, and if you come up with anything interesting for the boilerplate, plz contribute it!
 
-After cloning this repo, run
-```SHELLL
-cd lib/DaisySP
-make
-cd ../libDaisy
-make
-```
 
-Then, to compile, from root run
-```SHELL
+### Getting started
+For more info on getting the C++ toolchain, please see the [documentation of daisy](https://daisy.audio/tutorials/cpp-dev-env/#follow-along-with-the-video-guide).
+
+**Clone the repository**
+   ```bash
+   git clone --recurse-submodules https://github.com/Synthux-Academy/MiniAudrey.git
+   cd MiniAudrey
+   ```
+
+**Build the required libraries**
+   ```bash
+   cd lib/DaisySP
+   make
+   cd ../libDaisy
+   make
+   cd ../..
+   ```
+### Build & Upload
+
+**Compile the firmware:**
+```bash
 make clean
 make
 ```
+this creates a `.bin` file in your `build` directory, which can be used to upload using the [web tool](https://flash.daisy.audio/).
 
-And upload it to your hardware using `make program-dfu`.
+To do it directly from the terminal, you can run:
+**Upload to hardware:**
+```bash
+make program-dfu
+```
 
+### VS code
+In the `.vscode` folder, you'll find some configuration for VS code. VS Code uses intellisense for things like code completion, and the ability to easily navigate the project by clicking on filenames. It'll also flag issues. Review the configuration in the `vscode` folder if it's not working for your setup. 
+
+#### Tasks
+You can run tasks with `cmd`+`shift`+`p` and then find `run task`. The tasks make it a little bit faster to run the various make commands. For example, if you've set up the `build` task, compiling and uploading firmware is as fast as running `cmd`+`shift`+`b` (on a mac, plz add for the windows).
 
 ### Using STLINK
 - Compile & upload your firmware, and power the hardware as you did before
@@ -28,38 +47,59 @@ And upload it to your hardware using `make program-dfu`.
 - Now in the debugger view (left side of VS code) place a breakpoint. The code will now pause when it hits that breakpoint
 - Because of the optimisation of the code, your breakpoint might not be on the exact same line. A fix is to add `volatile auto a = 1;` to the line (compile and upload) and place your breakpoint there.
 
-### Changelog spotykach vs. audrey vs. touch
-- In Audrey Touch we use the params_.register functionality to connect knobs to values. 
-I've replaced this by using daisysp::fmap to be able to get the min, max mapped. However, the params_.Register function also has a `smooth_time`. Is there an equivalent of this in spotykach/daisysp world?
-- Both audrey touch and spotykach uses a biquad filter. Their codes are similar but not identical. I've used the spotykach's filter instead.
-- Dronemode is always enabled
-- I think i moved the delayline to SDRAM. For the quick 'n dirty matter i've just parked audrey inside of spotykach, and got the message that SRAM is overflowing. I'm not very aware of how to resolve these issues, but moving at least causes the firmware to compile
+## Boilerplate
+This repo contains a boilerplate for working with the SynthUX hardware. It's based on the spotykach, but more stripped down. The hardware can include:
 
-- I've deleted the following classes from miniaudrey:
-  - vox
-  - generator
-  - drifter
-  - FX and their classes *can be re-added later*
-  - track
-    *had to comment out some references in the buffer.sdram. should revisit this at a later point*
-  - deck
-    *part of the deck functionality, such as modulation, is moved a level up to the core. Since the current firmware (audrey in spotykach) will still need some difference between A side and B side, i've changed the enum to Modulator instead of Deck*
-  - driver
-    *I was in doubt wether to delete the driver class, as it also intergrates the clock. I've deleted it for now, as there are a lot of references in there for deck that i don't want to change right now. Once we'll re-include the clock, the driver class could also be returned*
-- I've deleted the functionality of CV. The functions itself are still there but they currently do nothing.
-- I left in the calibration firmware. Although maybe it makes sense to at some point create a specific hardware calibration & test firmware? 
-- Touch firmware. is using casing like SetStringPitch, spotykach style would be set_string_pitch (and _set_string_pitch for private). Which is preferred?  > set_string_pitch
+- Daisy 
+- Audio in
+- Audio out
+- LED's & LED ring
+- Headphones out
+- Potentiometers
+- Switches
+- Sliders
+- Touchpads
+- CV in/out *currently not in the boilerplate*
+- MIDI *not yet implemented*
+- SD Cards *not yet implemented*
 
-- To manage all modulations, i created the ParameterManager. As its still a bit a of a proof of concept, the only function in the feedbacksynthengine that makes use of it is the frequency. But, you can set the frequency with a knob, attach modulation, and then the modulation is calculated. The parametermanager acts as a single-source-of-truth for all modulatable parameters of the synthesizer. 
+#### Your hardware
+Your prototype is most likely different from the boilerplate. You might have more knobs, or no knobs at all, or your knobs do different things. All of this can be configured in 
 
-- Since miniaudrey is a lot about patching, i wanted to expose the 2 LFO values to be more accessible from anywhere. I made it so during the LFO.process function the out is stored as a local float.
-- Since there is no more CV out, DACCallback is no longer called. In order to still process the LFO values, I moved _mod.process(out_a[0]); to CORE::Process
+The hardware can be configured in :
+- `src/hw/hardware.h`
+Contains enums for hardware (pots, sliders, leds, touchpads) used troughout the code (like `Hardware::LED_ALT` references the LED behind the ALT touch pad). Change these to your hardware.
+- `src/hw/hardware.cpp`
+Here we specifcally assign pots to pins. 
 
+The boilerplate is set up with the following controls:
+![Knob Map](knob_map.png) 
 
-```cppcheck --enable=style,unusedFunction --inconclusive src/ *.cpp```
-```cppcheck --enable=all --inconclusive src/ *.cpp 2>&1 | grep -E "(class|unused|never used)"```
+#### Your code
+Instead of highlighting the entire codebase, here are a few highlights of the codebase.
 
+![Code graph](graphviz.svg) 
 
-## Questions
-- Since we only 1 LED ring we might be able to set the max brightness back to 100%
-- Can it be that the pots are more noisy?
+##### App
+The starting point, includes the audiocallback & DAC functionality. 
+##### Hardware
+Configure your hardware here, connects functionality of the UI to the hardware
+##### UI
+Everything related to the user interface: touch pad handles, knob changes, switches, etc. Calls various functions troughout the codebase to interact with the interface.
+##### UI Leds
+LED & LED Ring behaviour. Includes reusable functions for (for example) showing knob values on the LED ring.
+##### Settings
+Currently not in use, for future saving etc. of settings
+##### Core
+The umbrella around everything related to your instrument: initialises the clock, the modulators and the synth engine
+##### SynthEngine
+The sound source. Currently this includes the audrey synth engine, but can be replaced with anything. Includes a lot of functions that modify the synth (for example, setting frequencies, etc).
+##### ParameterManager
+Central place for storing parameters and their modulation. Serves as a hub that connects all of the parameter values (for instance, frequency), and how much they should be modulated. 
+In the future, this can also be the place to store and recall patches. 
+##### ADEnvelope
+The envelope that can be patched via the parametermanager.
+##### Modulator
+THe LFO that can be patched via the parametermanager.
+##### SynClock
+The main clock. Includes functionality for external clocks, and tap to set tempo.
