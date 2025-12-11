@@ -66,6 +66,7 @@ void Core::_on_clock_tick(const bool external_tick) {
         _on_tick();
         _tick_count = 3;
         quarter = true;
+        params.tick();
     }   
 
     _engine.tick();

@@ -94,6 +94,14 @@ void CoreUI::process()
             _core.params.clear_modulator(ParameterManager::Type::ENV_B);
         } else if(_touched.test(INPUT)) {
             _core.params.clear_modulator(ParameterManager::Type::FOLLOWER);
+        } else if (_touched.test(PAD0)) {
+            _core.params.clear_step(0);
+        } else if (_touched.test(PAD1)) {
+            _core.params.clear_step(1);
+        } else if (_touched.test(PAD2)) {
+            _core.params.clear_step(2);
+        } else if (_touched.test(PAD3)) {
+            _core.params.clear_step(3);
         }
     }
 
@@ -109,6 +117,15 @@ void CoreUI::process()
 };
 
 // Inputs ///////////////////////////////////
+
+int CoreUI::get_pad_int() { 
+    if(_touched.test(PAD0)) return 0;
+    else if(_touched.test(PAD1)) return 1;
+    else if(_touched.test(PAD2)) return 2;
+    else if(_touched.test(PAD3)) return 3;
+    else return -1;
+}
+
 
 void CoreUI::_process_modulator_pads(auto& param, float val) {
 
@@ -137,18 +154,26 @@ void CoreUI::_process_modulator_pads(auto& param, float val) {
     }
 
     bool touched_modulator = mod_LFO || mod_ENV_A || mod_ENV_B || mod_FOLLOW;
-    param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
     
+    if(get_pad_int() != -1) {
+        volatile auto a = 1;
+        volatile int b = get_pad_int();
+        _core.params.store_step(b, param, val);
+    } else {
+        param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
+    }
     float offset = val - param.value.value();
 
     if(abs(offset) < 0.001f) {
         offset = 0.f;
     }
-    
+
+   
     param.lfo_amount.process(offset, mod_LFO);
     param.env_a_amount.process(offset, mod_ENV_A);
     param.env_b_amount.process(offset, mod_ENV_B);
     param.follower_amount.process(offset, mod_FOLLOW);
+    
 }
 
 // Knobs ////////////////////////////////////
@@ -356,14 +381,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
         
-        case P::PAD0: _core._engine.note_on(1); break;
-        
-        case P::PAD1:  _core._engine.note_on(2);break;
-        
-        case P::PAD2:  _core._engine.note_on(3); break;
-        case P::PAD3:  _core._engine.note_on(4); break;
-
-        case P::PAD4:  _core._engine.note_on(5); break;
+        case P::PAD0: _hold_clear.begin(); _touched.set(PAD0);  break;
+        case P::PAD1: _hold_clear.begin(); _touched.set(PAD1);  break;
+        case P::PAD2: _hold_clear.begin(); _touched.set(PAD2);  break;
+        case P::PAD3: _hold_clear.begin(); _touched.set(PAD3);  break;
         
         default: break;
     }   
@@ -396,11 +417,10 @@ void CoreUI::_on_pad_release(Hardware::Pad pad)
         case P::ALT: _touched.reset(ALT); break;
         case P::LFO: _hold_clear.end(); _touched.reset(LFO); break;
         case P::INPUT: _touched.reset(INPUT); _touched.reset(INPUT); break;
-        case P::PAD0: _core._engine.note_off(1); _touched.reset(PAD0);  break;
-        case P::PAD1: _core._engine.note_off(2); _touched.reset(PAD1);  break;
-        case P::PAD2: _core._engine.note_off(3); _touched.reset(PAD2); break;
-        case P::PAD3: _core._engine.note_off(4); _touched.reset(PAD3); break;
-        case P::PAD4: _core._engine.note_off(5); _touched.reset(PAD4); break;
+        case P::PAD0: _touched.reset(PAD0); _core._engine.note_off(1); _touched.reset(PAD0);  break;
+        case P::PAD1: _touched.reset(PAD1); _core._engine.note_off(2); _touched.reset(PAD1);  break;
+        case P::PAD2: _touched.reset(PAD2); _core._engine.note_off(3); _touched.reset(PAD2); break;
+        case P::PAD3: _touched.reset(PAD3); _core._engine.note_off(4); _touched.reset(PAD3); break;
         default: break;
     }
 };

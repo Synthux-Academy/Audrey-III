@@ -85,7 +85,7 @@ namespace infrasonic
       void set_latch(const bool latch);
       void set_drive(const float value); 
       void set_divider(const float value) ;
-    void tick();
+      void tick();
 
     private:
       // long enough for 250ms at 48kHz

@@ -63,6 +63,7 @@ private:
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();
+    int get_pad_int();
     void _process_modulator_pads(auto &param, float val);
 
     void _on_pad_touch(Hardware::Pad pad);

@@ -119,6 +119,8 @@ float CoreUI::_seconds_to_t(float seconds)
 void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t ) {
     int color = 0;
     float amount = 0.0f;
+    int touched_step = get_pad_int();
+    
     if(_touched.test(LFO)) {
         amount = param.lfo_amount.value();
         color = kLFOColor;
@@ -131,6 +133,9 @@ void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, u
     }  else if(_touched.test(INPUT)) {
         amount = param.follower_amount.value();
         color = kFollowerColor;
+    } else if (touched_step > -1 && _core.params.get_step_value(touched_step, param).value() > 0.0f) {
+        amount = param.value.value();
+        color = 0x0000ff;
     }
 
     _hw.leds.Set(led, color, amount > 0.01f || amount < -0.01f ? daisysp::fmap(amount, 0.0f, 1.0f) : 0.0f);
@@ -140,6 +145,13 @@ void CoreUI::_draw_leds()
 {
     static float t = 0.0f;
     t += _t_frame;
+
+    const uint16_t stepper_leds[4] = {
+        Hardware::LED_ENV_A, 
+        Hardware::LED_FREQ,
+        Hardware::LED_FDBACK,
+        Hardware::LED_LOW_PASS
+    };
 
     if(!_leds_loaded) {
         _ring.set_hex_color(0xffffff);
@@ -179,6 +191,14 @@ void CoreUI::_draw_leds()
             _hw.leds.Set(Hardware::LED_ENV_B, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
         } else if (_touched.test(INPUT)) {
             _hw.leds.Set(Hardware::LED_INPUT, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
+        } else if (_touched.test(PAD0)) {
+            _hw.leds.Set(stepper_leds[0], 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
+        } else if (_touched.test(PAD1)) {
+            _hw.leds.Set(stepper_leds[1], 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
+        } else if (_touched.test(PAD2)) {
+            _hw.leds.Set(stepper_leds[2], 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
+        } else if (_touched.test(PAD3)) {
+            _hw.leds.Set(stepper_leds[3], 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
         }
     }
 
@@ -245,7 +265,19 @@ void CoreUI::_draw_leds()
     _draw_value_to_ring(_core.params.env_b_length, Hardware::CTRL_ENV_LEN_B);
     _draw_value_to_ring(_core.params.env_b_shape, Hardware::CTRL_ENV_SHAPE_B);
 
+    
+    // lastly overwrite LED's for stepper;
+    int st = _core.params.get_step();
+    _hw.leds.Set(stepper_leds[st], 0x0000ff, 1.0f);
+    
+    int touched_step = get_pad_int();
+    
+    if(touched_step != -1) {
+        _hw.leds.Set(stepper_leds[touched_step], 0x0000ff, 1.0f);
+    }
+    
     _ring.apply(_hw, Hardware::LED_RING_A);
+    
 }
 
 void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
@@ -263,6 +295,30 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
 {
 
     if(last_pot_moved == ctrl) {
+        int touched_step = get_pad_int();
+        if(touched_step > -1) {
+            // draw step values
+
+            MValue& step_val = _core.params.get_step_value(touched_step, param);
+
+            _ring.clear();
+
+            _draw_mvalue(_core.params.get_step_value(touched_step, param), 0x00ff00, 0.0f); // draw the main value
+
+            _ring.set_point_hex_color(0x0000ff);
+            _ring.add_point(step_val.value(), 1.0f); 
+
+            if (!step_val.is_tracking()) {
+                _ring.set_point_hex_color(0xff0000);
+                _ring.add_point(step_val.in_value(), 1.0f); 
+            }
+
+            // _ring.set_point_hex_color(0x00ff00); 
+            // _ring.add_point(_core.params.get_step_value(touched_step, param).value(), 0.8f); // draw the step value
+        }
+
+        else {
+
         float val = _core.params.get_modulation(param);
         
         _ring.clear();
@@ -295,6 +351,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
             }
             _draw_mvalue(param.value, 0xffffff, 0.0f);
         }
+    }
     }
 }
 
