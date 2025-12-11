@@ -17,32 +17,6 @@ namespace spotykach
             FOLLOWER
         };
 
-        enum class ParamId: uint8_t {
-            Frequency = 0,
-            Body,
-            Lpf,
-            Hpf,
-            Dj,
-            ReverbMix,
-            ReverbDecay,
-            ReverbSend,
-            Feedback,
-            InputLevel,
-            FollowerSpeed,
-            EnvAShape,
-            EnvALength,
-            EnvBShape,
-            EnvBLength,
-            LfoRate,
-            Brightness,
-            Structure,
-            Damping,
-            Mult,
-            Trigger,
-            Divider,
-            Count  // Total number of parameters
-        };
-
         ParameterManager() : _lfo(0.f), _env_a(0.f), _env_b(0.f), _follower(0.f), _step(0) {}
         ~ParameterManager() = default;
 
@@ -101,8 +75,8 @@ namespace spotykach
             MValue mult;
             MValue trigger;
             MValue divider;
-            // ... all 21 parameter values (just the main value, not modulation amounts)
         };
+
         static constexpr int kStepCount = 4; // number of supported steps
         StepValues _paramsteps[kStepCount];
 
@@ -162,11 +136,6 @@ namespace spotykach
             else if (&param == &divider)        _paramsteps[step].divider.process(value, true);
         }
 
-        // Convenience overload: use current parameter value
-        void store_step(int step, Parameter& param) {
-            store_step(step, param, param.value.value());
-        }
-
         MValue& get_step_value(int step, Parameter& param) {
             static MValue dummy;
             if(step < 0 || step >= kStepCount) return dummy;
@@ -210,10 +179,7 @@ namespace spotykach
             if(stepped_val != 0.0f) {
                 val = stepped_val;
             }
-            val += (_lfo * param.lfo_amount.value());
-            val += (_env_a * param.env_a_amount.value());
-            val += (_env_b * param.env_b_amount.value());
-            val += (_follower * param.follower_amount.value());
+            val += get_modulation(param);
             return val;
         }
 
