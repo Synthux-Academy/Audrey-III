@@ -13,16 +13,6 @@ void Modulator::init(const float sample_rate, ParameterManager* params, spotykac
     _follower.set_amp(4.0f);
 }
 
-float Modulator::_calc_modulated_params(auto& param) {
-  float val = 0.0f;
-  val += (_out_lfo * param.lfo_amount.value());
-  val += (_out_env[Modulator::Ref::A] * param.env_a_amount.value());
-  val += (_out_env[Modulator::Ref::B] * param.env_b_amount.value());
-  val += (_out_follower * param.follower_amount.value());
-  
-  return val;
-}
-
 void Modulator::set_type(const Type type)
 {
     if (type != _type && type == Type::Follow) _follower.reset();
@@ -35,28 +25,26 @@ void Modulator::set_lfo_type(const LFO::Type type)
 }
 
 void Modulator::set_envelope_shape(Ref which, const float shape) 
-{
-    float mod_norm = params_->env_b_shape.value.value() + _calc_modulated_params(params_->env_b_shape);
-    
+{   
     if(which >= Ref::A) {
-        float mod_norm = params_->env_a_shape.value.value() + _calc_modulated_params(params_->env_a_shape);
+        _envelope[which].set_shape(params_->get_modulated_value(params_->env_a_shape));
+    } else {
+        _envelope[which].set_shape(params_->get_modulated_value(params_->env_b_shape));
     }
-    _envelope[which].set_shape(mod_norm);
 }
 
 void Modulator::set_envelope_length(Ref which, const float length) 
 {
-    float mod_norm = params_->env_b_length.value.value() + _calc_modulated_params(params_->env_b_length);
-
     if(which >= Ref::A) {
-        float mod_norm = params_->env_a_length.value.value() + _calc_modulated_params(params_->env_a_length);
+        _envelope[which].set_length(params_->get_modulated_value(params_->env_a_length));
+    } else {
+        _envelope[which].set_length(params_->get_modulated_value(params_->env_b_length));
     }
-    _envelope[which].set_length(mod_norm);
 }
 
 void Modulator::set_speed_norm(const float norm_val)
 {
-    float v = params_->lfo_rate.value.value() + _calc_modulated_params(params_->lfo_rate); 
+    float v = params_->get_modulated_value(params_->lfo_rate); 
 
     _lfo.set_speed((_tempo * 16) * v);
     // _lfo.set_speed(mod_norm * kLFOFreqRange + kLFOFreqMin);
@@ -76,6 +64,7 @@ void Modulator::process()
 {
     _out_follower = _follower.value();
     _out_lfo = _lfo.process();
+    
     for (int i = 0; i < Ref::Count; i++)
         _out_env[i] = _envelope[i].process(1.0f);
 
