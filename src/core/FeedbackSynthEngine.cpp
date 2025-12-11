@@ -79,17 +79,11 @@ float Engine::_calc_modulated_params(auto& param) {
   val += (core_->mod().env_value(Modulator::Ref::A) * param.env_a_amount.value());
   val += (core_->mod().env_value(Modulator::Ref::B) * param.env_b_amount.value());
   val += (core_->mod().follower_value() * param.follower_amount.value());
-  
-  // TODO make this nicer
-  // TODO add envs
   return val;
 }
 
-// frequency TODO clamp!
 void Engine::set_frequency(const float norm) {
-  // TODO make helper function for all modulation goodies.
-  float mod_norm = params_->frequency.value.value() + _calc_modulated_params(params_->frequency);
-  const float nn = daisysp::fmap(mod_norm, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
+  const float nn = daisysp::fmap(params_->get_modulated_value(params_->frequency), 16.0f, 88.0f, daisysp::Mapping::LINEAR);
   const auto freq = mtof(nn);
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
@@ -98,14 +92,14 @@ void Engine::set_frequency(const float norm) {
 
 // Feedback
 void Engine::set_feedback(const float norm) {
-  float mod_norm = params_->feedback.value.value() + _calc_modulated_params(params_->feedback);
+  float mod_norm = params_->get_modulated_value(params_->feedback);
   float gain_db = daisysp::fmap(mod_norm, -60.0f, 12.0f, daisysp::Mapping::LINEAR);
   fb_gain_ = dbfs2lin(gain_db); 
 }
 
 // body
 void Engine::set_body(const float norm) {
-  float mod_norm = params_->body.value.value() + _calc_modulated_params(params_->body);
+  float mod_norm = params_->get_modulated_value(params_->body);
   float delay_s = daisysp::fmap(mod_norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
 
   fb_delay_samp_target_ = DSY_CLAMP(delay_s * sample_rate_, 1.0f, static_cast<float>(kMaxFeedbackDelaySamp - 1));
@@ -113,20 +107,20 @@ void Engine::set_body(const float norm) {
 
 // LPF
 void Engine::set_lpf(const float norm) {
-  float mod_norm = params_->lpf.value.value() + _calc_modulated_params(params_->lpf);
+  float mod_norm = params_->get_modulated_value(params_->lpf);
   float cutoff_hz = daisysp::fmap(mod_norm, 100.0f, 18000.0f, daisysp::Mapping::LOG);
   fb_lpf_.SetCutoff(cutoff_hz);
 }
 
 // HPF
 void Engine::set_hpf(const float norm) {
-  float mod_norm = params_->hpf.value.value() + _calc_modulated_params(params_->hpf);
+  float mod_norm = params_->get_modulated_value(params_->hpf);
   float cutoff_hz = daisysp::fmap(mod_norm, 10.0f, 4000.0f, daisysp::Mapping::LOG);
   fb_hpf_.SetCutoff(cutoff_hz);
 }
 
 void Engine::set_dj_filter(const float norm) {
- float mod_norm = params_->dj.value.value() + _calc_modulated_params(params_->dj);
+ float mod_norm = params_->get_modulated_value(params_->dj);
   if (mod_norm < 0.49f) {
     mod_norm = mod_norm * 2.0f;
     cutoff_hz_lp = daisysp::fmap(mod_norm, 50.0f, 13000.0f, daisysp::Mapping::LOG);
@@ -151,18 +145,18 @@ void Engine::SetEchoDelaySendAmount(const float echo_send) {
 
 // Reverb mix
 void Engine::set_reverb_mix(const float mix) {
-  float mod_norm = params_->reverb_mix.value.value() + _calc_modulated_params(params_->reverb_mix);
-  verb_mix_ = mod_norm; // TODO double
+  float mod_norm = params_->get_modulated_value(params_->reverb_mix);
+  verb_mix_ = mod_norm;
 }
 
 void Engine::set_reverb_send(const float send) {
-  float mod_norm = params_->reverb_send.value.value() + _calc_modulated_params(params_->reverb_send);
+  float mod_norm = params_->get_modulated_value(params_->reverb_send);
   reverb_send_ = mod_norm;
 }
 
 // reverb decay
 void Engine::set_reverb_decay(const float norm) { 
-  float mod_norm = params_->reverb_decay.value.value() + _calc_modulated_params(params_->reverb_decay);
+  float mod_norm = params_->get_modulated_value(params_->reverb_decay);
   float time = daisysp::fmap(mod_norm, 0.2f, 1.0f, daisysp::Mapping::LINEAR);
   verb_->SetFeedback(time); 
 }
@@ -181,23 +175,23 @@ void Engine::SetDroneMode(bool val) {
   drone = val;
 }
 void Engine::set_structure(const float value) {
-  float mod_norm = params_->structure.value.value() + _calc_modulated_params(params_->structure);
+  float mod_norm = params_->get_modulated_value(params_->structure);
   
   _osc.SetStructure(daisysp::fmap(mod_norm, 0.f, 0.8f));
 }
 
 void Engine::set_damping(const float value) {
-  float mod_norm = params_->damping.value.value() + _calc_modulated_params(params_->damping);
+  float mod_norm = params_->get_modulated_value(params_->damping);
   _osc.SetDamping(mod_norm);
 }
 
 void Engine::set_mult(const float value) {
-  float mod_norm = params_->mult.value.value() + _calc_modulated_params(params_->mult);
+  float mod_norm = params_->get_modulated_value(params_->mult);
   _freq_mult = mod_norm;
 }
 
 void Engine::set_divider(const float value) { 
-  float mod_norm = params_->divider.value.value() + _calc_modulated_params(params_->divider);
+  float mod_norm = params_->get_modulated_value(params_->divider);
   _divider = static_cast<int>(daisysp::fmap(mod_norm, 1.0f, 62.0f, daisysp::Mapping::LINEAR));
 };
 
@@ -205,7 +199,7 @@ void Engine::set_brightness(const float value)
 {
   // With high brightness and pitch the osc crashes.
   // Limiting value to 0.5 until further investigation.
-  float mod_norm = params_->brightness.value.value() + _calc_modulated_params(params_->brightness);
+  float mod_norm = params_->get_modulated_value(params_->brightness);
   _osc.SetBrightness(mod_norm * 0.5);
 }
 
@@ -276,13 +270,12 @@ void Engine::Process(float in, float &outL, float &outR) {
     fb_delayline_[0]->Write(sampL * fb_gain_);
     fb_delayline_[1]->Write(sampR * fb_gain_);
 
+    echoL = echo_delay_[0]->Process(sampL * echo_send_);
+    echoR = echo_delay_[1]->Process(sampR * echo_send_);
 
-      echoL = echo_delay_[0]->Process(sampL * echo_send_);
-      echoR = echo_delay_[1]->Process(sampR * echo_send_);
-
-    
-  sampL = 0.5f * (sampL + echoL);
-  sampR = 0.5f * (sampR + echoR);
+  
+    sampL = 0.5f * (sampL + echoL);
+    sampR = 0.5f * (sampR + echoR);
 
     // Dry/wet level
     outL = (inL * (1.0f - wet_level)) + (sampL * wet_level);

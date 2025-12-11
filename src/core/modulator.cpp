@@ -69,7 +69,7 @@ void Modulator::set_follower_speed_norm(const float norm_val)
 
 void Modulator::follow(const float in) 
 {
-        _follower.process(in);
+    _follower.process(in);
 }
 
 void Modulator::process()
