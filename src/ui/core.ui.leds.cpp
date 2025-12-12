@@ -119,7 +119,7 @@ float CoreUI::_seconds_to_t(float seconds)
 void CoreUI::_draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t ) {
     int color = 0;
     float amount = 0.0f;
-    int touched_step = get_pad_int();
+    int touched_step = get_step_pad();
     
     if(_touched.test(LFO)) {
         amount = param.lfo_amount.value();
@@ -179,7 +179,7 @@ void CoreUI::_draw_leds()
     int st = _core.params.get_step();
     _hw.leds.Set(stepper_leds[st], 0x0000ff, 1.0f);
     
-    int touched_step = get_pad_int();
+    int touched_step = get_step_pad();
     
     if(touched_step != -1) {
         _hw.leds.Set(stepper_leds[touched_step], 0x0000ff, 1.0f);
@@ -293,7 +293,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
 {
 
     if(last_pot_moved == ctrl) {
-        int touched_step = get_pad_int();
+        int touched_step = get_step_pad();
         if(touched_step > -1) {
             // draw step values
 
@@ -343,7 +343,7 @@ void CoreUI::_draw_value_to_ring(spotykach::ParameterManager::Parameter& param, 
             _ring.add_point(param.value.value() + val, 0.4f);
         } else {
 
-            if(val != 0.00f) {
+            if(val != 0.0f) {
                 _ring.set_point_hex_color(kLFOColor); // TODO mix colors based on modulators
                 _ring.add_point(param.value.value() + val, 0.8f);
             }

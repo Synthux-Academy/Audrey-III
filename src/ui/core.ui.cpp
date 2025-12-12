@@ -118,7 +118,7 @@ void CoreUI::process()
 
 // Inputs ///////////////////////////////////
 
-int CoreUI::get_pad_int() { 
+int CoreUI::get_step_pad() { 
     if(_touched.test(PAD0)) return 0;
     else if(_touched.test(PAD1)) return 1;
     else if(_touched.test(PAD2)) return 2;
@@ -152,20 +152,21 @@ void CoreUI::_process_modulator_pads(auto& param, float val) {
     {
         mod_FOLLOW = false;
     }
-
-    bool touched_modulator = mod_LFO || mod_ENV_A || mod_ENV_B || mod_FOLLOW;
     
-    if(get_pad_int() != -1) {
-        _core.params.store_step(get_pad_int(), param, val);
+    // if a step pad is touched, store the value in the step instead of processing normally
+    if(get_step_pad() != -1) {
+        _core.params.store_step(get_step_pad(), param, val);
     } else {
-        param.value.process(val, !touched_modulator); // process the value if no modulator pad is touched
+        param.value.process(val, !(mod_LFO || mod_ENV_A || mod_ENV_B || mod_FOLLOW)); // only process normally if no modulator is touched
     }
-    float offset = val - param.value.value();
+
+    volatile float offset = val - param.value.value();
 
     if(abs(offset) < 0.001f) {
         offset = 0.f;
     }
-   
+
+    // process the attenuator values
     param.lfo_amount.process(offset, mod_LFO);
     param.env_a_amount.process(offset, mod_ENV_A);
     param.env_b_amount.process(offset, mod_ENV_B);
@@ -380,10 +381,10 @@ void CoreUI::_on_pad_touch(Hardware::Pad pad)
             break;
         }
         
-        case P::PAD0: _hold_clear.begin(); _touched.set(PAD0);  break;
-        case P::PAD1: _hold_clear.begin(); _touched.set(PAD1);  break;
-        case P::PAD2: _hold_clear.begin(); _touched.set(PAD2);  break;
-        case P::PAD3: _hold_clear.begin(); _touched.set(PAD3);  break;
+        case P::PAD0: if(is_alt_touched) { _hold_clear.begin(); } ; _touched.set(PAD0);  break;
+        case P::PAD1: if(is_alt_touched) { _hold_clear.begin(); } ; _touched.set(PAD1);  break;
+        case P::PAD2: if(is_alt_touched) { _hold_clear.begin(); } ; _touched.set(PAD2);  break;
+        case P::PAD3: if(is_alt_touched) { _hold_clear.begin(); } ; _touched.set(PAD3);  break;
         
         default: break;
     }   

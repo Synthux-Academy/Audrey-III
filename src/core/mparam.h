@@ -177,10 +177,11 @@ namespace spotykach
             // Clear all stored values for the specified step
 
             Parameter* params[] = {
-                &frequency, &body, &lpf, &hpf, &dj,
-                &reverb_mix, &reverb_decay, &reverb_send, &feedback, &input_level,
-                &lfo_rate, &env_a_length, &env_a_shape,
-                &env_b_length, &env_b_shape, &follower_speed
+                &frequency, &body, &lpf, &hpf, &dj, &reverb_mix, 
+                &reverb_decay, &reverb_send, &feedback, &input_level, 
+                &follower_speed, &env_a_shape, &env_a_length, &env_b_shape,
+                 &env_b_length, &lfo_rate, &brightness, &structure, &damping, 
+                 &mult, &trigger, &divider,     
             };
 
             for (auto* param : params) {
@@ -190,20 +191,21 @@ namespace spotykach
 
         void clear_modulator(Type type) {
             // Array of all parameters
-             Parameter* params[] = {
-                &frequency, &body, &lpf, &hpf, &dj,
-                &reverb_mix, &reverb_decay, &reverb_send, &feedback, &input_level,
-                &lfo_rate, &env_a_length, &env_a_shape,
-                &env_b_length, &env_b_shape, &follower_speed
+            Parameter* params[] = {
+                &frequency, &body, &lpf, &hpf, &dj, &reverb_mix, 
+                &reverb_decay, &reverb_send, &feedback, &input_level, 
+                &follower_speed, &env_a_shape, &env_a_length, &env_b_shape,
+                 &env_b_length, &lfo_rate, &brightness, &structure, &damping, 
+                 &mult, &trigger, &divider,     
             };
 
             // Clear the appropriate modulation amount for each parameter
             for (auto* param : params) {
                 switch(type) {
-                    case Type::LFO:   param->lfo_amount.set(0.f); break;
-                    case Type::ENV_A: param->env_a_amount.set(0.f); break;
-                    case Type::ENV_B: param->env_b_amount.set(0.f); break;
-                    case Type::FOLLOWER: param->follower_amount.set(0.f); break;
+                    case Type::LFO:   param->lfo_amount.set(0.0f); break;
+                    case Type::ENV_A: param->env_a_amount.set(0.0f); break;
+                    case Type::ENV_B: param->env_b_amount.set(0.0f); break;
+                    case Type::FOLLOWER: param->follower_amount.set(0.0f); break;
                 }
             }
         }

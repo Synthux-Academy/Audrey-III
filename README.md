@@ -74,6 +74,7 @@ Here we specifcally assign pots to pins.
 
 The boilerplate is set up with the following controls:
 ![Knob Map](knob_map.png) 
+NOTE: this knob map is not fully up to date!
 
 #### Your code
 Instead of highlighting the entire codebase, here are a few highlights of the codebase.
@@ -99,9 +100,23 @@ The sound source. Currently this includes the audrey synth engine, but can be re
 ##### ParameterManager
 Central place for storing parameters and their modulation. Serves as a hub that connects all of the parameter values (for instance, frequency), and how much they should be modulated. 
 In the future, this can also be the place to store and recall patches. 
+
+In the core.ui.cpp, paramter values are connected to the interface (knobs e.g.), and the synthengine (what should the parameter do). Additionally, in the interface there is a _process_modulator_pads() function, which either stores the value of the parameter, OR, if a modulator pad is touched, stores the attenuation amoount. 
+
+In the LED ring, we display the current value of a parameter in white, and the modulation in blue. In here, modulation is using the `get_modulation`  function, that combines all modulators (LFO, envelopes, etc) and multiplies it by its attenuated value. 
+
+When setting an attenuation amount, the current value is taken into account. For example, if the value of your frequency is 0.4f, we can attenuate around that, so 0.4 in the negative, and 0.6 in the positive. This also causes the following issue in need of some magic math/clamping business:
+
+If you've put your frequency at 0.4, then attenuate that frequency with 0.6. Then, you decide to put the frequency at 0.8, you can no longer reach your attenuated value since its out of bounds. 
+
+You can clear modulations with ALT+CLEAR
+
+
 ##### ADEnvelope
 There are a couple of envelopes. One main one, connected to the synth engine, and 2 more, part of the modulator.
 ##### Modulator
 Contains all modulation sources (LFO, envelopes, followers).
 ##### SynClock
 The main clock. Includes functionality for external clocks, and tap to set tempo.
+
+
