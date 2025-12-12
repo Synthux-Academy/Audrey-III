@@ -29,6 +29,7 @@ namespace spotykach
             MValue follower_amount;
         };
 
+        
         Parameter frequency;
         Parameter body;
         Parameter lpf;
@@ -79,6 +80,7 @@ namespace spotykach
 
         static constexpr int kStepCount = 4; // number of supported steps
         StepValues _paramsteps[kStepCount];
+        
 
         // For preset loading later
         void load_preset(/* preset data */)
@@ -111,29 +113,16 @@ namespace spotykach
 
         void store_step(int step, Parameter& param, float value) {
             if(step < 0 || step >= kStepCount) return;
-            // Determine which parameter is being stored by comparing addresses
-            if (&param == &frequency)           _paramsteps[step].frequency.process(value, true);
-            else if (&param == &body)           _paramsteps[step].body.process(value, true);
-            else if (&param == &lpf)            _paramsteps[step].lpf.process(value, true);
-            else if (&param == &hpf)            _paramsteps[step].hpf.process(value, true);
-            else if (&param == &dj)             _paramsteps[step].dj.process(value, true);
-            else if (&param == &reverb_mix)     _paramsteps[step].reverb_mix.process(value, true);
-            else if (&param == &reverb_decay)   _paramsteps[step].reverb_decay.process(value, true);
-            else if (&param == &reverb_send)    _paramsteps[step].reverb_send.process(value, true);
-            else if (&param == &feedback)       _paramsteps[step].feedback.process(value, true);
-            else if (&param == &input_level)    _paramsteps[step].input_level.process(value, true);
-            else if (&param == &follower_speed) _paramsteps[step].follower_speed.process(value, true);
-            else if (&param == &env_a_shape)    _paramsteps[step].env_a_shape.process(value, true);
-            else if (&param == &env_a_length)   _paramsteps[step].env_a_length.process(value, true);
-            else if (&param == &env_b_shape)    _paramsteps[step].env_b_shape.process(value, true);
-            else if (&param == &env_b_length)   _paramsteps[step].env_b_length.process(value, true);
-            else if (&param == &lfo_rate)       _paramsteps[step].lfo_rate.process(value, true);
-            else if (&param == &brightness)     _paramsteps[step].brightness.process(value, true);
-            else if (&param == &structure)      _paramsteps[step].structure.process(value, true);
-            else if (&param == &damping)        _paramsteps[step].damping.process(value, true);
-            else if (&param == &mult)           _paramsteps[step].mult.process(value, true);
-            else if (&param == &trigger)        _paramsteps[step].trigger.process(value, true);
-            else if (&param == &divider)        _paramsteps[step].divider.process(value, true);
+
+            MValue& step_val = get_step_value(step, param);
+
+            // if the stored step value is zero (empty), we can directly set it to the current knob position;
+            if(step_val.value() == 0.0f ) {
+                step_val.set(value);
+            } else {
+                step_val.process(value, true);
+            }
+
         }
 
         MValue& get_step_value(int step, Parameter& param) {
@@ -186,33 +175,22 @@ namespace spotykach
         void clear_step(int step) {
             if(step < 0 || step >= kStepCount) return;
             // Clear all stored values for the specified step
-            _paramsteps[step].frequency.set(0.0f);
-            _paramsteps[step].body.set(0.0f);
-            _paramsteps[step].lpf.set(0.0f);
-            _paramsteps[step].hpf.set(0.0f);
-            _paramsteps[step].dj.set(0.0f);
-            _paramsteps[step].reverb_mix.set(0.0f);
-            _paramsteps[step].reverb_decay.set(0.0f);
-            _paramsteps[step].reverb_send.set(0.0f);
-            _paramsteps[step].feedback.set(0.0f);
-            _paramsteps[step].input_level.set(0.0f);
-            _paramsteps[step].follower_speed.set(0.0f);
-            _paramsteps[step].env_a_shape.set(0.0f);
-            _paramsteps[step].env_a_length.set(0.0f);
-            _paramsteps[step].env_b_shape.set(0.0f);
-            _paramsteps[step].env_b_length.set(0.0f);
-            _paramsteps[step].lfo_rate.set(0.0f);
-            _paramsteps[step].brightness.set(0.0f);
-            _paramsteps[step].structure.set(0.0f);
-            _paramsteps[step].damping.set(0.0f);
-            _paramsteps[step].mult.set(0.0f);
-            _paramsteps[step].trigger.set(0.0f);
-            _paramsteps[step].divider.set(0.0f);
+
+            Parameter* params[] = {
+                &frequency, &body, &lpf, &hpf, &dj,
+                &reverb_mix, &reverb_decay, &reverb_send, &feedback, &input_level,
+                &lfo_rate, &env_a_length, &env_a_shape,
+                &env_b_length, &env_b_shape, &follower_speed
+            };
+
+            for (auto* param : params) {
+                get_step_value(step, *param).set(0.0f);
+            }
         };
 
         void clear_modulator(Type type) {
             // Array of all parameters
-            Parameter* params[] = {
+             Parameter* params[] = {
                 &frequency, &body, &lpf, &hpf, &dj,
                 &reverb_mix, &reverb_decay, &reverb_send, &feedback, &input_level,
                 &lfo_rate, &env_a_length, &env_a_shape,
