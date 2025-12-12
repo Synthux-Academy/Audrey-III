@@ -174,7 +174,16 @@ void CoreUI::_draw_leds()
     _draw_value_to_LED(_core.params.reverb_send, Hardware::LED_VERB_MIX, t);
     _draw_value_to_LED(_core.params.reverb_decay, Hardware::LED_VERB_DECAY, t);
     _draw_value_to_LED(_core.params.feedback, Hardware::LED_FDBACK, t);
+
+     // Show stepper LED's
+    int st = _core.params.get_step();
+    _hw.leds.Set(stepper_leds[st], 0x0000ff, 1.0f);
     
+    int touched_step = get_pad_int();
+    
+    if(touched_step != -1) {
+        _hw.leds.Set(stepper_leds[touched_step], 0x0000ff, 1.0f);
+    }
     
     // BLINKING LEDS ///////////////////////////////////////
     if(_clock_on || _touched.test(ALT)) {
@@ -251,30 +260,19 @@ void CoreUI::_draw_leds()
     _ring.set_brightness(1.0f);
 
     // Show the modulated parameter values
-    _draw_value_to_ring(_core.params.structure, Hardware::CTRL_BODY);
-    _draw_value_to_ring(_core.params.brightness, Hardware::CTRL_FREQ);
-    _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
-    _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
-    _draw_value_to_ring(_core.params.mult, Hardware::CTRL_VERB_MIX);
+    _draw_value_to_ring(_core.params.divider, Hardware::CTRL_VERB_SEND);
     _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
-    _draw_value_to_ring(_core.params.damping, Hardware::CTRL_FDBACK);
+    _draw_value_to_ring(_core.params.mult, Hardware::CTRL_VERB_MIX);
+    _draw_value_to_ring(_core.params.brightness, Hardware::CTRL_FREQ);
+    _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
+    _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
+    _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
+    _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
     _draw_value_to_ring(_core.params.lfo_rate, Hardware::CTRL_LFO_RATE);
-    _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_ENV_LEN_A); // test input level
-    _draw_value_to_ring(_core.params.dj, Hardware::CTRL_ENV_SHAPE_A); // test dj filter
-    _draw_value_to_ring(_core.params.follower_speed, Hardware::CTRL_VERB_SEND); // test follower decay
-    _draw_value_to_ring(_core.params.env_b_length, Hardware::CTRL_ENV_LEN_B);
+    _draw_value_to_ring(_core.params.follower_speed, Hardware::CTRL_ENV_SHAPE_A);
     _draw_value_to_ring(_core.params.env_b_shape, Hardware::CTRL_ENV_SHAPE_B);
-
-    
-    // lastly overwrite LED's for stepper;
-    int st = _core.params.get_step();
-    _hw.leds.Set(stepper_leds[st], 0x0000ff, 1.0f);
-    
-    int touched_step = get_pad_int();
-    
-    if(touched_step != -1) {
-        _hw.leds.Set(stepper_leds[touched_step], 0x0000ff, 1.0f);
-    }
+    _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_ENV_LEN_A); // test input level
+    _draw_value_to_ring(_core.params.env_b_length, Hardware::CTRL_ENV_LEN_B); 
     
     _ring.apply(_hw, Hardware::LED_RING_A);
     
