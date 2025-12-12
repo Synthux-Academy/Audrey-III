@@ -26,7 +26,7 @@ void Modulator::set_lfo_type(const LFO::Type type)
 
 void Modulator::set_envelope_shape(Ref which, const float shape) 
 {   
-    if(which >= Ref::A) {
+    if(which == Ref::A) {
         _envelope[which].set_shape(params_->get_modulated_value(params_->env_a_shape));
     } else {
         _envelope[which].set_shape(params_->get_modulated_value(params_->env_b_shape));
@@ -35,7 +35,7 @@ void Modulator::set_envelope_shape(Ref which, const float shape)
 
 void Modulator::set_envelope_length(Ref which, const float length) 
 {
-    if(which >= Ref::A) {
+    if(which == Ref::A) {
         _envelope[which].set_length(params_->get_modulated_value(params_->env_a_length));
     } else {
         _envelope[which].set_length(params_->get_modulated_value(params_->env_b_length));
