@@ -167,7 +167,6 @@ void CoreUI::_process_modulator_pads(auto& param, float val) {
     if(abs(offset) < 0.001f) {
         offset = 0.f;
     }
-
    
     param.lfo_amount.process(offset, mod_LFO);
     param.env_a_amount.process(offset, mod_ENV_A);
@@ -231,6 +230,7 @@ void CoreUI::_process_ui_queue()
                 //ENVELOPES//
                 case Hardware::CTRL_ENV_SHAPE_A: {
                     _process_modulator_pads(_core.params.dj, val); 
+                    _process_modulator_pads(_core.params.env_a_shape, val);
                     break;
                 }
                 case Hardware::CTRL_ENV_SHAPE_B: {
@@ -239,6 +239,7 @@ void CoreUI::_process_ui_queue()
                 }
                 case Hardware::CTRL_ENV_LEN_A: {
                     _process_modulator_pads(_core.params.input_level, val); 
+                    _process_modulator_pads(_core.params.env_a_length, val);
                     break;
                 }
                 case Hardware::CTRL_ENV_LEN_B: {
