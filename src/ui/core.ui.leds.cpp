@@ -269,7 +269,7 @@ void CoreUI::_draw_leds()
     _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
     _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
     _draw_value_to_ring(_core.params.lfo_rate, Hardware::CTRL_LFO_RATE);
-    _draw_value_to_ring(_core.params.follower_speed, Hardware::CTRL_ENV_SHAPE_A);
+    _draw_value_to_ring(_core.params.env_a_shape, Hardware::CTRL_ENV_SHAPE_A);
     _draw_value_to_ring(_core.params.env_b_shape, Hardware::CTRL_ENV_SHAPE_B);
     _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_ENV_LEN_A); // test input level
     _draw_value_to_ring(_core.params.env_b_length, Hardware::CTRL_ENV_LEN_B); 
