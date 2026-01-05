@@ -125,9 +125,16 @@ void AppImpl::Loop()
 
     while(true)
     {
+        if (hw.GetBootButtonHeldTime() >= 3000)
+        {
+            System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
+        }
+
+        hw.ProcessDigitalControls();
         pot_monitor.Process();
         processUIQueue();
         processMidi();
+        
 
         // Every 500ms toggle MIDI note out and gate outs
         if(midi_timer.HasPassedMs(500))
@@ -142,6 +149,7 @@ void AppImpl::Loop()
             {
                 hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOff(0, 60, 64));
             }
+            hw.SetClockOut(test_note_on);
         }
 
         // Modified libDaisy MIDI handlers require explicit call to transmit
@@ -266,18 +274,21 @@ void AppImpl::drawRainbowRoad()
 void AppImpl::drawTestState()
 {
     // --- Gate I/O ---
-    if(hw.GetSwPushState())
+    if(hw.GetClockInputState())
     {
-        hw.leds.Set(Hardware::LED_1, 0xff0000, 1.0f);
-    }
-    if(hw.GetSw1AState())
-    {
-        hw.leds.Set(Hardware::LED_4, 0xff0000, 1.0f);
-    }
-    if(hw.GetSw1BState())
-    {
-        hw.leds.Set(Hardware::LED_5, 0xff0000, 1.0f);
-    }
+        for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
+        {
+            hw.leds.Set(Hardware::LED_RING_A + i, 0x2d14e3, 1.0f);
+        }
+    } else if(hw.GetSwPushState())
+    {  
+    // --- SWITCHES ---
+    
+        for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
+        {
+            hw.leds.Set(Hardware::LED_RING_A + i, 0xff0000, 1.0f);
+        }
+    } else {
 
     // LED RINGS / POTS
     const uint16_t ring_val_a
@@ -301,40 +312,40 @@ void AppImpl::drawTestState()
         {
             hw.leds.Set(ledidx_a, 0x00ff00, 0.5f);
         }
-    }
+    }}
 
     // --- MIDI INPUT ---
     if(midi_in_note_on)
-        hw.leds.Set(Hardware::LED_6, 0xff0000);
+        hw.leds.Set(Hardware::LED_RING_A_LAST, 0xff0000);
 
     // --- TOUCH PADS ---
 
-    // These will override the corresponding LED of the touchpad with WHITE if the pad
-    // is being pressed, otherwise default behavior from above
-    std::bitset<16> touch = hw.GetMpr121TouchStates();
+    // // These will override the corresponding LED of the touchpad with WHITE if the pad
+    // // is being pressed, otherwise default behavior from above
+    // std::bitset<16> touch = hw.GetMpr121TouchStates();
 
-    // Mapping from pad bit position (electrode) to LED
-    // for illuminating on touch for test purposes
-    // Bit position acts as index into array
-    constexpr Hardware::LedId kPadMapping[12] = {Hardware::LED_1,
-                                                 Hardware::LED_2,
-                                                 Hardware::LED_8,
-                                                 Hardware::LED_4,
-                                                 Hardware::LED_3,
-                                                 Hardware::LED_2,
-                                                 Hardware::LED_7,
-                                                 Hardware::LED_6,
-                                                 Hardware::LED_9,
-                                                 Hardware::LED_10,
-                                                 Hardware::LED_11,
-                                                 Hardware::LED_12};
-    for(uint16_t i = 0; i < 12; i++)
-    {
-        if(touch.test(i))
-        {
-            hw.leds.Set(kPadMapping[i], 0xffffff);
-        }
-    }
+    // // Mapping from pad bit position (electrode) to LED
+    // // for illuminating on touch for test purposes
+    // // Bit position acts as index into array
+    // constexpr Hardware::LedId kPadMapping[12] = {Hardware::LED_1,
+    //                                              Hardware::LED_2,
+    //                                              Hardware::LED_8,
+    //                                              Hardware::LED_4,
+    //                                              Hardware::LED_3,
+    //                                              Hardware::LED_2,
+    //                                              Hardware::LED_7,
+    //                                              Hardware::LED_6,
+    //                                              Hardware::LED_9,
+    //                                              Hardware::LED_10,
+    //                                              Hardware::LED_11,
+    //                                              Hardware::LED_12};
+    // for(uint16_t i = 0; i < 12; i++)
+    // {
+    //     if(touch.test(i))
+    //     {
+    //         hw.leds.Set(kPadMapping[i], 0xffffff);
+    //     }
+    // }
 }
 
 void AppImpl::testSDCard()

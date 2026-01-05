@@ -2,6 +2,7 @@
 
 #include "common.h"
 #include "daisy_seed.h"
+#include "sr_165.h"
 #include "ws2812.h"
 
 namespace spotykach
@@ -14,26 +15,10 @@ class Hardware
 
     enum LedId : uint16_t
     {
-        LED_1,
-        LED_2,
-        LED_3,
-        LED_4,
-        LED_5,
-        LED_6,
-
         // Reserved 32 LEDs starting at top of ring,
         // clockwise order - add desired offset (0 - 31)
         LED_RING_A,
         LED_RING_A_LAST = LED_RING_A + kNumLedsPerRing - 1,
-
-        LED_7,
-        LED_8,
-        LED_9,
-        LED_10,
-        LED_11,
-        LED_12,
-        LED_13,
-
         LED_LAST
     };
 
@@ -43,21 +28,23 @@ class Hardware
     enum AnalogControlId : uint16_t
     {
         // Multiplexer
-        CTRL_VERB_DECAY,
+        CTRL_INPUT,
         CTRL_FDBACK,
+        CTRL_VERB_DECAY,
+        CTRL_BODY,
         CTRL_HIGH_PASS,
-        CTRL_LOW_PASS,
+        CTRL_VERB_SEND,
         CTRL_FREQ,
-        CTRL_ENV_LEN_A,
-        CTRL_ENV_SHAPE_A,
 
         // non multiplexed
-        CTRL_VERB_SEND,
-        CTRL_VERB_MIX,
-        CTRL_LFO_RATE,
-        CTRL_BODY,
-        CTRL_ENV_LEN_B,
-        CTRL_ENV_SHAPE_B,
+        CTRL_PUMP,
+        CTRL_LOW_PASS,
+        CTRL_OUTPUT,
+        CTRL_DELAY_SPEED,
+        CTRL_DELAY_SEND,
+        CTRL_DELATY_REPS,
+        CTRL_ANIMATE,
+
 
         CTRL_LAST
     };
@@ -74,6 +61,10 @@ class Hardware
     // it is not blocking
     void ProcessAnalogControls();
 
+    // Process the shift register etc.
+    // This is a blocking call, don't do it in audiocallback
+    void ProcessDigitalControls();
+
     // Unipolar 0.0 - 1.0
     float GetAnalogControlValue(AnalogControlId id);
 
@@ -83,14 +74,16 @@ class Hardware
         return GetAnalogControlValue((AnalogControlId)pot_id);
     }
 
-    bool GetSwPushState();
-    bool GetSw1AState();
-    bool GetSw1BState();
+    bool GetClockInputState();
+    inline void SetClockOut(bool state) { clock_out_.Write(state); }
 
+    bool GetSwPushState();
+
+    uint32_t GetBootButtonHeldTime() const;
 
     // TODO: same as above, this is just quick code for testing - recommend
     //       implementing enumerated pad logic internal to hw class
-    inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
+    // inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
 
     // Left public for easy direct handle access
     // but all core peripherals are initialized by this class
@@ -104,13 +97,16 @@ class Hardware
 
   private:
 
-    daisy::Mpr121I2C mpr121_;
+    // daisy::Mpr121I2C mpr121_;
 
     daisy::AnalogControl controls_[kNumAnalogControls];
 
-    daisy::GPIO swPush_;
-    daisy::GPIO sw1A_;
-    daisy::GPIO sw1B_;
+    daisy::Switch swPush_;
+    daisy::Switch boot_btn_;
+
+    daisy::GPIO clock_in_;
+    daisy::GPIO clock_out_;
+
 
 
     Hardware(const Hardware& a)            = delete;

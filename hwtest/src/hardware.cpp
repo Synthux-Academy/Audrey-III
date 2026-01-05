@@ -7,29 +7,30 @@ namespace spotykach
 {
 static constexpr Pin kLEDDataPin = seed::D17;
 
-static constexpr Pin kI2CSdaPin = seed::D12;
-static constexpr Pin kI2CSclPin = seed::D11;
+// static constexpr Pin kI2CSdaPin = seed::D12;
+// static constexpr Pin kI2CSclPin = seed::D11;
 
 static constexpr Pin kMux1SignalPin = seed::A10;
 static constexpr Pin kMuxAddrAPin   = seed::D8;
 static constexpr Pin kMuxAddrBPin   = seed::D9;
 static constexpr Pin kMuxAddrCPin   = seed::D10;
 
-static constexpr Pin kPot1Pin = seed::A4;
-static constexpr Pin kPot2Pin = seed::A5;
+static constexpr Pin kPot1Pin = seed::A12;
+static constexpr Pin kPot2Pin = seed::A8;
 static constexpr Pin kPot3Pin = seed::A3;
-static constexpr Pin kPot4Pin = seed::A7;
+static constexpr Pin kPot4Pin = seed::A4;
 static constexpr Pin kPot5Pin = seed::A6;
-static constexpr Pin kPot6Pin = seed::A8;
+static constexpr Pin kPot6Pin = seed::A7;
+static constexpr Pin kPot7Pin = seed::A5;
 
 static constexpr Pin kSwPushPin = seed::D32;
-static constexpr Pin kSw1APin = seed::D0;
-static constexpr Pin kSw1BPin = seed::D27;
+static constexpr Pin kClockInputPin = seed::D3;
+static constexpr Pin kClockOutputPin = seed::D15;
 
 static constexpr Pin kMidiUartRxPin = seed::D14;
 static constexpr Pin kMidiUartTxPin = seed::D13;
 
-static constexpr size_t kNumAdcChannels = 7; // 6 POTs + 1 Mux
+static constexpr size_t kNumAdcChannels = 8; // 7 POTs + 1 Mux
 
 } // namespace spotykach
 
@@ -38,6 +39,9 @@ void Hardware::Init(float sr, size_t blocksize)
     const float kProcessRate = sr / blocksize;
 
     seed.Init(true);
+
+    boot_btn_.Init(seed::D2, 0, Switch::TYPE_MOMENTARY, Switch::POLARITY_INVERTED, GPIO::Pull::NOPULL);
+
 
     // --- LEDs ---
 
@@ -49,16 +53,29 @@ void Hardware::Init(float sr, size_t blocksize)
     leds.Init(led_cfg);
     // leds.SetBrightnessLimit(0.7f);
 
+    // --- GPIO - clk in/out ---
+
+    GPIO::Config gpio_cfg;
+    gpio_cfg.mode = GPIO::Mode::INPUT;
+    gpio_cfg.pull = GPIO::Pull::NOPULL;
+
+    gpio_cfg.pin = kClockInputPin;
+    clock_in_.Init(gpio_cfg);
+
+    gpio_cfg.mode = GPIO::Mode::OUTPUT;
+    gpio_cfg.pin  = kClockOutputPin;
+    clock_out_.Init(gpio_cfg);
+
     // --- MPR121 (I2C) ---
 
     // Default device address is fine
-    Mpr121I2C::Config mpr_cfg;
-    mpr_cfg.transport_config.periph = I2CHandle::Config::Peripheral::I2C_1;
-    mpr_cfg.transport_config.mode   = I2CHandle::Config::Mode::I2C_MASTER;
-    mpr_cfg.transport_config.scl    = kI2CSclPin;
-    mpr_cfg.transport_config.sda    = kI2CSdaPin;
-    mpr_cfg.transport_config.speed  = I2CHandle::Config::Speed::I2C_400KHZ;
-    mpr121_.Init(mpr_cfg);
+    // Mpr121I2C::Config mpr_cfg;
+    // mpr_cfg.transport_config.periph = I2CHandle::Config::Peripheral::I2C_1;
+    // mpr_cfg.transport_config.mode   = I2CHandle::Config::Mode::I2C_MASTER;
+    // mpr_cfg.transport_config.scl    = kI2CSclPin;
+    // mpr_cfg.transport_config.sda    = kI2CSdaPin;
+    // mpr_cfg.transport_config.speed  = I2CHandle::Config::Speed::I2C_400KHZ;
+    // mpr121_.Init(mpr_cfg);
 
     // --- Init ADCs ---
     // (normally I'd write loopable config structs for this but
@@ -79,6 +96,7 @@ void Hardware::Init(float sr, size_t blocksize)
     adc_cfg[4].InitSingle(kPot4Pin, kAdcSpeed);
     adc_cfg[5].InitSingle(kPot5Pin, kAdcSpeed);
     adc_cfg[6].InitSingle(kPot6Pin, kAdcSpeed);
+    adc_cfg[7].InitSingle(kPot7Pin, kAdcSpeed);
 
     seed.adc.Init(adc_cfg, kNumAdcChannels, kAdcOvs);
 
@@ -86,49 +104,40 @@ void Hardware::Init(float sr, size_t blocksize)
     // Again this is verbose and clumsy - would normally do a loopable configuration mapping
     constexpr float kPotSmoothTime = 0.02f;
 
-    controls_[CTRL_VERB_DECAY].Init(
+    controls_[CTRL_INPUT].Init(
         seed.adc.GetMuxPtr(0, 0), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_FDBACK].Init(
         seed.adc.GetMuxPtr(0, 1), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_HIGH_PASS].Init(
+    controls_[CTRL_VERB_DECAY].Init(
         seed.adc.GetMuxPtr(0, 2), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_LOW_PASS].Init(
+    controls_[CTRL_BODY].Init(
         seed.adc.GetMuxPtr(0, 3), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_FREQ].Init(
+    controls_[CTRL_HIGH_PASS].Init(
         seed.adc.GetMuxPtr(0, 4), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_ENV_LEN_A].Init(
+    controls_[CTRL_VERB_SEND].Init(
         seed.adc.GetMuxPtr(0, 5), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_ENV_SHAPE_A].Init(
+    controls_[CTRL_FREQ].Init(
         seed.adc.GetMuxPtr(0, 6), kProcessRate, false, false, kPotSmoothTime);
 
-    controls_[CTRL_VERB_SEND].Init(
+    controls_[CTRL_PUMP].Init(
         seed.adc.GetPtr(1), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_VERB_MIX].Init(
+    controls_[CTRL_LOW_PASS].Init(
         seed.adc.GetPtr(2), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_LFO_RATE].Init(
+    controls_[CTRL_OUTPUT].Init(
         seed.adc.GetPtr(3), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_BODY].Init(
+    controls_[CTRL_DELAY_SPEED].Init(
         seed.adc.GetPtr(4), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_ENV_LEN_B].Init(
+    controls_[CTRL_DELAY_SEND].Init(
         seed.adc.GetPtr(5), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_ENV_SHAPE_B].Init(
+    controls_[CTRL_DELATY_REPS].Init(
         seed.adc.GetPtr(6), kProcessRate, false, false, kPotSmoothTime);
+    controls_[CTRL_ANIMATE].Init(
+        seed.adc.GetPtr(7), kProcessRate, false, false, kPotSmoothTime);
+
 
     // --- SW controls ---
 
-    
-    GPIO::Config sw_cfg;
-    sw_cfg.mode = GPIO::Mode::INPUT;
-    sw_cfg.pull = GPIO::Pull::NOPULL;
-
-    sw_cfg.pin = kSwPushPin;
-    swPush_.Init(sw_cfg);
-
-    sw_cfg.pin = kSw1APin;
-    sw1A_.Init(sw_cfg);
-
-    sw_cfg.pin = kSw1BPin;
-    sw1B_.Init(sw_cfg);
+    swPush_.Init(kSwPushPin, 0, Switch::TYPE_MOMENTARY, Switch::POLARITY_INVERTED, GPIO::Pull::NOPULL);
 
     // --- UART MIDI ---
     MidiUartHandler::Config midi_cfg;
@@ -163,6 +172,12 @@ void Hardware::ProcessAnalogControls()
     }
 }
 
+void Hardware::ProcessDigitalControls()
+{
+    boot_btn_.Debounce();
+    swPush_.Debounce();
+}
+
 float Hardware::GetAnalogControlValue(AnalogControlId id)
 {
     // inset scaling for full range
@@ -173,6 +188,17 @@ float Hardware::GetAnalogControlValue(AnalogControlId id)
     return infrasonic::unitclamp(val);
 }
 
-bool Hardware::GetSwPushState() { return !swPush_.Read(); }
-bool Hardware::GetSw1AState()   { return !sw1A_.Read(); }
-bool Hardware::GetSw1BState()   { return !sw1B_.Read(); }
+uint32_t Hardware::GetBootButtonHeldTime() const
+{
+    return boot_btn_.TimeHeldMs();
+}
+
+bool Hardware::GetSwPushState()
+{
+    return swPush_.Pressed();
+}
+
+bool Hardware::GetClockInputState()
+{
+    return !clock_in_.Read();
+}
