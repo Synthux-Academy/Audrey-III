@@ -27,10 +27,6 @@ void CoreUI::init() {
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
 
     using namespace std::placeholders;
-    auto on_touch = std::bind(&CoreUI::_on_pad_touch, this, _1);
-    auto on_release = std::bind(&CoreUI::_on_pad_release, this, _1);
-    _hw.SetOnTouch(on_touch);
-    _hw.SetOnRelease(on_release);
 
     auto on_tick = std::bind(&CoreUI::_on_tick, this);
     _core.set_on_tick(on_tick);
@@ -39,8 +35,7 @@ void CoreUI::init() {
 void CoreUI::process() 
 {
     _hw.ProcessDigitalControls();
-    _pot_monitor.Process();
-    _hw.ProcessPads();
+    _pot_monitor.Process();;
     _process_ui_queue();
     _process_midi();
     _process_switches();
@@ -195,10 +190,6 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_VERB_DECAY: {
                     _process_modulator_pads(_core.params.reverb_decay, val);
                 } break;
-                case Hardware::CTRL_VERB_MIX:  {
-                    _process_modulator_pads(_core.params.reverb_mix, val);
-                    _process_modulator_pads(_core.params.mult, val);
-                } break;
 
                 //FEEDBACK//
                 case Hardware::CTRL_FREQ:  {
@@ -220,28 +211,37 @@ void CoreUI::_process_ui_queue()
                     _process_modulator_pads(_core.params.damping, val);
                 } break;
 
-                //LFO//
-                case Hardware::CTRL_LFO_RATE: {
+                //DELAY//
+                case Hardware::CTRL_DELATY_REPS: {
+                    _process_modulator_pads(_core.params.lfo_rate, val); 
+                    break;
+                }
+                case Hardware::CTRL_DELAY_SEND: {
+                    _process_modulator_pads(_core.params.lfo_rate, val); 
+                    break;
+                }
+                case Hardware::CTRL_DELAY_SPEED: {
                     _process_modulator_pads(_core.params.lfo_rate, val); 
                     break;
                 }
 
-                //ENVELOPES//
-                case Hardware::CTRL_ENV_SHAPE_A: {
+                //MOD//
+                case Hardware::CTRL_ANIMATE: {
                     _process_modulator_pads(_core.params.dj, val); 
                     _process_modulator_pads(_core.params.env_a_shape, val);
                     break;
                 }
-                case Hardware::CTRL_ENV_SHAPE_B: {
+                case Hardware::CTRL_PUMP: {
                     _process_modulator_pads(_core.params.env_b_shape, val); 
                     break;
                 }
-                case Hardware::CTRL_ENV_LEN_A: {
+
+                //I/O//
+                case Hardware::CTRL_INPUT: {
                     _process_modulator_pads(_core.params.input_level, val); 
-                    _process_modulator_pads(_core.params.env_a_length, val);
                     break;
                 }
-                case Hardware::CTRL_ENV_LEN_B: {
+                case Hardware::CTRL_OUTPUT: {
                     _process_modulator_pads(_core.params.env_b_length, val); 
                     break;
                 }
@@ -282,19 +282,7 @@ void CoreUI::_process_midi()
 // Switchess ////////////////////////////////
 void CoreUI::_process_switches() 
 {
-    bool swA = _hw.GetSw1AState();
-    bool swB = _hw.GetSw1BState();
     bool swPush = _hw.GetSwPushState();
-
-
-    if (!swA && !swB) { // centered
-        _core.mod().set_lfo_type(LFO::Type::square);
-    } else if (!swA && swB) { // up
-        _core.mod().set_lfo_type(LFO::Type::saw);
-    } else { // down
-
-        _core.mod().set_lfo_type(LFO::Type::sine);
-    }
 
      if(swPush) {
         if (_was_tapped) return;
@@ -328,103 +316,6 @@ void CoreUI::_on_tick()
 {
     _clock_on = true;
 }
-
-// PADs /////////////////////////////////////
-void CoreUI::_on_pad_touch(Hardware::Pad pad) 
-{
-    last_pot_moved = 99;
-    bool is_alt_touched = _touched.test(ALT);
-
-    using P = Hardware::Pad;
-    switch (pad) {
-        case P::ENV_A: {
-            _touched.set(ENV_A);
-            if(!_core.mod().envelope_get_loop(Modulator::Ref::A)) {
-                _core.mod().envelope_trigger(Modulator::Ref::A);
-            }
-
-            if(is_alt_touched) {
-                _core.mod().envelope_set_loop(Modulator::Ref::A, !_core.mod().envelope_get_loop(Modulator::Ref::A));
-                _hold_clear.begin();
-            }
-            break;
-        }
-            
-        case P::ENV_B: {
-            _touched.set(ENV_B); 
-            if(!_core.mod().envelope_get_loop(Modulator::Ref::B)) {
-                _core.mod().envelope_trigger(Modulator::Ref::B);
-            }
-            
-            if(is_alt_touched) {
-                _core.mod().envelope_set_loop(Modulator::Ref::B, !_core.mod().envelope_get_loop(Modulator::Ref::B));
-                _hold_clear.begin();
-            }
-            break;
-        }
-
-        case P::ALT: _touched.set(ALT); break;
-
-        case P::LFO: { 
-             _touched.set(LFO);
-             if(is_alt_touched) {
-                _hold_clear.begin();
-             }
-            break;
-        }
-            
-        case P::INPUT: {
-            _touched.set(INPUT);
-            if(is_alt_touched) {
-                _hold_clear.begin();
-             }
-            break;
-        }
-        
-        case P::PAD0: if(is_alt_touched) { _hold_clear.begin(); } ; _touched.set(PAD0);  break;
-        case P::PAD1: if(is_alt_touched) { _hold_clear.begin(); } ; _touched.set(PAD1);  break;
-        case P::PAD2: if(is_alt_touched) { _hold_clear.begin(); } ; _touched.set(PAD2);  break;
-        case P::PAD3: if(is_alt_touched) { _hold_clear.begin(); } ; _touched.set(PAD3);  break;
-        
-        default: break;
-    }   
-};
-
-void CoreUI::_on_pad_release(Hardware::Pad pad) 
-{   
-
-    last_pot_moved = Hardware::CTRL_LAST;
-    using P = Hardware::Pad;
-
-    switch (pad) {
-        case P::ENV_A: {
-            _touched.reset(ENV_A);
-            
-            if(!_core.mod().envelope_get_loop(Modulator::Ref::A)) {
-                _core.mod().envelope_release(Modulator::Ref::A);
-            } 
-            
-            break;
-        }
-        case P::ENV_B: {
-            _touched.reset(ENV_B);
-
-            if(!_core.mod().envelope_get_loop(Modulator::Ref::B)){
-                _core.mod().envelope_release(Modulator::Ref::B);
-            } 
-            
-            break;
-        }
-        case P::ALT: _touched.reset(ALT); break;
-        case P::LFO: _hold_clear.end(); _touched.reset(LFO); break;
-        case P::INPUT: _hold_clear.end(); _touched.reset(INPUT); _touched.reset(INPUT); break;
-        case P::PAD0: _hold_clear.end(); _touched.reset(PAD0); _core._engine.note_off(1);  break;
-        case P::PAD1: _hold_clear.end(); _touched.reset(PAD1); _core._engine.note_off(2);  break;
-        case P::PAD2:_hold_clear.end(); _touched.reset(PAD2); _core._engine.note_off(3); break;
-        case P::PAD3: _hold_clear.end(); _touched.reset(PAD3); _core._engine.note_off(4); break;
-        default: break;
-    }
-};
 
 // // Calibration //////////////////////////////
 // void CoreUI::calibrate(const bool recalibrate) {
