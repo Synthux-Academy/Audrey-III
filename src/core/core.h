@@ -32,11 +32,11 @@ public:
   // TODO is this the right place?
   Engine          _engine;
   ParameterManager params;
-  ADEnvelope      _env;
+  //ADEnvelope      _env;
   
   void init(const float sample_rate, const float buffer_size);
 
-  Modulator& mod() { return _mod; }
+  //Modulator& mod() { return _mod; }
 
   // float mix() const { return _xfade.Stage(); }
   void set_mix(const float value) { _mix = value; }
@@ -71,7 +71,7 @@ private:
   static constexpr uint8_t kNotesCount = 7;
   static constexpr uint8_t kVoxCount = 4;
 
-  Modulator     _mod;
+  //Modulator     _mod;
   SynClock      _clock;
   Tempo         _tempo; 
   Divider     _divider;

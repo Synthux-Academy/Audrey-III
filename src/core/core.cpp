@@ -22,10 +22,10 @@ _divider {Divider(kPPQN) }
   
 void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.init(sample_rate, &params, this, callback_buffer_size);
-    _engine.SetEnvelope(&_env);
+    //_engine.SetEnvelope(&_env);
 
     _clock.Init(2000, kPPQNExtern, kPPQN);
-    _mod.init(sample_rate, &params,  this);
+    //_mod.init(sample_rate, &params,  this);
 
     auto& pool = SDRAMBuffer::pool();
     auto size = pool.sourceBufferSize();
@@ -40,12 +40,12 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _clock.Run();
 };
 
-void Core::prepare() 
-{
-    params.prepare(mod().lfo_value(), mod().env_value(Modulator::Ref::A), mod().env_value(Modulator::Ref::B), mod().follower_value());
-    // auto lfo_1_freq = _driver.tempo() * 0.001041666667f * round(_lfo_1_norm_freq * 100.f);
-    // _lfo_a.set_freq(lfo_1_freq); // tempo / 240
-}
+// void Core::prepare() 
+//  {
+//     params.prepare(mod().lfo_value(), mod().env_value(Modulator::Ref::A), mod().env_value(Modulator::Ref::B), mod().follower_value());
+//     // auto lfo_1_freq = _driver.tempo() * 0.001041666667f * round(_lfo_1_norm_freq * 100.f);
+//     // _lfo_a.set_freq(lfo_1_freq); // tempo / 240
+//  }
 
 void Core::toggle_external_sync() 
 { 
@@ -66,11 +66,11 @@ void Core::_on_clock_tick(const bool external_tick) {
         _on_tick();
         _tick_count = 3;
         quarter = true;
-        params.tick();
+        // params.tick();
     }   
 
     _engine.tick();
-    _mod.tick(_clock.Tempo() * 0.01666667); // convert bpm to hz
+    //_mod.tick(_clock.Tempo() * 0.01666667); // convert bpm to hz
 };
 
 void Core::process(const float* const* in, float** out, size_t size) 
@@ -80,7 +80,7 @@ void Core::process(const float* const* in, float** out, size_t size)
     float fb_a[2] = { 0, 0 };
     // _resolve_mix();
 
-    _mod.process();
+    //_mod.process();
     
     auto stereo = true;
 

@@ -114,7 +114,7 @@ void AppImpl::Loop()
         }
 
         _ui.process();
-        _core.prepare();
+        //_core.prepare();
         
         #if DEBUG
         if(_log_timer.HasPassedMs(250))

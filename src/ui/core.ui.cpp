@@ -10,7 +10,7 @@ CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw            { hw },
 _core          { core },
 _settings      { settings },
-_clock_on        { false },
+_clock_on      { false },
 _was_tapped    { false },
 _leds_loaded   { false }
 {};
@@ -40,30 +40,26 @@ void CoreUI::process()
     _process_midi();
     _process_switches();
 
-    _core._engine.set_frequency(_core.params.frequency.value.value());
-    _core._engine.set_divider(_core.params.divider.value.value());
-    _core._engine.set_feedback(_core.params.feedback.value.value());
-    _core._engine.set_body(_core.params.body.value.value());
-    _core._engine.set_lpf(_core.params.lpf.value.value());
-    _core._engine.set_hpf(_core.params.hpf.value.value());
-    _core._engine.set_dj_filter(_core.params.dj.value.value());
-    _core._engine.set_reverb_mix(_core.params.reverb_send.value.value());
-    _core._engine.set_reverb_decay(_core.params.reverb_decay.value.value());
-    _core._engine.Set_Input_Level(_core.params.input_level.value.value());
-    _core._engine.set_reverb_send(_core.params.reverb_send.value.value());
-    _core._engine.set_brightness(_core.params.brightness.value.value());
-    _core._engine.set_structure(_core.params.structure.value.value());
-    _core._engine.set_damping(_core.params.damping.value.value());
-    _core._engine.set_mult(_core.params.mult.value.value());
+    //FEEDBACK//
+    _core._engine.set_frequency(_core.params.frequency.value());
+    _core._engine.set_feedback(_core.params.feedback.value());
+    _core._engine.set_body(_core.params.body.value());
+    _core._engine.set_lpf(_core.params.lpf.value());
+    _core._engine.set_hpf(_core.params.hpf.value());
+    //REVERB//
+    _core._engine.set_reverb_send(_core.params.reverb_send.value());
+    _core._engine.set_reverb_decay(_core.params.reverb_decay.value());
+    //DELAY//
+    _core._engine.SetEchoDelayTime(_core.params.delay_speed.value());
+    _core._engine.SetEchoDelayFeedback(_core.params.delay_reps.value());
+    _core._engine.SetEchoDelaySendAmount(_core.params.delay_send.value());
+    //MOD//
 
-    _core.mod().set_envelope_shape(Modulator::Ref::A, _core.params.env_a_shape.value.value());
-    _core.mod().set_envelope_shape(Modulator::Ref::B, _core.params.env_b_shape.value.value());
-    _core.mod().set_envelope_length(Modulator::Ref::A, _core.params.env_a_length.value.value());
-    _core.mod().set_envelope_length(Modulator::Ref::B, _core.params.env_b_length.value.value());
+    //I/O//
+    _core._engine.Set_Input_Level(_core.params.input_level.value());
+    _core._engine.set_dj_filter(_core.params.dj.value());
+    _core._engine.SetOutputLevel(_core.params.output_level.value());
     
-    _core.mod().set_speed_norm(_core.params.lfo_rate.value.value());
-    _core.mod().set_follower_speed_norm(_core.params.follower_speed.value.value());
-
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
     _hw.midi_uart.TransmitEnqueuedMessages();
@@ -79,27 +75,6 @@ void CoreUI::process()
         last_pot_moved = 99;
     }
 
-    if (_hold_clear.process()) {
-        _hold_clear.end();
-        if(_touched.test(LFO)) {
-            _core.params.clear_modulator(ParameterManager::Type::LFO);
-        } else if(_touched.test(ENV_A)) {
-            _core.params.clear_modulator(ParameterManager::Type::ENV_A);
-        } else if(_touched.test(ENV_B)) {
-            _core.params.clear_modulator(ParameterManager::Type::ENV_B);
-        } else if(_touched.test(INPUT)) {
-            _core.params.clear_modulator(ParameterManager::Type::FOLLOWER);
-        } else if (_touched.test(PAD0)) {
-            _core.params.clear_step(0);
-        } else if (_touched.test(PAD1)) {
-            _core.params.clear_step(1);
-        } else if (_touched.test(PAD2)) {
-            _core.params.clear_step(2);
-        } else if (_touched.test(PAD3)) {
-            _core.params.clear_step(3);
-        }
-    }
-
     // The LED refresh should run at least 200Hz for temporal dithering,
     // but faster is better
     if(_led_timer.HasPassedMs(2))
@@ -113,62 +88,6 @@ void CoreUI::process()
 
 // Inputs ///////////////////////////////////
 
-int CoreUI::get_step_pad() { 
-    if(_touched.test(PAD0)) return 0;
-    else if(_touched.test(PAD1)) return 1;
-    else if(_touched.test(PAD2)) return 2;
-    else if(_touched.test(PAD3)) return 3;
-    else return -1;
-}
-
-
-void CoreUI::_process_modulator_pads(auto& param, float val) {
-
-    bool mod_LFO     = _touched.test(LFO);
-    bool mod_ENV_A   = _touched.test(ENV_A);
-    bool mod_ENV_B   = _touched.test(ENV_B);
-    bool mod_FOLLOW  = _touched.test(INPUT);
-
-    if (&param == &_core.params.env_a_length ||
-        &param == &_core.params.env_a_shape)
-    {
-        mod_ENV_A = false;
-    }
-    if (&param == &_core.params.env_b_length ||
-        &param == &_core.params.env_b_shape)
-    {
-        mod_ENV_B = false;
-    }
-    if (&param == &_core.params.lfo_rate)
-    {
-        mod_LFO = false;
-    }
-    if (&param == &_core.params.follower_speed)
-    {
-        mod_FOLLOW = false;
-    }
-    
-    // if a step pad is touched, store the value in the step instead of processing normally
-    if(get_step_pad() != -1) {
-        _core.params.store_step(get_step_pad(), param, val);
-    } else {
-        param.value.process(val, !(mod_LFO || mod_ENV_A || mod_ENV_B || mod_FOLLOW)); // only process normally if no modulator is touched
-    }
-
-    volatile float offset = val - param.value.value();
-
-    if(abs(offset) < 0.001f) {
-        offset = 0.f;
-    }
-
-    // process the attenuator values
-    param.lfo_amount.process(offset, mod_LFO);
-    param.env_a_amount.process(offset, mod_ENV_A);
-    param.env_b_amount.process(offset, mod_ENV_B);
-    param.follower_amount.process(offset, mod_FOLLOW);
-    
-}
-
 // Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
@@ -181,68 +100,62 @@ void CoreUI::_process_ui_queue()
             _moved.set(event.asPotMoved.id); // use this instead of last pot moved
             switch (event.asPotMoved.id) {
 
-                //REVERB//
-                case Hardware::CTRL_VERB_SEND: {
-                    _process_modulator_pads(_core.params.reverb_send, val);
-                    _process_modulator_pads(_core.params.follower_speed, val);
-                    _process_modulator_pads(_core.params.divider, val);
-                } break;
-                case Hardware::CTRL_VERB_DECAY: {
-                    _process_modulator_pads(_core.params.reverb_decay, val);
-                } break;
-
                 //FEEDBACK//
                 case Hardware::CTRL_FREQ:  {
-                    _process_modulator_pads(_core.params.frequency, val);
-                    _process_modulator_pads(_core.params.brightness, val);
+                    _core.params.frequency.process(val, true);
                 } break;
                 case Hardware::CTRL_BODY: {
-                    _process_modulator_pads(_core.params.body, val);
-                    _process_modulator_pads(_core.params.structure, val);
+                    _core.params.body.process(val, true);
                  } break;
                 case Hardware::CTRL_HIGH_PASS: {
-                    _process_modulator_pads(_core.params.hpf, val);
+                    _core.params.hpf.process(val, true);
                 } break;
                 case Hardware::CTRL_LOW_PASS:  {
-                    _process_modulator_pads(_core.params.lpf, val);
+                    _core.params.lpf.process(val, true);
                 } break;
                 case Hardware::CTRL_FDBACK: {
-                    _process_modulator_pads(_core.params.feedback, val);
-                    _process_modulator_pads(_core.params.damping, val);
+                    _core.params.feedback.process(val, true);
+                } break;
+
+                //REVERB//
+                case Hardware::CTRL_VERB_SEND: {
+                    _core.params.reverb_send.process(val, true);
+                } break;
+                case Hardware::CTRL_VERB_DECAY: {
+                    _core.params.reverb_decay.process(val, true);
                 } break;
 
                 //DELAY//
                 case Hardware::CTRL_DELATY_REPS: {
-                    _process_modulator_pads(_core.params.lfo_rate, val); 
+                    _core.params.delay_reps.process(val, true);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SEND: {
-                    _process_modulator_pads(_core.params.lfo_rate, val); 
+                    _core.params.delay_send.process(val, true);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SPEED: {
-                    _process_modulator_pads(_core.params.lfo_rate, val); 
+                    _core.params.delay_speed.process(val, true);
                     break;
                 }
 
                 //MOD//
                 case Hardware::CTRL_ANIMATE: {
-                    _process_modulator_pads(_core.params.dj, val); 
-                    _process_modulator_pads(_core.params.env_a_shape, val);
+                    _core.params.animate.process(val, true);
                     break;
                 }
                 case Hardware::CTRL_PUMP: {
-                    _process_modulator_pads(_core.params.env_b_shape, val); 
+                    _core.params.pump.process(val, true);
                     break;
                 }
 
                 //I/O//
                 case Hardware::CTRL_INPUT: {
-                    _process_modulator_pads(_core.params.input_level, val); 
+                    _core.params.input_level.process(val, true); 
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {
-                    _process_modulator_pads(_core.params.env_b_length, val); 
+                    _core.params.output_level.process(val, true);
                     break;
                 }
             }
@@ -279,7 +192,7 @@ void CoreUI::_process_midi()
     }
 }
 
-// Switchess ////////////////////////////////
+// Button ////////////////////////////////
 void CoreUI::_process_switches() 
 {
     bool swPush = _hw.GetSwPushState();
@@ -288,12 +201,12 @@ void CoreUI::_process_switches()
         if (_was_tapped) return;
         _was_tapped = true;
         
-        if (_touched.test(ALT)) {
-            _core.toggle_external_sync();
-        } 
-        else {
+        // if (_touched.test(ALT)) {
+        //     _core.toggle_external_sync();
+        // } 
+        // else {
             _core.tap();
-        }
+        //}
     }
     else {
         _was_tapped = false;

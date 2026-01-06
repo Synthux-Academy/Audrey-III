@@ -66,9 +66,6 @@ private:
     int get_step_pad();
     void _process_modulator_pads(auto &param, float val);
 
-    void _on_pad_touch(Hardware::Pad pad);
-    void _on_pad_release(Hardware::Pad pad);
-
     void _on_tick();
 
     float snapped_speed(const float speed);
@@ -80,8 +77,7 @@ private:
     void _draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix);
     void _draw_audrey_ledring(const float t);
     float _seconds_to_t(float seconds);
-    void _draw_value_to_ring(spotykach::ParameterManager::Parameter& param, uint16_t ctrl);
-    void _draw_value_to_LED(spotykach::ParameterManager::Parameter& param, uint16_t led, float t);
+    void _draw_value_to_ring(spotykach::MValue& param, uint16_t ctrl);
     void _draw_mvalue(MValue& m_value, int color, float additional_val = 0.0f);
     
     Hardware& _hw;
@@ -130,20 +126,7 @@ private:
 
     TimeInterval<1500/*ms*/> _pot_latency;
 
-    enum Touched: uint8_t {
-        ENV_B,
-        ENV_A,
-        ALT,
-        LFO,
-        INPUT,
-        PAD0,
-        PAD1,
-        PAD2,
-        PAD3,
-        PAD4,
-        TouchedOptions
-    };
-    std::bitset<TouchedOptions> _touched;
+
     // std::bitset<Deck::Ref::Count> _pitch_quantized;
 
     bool _clock_on;

@@ -61,7 +61,7 @@ namespace infrasonic
 
       void set_dj_filter(const float norm);
 
-      void SetEnvelope(spotykach::ADEnvelope *env) { _env = env; }
+      //void SetEnvelope(spotykach::ADEnvelope *env) { _env = env; }
       void DroneMode();
       void SetDroneMode(bool val);
 
@@ -79,8 +79,8 @@ namespace infrasonic
       void process_clock_in(const bool state);
 
       void Process(float in, float &outL, float &outR);
-      void note_on(const uint8_t note);
-      void note_off(const uint8_t note);
+      // void note_on(const uint8_t note);
+      // void note_off(const uint8_t note);
       void set_arp_on(const bool value);
       void set_latch(const bool latch);
       void set_drive(const float value); 
@@ -115,7 +115,7 @@ namespace infrasonic
       daisysp::WhiteNoise noise_;
       daisysp::DelayLine<float, kMaxFeedbackDelaySamp>* fb_delayline_[2];
       daisysp::Overdrive overdrive_[2];
-      spotykach::ADEnvelope* _env = nullptr;
+      //spotykach::ADEnvelope* _env = nullptr;
 
       using EchoDelayPtr = std::unique_ptr<EchoDelay<kMaxEchoDelaySamp>>;
       EchoDelayPtr echo_delay_[2];
