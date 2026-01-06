@@ -24,6 +24,12 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.init(sample_rate, &params, this, callback_buffer_size);
     //_engine.SetEnvelope(&_env);
 
+    _engine.set_frequency(440.0f);   // frequenza iniziale
+    _engine.set_feedback(1.0f);      // feedback iniziale
+    _engine.set_body(0.5f);          // corpo/volume
+    _engine.Set_Input_Level(1.0f);   // livello ingresso
+    _engine.SetOutputLevel(1.0f);    // livello uscita
+
     _clock.Init(2000, kPPQNExtern, kPPQN);
     //_mod.init(sample_rate, &params,  this);
 

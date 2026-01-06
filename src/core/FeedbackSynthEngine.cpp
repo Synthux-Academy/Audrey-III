@@ -349,8 +349,8 @@ void Engine::Process(float in, float &outL, float &outR) {
     // outR = (inR * (1.0f - wet_level)) + (sampR * wet_level);
 
     // ---> Output
-    outL = outL * output_level_;
-    outR = outR * output_level_;
+    outL = sampL * output_level_;
+    outR = sampR * output_level_;
     
     // Strings:
 }
