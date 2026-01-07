@@ -129,6 +129,7 @@ private:
 
     // std::bitset<Deck::Ref::Count> _pitch_quantized;
 
+    bool swPush;
     bool _clock_on;
     bool _was_tapped;
     bool _leds_loaded;

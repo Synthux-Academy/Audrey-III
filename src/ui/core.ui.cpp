@@ -151,7 +151,8 @@ void CoreUI::_process_ui_queue()
 
                 //I/O//
                 case Hardware::CTRL_INPUT: {
-                    _core.params.input_level.process(val, true); 
+                    _core.params.input_level.process(val, !swPush);
+                    _core.params.dj.process(val, swPush);
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {
@@ -195,7 +196,7 @@ void CoreUI::_process_midi()
 // Button ////////////////////////////////
 void CoreUI::_process_switches() 
 {
-    bool swPush = _hw.GetSwPushState();
+    swPush = _hw.GetSwPushState();
 
      if(swPush) {
         if (_was_tapped) return;
