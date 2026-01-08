@@ -104,34 +104,34 @@ void Hardware::Init(float sr, size_t blocksize)
     // Again this is verbose and clumsy - would normally do a loopable configuration mapping
     constexpr float kPotSmoothTime = 0.02f;
 
-    controls_[CTRL_INPUT].Init(
+    controls_[CTRL_VERB_DECAY].Init(
         seed.adc.GetMuxPtr(0, 0), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_FDBACK].Init(
         seed.adc.GetMuxPtr(0, 1), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_VERB_DECAY].Init(
+    controls_[CTRL_INPUT].Init(
         seed.adc.GetMuxPtr(0, 2), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_BODY].Init(
-        seed.adc.GetMuxPtr(0, 3), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_HIGH_PASS].Init(
-        seed.adc.GetMuxPtr(0, 4), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_VERB_SEND].Init(
-        seed.adc.GetMuxPtr(0, 5), kProcessRate, false, false, kPotSmoothTime);
+        seed.adc.GetMuxPtr(0, 3), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_FREQ].Init(
+        seed.adc.GetMuxPtr(0, 4), kProcessRate, false, false, kPotSmoothTime);
+    controls_[CTRL_BODY].Init(
+        seed.adc.GetMuxPtr(0, 5), kProcessRate, false, false, kPotSmoothTime);
+    controls_[CTRL_HIGH_PASS].Init(
         seed.adc.GetMuxPtr(0, 6), kProcessRate, false, false, kPotSmoothTime);
 
-    controls_[CTRL_PUMP].Init(
-        seed.adc.GetPtr(1), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_LOW_PASS].Init(
-        seed.adc.GetPtr(2), kProcessRate, false, false, kPotSmoothTime);
+        seed.adc.GetPtr(1), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_OUTPUT].Init(
-        seed.adc.GetPtr(3), kProcessRate, false, false, kPotSmoothTime);
+        seed.adc.GetPtr(2), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_DELAY_SPEED].Init(
-        seed.adc.GetPtr(4), kProcessRate, false, false, kPotSmoothTime);
+        seed.adc.GetPtr(3), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_DELAY_SEND].Init(
-        seed.adc.GetPtr(5), kProcessRate, false, false, kPotSmoothTime);
+        seed.adc.GetPtr(4), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_DELATY_REPS].Init(
-        seed.adc.GetPtr(6), kProcessRate, false, false, kPotSmoothTime);
+        seed.adc.GetPtr(5), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_ANIMATE].Init(
+        seed.adc.GetPtr(6), kProcessRate, false, false, kPotSmoothTime);
+    controls_[CTRL_PUMP].Init(
         seed.adc.GetPtr(7), kProcessRate, false, false, kPotSmoothTime);
 
 

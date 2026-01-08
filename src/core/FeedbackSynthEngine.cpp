@@ -107,6 +107,36 @@ void Engine::set_hpf(const float norm) {
   fb_hpf_.SetCutoff(cutoff_hz);
 }
 
+//DEALY//
+void Engine::SetEchoDelaySendAmount(const float echo_send) {
+  echo_send_ = echo_send;
+}
+
+void Engine::SetEchoDelayTime(const float echo_time) {
+  echo_delay_[0]->SetDelayTime(echo_time);
+  echo_delay_[1]->SetDelayTime(echo_time);
+}
+
+void Engine::SetEchoDelayFeedback(const float echo_fb) {
+  echo_delay_[0]->SetFeedback(echo_fb);
+  echo_delay_[1]->SetFeedback(echo_fb);
+}
+
+//REVERB//
+void Engine::set_reverb_send(const float reverb_send) {
+  reverb_send_ = reverb_send;
+}
+
+void Engine::set_reverb_decay(const float norm) { 
+  float time = daisysp::fmap(norm, 0.2f, 1.0f, daisysp::Mapping::LINEAR);
+  verb_->SetFeedback(time); 
+}
+
+//I/O//
+void Engine::SetOutputLevel(const float level) { output_level_ = daisysp::fmap(level, 0.0f, 1.0f, daisysp::Mapping::EXP); }
+
+void Engine::Set_Input_Level(const float level) { input_level_ = daisysp::fmap(level, 0.0f, 4.0f, daisysp::Mapping::EXP); }
+
 void Engine::set_dj_filter(const float norm) {
   if (norm < 0.49f) {
     float lp = norm * 2.0f;
@@ -125,35 +155,6 @@ void Engine::set_dj_filter(const float norm) {
 
 }
 
-// not used currently
-void Engine::SetEchoDelaySendAmount(const float echo_send) {
-  echo_send_ = echo_send;
-}
-
-void Engine::SetEchoDelayTime(const float echo_time) {
-  echo_delay_[0]->SetDelayTime(echo_time);
-  echo_delay_[1]->SetDelayTime(echo_time);
-}
-
-void Engine::SetEchoDelayFeedback(const float echo_fb) {
-  echo_delay_[0]->SetFeedback(echo_fb);
-  echo_delay_[1]->SetFeedback(echo_fb);
-}
-
-// Reverb send
-void Engine::set_reverb_send(const float reverb_send) {
-  reverb_send_ = reverb_send;
-}
-
-// reverb decay
-void Engine::set_reverb_decay(const float norm) { 
-  float time = daisysp::fmap(norm, 0.2f, 1.0f, daisysp::Mapping::LINEAR);
-  verb_->SetFeedback(time); 
-}
-
-void Engine::SetOutputLevel(const float level) { output_level_ = level; }
-
-void Engine::Set_Input_Level(const float level) { input_level_ = level*4; }
 
 // void Engine::set_structure(const float value) {
 //   // float mod_norm = params_->get_modulated_value(params_->structure);
@@ -327,8 +328,8 @@ void Engine::Process(float in, float &outL, float &outR) {
     //       sampL - sampL * verb_mix + verbL * verb_mix_;
     // sampL -= (sampL - verbL) * verb_mix_;
     // sampR -= (sampR - verbR) * verb_mix_;
-    sampL = (sampL + verbL)/2.0f;
-    sampR = (sampR + verbR)/2.0f;
+    sampL = 0.5f * (sampL + verbL);
+    sampR = 0.5f * (sampR + verbR);
 
     // ---> Resonator feedback
 

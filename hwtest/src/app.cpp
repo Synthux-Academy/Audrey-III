@@ -149,7 +149,6 @@ void AppImpl::Loop()
             {
                 hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOff(0, 60, 64));
             }
-            hw.SetClockOut(test_note_on);
         }
 
         // Modified libDaisy MIDI handlers require explicit call to transmit
@@ -283,6 +282,8 @@ void AppImpl::drawTestState()
     } else if(hw.GetSwPushState())
     {  
     // --- SWITCHES ---
+
+     hw.SetClockOut(test_note_on);
     
         for(uint16_t i = 0; i < Hardware::kNumLedsPerRing; i++)
         {
