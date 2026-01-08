@@ -56,6 +56,9 @@ void CoreUI::process()
     // _core._engine.SetEchoDelaySendAmount(_core.params.delay_send.value());
     //MOD//
 
+    _core._engine.set_pump_depth(_core.params.pump_depth.value());
+    _core._engine.set_pump_decay(_core.params.pump_decay.value());
+
     //I/O//
     _core._engine.set_input_level(_core.params.input_level.value());
     _core._engine.set_dj_filter(_core.params.dj.value());
@@ -146,7 +149,8 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_PUMP: {
-                    _core.params.pump.process(val, true);
+                    _core.params.pump_depth.process(val, !swPush);
+                    _core.params.pump_decay.process(val, !swPush);
                     break;
                 }
 

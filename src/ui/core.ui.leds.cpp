@@ -186,7 +186,7 @@ void CoreUI::_draw_leds()
     _draw_value_to_ring(_core.params.delay_reps, Hardware::CTRL_DELATY_REPS);
     //MOD//
     _draw_value_to_ring(_core.params.animate, Hardware::CTRL_ANIMATE);
-    _draw_value_to_ring(_core.params.pump, Hardware::CTRL_PUMP);
+    _draw_value_to_ring(_core.params.pump_decay, Hardware::CTRL_PUMP);
     //I/O//
     _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_INPUT);
     _draw_value_to_ring(_core.params.output_level, Hardware::CTRL_OUTPUT);

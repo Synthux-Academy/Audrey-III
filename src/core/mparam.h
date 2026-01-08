@@ -32,8 +32,9 @@ namespace spotykach
 
         //MOD//
         MValue animate;
-        MValue pump;
-
+        MValue pump_depth;
+        MValue pump_decay;
+        
         //I/O//
         MValue input_level;
         MValue dj;

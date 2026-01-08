@@ -132,6 +132,17 @@ void Engine::set_reverb_decay(const float norm) {
   verb_->SetFeedback(time); 
 }
 
+//MOD//
+
+void Engine::set_pump_decay(const float decay) {
+  _envelope.set_decay(decay);
+}
+
+void Engine::set_pump_depth(const float depth) {
+  pump_depth_ = depth;
+}
+
+
 //I/O//
 void Engine::set_output_level(const float level) { output_level_ = daisysp::fmap(level, 0.0f, 1.0f, daisysp::Mapping::EXP); }
 
@@ -351,9 +362,9 @@ void Engine::Process(float in, float &outL, float &outR) {
     // outR = (inR * (1.0f - wet_level)) + (sampR * wet_level);
 
     // ---> Output
-    outL = sampL * output_level_ * (envelope);
-    outR = sampR * output_level_ * (envelope);
-    
+    outL = sampL * (output_level_ - (1.0f - envelope * pump_depth_));
+    outR = sampR * (output_level_ - (1.0f - envelope * pump_depth_));
+
     // Strings:
 }
 
