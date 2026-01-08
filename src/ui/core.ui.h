@@ -60,6 +60,7 @@ private:
     static constexpr int kEnvAColor     = 0x00ff00;
     static constexpr int kFollowerColor = 0x00e1ff;
 
+    void _process_gate_in();
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();

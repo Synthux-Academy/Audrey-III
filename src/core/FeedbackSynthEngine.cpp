@@ -76,7 +76,7 @@ void Engine::init(const float sample_rate, ParameterManager *params, spotykach::
 
 // Frequency
 void Engine::set_frequency(const float norm) {
-  const float nn = daisysp::fmap(norm, 16.0f, 88.0f, daisysp::Mapping::LINEAR);
+  const float nn = daisysp::fmap(norm, 16.0f, 72.0f, daisysp::Mapping::LINEAR);
   const auto freq = mtof(nn);
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
@@ -362,8 +362,8 @@ void Engine::Process(float in, float &outL, float &outR) {
     // outR = (inR * (1.0f - wet_level)) + (sampR * wet_level);
 
     // ---> Output
-    outL = sampL * (output_level_ - (1.0f - envelope * pump_depth_));
-    outR = sampR * (output_level_ - (1.0f - envelope * pump_depth_));
+    outL = sampL * (output_level_);
+    outR = sampR * (output_level_ );
 
     // Strings:
 }

@@ -42,18 +42,18 @@ void CoreUI::process()
     _process_switches();
 
     //FEEDBACK//
-    // _core._engine.set_frequency(_core.params.frequency.value());
-    // _core._engine.set_feedback(_core.params.feedback.value());
-    // _core._engine.set_body(_core.params.body.value());
-    // _core._engine.set_lpf(_core.params.lpf.value());
-    // _core._engine.set_hpf(_core.params.hpf.value());
+    _core._engine.set_frequency(_core.params.frequency.value());
+    _core._engine.set_feedback(_core.params.feedback.value());
+    _core._engine.set_body(_core.params.body.value());
+    _core._engine.set_lpf(_core.params.lpf.value());
+    _core._engine.set_hpf(_core.params.hpf.value());
     //REVERB//
-    // _core._engine.set_reverb_send(_core.params.reverb_send.value());
-    // _core._engine.set_reverb_decay(_core.params.reverb_decay.value());
+    _core._engine.set_reverb_send(_core.params.reverb_send.value());
+    _core._engine.set_reverb_decay(_core.params.reverb_decay.value());
     //DELAY//
-    // _core._engine.SetEchoDelayTime(_core.params.delay_speed.value());
-    // _core._engine.SetEchoDelayFeedback(_core.params.delay_reps.value());
-    // _core._engine.SetEchoDelaySendAmount(_core.params.delay_send.value());
+    _core._engine.set_delay_speed(_core.params.delay_speed.value());
+    _core._engine.set_delay_reps(_core.params.delay_reps.value());
+    _core._engine.set_delay_send(_core.params.delay_send.value());
     //MOD//
 
     _core._engine.set_pump_depth(_core.params.pump_depth.value());
@@ -62,7 +62,7 @@ void CoreUI::process()
     //I/O//
     _core._engine.set_input_level(_core.params.input_level.value());
     _core._engine.set_dj_filter(_core.params.dj.value());
-    // _core._engine.SetOutputLevel(_core.params.output_level.value());
+    _core._engine.set_output_level(_core.params.output_level.value());
     
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
@@ -92,6 +92,14 @@ void CoreUI::process()
 
 // Inputs ///////////////////////////////////
 
+// Gate /////////////////////////////////////
+void CoreUI::_process_gate_in()
+{ 
+    if(_hw.GetClockInputState()){
+        _core._engine.trigger_envelope();
+    }
+}
+
 // Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
@@ -106,40 +114,40 @@ void CoreUI::_process_ui_queue()
 
                 //FEEDBACK//
                 case Hardware::CTRL_FREQ:  {
-                    _core._engine.set_frequency(val);
+                    _core.params.frequency.process(val, true);
                 } break;
                 case Hardware::CTRL_BODY: {
-                    _core._engine.set_body(val);
+                    _core.params.body.process(val, true);
                  } break;
                 case Hardware::CTRL_HIGH_PASS: {
-                    _core._engine.set_hpf(val);
+                    _core.params.hpf.process(val, true);
                 } break;
                 case Hardware::CTRL_LOW_PASS:  {
-                    _core._engine.set_lpf(val);
+                   _core.params.lpf.process(val, true);
                 } break;
                 case Hardware::CTRL_FDBACK: {
-                    _core._engine.set_feedback(val);
+                    _core.params.feedback.process(val, true);
                 } break;
 
                 //REVERB//
                 case Hardware::CTRL_VERB_SEND: {
-                    _core._engine.set_reverb_send(val);
+                    _core.params.reverb_send.process(val, true);
                 } break;
                 case Hardware::CTRL_VERB_DECAY: {
-                    _core._engine.set_reverb_decay(val);
+                    _core.params.reverb_decay.process(val, true);
                 } break;
 
                 //DELAY//
                 case Hardware::CTRL_DELATY_REPS: {
-                    _core._engine.set_delay_reps(val);
+                    _core.params.delay_reps.process(val, true);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SEND: {
-                    _core._engine.set_delay_send(val);
+                    _core.params.delay_send.process(val, true);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SPEED: {
-                    _core._engine.set_delay_speed(val);
+                    _core.params.delay_speed.process(val, true);
                     break;
                 }
 
@@ -150,7 +158,7 @@ void CoreUI::_process_ui_queue()
                 }
                 case Hardware::CTRL_PUMP: {
                     _core.params.pump_depth.process(val, !swPush);
-                    _core.params.pump_decay.process(val, !swPush);
+                    _core.params.pump_decay.process(val, swPush);
                     break;
                 }
 
@@ -161,7 +169,7 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {
-                    _core._engine.set_output_level(val);
+                    _core.params.output_level.process(val, true);
                     break;
                 }
             }

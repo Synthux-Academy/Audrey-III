@@ -63,6 +63,7 @@ namespace infrasonic
 
       void set_pump_depth(const float depth);
       void set_pump_decay(const float speed);
+      void trigger_envelope() { _envelope.trigger(); }
 
       //void SetEnvelope(spotykach::ADEnvelope *env) { _env = env; }
       void DroneMode();
