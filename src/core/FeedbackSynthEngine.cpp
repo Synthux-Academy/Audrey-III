@@ -36,7 +36,7 @@ void Engine::init(const float sample_rate, ParameterManager *params, spotykach::
     fb_delayline_[i] = SDRAM::allocate<DelayLine<float, kMaxFeedbackDelaySamp>>();
     fb_delayline_[i]->Init();
 
-       echo_delay_[i]->Init(sample_rate);
+    echo_delay_[i]->Init(sample_rate);
     echo_delay_[i]->SetDelayTime(5.0f, true);
     echo_delay_[i]->SetFeedback(0.5f);
     echo_delay_[i]->SetLagTime(0.5f);
@@ -108,16 +108,16 @@ void Engine::set_hpf(const float norm) {
 }
 
 //DEALY//
-void Engine::SetEchoDelaySendAmount(const float echo_send) {
+void Engine::set_delay_send(const float echo_send) {
   echo_send_ = echo_send;
 }
 
-void Engine::SetEchoDelayTime(const float echo_time) {
+void Engine::set_delay_speed(const float echo_time) {
   echo_delay_[0]->SetDelayTime(echo_time);
   echo_delay_[1]->SetDelayTime(echo_time);
 }
 
-void Engine::SetEchoDelayFeedback(const float echo_fb) {
+void Engine::set_delay_reps(const float echo_fb) {
   echo_delay_[0]->SetFeedback(echo_fb);
   echo_delay_[1]->SetFeedback(echo_fb);
 }
@@ -133,9 +133,9 @@ void Engine::set_reverb_decay(const float norm) {
 }
 
 //I/O//
-void Engine::SetOutputLevel(const float level) { output_level_ = daisysp::fmap(level, 0.0f, 1.0f, daisysp::Mapping::EXP); }
+void Engine::set_output_level(const float level) { output_level_ = daisysp::fmap(level, 0.0f, 1.0f, daisysp::Mapping::EXP); }
 
-void Engine::Set_Input_Level(const float level) { input_level_ = daisysp::fmap(level, 0.0f, 4.0f, daisysp::Mapping::EXP); }
+void Engine::set_input_level(const float level) { input_level_ = daisysp::fmap(level, 0.0f, 4.0f, daisysp::Mapping::EXP); }
 
 void Engine::set_dj_filter(const float norm) {
   if (norm < 0.49f) {
@@ -269,7 +269,7 @@ void Engine::tick()
   if(_divider > 60)  return;
 
   if(count % _divider == 0) {
-    _osc.SetAccent(count % (_divider/3) == 0);
+    // _osc.SetAccent(count % (_divider/3) == 0);
     // note_on(1);
     count = 0;
   } else {
@@ -283,6 +283,7 @@ void Engine::tick()
 // _engine.Process(in_a[1], out_a[0], out_a[1]);
 void Engine::Process(float in, float &outL, float &outR) {
     // process all modulators
+    float envelope = _envelope.process(1.0f);
 
     // --- Update audio-rate-smoothed control params ---
 
@@ -350,8 +351,8 @@ void Engine::Process(float in, float &outL, float &outR) {
     // outR = (inR * (1.0f - wet_level)) + (sampR * wet_level);
 
     // ---> Output
-    outL = sampL * output_level_;
-    outR = sampR * output_level_;
+    outL = sampL * output_level_ * (envelope);
+    outR = sampR * output_level_ * (envelope);
     
     // Strings:
 }

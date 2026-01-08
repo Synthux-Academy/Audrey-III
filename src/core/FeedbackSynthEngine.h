@@ -7,7 +7,7 @@
 #include "biquad.h"
 #include "KarplusString.h"
 #include "mparam.h"
-#include "modulator.h"
+#include "adenv.h"
 #include "scale.h"
 #include "trigger.h"
 #include "synclock.h"
@@ -47,19 +47,22 @@ namespace infrasonic
       void set_lpf(const float norm);
       void set_hpf(const float norm);
 
-      void SetEchoDelayTime(const float echo_time);
-      void SetEchoDelayFeedback(const float echo_fb);
-      void SetEchoDelaySendAmount(const float echo_send);
+      void set_delay_speed(const float echo_time);
+      void set_delay_reps(const float echo_fb);
+      void set_delay_send(const float echo_send);
 
       void set_reverb_mix(const float mix);
       void set_reverb_decay(const float time);
       void set_reverb_send(const float send);
 
-      void SetOutputLevel(const float level);
-      void Set_Input_Level(const float level);
-      void SetWetLevel(const float level);
+      void set_output_level(const float level);
+      void set_input_level(const float level);
+      void set_wet_level(const float level);
 
       void set_dj_filter(const float norm);
+
+      void set_pump_depth(const float depth);
+      void set_pump_decay(const float speed);
 
       //void SetEnvelope(spotykach::ADEnvelope *env) { _env = env; }
       void DroneMode();
@@ -155,6 +158,7 @@ namespace infrasonic
       SynClock             _clock;
       Trigger<kPPQN>       _trigger;
       Scale                _scale;
+      ADEnvelope           _envelope;
 
       std::default_random_engine _rand_engine;
       std::uniform_int_distribution<uint8_t> _dice{0, 100};            

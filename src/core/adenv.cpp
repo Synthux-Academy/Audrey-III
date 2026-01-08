@@ -16,59 +16,76 @@ ADEnvelope::ADEnvelope():
   _t_decay(0.f),
   _smooth_shape(false)
 {
-  _make_shape();
+   set_decay(0.1f);
 }
 
-void ADEnvelope::set_length(float norm) {
+void ADEnvelope::set_decay(float norm) {
+    _t_attack = 0.001f;
     norm = std::clamp(norm, 0.f, 1.f);
-    const float min_s = 0.05f;
-    const float max_s = 60.0f;
+    const float min_s = 0.005f;
+    const float max_s = 40.0f;
     const float sample_rate = 48000.f;
     float seconds = min_s * powf(max_s - min_s, norm);
-    float new_len = seconds * sample_rate;
+    float new_decay = seconds * sample_rate;
 
-    if (std::abs(new_len - _length) > 1.0f) {
-        _length = new_len;
-        _make_shape();
+    if (std::abs(new_decay - _t_decay) > 1.0f) {
+        _t_decay = new_decay;
+        _t_attack_kof = 1.f / _t_attack;
+        _t_decay_kof = 1.f / _t_decay;
         _smooth_shape = true;
     }
 }
 
-void ADEnvelope::set_shape(float shape) { 
-    if (std::abs(shape - _shape) > 0.02) {
-        if (shape < 0.02) shape = 0.f;
-        if (shape > 0.98) shape = 1.f;
-        _shape = shape;
-        _make_shape();
-        _smooth_shape = true;
-    }
-}
+// void ADEnvelope::set_length(float norm) {
+//     norm = std::clamp(norm, 0.f, 1.f);
+//     const float min_s = 0.05f;
+//     const float max_s = 60.0f;
+//     const float sample_rate = 48000.f;
+//     float seconds = min_s * powf(max_s - min_s, norm);
+//     float new_len = seconds * sample_rate;
+
+//     if (std::abs(new_len - _length) > 1.0f) {
+//         _length = new_len;
+//         _make_shape();
+//         _smooth_shape = true;
+//     }
+// }
+
+// void ADEnvelope::set_shape(float shape) { 
+//     if (std::abs(shape - _shape) > 0.02) {
+//         if (shape < 0.02) shape = 0.f;
+//         if (shape > 0.98) shape = 1.f;
+//         _shape = shape;
+//         _make_shape();
+//         _smooth_shape = true;
+//     }
+// }
 
 void ADEnvelope::set_loop(bool loop) {
     _loop = loop;
 }
 
-void ADEnvelope::_make_shape() {
-    if (_shape < 0.33) {
-        _t_attack = 0.f;
-        _t_decay = 3.f * _length * _shape;
-    }
-    else if (_shape >= 0.33 && _shape < 0.66) {
-        auto shape = 1.5f * (_shape - 0.33f);
-        _t_attack = _length * shape;
-        _t_decay = _length * (1.f - shape);
-    } else if (_shape >= 0.66 && _shape < 0.99f) {
-         auto shape = 1.5f * (_shape - 0.66f);
-         _t_attack = _length * (0.5 + shape);
-         _t_decay = _length * (0.5f - shape);
-    }
-    else {
-        _t_decay = 0.f;
-        _t_attack = _length;
-    }
-    _t_attack_kof = 1.f / _t_attack;
-    _t_decay_kof = 1.f / _t_decay;
-}
+// void ADEnvelope::_make_shape() {
+//     if (_shape < 0.33) {
+//         _t_attack = 0.f;
+//         _t_decay = 3.f * _length * _shape;
+//     }
+//     else if (_shape >= 0.33 && _shape < 0.66) {
+//         auto shape = 1.5f * (_shape - 0.33f);
+//         _t_attack = _length * shape;
+//         _t_decay = _length * (1.f - shape);
+//     } else if (_shape >= 0.66 && _shape < 0.99f) {
+//          auto shape = 1.5f * (_shape - 0.66f);
+//          _t_attack = _length * (0.5 + shape);
+//          _t_decay = _length * (0.5f - shape);
+//     }
+//     else {
+//         _t_decay = 0.f;
+//         _t_attack = _length;
+//     }
+//     _t_attack_kof = 1.f / _t_attack;
+//     _t_decay_kof = 1.f / _t_decay;
+// }
 
 void ADEnvelope::trigger() {
     _state = State::Attack;
@@ -106,8 +123,7 @@ float ADEnvelope::process(const float increment) {
         }
     } else if (_state == State::Decay) {
         if (_t_decay > 0.f && _phase < _t_decay) {
-            float norm = _phase * _t_decay_kof;
-            _target_out = _release_start * (1.f - _s_curve(norm));
+            _target_out = _release_start * (1.f - _s_curve(_phase * _t_decay_kof));
             _phase += increment;
         } else {
             _target_out = 0.f;

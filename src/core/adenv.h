@@ -17,6 +17,8 @@ public:
 
   void set_shape(float);
 
+  void set_decay(float norm);
+
   void set_loop(bool loop);
   bool get_loop() { return _loop; };
 
