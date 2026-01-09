@@ -5,27 +5,27 @@
 using namespace spotykach;
 
 ADEnvelope::ADEnvelope():  
-  _length(48000.f),
+  _length(0.f),
   _shape(0.f),
   _state(State::Idle),
   _out(0.f),
   _target_out(0.f),
   _t_attack_kof(0.f),
   _t_decay_kof(0.f),
-  _t_attack(0.f),
-  _t_decay(0.f),
+  _t_attack(0.1f),
+  _t_decay(48000.f),
   _smooth_shape(false)
 {
-   set_decay(0.1f);
+   set_decay(0.5f);
 }
 
 void ADEnvelope::set_decay(float norm) {
-    _t_attack = 0.001f;
     norm = std::clamp(norm, 0.f, 1.f);
     const float min_s = 0.005f;
-    const float max_s = 40.0f;
+    const float max_s = 10.0f;
     const float sample_rate = 48000.f;
-    float seconds = min_s * powf(max_s - min_s, norm);
+    _t_attack = 0.02f * sample_rate;
+    float seconds = min_s * powf(max_s/min_s, norm);
     float new_decay = seconds * sample_rate;
 
     if (std::abs(new_decay - _t_decay) > 1.0f) {
@@ -88,9 +88,16 @@ void ADEnvelope::set_loop(bool loop) {
 // }
 
 void ADEnvelope::trigger() {
-    _state = State::Attack;
-    _phase = 0.f;
-    _smooth_shape = false;
+    if (_state != State::Decay){
+        _state = State::Attack;
+        _phase = 0.f;
+        _smooth_shape = false;
+    } else {
+        _state = State::Retrigger;
+        _phase = 0.f;
+        _release_start = _out;
+        _smooth_shape = false;
+    }
 }
 
 void ADEnvelope::release() {
@@ -114,12 +121,9 @@ float ADEnvelope::process(const float increment) {
             _phase += increment;
         } else {
             _target_out = 1.f;
-            if (_loop == false){
-            } else{
-                _state = State::Decay;
-                _phase = 0.f;
-                _release_start = 1.f;
-            }
+            _state = State::Decay;
+            _phase = 0.f;
+            _release_start = 1.f;
         }
     } else if (_state == State::Decay) {
         if (_t_decay > 0.f && _phase < _t_decay) {
@@ -127,13 +131,19 @@ float ADEnvelope::process(const float increment) {
             _phase += increment;
         } else {
             _target_out = 0.f;
-            if (_loop == false){
-                _state = State::Idle;
-            } else {
-                trigger();
-            }
+            _state = State::Idle;
         }   
-}
+    } else if (_state == State::Retrigger) {
+        if (_t_attack > 0.f && _phase < _t_attack) {
+            _target_out = _release_start * (1.f - _s_curve(_phase * _t_attack_kof));
+            _phase += increment;
+        } else {
+            _target_out = 0.f;
+            _state = State::Attack;
+            _phase = 0.f;
+        }
+
+    }
 
     if (_smooth_shape && std::abs(_target_out - _out) > 0.02f) {
         _out += (_target_out - _out) * 0.005208333333f; //4ms //0.002083333333f; //10ms

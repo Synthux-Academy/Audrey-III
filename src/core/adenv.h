@@ -67,7 +67,7 @@ private:
     return a / (a + b);
   }
 
-  enum class State { Idle, Attack, Decay };
+  enum class State { Idle, Attack, Decay, Retrigger };
 
   float _length;
   float _shape;
