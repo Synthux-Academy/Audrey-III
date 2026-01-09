@@ -164,7 +164,7 @@ void CoreUI::_draw_leds()
     _ring.set_hex_color(0xffffff);
     _ring.set_brightness(.5f);
 
-    if( last_pot_moved > Hardware::CTRL_LAST) {
+    if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
         _draw_audrey_ledring(t);
     }
 
@@ -172,24 +172,30 @@ void CoreUI::_draw_leds()
 
     // Show the parameter values
     //FEEDBACK//
-    _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
-    _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
-    _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
-    _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
-    _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
+    // _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
+    // _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
+    // _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
+    // _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
+    // _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
     //REVERB//
-    _draw_value_to_ring(_core.params.reverb_send, Hardware::CTRL_VERB_SEND);
-    _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
+    // _draw_value_to_ring(_core.params.reverb_send, Hardware::CTRL_VERB_SEND);
+    // _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
     //DELAY//
-    _draw_value_to_ring(_core.params.delay_speed, Hardware::CTRL_DELAY_SPEED);
-    _draw_value_to_ring(_core.params.delay_send, Hardware::CTRL_DELAY_SEND);
-    _draw_value_to_ring(_core.params.delay_reps, Hardware::CTRL_DELATY_REPS);
+    // _draw_value_to_ring(_core.params.delay_speed, Hardware::CTRL_DELAY_SPEED);
+    // _draw_value_to_ring(_core.params.delay_send, Hardware::CTRL_DELAY_SEND);
+    // _draw_value_to_ring(_core.params.delay_reps, Hardware::CTRL_DELATY_REPS);
     //MOD//
-    _draw_value_to_ring(_core.params.animate, Hardware::CTRL_ANIMATE);
-    _draw_value_to_ring(_core.params.pump_decay, Hardware::CTRL_PUMP);
+    // _draw_value_to_ring(_core.params.animate, Hardware::CTRL_ANIMATE);
+    if(!swPush) {
+        _draw_value_to_ring(_core.params.pump_depth, Hardware::CTRL_PUMP);
+        _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_INPUT);
+    } else if (swPush) {
+        _draw_value_to_ring(_core.params.pump_decay, Hardware::CTRL_PUMP);
+        _draw_value_to_ring(_core.params.dj, Hardware::CTRL_INPUT);
+    }
     //I/O//
-    _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_INPUT);
-    _draw_value_to_ring(_core.params.output_level, Hardware::CTRL_OUTPUT);
+    
+    // _draw_value_to_ring(_core.params.output_level, Hardware::CTRL_OUTPUT);
     
     _ring.apply(_hw, Hardware::LED_RING_A);
     

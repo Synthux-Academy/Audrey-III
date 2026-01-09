@@ -18,6 +18,75 @@ _leds_loaded   { false }
 void CoreUI::init() {
     _hw.StartAdcs();
 
+    for (int i = 0; i < Hardware::kNumAnalogControls; i++)
+    {
+        float val = _hw.GetPotValue(i);
+
+        switch (i)
+        {
+            // FEEDBACK
+            case Hardware::CTRL_FREQ:
+                _core._engine.set_frequency(val);
+                break;
+
+            case Hardware::CTRL_BODY:
+                _core._engine.set_body(val);
+                break;
+
+            case Hardware::CTRL_HIGH_PASS:
+                _core._engine.set_hpf(val);
+                break;
+
+            case Hardware::CTRL_LOW_PASS:
+                _core._engine.set_lpf(val);
+                break;
+
+            case Hardware::CTRL_FDBACK:
+                _core._engine.set_feedback(val);
+                break;
+
+            // REVERB
+            case Hardware::CTRL_VERB_SEND:
+                _core._engine.set_reverb_send(val);
+                break;
+
+            case Hardware::CTRL_VERB_DECAY:
+                _core._engine.set_reverb_decay(val);
+                break;
+
+            // DELAY
+            case Hardware::CTRL_DELATY_REPS:
+                _core._engine.set_delay_reps(val);
+                break;
+
+            case Hardware::CTRL_DELAY_SEND:
+                _core._engine.set_delay_send(val);
+                break;
+
+            case Hardware::CTRL_DELAY_SPEED:
+                _core._engine.set_delay_speed(val);
+                break;
+
+            // MOD (parametri core)
+            case Hardware::CTRL_ANIMATE:
+                _core.params.animate.process(val,true);
+                break;
+
+            case Hardware::CTRL_PUMP:
+                _core.params.pump_depth.process(val,true);
+                break;
+
+            // I/O
+            case Hardware::CTRL_INPUT:
+                _core.params.input_level.process(val,true);
+                break;
+
+            case Hardware::CTRL_OUTPUT:
+                _core._engine.set_output_level(val);
+                break;
+        }
+    }
+
     _led_timer.Init();
     _startup_timer.Init();
 
