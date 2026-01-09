@@ -96,7 +96,7 @@ void CoreUI::process()
 void CoreUI::_process_gate_in()
 { 
     if(_hw.GetClockInputState()){
-        _core._engine.trigger_envelope();
+        
     }
 }
 
@@ -214,6 +214,7 @@ void CoreUI::_process_switches()
      if(swPush) {
         if (_was_tapped) return;
         _was_tapped = true;
+        _core._engine.trigger_envelope();
         
         // if (_touched.test(ALT)) {
         //     _core.toggle_external_sync();

@@ -144,7 +144,7 @@ void Engine::set_pump_depth(const float depth) {
 
 
 //I/O//
-void Engine::set_output_level(const float level) { output_level_ = daisysp::fmap(level, 0.0f, 1.0f, daisysp::Mapping::EXP); }
+void Engine::set_output_level(const float level) { output_level_target_ = daisysp::fmap(level, 0.0f, 1.0f, daisysp::Mapping::EXP); }
 
 void Engine::set_input_level(const float level) { input_level_ = daisysp::fmap(level, 0.0f, 4.0f, daisysp::Mapping::EXP); }
 
@@ -299,6 +299,7 @@ void Engine::Process(float in, float &outL, float &outR) {
     // --- Update audio-rate-smoothed control params ---
 
     fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
+    fonepole(output_level_, output_level_target_, onepole_coef(0.01f, sample_rate_));
 
     // --- Process Samples ---
 
@@ -362,8 +363,8 @@ void Engine::Process(float in, float &outL, float &outR) {
     // outR = (inR * (1.0f - wet_level)) + (sampR * wet_level);
 
     // ---> Output
-    outL = sampL * (output_level_);
-    outR = sampR * (output_level_ );
+    outL = sampL * output_level_ * (1.0f - (envelope * pump_depth_));
+    outR = sampR * output_level_ * (1.0f - (envelope * pump_depth_));
 
     // Strings:
 }

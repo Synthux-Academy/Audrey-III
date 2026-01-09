@@ -103,6 +103,7 @@ namespace infrasonic
       float verb_mix_ = 0.0f;
       float pump_depth_ = 0.0f;
       float output_level_ = 1.0f;
+      float output_level_target_ = 1.0f;
       float wet_level = 1.0f;
       float input_level_ = 1.0f;
       float reverb_send_ = 0.f;
