@@ -69,6 +69,9 @@ void Engine::init(const float sample_rate, ParameterManager *params, spotykach::
   in_hpf_.SetQ(0.9f);
   in_hpf_.SetCutoff(250.0f);
 
+  _animator.Init(sample_rate);
+  _animator.SetRate(0.01f);
+
   // // strings
   // _osc.Init(sample_rate);
   // _osc.SetSustain(false);
@@ -91,20 +94,17 @@ void Engine::set_feedback(const float norm) {
 
 // body
 void Engine::set_body(const float norm) {
-  float delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
-  fb_delay_samp_target_ = DSY_CLAMP(delay_s * sample_rate_, 1.0f, static_cast<float>(kMaxFeedbackDelaySamp - 1));
+  delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
 }
 
 // LPF
 void Engine::set_lpf(const float norm) {
-  float cutoff_hz = daisysp::fmap(norm, 100.0f, 18000.0f, daisysp::Mapping::LOG);
-  fb_lpf_.SetCutoff(cutoff_hz);
+  LP_cutoff_hz = daisysp::fmap(norm, 100.0f, 18000.0f, daisysp::Mapping::LOG);
 }
 
 // HPF
 void Engine::set_hpf(const float norm) {
-  float cutoff_hz = daisysp::fmap(norm, 10.0f, 4000.0f, daisysp::Mapping::LOG);
-  fb_hpf_.SetCutoff(cutoff_hz);
+  HP_cutoff_hz = daisysp::fmap(norm, 10.0f, 4000.0f, daisysp::Mapping::LOG);
 }
 
 //DEALY//
@@ -140,6 +140,43 @@ void Engine::set_pump_decay(const float decay) {
 
 void Engine::set_pump_depth(const float depth) {
   pump_depth_ = depth;
+}
+
+void Engine::set_trigger_source(const bool external) {
+  ext_trigger = external;
+}
+
+void Engine::set_animate(const float value) {
+  
+  //Body//
+  animator_body_depth_ = value * 0.03f;
+
+  //LP/HP//
+  if(value >= 0.2f) {
+      float filt_val = (value - 0.2f) / 0.8f;
+      animator_LP_depth_ = daisysp::fmap(filt_val, 0.0f, 400.0f, daisysp::Mapping::LOG);
+      animator_HP_depth_ = daisysp::fmap(filt_val, 0.0f, 400.0f, daisysp::Mapping::LOG);
+  } else {
+      animator_LP_depth_ = 0.f;
+      animator_HP_depth_ = 0.f;
+  }
+
+  //Correlation//
+  if(value >= 0.4f) {
+      float corr_val = std::clamp(1.f - ((value - 0.4f) / 0.6f), 0.f, 1.f);
+      _animator.SetCorrelation(corr_val);
+  } else {
+      _animator.SetCorrelation(1.f);
+  }
+
+  //Rate//
+  if(value >= 0.2f) {
+      float rate_val = (value - 0.2f) / 0.8f;
+      rate_val = daisysp::fmap(rate_val, 0.01f, 0.03f, daisysp::Mapping::EXP);
+      _animator.SetRate(rate_val);
+  } else {
+      _animator.SetRate(0.01f);
+  }
 }
 
 
@@ -277,17 +314,20 @@ void Engine::process_clock_in(const bool state) {
 
 void Engine::tick()
 {
+  bool trigger = _trigger.Tick();
+
   if(_divider > 60)  return;
 
-  if(count % _divider == 0) {
-    // _osc.SetAccent(count % (_divider/3) == 0);
-    // note_on(1);
+  if (!ext_trigger){
+  if(trigger) {
+    count++;
+    trigger = false;
+    if (count % _divider == 0){
+    _envelope.trigger();
     count = 0;
-  } else {
-    // note_off(1);
+      }
+    }
   }
-  count++;
-  // if (_trigger.Tick() && _pattern.Tick()) _arp.Trigger();
 }
 
 
@@ -295,6 +335,12 @@ void Engine::tick()
 void Engine::Process(float in, float &outL, float &outR) {
     // process all modulators
     float envelope = _envelope.process(1.0f);
+    _animator.Process();
+
+    fb_delay_samp_target_ = DSY_CLAMP((delay_s + (_animator.GetOut(0)*animator_body_depth_)) * sample_rate_, 1.0f, static_cast<float>(kMaxFeedbackDelaySamp - 1));
+    fb_hpf_.SetCutoff(DSY_CLAMP(HP_cutoff_hz + (_animator.GetOut(1)*animator_HP_depth_), 10.0f, 4000.0f));
+    fb_lpf_.SetCutoff(DSY_CLAMP(LP_cutoff_hz + (_animator.GetOut(2)*animator_LP_depth_), 100.0f, 18000.0f));
+
 
     // --- Update audio-rate-smoothed control params ---
 

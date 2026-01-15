@@ -8,6 +8,7 @@
 #include "KarplusString.h"
 #include "mparam.h"
 #include "adenv.h"
+#include "animate.h"
 #include "scale.h"
 #include "trigger.h"
 #include "synclock.h"
@@ -51,7 +52,6 @@ namespace infrasonic
       void set_delay_reps(const float echo_fb);
       void set_delay_send(const float echo_send);
 
-      void set_reverb_mix(const float mix);
       void set_reverb_decay(const float time);
       void set_reverb_send(const float send);
 
@@ -64,30 +64,33 @@ namespace infrasonic
       void set_pump_depth(const float depth);
       void set_pump_decay(const float speed);
       void trigger_envelope() { _envelope.trigger(); }
+      void set_trigger_source(const bool external);
+
+      void set_animate(const float value);
 
       //void SetEnvelope(spotykach::ADEnvelope *env) { _env = env; }
-      void DroneMode();
-      void SetDroneMode(bool val);
+      // void DroneMode();
+      // void SetDroneMode(bool val);
 
-      // from strings
-      void set_brightness(const float value);
+      // // from strings
+      // void set_brightness(const float value);
 
-      void set_structure(const float value);
+      // void set_structure(const float value);
 
-      void set_damping(const float value);
+      // void set_damping(const float value);
 
-      void single_note(float freq, float amp);
-      void single_note_off(uint8_t note);
-      void set_mult(const float value);
+      // void single_note(float freq, float amp);
+      // void single_note_off(uint8_t note);
+      // void set_mult(const float value);
       void reset();
       void process_clock_in(const bool state);
 
       void Process(float in, float &outL, float &outR);
       // void note_on(const uint8_t note);
       // void note_off(const uint8_t note);
-      void set_arp_on(const bool value);
-      void set_latch(const bool latch);
-      void set_drive(const float value); 
+      // void set_arp_on(const bool value);
+      // void set_latch(const bool latch);
+      // void set_drive(const float value); 
       void set_divider(const float value) ;
       void tick();
 
@@ -110,12 +113,19 @@ namespace infrasonic
       float cutoff_hz_lp = 18000.0f;
       float cutoff_hz_hp = 10.0f;
       bool drone = true;
+      bool ext_trigger = false;
+      float delay_s = 0.05f;
+      float LP_cutoff_hz = 18000.0f;
+      float HP_cutoff_hz = 250.0f;
+      float animator_LP_depth_ = 0.0f;
+      float animator_HP_depth_ = 0.0f;
+      float animator_body_depth_ = 0.0f;
 
       float fb_delay_smooth_coef_;
       float fb_delay_samp_ = 1000.f;
       float fb_delay_samp_target_ = 64.f;
       float _freq_mult;
-      int _divider;
+      int _divider = 4;
       int count = 0;
       infrasonic::KarplusString strings_[2];
       daisysp::WhiteNoise noise_;
@@ -144,14 +154,14 @@ namespace infrasonic
       ParameterManager *params_ = nullptr;
       spotykach::Core *core_ = nullptr;
 
-      float _calc_modulated_params(auto &param);
+      // float _calc_modulated_params(auto &param);
 
-      void _on_clock_tick();
-      void _on_arp_note_on(uint8_t num, uint8_t vel);
-      void _on_arp_note_off(uint8_t num);
+      // void _on_clock_tick();
+      // void _on_arp_note_on(uint8_t num, uint8_t vel);
+      // void _on_arp_note_off(uint8_t num);
 
-      void _humanize_string();
-      float _humanized_note(uint8_t note);
+      // void _humanize_string();
+      // float _humanized_note(uint8_t note);
 
       static constexpr uint8_t kPPQN = 48;
       static constexpr uint8_t kPPQNExtern = 24;
@@ -162,6 +172,7 @@ namespace infrasonic
       Trigger<kPPQN>       _trigger;
       Scale                _scale;
       ADEnvelope           _envelope;
+      Animate              _animator;
 
       std::default_random_engine _rand_engine;
       std::uniform_int_distribution<uint8_t> _dice{0, 100};            

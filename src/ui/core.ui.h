@@ -134,6 +134,7 @@ private:
     bool _clock_on;
     bool trigIn;
     bool _was_triggered;
+    bool _first_trigger = true;
     bool _was_tapped;
     bool _leds_loaded;
     int _clock_timeout;

@@ -109,6 +109,7 @@ void CoreUI::process()
     _process_ui_queue();
     _process_midi();
     _process_switches();
+    _process_gate_in();
 
     //FEEDBACK//
     // _core._engine.set_frequency(_core.params.frequency.value());
@@ -168,8 +169,12 @@ void CoreUI::_process_gate_in()
 
     if(trigIn) {
         if (_was_triggered) return;
-        _was_triggered = true;
         _core._engine.trigger_envelope();
+        _was_triggered = true;
+        if (_first_trigger){
+        _core._engine.set_trigger_source(true);
+        _first_trigger = false;
+        }
     }
     else {
         _was_triggered = false;
@@ -229,7 +234,7 @@ void CoreUI::_process_ui_queue()
 
                 //MOD//
                 case Hardware::CTRL_ANIMATE: {
-                    _core.params.animate.process(val, true);
+                    _core._engine.set_animate(val);
                     break;
                 }
                 case Hardware::CTRL_PUMP: {

@@ -8,7 +8,6 @@
 #include "nocopy.h"
 #include "config.h"
 #include "synclock.h"
-#include "modulator.h"
 #include "tempo.h"
 #include "divider.h"
 
