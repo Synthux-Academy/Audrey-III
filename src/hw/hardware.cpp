@@ -123,9 +123,9 @@ void Hardware::Init(float sr, size_t blocksize)
         seed.adc.GetPtr(1), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_OUTPUT].Init(
         seed.adc.GetPtr(2), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_DELAY_SPEED].Init(
-        seed.adc.GetPtr(3), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_DELAY_SEND].Init(
+        seed.adc.GetPtr(3), kProcessRate, false, false, kPotSmoothTime);
+    controls_[CTRL_DELAY_SPEED].Init(
         seed.adc.GetPtr(4), kProcessRate, false, false, kPotSmoothTime);
     controls_[CTRL_DELATY_REPS].Init(
         seed.adc.GetPtr(5), kProcessRate, false, false, kPotSmoothTime);

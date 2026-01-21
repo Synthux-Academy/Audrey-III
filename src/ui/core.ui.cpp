@@ -196,12 +196,14 @@ void CoreUI::_process_ui_queue()
                 //FEEDBACK//
                 case Hardware::CTRL_FREQ:  {
                     _core._engine.set_frequency(val);
+                    _core.params.frequency.process(val, true);
                 } break;
                 case Hardware::CTRL_BODY: {
                     _core._engine.set_body(val);
                  } break;
                 case Hardware::CTRL_HIGH_PASS: {
                     _core._engine.set_hpf(val);
+                    _core.params.hpf.process(val, true);
                 } break;
                 case Hardware::CTRL_LOW_PASS:  {
                    _core._engine.set_lpf(val);
