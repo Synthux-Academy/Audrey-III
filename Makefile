@@ -9,7 +9,7 @@ USE_DAISYSP_LGPL = 1
 USE_FATFS = 1
 
 # Project Name
-TARGET = spotykach
+TARGET = MiniAudrey
 
 CPP_STANDARD = -std=c++17
 

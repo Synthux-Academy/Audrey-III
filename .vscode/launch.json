@@ -10,7 +10,7 @@
         "-d",
         "${workspaceRoot}"
       ],
-      "executable": "${workspaceRoot}/build/spotykach.elf",
+      "executable": "${workspaceRoot}/build/MiniAudrey.elf",
       "interface": "swd",
       "name": "Launch Debug (no rebuild)",
       "openOCDLaunchCommands": [
@@ -28,7 +28,7 @@
       "showDevDebugOutput": "none",
       "svdFile": "${workspaceRoot}/.vscode/STM32H750x.svd",
       "type": "cortex-debug",
-    },
+
     {
       "configFiles": [
         "interface/stlink.cfg",
@@ -39,7 +39,7 @@
         "-d",
         "${workspaceRoot}"
       ],
-      "executable": "${workspaceRoot}/build/spotykach.elf",
+      "executable": "${workspaceRoot}/build/MiniAudrey.elf",
       "interface": "swd",
       "name": "Build and Debug (internal flash only)",
       "openOCDLaunchCommands": [
