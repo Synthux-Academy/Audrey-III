@@ -83,7 +83,7 @@ class Hardware
 
     // TODO: same as above, this is just quick code for testing - recommend
     //       implementing enumerated pad logic internal to hw class
-    // inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
+    inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
 
     // Left public for easy direct handle access
     // but all core peripherals are initialized by this class
@@ -97,7 +97,7 @@ class Hardware
 
   private:
 
-    // daisy::Mpr121I2C mpr121_;
+    daisy::Mpr121I2C mpr121_;
 
     daisy::AnalogControl controls_[kNumAnalogControls];
 

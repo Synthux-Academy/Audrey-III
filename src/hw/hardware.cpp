@@ -7,8 +7,8 @@ namespace spotykach
 {
 static constexpr Pin kLEDDataPin = seed::D17;
 
-// static constexpr Pin kI2CSdaPin = seed::D12;
-// static constexpr Pin kI2CSclPin = seed::D11;
+static constexpr Pin kI2CSdaPin = seed::D12;
+static constexpr Pin kI2CSclPin = seed::D11;
 
 static constexpr Pin kMux1SignalPin = seed::A10;
 static constexpr Pin kMuxAddrAPin   = seed::D8;
@@ -69,13 +69,13 @@ void Hardware::Init(float sr, size_t blocksize)
     // --- MPR121 (I2C) ---
 
     // Default device address is fine
-    // Mpr121I2C::Config mpr_cfg;
-    // mpr_cfg.transport_config.periph = I2CHandle::Config::Peripheral::I2C_1;
-    // mpr_cfg.transport_config.mode   = I2CHandle::Config::Mode::I2C_MASTER;
-    // mpr_cfg.transport_config.scl    = kI2CSclPin;
-    // mpr_cfg.transport_config.sda    = kI2CSdaPin;
-    // mpr_cfg.transport_config.speed  = I2CHandle::Config::Speed::I2C_400KHZ;
-    // mpr121_.Init(mpr_cfg);
+    Mpr121I2C::Config mpr_cfg;
+    mpr_cfg.transport_config.periph = I2CHandle::Config::Peripheral::I2C_1;
+    mpr_cfg.transport_config.mode   = I2CHandle::Config::Mode::I2C_MASTER;
+    mpr_cfg.transport_config.scl    = kI2CSclPin;
+    mpr_cfg.transport_config.sda    = kI2CSdaPin;
+    mpr_cfg.transport_config.speed  = I2CHandle::Config::Speed::I2C_400KHZ;
+    mpr121_.Init(mpr_cfg);
 
     // --- Init ADCs ---
     // (normally I'd write loopable config structs for this but

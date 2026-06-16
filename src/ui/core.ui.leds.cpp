@@ -130,73 +130,29 @@ void CoreUI::_draw_leds()
         return;
     }
 
-
-    
-    // BLINKING LEDS ///////////////////////////////////////
-    // if(_clock_on || _touched.test(ALT)) {
-    //     auto clock_color = _core.is_external_sync() ? 0xff0000 : 0xffffff;
-    //     _hw.leds.Set(Hardware::LED_ALT, clock_color, 1.0f);
-    // }
-    
-    // if (_hold_clear.is_holding()) {
-    //      if(_touched.test(LFO)) {
-    //         _hw.leds.Set(Hardware::LED_LFO, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
-    //     } else if (_touched.test(ENV_A)) {
-    //         _hw.leds.Set(Hardware::LED_ENV_A, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
-    //     } else if (_touched.test(ENV_B)) {
-    //         _hw.leds.Set(Hardware::LED_ENV_B, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
-    //     } else if (_touched.test(INPUT)) {
-    //         _hw.leds.Set(Hardware::LED_INPUT, 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
-    //     } else if (_touched.test(PAD0)) {
-    //         _hw.leds.Set(stepper_leds[0], 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
-    //     } else if (_touched.test(PAD1)) {
-    //         _hw.leds.Set(stepper_leds[1], 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
-    //     } else if (_touched.test(PAD2)) {
-    //         _hw.leds.Set(stepper_leds[2], 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
-    //     } else if (_touched.test(PAD3)) {
-    //         _hw.leds.Set(stepper_leds[3], 0xffffff, _hold_clear.indicate() ? 1.f : 0.f);
-    //     }
-    // }
-
-    // RINGS ////////////////////////////////////////////////
-
+    // RING ////////////////////////////////////////////////
     _ring.clear();
     _ring.set_hex_color(0xffffff);
-    _ring.set_brightness(.5f);
+    _ring.set_brightness(.8f);
 
-    if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
-        _draw_audrey_ledring(t);
+    // if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
+    //     _draw_audrey_ledring(t);
+    // }
+
+    // _ring.set_brightness(1.0f);
+
+    // if(!swPush) {
+    //     _draw_value_to_ring(_core.params.pump_depth, Hardware::CTRL_PUMP);
+    //     _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_INPUT);
+    // } else if (swPush) {
+    //     _draw_value_to_ring(_core.params.pump_decay, Hardware::CTRL_PUMP);
+    //     _draw_value_to_ring(_core.params.dj, Hardware::CTRL_INPUT);
+    // }
+    
+    if (_hw.GetMpr121TouchStates() > 0) {
+        _ring.set_segment(0.f, .999f);
     }
 
-    _ring.set_brightness(1.0f);
-
-    // Show the parameter values
-    //FEEDBACK//
-    // _draw_value_to_ring(_core.params.frequency, Hardware::CTRL_FREQ);
-    // _draw_value_to_ring(_core.params.feedback, Hardware::CTRL_FDBACK);
-    // _draw_value_to_ring(_core.params.body, Hardware::CTRL_BODY);
-    // _draw_value_to_ring(_core.params.lpf, Hardware::CTRL_LOW_PASS);
-    // _draw_value_to_ring(_core.params.hpf, Hardware::CTRL_HIGH_PASS);
-    //REVERB//
-    // _draw_value_to_ring(_core.params.reverb_send, Hardware::CTRL_VERB_SEND);
-    // _draw_value_to_ring(_core.params.reverb_decay, Hardware::CTRL_VERB_DECAY);
-    //DELAY//
-    // _draw_value_to_ring(_core.params.delay_speed, Hardware::CTRL_DELAY_SPEED);
-    // _draw_value_to_ring(_core.params.delay_send, Hardware::CTRL_DELAY_SEND);
-    // _draw_value_to_ring(_core.params.delay_reps, Hardware::CTRL_DELATY_REPS);
-    //MOD//
-    // _draw_value_to_ring(_core.params.animate, Hardware::CTRL_ANIMATE);
-    if(!swPush) {
-        _draw_value_to_ring(_core.params.pump_depth, Hardware::CTRL_PUMP);
-        _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_INPUT);
-    } else if (swPush) {
-        _draw_value_to_ring(_core.params.pump_decay, Hardware::CTRL_PUMP);
-        _draw_value_to_ring(_core.params.dj, Hardware::CTRL_INPUT);
-    }
-    //I/O//
-    
-    // _draw_value_to_ring(_core.params.output_level, Hardware::CTRL_OUTPUT);
-    
     _ring.apply(_hw, Hardware::LED_RING_A);
     
 }
@@ -214,20 +170,8 @@ void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
 
 void CoreUI::_draw_value_to_ring(spotykach::MValue& param, uint16_t ctrl)
 {
-
     if(last_pot_moved == ctrl) {
-
-        // float val = _core.params.get_modulation(param);
-        
-        // _ring.clear();
-
-        //     if(val != 0.0f) {
-        //         _ring.set_point_hex_color(kLFOColor); // TODO mix colors based on modulators
-        //         _ring.add_point(param.value.value() + val, 0.8f);
-        //     }
         _draw_mvalue(param, 0xffffff, 0.0f);
-        
-
     }
 }
 
