@@ -130,6 +130,10 @@ private:
 
     // std::bitset<Deck::Ref::Count> _pitch_quantized;
 
+    daisy::StopwatchTimer _midi_timer;
+    bool _midi_in_note_on;
+    bool _midi_sent_note_on;
+
     bool swPush;
     bool _clock_on;
     bool trigIn;

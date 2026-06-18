@@ -1,6 +1,7 @@
 #include "core.ui.h"
 #include "Utility/dsp.h"
 #include "config.h"
+#include "expose.h"
 
 using namespace spotykach;
 using namespace infrasonic;
@@ -119,21 +120,8 @@ float CoreUI::_seconds_to_t(float seconds)
 
 void CoreUI::_draw_leds() 
 {
-    static float t = 0.0f;
-    t += _t_frame;
-
-    if(!_leds_loaded) {
-        _ring.set_hex_color(0xffffff);
-        _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
-        _ring.set_segment(0.0f, 0.999f);
-        _draw_loading_leds(t);
-        return;
-    }
-
     // RING ////////////////////////////////////////////////
     _ring.clear();
-    _ring.set_hex_color(0xffffff);
-    _ring.set_brightness(.8f);
 
     // if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
     //     _draw_audrey_ledring(t);
@@ -149,12 +137,32 @@ void CoreUI::_draw_leds()
     //     _draw_value_to_ring(_core.params.dj, Hardware::CTRL_INPUT);
     // }
     
-    if (_hw.GetMpr121TouchStates() > 0) {
+    uint16_t states = _hw.GetMpr121TouchStates();
+    if (states > 0) {
+        uint32_t color = 0xffffff;
+        auto sw_a = _hw.GetSwithA();
+        auto sw_b = _hw.GetSwithB();
+        if (sw_a && !sw_b) {
+            color = 0xff0000;
+        }
+        else if (!sw_a && sw_b) {
+            color = 0x00ff00;
+        }
+        _ring.set_point_hex_color(color);
+        for (uint16_t i = 0; i < 12; i++) {
+            if ((1 << i) & states) {
+                _ring.add_point((i / 11.f), .8, true);
+            } 
+        }        
+    }
+
+    if (_midi_in_note_on) {
+        _ring.set_hex_color(0xffffff);
+        _ring.set_brightness(.8f);
         _ring.set_segment(0.f, .999f);
     }
 
     _ring.apply(_hw, Hardware::LED_RING_A);
-    
 }
 
 void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)

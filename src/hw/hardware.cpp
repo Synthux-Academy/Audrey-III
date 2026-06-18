@@ -42,6 +42,8 @@ void Hardware::Init(float sr, size_t blocksize)
 
     boot_btn_.Init(seed::D2, 0, Switch::TYPE_MOMENTARY, Switch::POLARITY_INVERTED, GPIO::Pull::NOPULL);
 
+    _switch_a.Init(seed::D26, 0);
+    _switch_b.Init(seed::D27, 0);
 
     // --- LEDs ---
 
@@ -176,6 +178,8 @@ void Hardware::ProcessDigitalControls()
 {
     boot_btn_.Debounce();
     swPush_.Debounce();
+    _switch_a.Debounce();
+    _switch_b.Debounce();
 }
 
 float Hardware::GetAnalogControlValue(AnalogControlId id)

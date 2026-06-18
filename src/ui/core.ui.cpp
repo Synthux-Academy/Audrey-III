@@ -18,6 +18,8 @@ _leds_loaded   { false }
 void CoreUI::init() {
     _hw.StartAdcs();
 
+    _midi_timer.Init();
+
     for (int i = 0; i < Hardware::kNumAnalogControls; i++)
     {
         float val = _hw.GetPotValue(i);
@@ -136,6 +138,18 @@ void CoreUI::process()
     
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
+
+    if (_midi_timer.HasPassedMs(500)) {
+        if (_midi_sent_note_on) {
+            _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOff(1, 60, 127));
+        }
+        else {
+            _hw.midi_uart.EnqueueMessage(MidiTxMessage::NoteOn(1, 60, 127));
+        }
+        _midi_sent_note_on = !_midi_sent_note_on;
+        _midi_timer.Restart();
+    }
+
     _hw.midi_uart.TransmitEnqueuedMessages();
 
     if (!_is_init) {
@@ -270,22 +284,19 @@ void CoreUI::_process_midi()
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents())
     {
-        // auto event = _hw.midi_uart.PopEvent();
-        // switch(event.type)
-        // {
-        //     case MidiMessageType::NoteOn:
-        //         _midi_in_note_on = true;
-        //         _midi_in_nn      = event.AsNoteOn().note;
-        //         break;
+        auto event = _hw.midi_uart.PopEvent();
+        switch(event.type)
+        {
+            case MidiMessageType::NoteOn:
+                _midi_in_note_on = true;
+                break;
 
-        //     case MidiMessageType::NoteOff:
-        //         if(event.AsNoteOff().note == _midi_in_nn) {
-        //             _midi_in_note_on = false;
-        //         }
-        //         break;
+            case MidiMessageType::NoteOff:
+                _midi_in_note_on = false;
+                break;
 
-        //     default: break;
-        // }
+            default: break;
+        }
     }
 }
 

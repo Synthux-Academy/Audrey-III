@@ -51,6 +51,8 @@ class Hardware
 
     static constexpr size_t kNumAnalogControls = CTRL_LAST;
 
+    uint8_t mpr_res = 0;
+
     Hardware()  = default;
     ~Hardware() = default;
 
@@ -85,6 +87,16 @@ class Hardware
     //       implementing enumerated pad logic internal to hw class
     inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
 
+    inline bool GetSwithA() const
+    {
+        return _switch_a.Pressed();
+    }
+
+    inline bool GetSwithB() const
+    {
+        return _switch_b.Pressed();
+    }
+
     // Left public for easy direct handle access
     // but all core peripherals are initialized by this class
     daisy::DaisySeed seed;
@@ -104,10 +116,11 @@ class Hardware
     daisy::Switch swPush_;
     daisy::Switch boot_btn_;
 
+    daisy::Switch _switch_a;
+    daisy::Switch _switch_b;
+
     daisy::GPIO clock_in_;
     daisy::GPIO clock_out_;
-
-
 
     Hardware(const Hardware& a)            = delete;
     Hardware& operator=(const Hardware& a) = delete;
