@@ -15,36 +15,34 @@ namespace audrey
         ~ParameterManager() = default;
         
         //FEEDBACK//
-        MValue frequency;
-        MValue feedback;
-        MValue body;
-        MValue lpf;
-        MValue hpf;
+        synthux::MValue frequency;
+        synthux::MValue feedback;
+        synthux::MValue body;
+        synthux::MValue lpf;
+        synthux::MValue hpf;
         
         //REVERB//
-        MValue reverb_decay;
-        MValue reverb_send;
+        synthux::MValue reverb_decay;
+        synthux::MValue reverb_send;
 
         //DELAY//
-        MValue delay_reps;
-        MValue delay_send;
-        MValue delay_speed;
+        synthux::MValue delay_reps;
+        synthux::MValue delay_send;
+        synthux::MValue delay_speed;
 
         //MOD//
-        MValue animate;
-        MValue pump_depth;
-        MValue pump_decay;
+        synthux::MValue animate;
+        synthux::MValue pump_depth;
+        synthux::MValue pump_decay;
         
         //I/O//
-        MValue input_level;
-        MValue dj;
-        MValue output_level;
+        synthux::MValue input_level;
+        synthux::MValue dj;
+        synthux::MValue output_level;
 
-
-
-        MValue mult;
-        MValue trigger;
-        MValue divider;
+        synthux::MValue mult;
+        synthux::MValue trigger;
+        synthux::MValue divider;
 
 
         // For preset loading later

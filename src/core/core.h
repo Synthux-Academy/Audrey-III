@@ -26,8 +26,8 @@ public:
   Core();
   ~Core() {};
 
-  Engine          _engine;
-  ParameterManager params;
+  infrasonic::FeedbackSynth::Engine _engine;
+  ParameterManager                  params;
   
   void init(const float sample_rate, const float buffer_size);
 

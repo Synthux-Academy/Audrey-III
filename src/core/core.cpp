@@ -14,7 +14,7 @@ _divider { Divider(kPPQN) }
 {};
  
 void Core::init(const float sample_rate, const float callback_buffer_size) {
-    _engine.init(sample_rate, &params, this, callback_buffer_size);
+    _engine.Init(sample_rate);
     
     _clock.Init(2000, kPPQNExtern, kPPQN);
 
@@ -54,7 +54,7 @@ void Core::_on_clock_tick(const bool external_tick)
         // params.tick();
     }   
 
-    _engine.tick();
+    // _engine.tick();
     //_mod.tick(_clock.Tempo() * 0.01666667); // convert bpm to hz
 };
 
