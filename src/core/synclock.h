@@ -13,7 +13,7 @@ inline static bool fcomp(const float lhs, const float rhs, const int precision =
     return lhs_int == rhs_int;
 }
 
-namespace spotykach {
+namespace audrey {
 
 class SynClock {
 public:

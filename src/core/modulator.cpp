@@ -1,7 +1,7 @@
 // #include "modulator.h"
 // #include "config.h"
 
-// using namespace spotykach;
+// using namespace audrey;
 
 // void Modulator::init(const float sample_rate, ParameterManager* params, spotykach::Core* core)
 // {

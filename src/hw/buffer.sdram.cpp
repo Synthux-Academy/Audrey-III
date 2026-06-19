@@ -1,6 +1,6 @@
 #include "buffer.sdram.h"
 
-using namespace spotykach;
+using namespace audrey;
 
 static const size_t kSourceBufferLength = kSourceMaxSeconds * kSampleRate;
 

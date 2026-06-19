@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace spotykach {
+namespace audrey {
 
     struct Event {
         float p1;

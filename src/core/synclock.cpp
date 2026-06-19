@@ -1,7 +1,7 @@
 #include "synclock.h"
 #include <stdint.h>
 
-using namespace spotykach;
+using namespace audrey;
 
 SynClock::SynClock():
 _on_tick             { nullptr },

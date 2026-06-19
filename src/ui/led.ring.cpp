@@ -1,7 +1,7 @@
 #include "led.ring.h"
 #include "expose.h"
 
-using namespace spotykach;
+using namespace audrey;
 using namespace infrasonic;
 
 inline void extrapolate(const float p, const float b, int32_t& p1, int32_t& p2, float& b1, float& b2)

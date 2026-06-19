@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace spotykach;
+using namespace audrey;
 
 ADEnvelope::ADEnvelope():  
   _length(0.f),

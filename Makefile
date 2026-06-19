@@ -9,7 +9,7 @@ USE_DAISYSP_LGPL = 1
 USE_FATFS = 1
 
 # Project Name
-TARGET = MiniAudrey
+TARGET = Audrey-III
 
 CPP_STANDARD = -std=c++17
 
@@ -20,7 +20,7 @@ CMSIS_DSP_SRC_DIR = ${LIBDAISY_DIR}/Drivers/CMSIS-DSP/Source
 # Daisy Bootloader - SRAM Linkage
 APP_TYPE = BOOT_SRAM
 LDSCRIPT = alt_sram.lds
-BOOT_BIN = bootloader-spotykach-v2.bin
+BOOT_BIN = bootloader.bin
 
 C_INCLUDES = -Isrc/ -Ilib/
 C_USR_FLAGS = -ffast-math -funroll-loops

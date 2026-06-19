@@ -4,7 +4,7 @@
 #include "color.h"
 #include "../hw/hardware.h"
 
-namespace spotykach
+namespace audrey
 {
     class LEDRing
     {

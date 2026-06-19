@@ -2,7 +2,7 @@
 #include "daisysp.h"
 #include <cmath>
 
-using namespace spotykach;
+using namespace audrey;
 
 void Animate::Init(float sample_rate)
 {

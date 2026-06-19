@@ -7,7 +7,7 @@
 #include "nocopy.h"
 #include "buffer.h"
 
-namespace spotykach {
+namespace audrey {
 
 class Window {
 public:

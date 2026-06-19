@@ -1,6 +1,6 @@
 .DS_Store
 .envrc
 .direnv
-**/build
+build
 *.log
 *.mmon

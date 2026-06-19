@@ -1,7 +1,7 @@
 #include "mvalue.h"
 #include <math.h>
 
-using namespace spotykach;
+using namespace audrey;
 
 MValue::MValue():
 _in_value     { 0.1f },

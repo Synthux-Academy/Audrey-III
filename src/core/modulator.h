@@ -6,10 +6,10 @@
 // #include "adenv.h"
 // #include "mparam.h"
 
-// namespace spotykach { class Core; }
+// namespace audrey { class Core; }
 
 
-// namespace spotykach {
+// namespace audrey {
 // class Modulator {
 // public:
 //     enum Ref: uint8_t {

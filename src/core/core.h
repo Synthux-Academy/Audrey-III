@@ -14,9 +14,7 @@
 #include "FeedbackSynthEngine.h"
 #include "mparam.h"
 
-using infrasonic::FeedbackSynth::Engine;
-
-namespace spotykach {
+namespace audrey {
 
 enum class ModType: uint8_t {
   Follow,
@@ -28,16 +26,11 @@ public:
   Core();
   ~Core() {};
 
-  // TODO is this the right place?
   Engine          _engine;
   ParameterManager params;
-  //ADEnvelope      _env;
   
   void init(const float sample_rate, const float buffer_size);
 
-  //Modulator& mod() { return _mod; }
-
-  // float mix() const { return _xfade.Stage(); }
   void set_mix(const float value) { _mix = value; }
   void mix_mod_in(const float value) { 
     if (value < 0.01) _mix_mod = 0.f;
@@ -70,10 +63,9 @@ private:
   static constexpr uint8_t kNotesCount = 7;
   static constexpr uint8_t kVoxCount = 4;
 
-  //Modulator     _mod;
-  SynClock      _clock;
-  Tempo         _tempo; 
-  Divider     _divider;
+  SynClock          _clock;
+  Tempo             _tempo; 
+  synthux::Divider  _divider;
 
   std::default_random_engine _rand_engine;
   std::uniform_int_distribution<uint8_t> _dice;

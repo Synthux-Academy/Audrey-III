@@ -19,7 +19,7 @@
 #include "../core/mparam.h"
 #include "settings.h"
 
-namespace spotykach { 
+namespace audrey { 
 
 class CoreUI {
 public:
@@ -78,8 +78,8 @@ private:
     void _draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix);
     void _draw_audrey_ledring(const float t);
     float _seconds_to_t(float seconds);
-    void _draw_value_to_ring(spotykach::MValue& param, uint16_t ctrl);
-    void _draw_mvalue(MValue& m_value, int color, float additional_val = 0.0f);
+    void _draw_value_to_ring(synthux::MValue& param, uint16_t ctrl);
+    void _draw_mvalue(synthux::MValue& m_value, int color, float additional_val = 0.0f);
     
     Hardware& _hw;
     Core& _core;
@@ -98,7 +98,7 @@ private:
     std::array<Cluster, 5> _clusters;
 
 
-    MValue _click_mix;
+    synthux::MValue _click_mix;
 
     LEDRing _ring;
 
@@ -126,9 +126,6 @@ private:
     SpeedMap<60> _speed_map;
 
     TimeInterval<1500/*ms*/> _pot_latency;
-
-
-    // std::bitset<Deck::Ref::Count> _pitch_quantized;
 
     daisy::StopwatchTimer _midi_timer;
     bool _midi_in_note_on;

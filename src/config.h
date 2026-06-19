@@ -2,7 +2,7 @@
 
 #include <cstdlib>
 
-namespace spotykach {
+namespace audrey {
     // Clock ........................................
     static constexpr uint8_t kPPQN = 48;
     static constexpr uint8_t kPPQNExtern = 4;

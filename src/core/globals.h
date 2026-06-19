@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <cmath>
 
-namespace spotykach {
+namespace audrey {
     
     static const float kSecondsPerMinute    { 60.0 };
 

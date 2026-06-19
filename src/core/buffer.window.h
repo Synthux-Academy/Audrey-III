@@ -8,7 +8,7 @@
 #include "config.h"
 #include "nocopy.h"
 
-namespace spotykach {
+namespace audrey {
 
 class BufferWindow {
 public:

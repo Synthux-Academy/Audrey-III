@@ -3,7 +3,7 @@
 #include <array>
 #include "nocopy.h"
 
-namespace spotykach {
+namespace audrey {
 
 class Tempo {
 public:

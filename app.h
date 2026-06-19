@@ -2,7 +2,7 @@
 
 #include "nocopy.h"
 
-namespace spotykach {
+namespace audrey {
 
 class Application {
   public:

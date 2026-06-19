@@ -2,7 +2,7 @@
 #include "daisy_seed.h"
 #include "expose.h"
 
-using namespace spotykach;
+using namespace audrey;
 using namespace daisy;
 
 Tempo::Tempo():

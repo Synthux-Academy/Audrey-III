@@ -8,7 +8,7 @@
 #include "random.lfo.h"
 
 
-namespace spotykach {
+namespace audrey {
 
 class LFO {
 public:

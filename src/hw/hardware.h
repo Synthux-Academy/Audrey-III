@@ -5,7 +5,7 @@
 #include "sr_165.h"
 #include "ws2812.h"
 
-namespace spotykach
+namespace audrey
 {
 class Hardware
 {
@@ -126,4 +126,4 @@ class Hardware
     Hardware& operator=(const Hardware& a) = delete;
 };
 
-} // namespace spotykach
+} // namespace audrey

@@ -1,7 +1,7 @@
 #include <daisy.h>
 #include "app.h"
 
-static spotykach::Application app;
+static audrey::Application app;
 
 extern "C" int main(void)
 {

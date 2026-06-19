@@ -1,6 +1,6 @@
 #include "click.h"
 
-using namespace spotykach;
+using namespace audrey;
 using namespace daisysp;
 
 Click::Click():

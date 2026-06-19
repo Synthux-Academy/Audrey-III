@@ -6,7 +6,7 @@
 #include "nocopy.h"
 #include "config.h"
 
-namespace spotykach {
+namespace audrey {
 
 class Buffer {
   public:

@@ -1,7 +1,7 @@
 #pragma once
 #include "nocopy.h"
 
-namespace spotykach {
+namespace synthux {
 
 class MValue {
 public:

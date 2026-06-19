@@ -3,7 +3,7 @@
 #include <algorithm>
 #include "expose.h"
 
-using namespace spotykach;
+using namespace audrey;
 
 void Buffer::init(float **buf, const size_t length) {
     _win.init(buf, length);

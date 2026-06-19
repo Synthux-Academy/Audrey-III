@@ -6,7 +6,7 @@
 #include "nocopy.h"
 #include "config.h"
 
-namespace spotykach {
+namespace audrey {
 
 static const uint32_t kDecksCount           { 2 };
 static const uint32_t kBuffersPerDeckCount  { 1 };

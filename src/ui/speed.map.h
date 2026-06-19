@@ -4,7 +4,7 @@
 #include <array>
 #include <algorithm>
 
-namespace spotykach {
+namespace audrey {
 
 template<int32_t half_range>
 class SpeedMap {

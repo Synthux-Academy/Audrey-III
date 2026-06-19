@@ -2,7 +2,7 @@
 
 #include "daisysp.h"
 
-namespace spotykach {
+namespace audrey {
 
 class RandomLFO {
 public:

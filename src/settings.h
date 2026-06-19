@@ -3,7 +3,7 @@
 #include "hw/hardware.h"
 #include "nocopy.h"
 
-namespace spotykach {
+namespace audrey {
 
 class Settings {
 public:

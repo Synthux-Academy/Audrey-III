@@ -1,9 +1,9 @@
 #include "hardware.h"
 
-using namespace spotykach;
+using namespace audrey;
 using namespace daisy;
 
-namespace spotykach
+namespace audrey
 {
 static constexpr Pin kLEDDataPin = seed::D17;
 
@@ -32,7 +32,7 @@ static constexpr Pin kMidiUartTxPin = seed::D13;
 
 static constexpr size_t kNumAdcChannels = 8; // 7 POTs + 1 Mux
 
-} // namespace spotykach
+} // namespace audrey
 
 void Hardware::Init(float sr, size_t blocksize)
 {

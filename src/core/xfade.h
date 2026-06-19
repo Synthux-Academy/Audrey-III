@@ -1,7 +1,7 @@
 #pragma once
 #include "nocopy.h"
 
-namespace spotykach {
+namespace audrey {
 
 // The square law crossfade
 // Adopted from Will. C. Pirkle "Designing Software Synthesizer Plugins in C++".

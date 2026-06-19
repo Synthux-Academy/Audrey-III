@@ -2,7 +2,7 @@
 #include "daisysp.h"
 #include <math.h>
 
-using namespace spotykach;
+using namespace audrey;
 
 Follower::Follower():
 _value	{ 0.f },

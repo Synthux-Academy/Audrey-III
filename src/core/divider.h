@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stdint.h>
 
-namespace spotykach {
+namespace synthux {
 
 enum class Every: uint8_t {
   _4th  = 1,

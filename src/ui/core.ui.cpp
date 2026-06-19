@@ -2,7 +2,7 @@
 #include "Utility/dsp.h"
 #include "config.h"
 
-using namespace spotykach;
+using namespace audrey;
 using namespace infrasonic;
 using namespace daisy;
 

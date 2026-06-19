@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-namespace spotykach {
+namespace audrey {
 
 enum class Mode: uint8_t {
     Mono,

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace spotykach {
+namespace audrey {
 
 class Follower {
 public:

@@ -1,6 +1,6 @@
 #include "random.lfo.h"
 
-using namespace spotykach;
+using namespace audrey;
 
 RandomLFO::RandomLFO():
 _sr_kof     { 0.f },

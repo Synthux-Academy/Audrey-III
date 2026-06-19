@@ -10,7 +10,7 @@
         "-d",
         "${workspaceRoot}"
       ],
-      "executable": "${workspaceRoot}/build/MiniAudrey.elf",
+      "executable": "${workspaceRoot}/build/Audrey-III.elf",
       "interface": "swd",
       "name": "Launch Debug (no rebuild)",
       "openOCDLaunchCommands": [
@@ -39,7 +39,7 @@
         "-d",
         "${workspaceRoot}"
       ],
-      "executable": "${workspaceRoot}/build/MiniAudrey.elf",
+      "executable": "${workspaceRoot}/build/Audrey-III.elf",
       "interface": "swd",
       "name": "Build and Debug (internal flash only)",
       "openOCDLaunchCommands": [

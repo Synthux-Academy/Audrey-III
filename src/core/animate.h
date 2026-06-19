@@ -1,7 +1,7 @@
 #pragma once
 #include "daisy_seed.h"
 
-namespace spotykach {
+namespace audrey {
 class Animate
 {
 public:

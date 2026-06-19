@@ -1,7 +1,7 @@
 #include "divider.h"
 #include <algorithm>
 
-using namespace spotykach;
+using namespace synthux;
 
 Divider::Divider(size_t ppqn, Every resolution):
 _swing_kof          { 0 },

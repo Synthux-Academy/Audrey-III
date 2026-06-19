@@ -3,7 +3,7 @@
 #include "config.h"
 #include "expose.h"
 
-using namespace spotykach;
+using namespace audrey;
 using namespace infrasonic;
 using namespace daisy;
 

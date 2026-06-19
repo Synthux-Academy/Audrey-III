@@ -6,7 +6,7 @@
 #include "nocopy.h"
 #include "expose.h"
 
-namespace spotykach {
+namespace audrey {
 
 enum class DispatcherMode: uint8_t {
     Mono,

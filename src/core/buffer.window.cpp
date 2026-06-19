@@ -4,7 +4,7 @@
 #include "expose.h"
 #include "daisysp.h"
 
-using namespace spotykach;
+using namespace audrey;
 
 BufferWindow::BufferWindow():
 _fade_curve     { Hann<kRecordFade>::curve },

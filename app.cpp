@@ -12,7 +12,7 @@
 using namespace daisy;
 using namespace infrasonic;
 
-namespace spotykach {
+namespace audrey {
 
 class AppImpl {
   public:
@@ -47,7 +47,7 @@ class AppImpl {
 };
 };
 
-using namespace spotykach;
+using namespace audrey;
 
 static AppImpl impl;
 

@@ -3,7 +3,7 @@
 #include <array>
 #include <algorithm>
 
-namespace spotykach {
+namespace audrey {
 
 template<size_t win_slope>
 class Hann {

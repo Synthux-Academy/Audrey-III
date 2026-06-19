@@ -4,7 +4,7 @@
 #include <string>
 #include "../ui/mvalue.h"
 
-namespace spotykach
+namespace audrey
 {
 
     class ParameterManager
