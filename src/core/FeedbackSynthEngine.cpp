@@ -6,7 +6,8 @@ using namespace infrasonic;
 using namespace infrasonic::FeedbackSynth;
 using namespace daisysp;
 
-void Engine::init(const float sample_rate) {
+void Engine::init(const float sample_rate) 
+{
   using ED = EchoDelay<kMaxEchoDelaySamp>;
 
   echo_delay_[0] = EchoDelayPtr(SDRAM::allocate<ED>());
@@ -115,7 +116,8 @@ void Engine::set_input_level_norm(const float norm)
   input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
 }
 
-void Engine::process(float in, float &outL, float &outR) {
+void Engine::process(float in, float &outL, float &outR) 
+{
   // --- Update audio-rate-smoothed control params ---
 
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
