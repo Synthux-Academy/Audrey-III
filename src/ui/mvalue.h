@@ -8,7 +8,9 @@ public:
   MValue();
   ~MValue() {}
 
-float process(const float value, const bool active);
+int id() const { return _id; }
+
+float process(const float value, const bool active, int* id = nullptr);
 
 bool is_tracking() const { return _is_tracking; }
 
@@ -28,6 +30,8 @@ private:
   bool _set_active(const bool active);
 
   static constexpr float kTreshold = 0.02;
+
+  int _id;
 
   float _in_value;
   float _value;

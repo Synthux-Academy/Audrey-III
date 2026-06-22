@@ -5,6 +5,7 @@
 
 using namespace audrey;
 using namespace infrasonic;
+using namespace synthux;
 using namespace daisy;
 
 float pulse_brightness(float time, float min_val = 0.5f, float max_val = 1.0f) {
@@ -17,7 +18,7 @@ void CoreUI::_draw_loading_leds(const float t)
 {
     _leds_loaded = true; // temp disable loading animation
     const size_t num = 14;
-    const float totalFadeInTime = 0.05f * (num - 1) + 0.1f;
+    // const float totalFadeInTime = 0.05f * (num - 1) + 0.1f;
 
     // const uint16_t leds[num] = {
     //     Hardware::LED_BODY, Hardware::LED_ALT,
@@ -176,7 +177,7 @@ void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
     }
 }
 
-void CoreUI::_draw_value_to_ring(spotykach::MValue& param, uint16_t ctrl)
+void CoreUI::_draw_value_to_ring(MValue& param, uint16_t ctrl)
 {
     if(last_pot_moved == ctrl) {
         _draw_mvalue(param, 0xffffff, 0.0f);

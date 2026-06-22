@@ -104,8 +104,6 @@ void LEDRing::add_point(float norm_position, const float brightness, const bool 
 // todo turn size into float
 void LEDRing::add_cluster(float norm_position, const float brightness, const int size)
 {
-    int32_t p1, p2;
-    float b1, b2;       
     norm_position = std::max(norm_position, 0.f);
     float bstep = brightness / static_cast<float>(size);
     _set(std::round(norm_position * kCount), _point_color, brightness, true);
@@ -113,8 +111,6 @@ void LEDRing::add_cluster(float norm_position, const float brightness, const int
         _set(std::round(norm_position * kCount) + i, _point_color, brightness - (bstep * i), true);
         _set(std::round(norm_position * kCount) - i, _point_color, brightness - (bstep * i) , true);
     }
-    
-
 }
 
 void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay)

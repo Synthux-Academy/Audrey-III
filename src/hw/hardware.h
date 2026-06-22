@@ -49,7 +49,7 @@ class Hardware
         CTRL_LAST
     };
 
-    static constexpr size_t kNumAnalogControls = CTRL_LAST;
+    static constexpr uint8_t kNumAnalogControls = CTRL_LAST;
 
     uint8_t mpr_res = 0;
 

@@ -65,7 +65,6 @@ private:
     void _process_midi();
     void _process_switches();
     int get_step_pad();
-    void _process_modulator_pads(auto &param, float val);
 
     void _on_tick();
 

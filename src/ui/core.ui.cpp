@@ -20,7 +20,7 @@ void CoreUI::init() {
 
     _midi_timer.Init();
 
-    for (int ctrl = 0; ctrl < Hardware::kNumAnalogControls; ctrl++) {
+    for (uint8_t ctrl = 0; ctrl < Hardware::kNumAnalogControls; ctrl++) {
         float val = _hw.GetPotValue(ctrl);
         switch (ctrl) {
             // FEEDBACK
@@ -170,7 +170,7 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_INPUT: {
-                    _core.params.input_level.process(val, !swPush);
+                    _core.params.input_level.process(val, !swPush, nullptr);
                     _core.params.dj.process(val, swPush);
                     break;
                 }

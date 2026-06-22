@@ -14,7 +14,7 @@ _divider { Divider(kPPQN) }
 {};
  
 void Core::init(const float sample_rate, const float callback_buffer_size) {
-    _engine.Init(sample_rate);
+    _engine.init(sample_rate);
     
     _clock.Init(2000, kPPQNExtern, kPPQN);
 
@@ -71,9 +71,9 @@ void Core::process(const float* const* in, float** out, size_t size)
         in_a[0] = in[0][i];
         in_a[1] = in[1][i];
 
-        _engine.Process(in_a[1], out_a[0], out_a[1]);
+        _engine.process(in_a[1], out_a[0], out_a[1]);
         
-        out[0][i] = SoftLimit(out_a[0]); //+ click);
-        out[1][i] = SoftLimit(out_a[1]); //+ click);
+        out[0][i] = SoftLimit(out_a[0]);
+        out[1][i] = SoftLimit(out_a[1]);
     }
 };
