@@ -64,7 +64,6 @@ private:
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();
-    int get_step_pad();
 
     void _on_tick();
 
@@ -75,7 +74,7 @@ private:
     void _draw_pitch_ring( const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix);
-    void _draw_audrey_ledring(const float t);
+    void _draw_audrey_ledring();
     float _seconds_to_t(float seconds);
     void _draw_value_to_ring(synthux::MValue& param, uint16_t ctrl);
     void _draw_mvalue(synthux::MValue& m_value, int color, float additional_val = 0.0f);

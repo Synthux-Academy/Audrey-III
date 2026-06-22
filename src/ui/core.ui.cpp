@@ -23,7 +23,6 @@ void CoreUI::init() {
     for (uint8_t ctrl = 0; ctrl < Hardware::kNumAnalogControls; ctrl++) {
         float val = _hw.GetPotValue(ctrl);
         switch (ctrl) {
-            // FEEDBACK
             case Hardware::CTRL_FREQ:        _core._engine.set_frequency_norm(val); break;
             case Hardware::CTRL_BODY:        _core._engine.set_body_norm(val); break;
             case Hardware::CTRL_HIGH_PASS:   _core._engine.set_hpf_norm(val); break;

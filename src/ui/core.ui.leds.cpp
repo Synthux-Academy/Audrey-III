@@ -8,11 +8,10 @@ using namespace infrasonic;
 using namespace synthux;
 using namespace daisy;
 
-float pulse_brightness(float time, float min_val = 0.5f, float max_val = 1.0f) {
-    float normalized = (sinf(time * 6.0f * M_PI) + 1.0f) / 2.0f; // 0–1
+static float pulse_brightness(float time, float min_val = .5f, float max_val = 1.f) {
+    float normalized = (sinf(time * 6.f * M_PI) + 1.f) / 2.f; // 0–1
     return min_val + normalized * (max_val - min_val);
 }
-
 
 void CoreUI::_draw_loading_leds(const float t)
 {
@@ -44,9 +43,34 @@ void CoreUI::_draw_loading_leds(const float t)
     //     _hw.leds.Set(leds[i + 1], 0xffffff, brightness);
     // };
 }
+float CoreUI::_seconds_to_t(float seconds)
+{
+    return seconds * (_t_frame / _t_step);
+}
 
+void CoreUI::_draw_leds() 
+{
+    // RING ////////////////////////////////////////////////
+    _ring.clear();
 
-void CoreUI::_draw_audrey_ledring(const float t)
+    if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
+        _draw_audrey_ledring();
+    }
+
+    _ring.set_brightness(1.0f);
+
+    if (swPush) {
+        _draw_value_to_ring(_core.params.pump_decay, Hardware::CTRL_PUMP);
+        _draw_value_to_ring(_core.params.dj, Hardware::CTRL_INPUT);
+    } 
+    else {
+        _draw_value_to_ring(_core.params.pump_depth, Hardware::CTRL_PUMP);
+        _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_INPUT);
+    }
+
+    _ring.apply(_hw, Hardware::LED_RING_A);
+}
+void CoreUI::_draw_audrey_ledring()
 {
     static float next_spawn_time = 0.0f;
     static std::default_random_engine ui_rng(std::random_device{}());
@@ -70,7 +94,6 @@ void CoreUI::_draw_audrey_ledring(const float t)
 
         return biased;
     };
-
 
     for (int i = 0; i < 5; i++) {
         if(_clusters[i].state == 0) continue;
@@ -96,7 +119,7 @@ void CoreUI::_draw_audrey_ledring(const float t)
         }
     }
 
-    if(t > next_spawn_time) {
+    if (t > next_spawn_time) {
         for (int i = 0; i < 5; i++) {
             if(_clusters[i].state == 0) {
                 _clusters[i].position = get_cluster_pos(i, last_cluster_index, _core.params.frequency.value(), .2);
@@ -112,60 +135,12 @@ void CoreUI::_draw_audrey_ledring(const float t)
         next_spawn_time = t + _seconds_to_t(2.0f); // 3 seconds between spawns. TODO add a bit of randomness here. Also mapc
     }
 }
-
-float CoreUI::_seconds_to_t(float seconds)
+void CoreUI::_draw_value_to_ring(MValue& param, uint16_t ctrl)
 {
-    return seconds * (_t_frame / _t_step);
-}
-
-
-void CoreUI::_draw_leds() 
-{
-    // RING ////////////////////////////////////////////////
-    _ring.clear();
-
-    // if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
-    //     _draw_audrey_ledring(t);
-    // }
-
-    // _ring.set_brightness(1.0f);
-
-    // if(!swPush) {
-    //     _draw_value_to_ring(_core.params.pump_depth, Hardware::CTRL_PUMP);
-    //     _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_INPUT);
-    // } else if (swPush) {
-    //     _draw_value_to_ring(_core.params.pump_decay, Hardware::CTRL_PUMP);
-    //     _draw_value_to_ring(_core.params.dj, Hardware::CTRL_INPUT);
-    // }
-    
-    uint16_t states = _hw.GetMpr121TouchStates();
-    if (states > 0) {
-        uint32_t color = 0xffffff;
-        auto sw_a = _hw.GetSwithA();
-        auto sw_b = _hw.GetSwithB();
-        if (sw_a && !sw_b) {
-            color = 0xff0000;
-        }
-        else if (!sw_a && sw_b) {
-            color = 0x00ff00;
-        }
-        _ring.set_point_hex_color(color);
-        for (uint16_t i = 0; i < 12; i++) {
-            if ((1 << i) & states) {
-                _ring.add_point((i / 11.f), .8, true);
-            } 
-        }        
+    if(ctrl == last_pot_moved) {
+        _draw_mvalue(param, 0xffffff, 0.0f);
     }
-
-    if (_midi_in_note_on) {
-        _ring.set_hex_color(0xffffff);
-        _ring.set_brightness(.8f);
-        _ring.set_segment(0.f, .999f);
-    }
-
-    _ring.apply(_hw, Hardware::LED_RING_A);
 }
-
 void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
 {
     _ring.set_point_hex_color(color);
@@ -176,11 +151,3 @@ void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
         _ring.add_point(m_value.in_value() + additional_val, 1.0f); 
     }
 }
-
-void CoreUI::_draw_value_to_ring(MValue& param, uint16_t ctrl)
-{
-    if(last_pot_moved == ctrl) {
-        _draw_mvalue(param, 0xffffff, 0.0f);
-    }
-}
-
