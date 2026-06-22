@@ -19,27 +19,26 @@ class Engine {
         Engine() = default;
         ~Engine() = default;
 
-        void Init(const float sample_rate);
+        void init(const float sample_rate);
 
-        void SetStringPitch(const float nn);
+        void set_frequency_norm(const float);
+        void set_feedback_norm(const float);
+        void set_body_norm(const float norm);
 
-        void SetFeedbackGain(const float gain_dbfs);
+        void set_lpf_norm(const float);
+        void set_hpf_norm(const float);
 
-        void SetFeedbackDelay(const float delay_s);
-        void SetFeedbackLPFCutoff(const float cutoff_hz);
-        void SetFeedbackHPFCutoff(const float cutoff_hz);
+        void set_echo_speed_norm(const float);
+        void set_echo_fb_norm(const float);
+        void set_echo_send_norm(const float);
 
-        void SetEchoDelayTime(const float echo_time);
-        void SetEchoDelayFeedback(const float echo_fb);
-        void SetEchoDelaySendAmount(const float echo_send);
+        void set_reverb_send_norm(const float);
+        void set_reverb_decay_norm(const float);
 
-        // Both range 0-1
-        void SetReverbMix(const float mix);
-        void SetReverbFeedback(const float time);
+        void set_output_level_norm(const float);
+        void set_input_level_norm(const float);
 
-        void SetOutputLevel(const float level);
-
-        void Process(float in, float &outL, float &outR);
+        void process(float in, float &outL, float &outR);
 
     private:
         // long enough for 250ms at 48kHz
@@ -48,13 +47,14 @@ class Engine {
         static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
 
         float sample_rate_;
-        float fb_gain_ = 0.0f;
-        float echo_send_ = 0.0f;
-        float verb_mix_ = 0.0f;
+        float fb_gain_      = 0.0f;
+        float echo_send_    = 0.0f;
+        float verb_mix_     = 0.0f;
         float output_level_ = 0.5f;
+        float input_level_  = 0.f;
 
         float fb_delay_smooth_coef_;
-        float fb_delay_samp_ = 1000.f;
+        float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
 
         infrasonic::KarplusString strings_[2];
