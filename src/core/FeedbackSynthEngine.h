@@ -5,6 +5,7 @@
 #include "biquad.h"
 #include "echo.h"
 #include "KarplusString.h"
+#include "nocopy.h"
 
 #ifdef __arm__
 #include <dev/sdram.h>
@@ -41,6 +42,8 @@ class Engine {
         void process(float in, float &outL, float &outR);
 
     private:
+        NOCOPY(Engine)
+
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         // long enough for 5s at 48kHz
@@ -70,11 +73,6 @@ class Engine {
 
         using EchoDelayPtr = std::unique_ptr<EchoDelay<kMaxEchoDelaySamp>>;
         EchoDelayPtr echo_delay_[2];
-
-        Engine(const Engine &other) = delete;
-        Engine(Engine &&other) = delete;
-        Engine& operator=(const Engine &other) = delete;
-        Engine& operator=(Engine &&other) = delete;
 };
 
 }
