@@ -56,7 +56,6 @@ static AppImpl impl;
 
 void TickCallback(void* data) {
 	impl.tick(false);
-    impl.ui().clock_led();
 };
 
 bool state = false;

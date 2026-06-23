@@ -38,8 +38,6 @@ public:
 
     void init();
     void process();
-    void read_cv();
-    void clock_led();
 
     void calibrate(const bool recalibrate);
 
