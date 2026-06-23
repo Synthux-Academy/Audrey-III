@@ -102,7 +102,6 @@ void AppImpl::Init()
 
     _settings.init(_hw);
     _settings.read();
-
 }
 
 void AppImpl::Loop()

@@ -11,7 +11,7 @@
 #include "tempo.h"
 #include "divider.h"
 
-#include "FeedbackSynthEngine.h"
+#include "engine.h"
 #include "mparam.h"
 
 namespace synthux {

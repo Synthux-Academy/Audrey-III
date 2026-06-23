@@ -16,8 +16,6 @@ namespace FeedbackSynth {
 
 class Engine {
     public:
-        bool verb_in_loop;
-
         Engine() = default;
         ~Engine() = default;
 
@@ -40,7 +38,7 @@ class Engine {
         void set_output_level_norm(const float);
         void set_input_level_norm(const float);
 
-        void process(float in, float &outL, float &outR);
+        void process(const float in0, const float in1, float &outL, float &outR);
 
     private:
         NOCOPY(Engine)

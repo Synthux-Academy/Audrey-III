@@ -1,4 +1,4 @@
-#include "FeedbackSynthEngine.h"
+#include "engine.h"
 #include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
 #include "expose.h"
@@ -117,7 +117,7 @@ void Engine::set_input_level_norm(const float norm)
   input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
 }
 
-void Engine::process(float in, float &outL, float &outR) 
+void Engine::process(const float in0, const float in1, float &outL, float &outR) 
 {
   // --- Update audio-rate-smoothed control params ---
 
@@ -131,9 +131,9 @@ void Engine::process(float in, float &outL, float &outR)
   // ---> Feedback Loop
 
   // Get noise + feedback output
-  inL = fb_delayline_[0].Read(fb_delay_samp_) + noise_samp + in;
+  inL = fb_delayline_[0].Read(fb_delay_samp_) + noise_samp + in0;
   inR = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-        noise_samp + in;
+        noise_samp + in1;
 
   // Process through KS resonator
   sampL = strings_[0].Process(inL);
@@ -147,29 +147,18 @@ void Engine::process(float in, float &outL, float &outR)
   fb_lpf_.ProcessStereo(sampL, sampR);
   fb_hpf_.ProcessStereo(sampL, sampR);
 
-  // ---> Feedback reverb
-
-  if (verb_in_loop) {
-    verb_->Process(sampL, sampR, &verbL, &verbR);
-
-    sampL -= (sampL - verbL) * verb_mix_;
-    sampR -= (sampR - verbR) * verb_mix_;
-  }
-
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
   fb_delayline_[0].Write(sampL * fb_gain_);
   fb_delayline_[1].Write(sampR * fb_gain_);
 
-  // ---> Post feedback reverb
+  // ---> Post feedback
 
-  if (!verb_in_loop) {
-    verb_->Process(sampL, sampR, &verbL, &verbR);
+  verb_->Process(sampL, sampR, &verbL, &verbR);
 
-    sampL -= (sampL - verbL) * verb_mix_;
-    sampR -= (sampR - verbR) * verb_mix_;
-  }
+  sampL -= (sampL - verbL) * verb_mix_;
+  sampR -= (sampR - verbR) * verb_mix_;
 
   // ---> Echo Delay
 
