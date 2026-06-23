@@ -2,6 +2,7 @@
 
 #include "nocopy.h"
 
+namespace synthux {
 namespace audrey {
 
 class Application {
@@ -14,5 +15,7 @@ class Application {
 
   private:
     NOCOPY(Application)
+};
+
 };
 };

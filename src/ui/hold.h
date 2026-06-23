@@ -2,6 +2,7 @@
 
 #include <daisy_seed.h>
 
+namespace synthux {
 namespace audrey {
 
 template<uint8_t counts>
@@ -61,4 +62,5 @@ private:
     bool _passed;
 };
 
+};
 };

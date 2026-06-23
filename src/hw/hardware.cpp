@@ -1,10 +1,9 @@
 #include "hardware.h"
 
-using namespace audrey;
 using namespace daisy;
+using namespace synthux;
 
-namespace audrey
-{
+namespace synthux {
 static constexpr Pin kLEDDataPin = seed::D17;
 
 static constexpr Pin kI2CSdaPin = seed::D12;
@@ -32,7 +31,7 @@ static constexpr Pin kMidiUartTxPin = seed::D13;
 
 static constexpr size_t kNumAdcChannels = 8; // 7 POTs + 1 Mux
 
-} // namespace audrey
+} // namespace synthux
 
 void Hardware::Init(float sr, size_t blocksize)
 {

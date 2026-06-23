@@ -4,6 +4,7 @@
 #include <array>
 #include <algorithm>
 
+namespace synthux {
 namespace audrey {
 
 template<int32_t half_range>
@@ -52,4 +53,5 @@ private:
   std::array<float, kSize> _map; //semitones -5...+5 octaves and zero.
 };
 
+};
 };

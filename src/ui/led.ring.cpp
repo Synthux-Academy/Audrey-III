@@ -1,7 +1,7 @@
 #include "led.ring.h"
 #include "expose.h"
 
-using namespace audrey;
+using namespace synthux::audrey;
 using namespace infrasonic;
 
 inline void extrapolate(const float p, const float b, int32_t& p1, int32_t& p2, float& b1, float& b2)
@@ -127,7 +127,7 @@ void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float bright
     _brights[idx] = overlay ? _segment_brightness : brightness;
 }
 
-void set_led(Hardware& hw, const uint16_t ring, const uint16_t idx, const int color, const float brightness)
+void set_led(synthux::Hardware& hw, const uint16_t ring, const uint16_t idx, const int color, const float brightness)
 {
     uint16_t ledidx = ring;
     static const auto kHalf = 16;
@@ -137,7 +137,7 @@ void set_led(Hardware& hw, const uint16_t ring, const uint16_t idx, const int co
     }
     else
     {
-        ledidx += Hardware::kNumLedsPerRing - 1;
+        ledidx += synthux::Hardware::kNumLedsPerRing - 1;
         ledidx -= idx - kHalf - 1;
     }
 

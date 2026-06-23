@@ -1,7 +1,6 @@
 #include "synclock.h"
-#include <stdint.h>
 
-using namespace audrey;
+using namespace bleeptools;
 
 SynClock::SynClock():
 _on_tick             { nullptr },
@@ -21,16 +20,15 @@ _is_about_to_run     { false },
 _last_state          { false }
 {};
 
-void SynClock::Init(const float update_interval_mks, const int32_t ppqn_in, const int32_t ppqn_out) {
+void SynClock::Init(const uint32_t update_interval_mks, const uint32_t ppqn_out) {
     _tr_time = ppqn_out * update_interval_mks;
-    _ticks_per_clock = ppqn_out / ppqn_in;
-    _ppqn_in = ppqn_in;
     _ppqn_out = ppqn_out;
 };
 
-void SynClock::Process(const bool state) {
-    if (!_external_clock) return;
-    _external_clock_tick();
+void SynClock::SetPPQNIn(const uint32_t value)
+{
+    _ticks_per_clock = _ppqn_out / value; 
+    _ppqn_in = value;
 };
 
 void SynClock::SetTempo(const float tempo) {
@@ -45,7 +43,7 @@ void SynClock::SetTempo(const float tempo) {
             _is_about_to_run = true;
         }
         else if (_is_about_to_run) {
-            _is_running = true;
+            _is_running = true; 
             _is_about_to_run = false;
         }
         Reset();
@@ -54,14 +52,15 @@ void SynClock::SetTempo(const float tempo) {
 
 void SynClock::_external_clock_tick() {
     if (!_is_running && !_is_about_to_run) return;
+    auto kick_off = _is_about_to_run;
     if (_is_about_to_run) {
         _is_about_to_run = false;
         _is_running = true;
     }
     else {
-        _hold = false;
-        _emit_ticks(true);
+         _hold = false;
     }
+    _emit_ticks(true, kick_off);
 };
 
 /*
@@ -78,7 +77,11 @@ _tempo_mks - tempo in microseconds / beat (quarter note)
 _hold - flag to stop advancing internal timeline if the number of internal ticks exceeded expected count of internal ticks per extrnal tick
 _tr_time - internal resolution (_ppqn_out) multiplied by interrupt interval.
 */
-void SynClock::_emit_ticks(const bool on_external_tick = false) {
+void SynClock::_emit_ticks(const bool on_external_tick, const bool kick_off) {
+    if (_ticks >= kOverflowThresh 
+    || _fticks >= kOverflowThresh 
+    || _tempo_ticks >= kOverflowThresh) Reset();
+
     int32_t nticks = 0;
 
     //If we generated more internal ticks per extrnal tick as expected,
@@ -95,10 +98,10 @@ void SynClock::_emit_ticks(const bool on_external_tick = false) {
     //Once a tick of the extrnal clock is received,
     //we do resync, i.e. align inernal timeline with the external one
     //and adjust tempo.
-    if (on_external_tick) {
-        nticks = _ticks_per_clock - _ticks + _ticks_at_last_clock;
+    if (on_external_tick && !kick_off) {
+         nticks = _ticks_per_clock - _ticks + _ticks_at_last_clock;
         _ticks_at_last_clock = _ticks + nticks;
-        _tempo_mks += (_tempo_ticks * _tempo_mks + _fticks) / _ppqn_out - _tempo_mks / _ppqn_in;
+        _tempo_mks += (_tempo_ticks * _tempo_mks + _fticks + _tr_time) / _ppqn_out - _tempo_mks / _ppqn_in;
         _tempo_ticks = 0;
         _fticks = 0;
     }
@@ -122,7 +125,7 @@ void SynClock::_emit_ticks(const bool on_external_tick = false) {
     _ticks += nticks;
     
     //Advance timeline
-    if (_on_tick != nullptr && nticks > 0) {
+    if (_on_tick != nullptr && (nticks > 0 || kick_off)) {
         for (int32_t i = 0; i < nticks - 1; i++) _on_tick(false);
         _on_tick(on_external_tick);
     }

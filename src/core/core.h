@@ -14,6 +14,7 @@
 #include "FeedbackSynthEngine.h"
 #include "mparam.h"
 
+namespace synthux {
 namespace audrey {
 
 enum class ModType: uint8_t {
@@ -25,9 +26,6 @@ class Core {
 public:
   Core();
   ~Core() {};
-
-  infrasonic::FeedbackSynth::Engine _engine;
-  ParameterManager                  params;
   
   void init(const float sample_rate, const float buffer_size);
 
@@ -47,26 +45,30 @@ public:
   void process(const float* const* in, float** out, size_t size);
   void set_on_tick(std::function<void()> on_tick) { _on_tick = on_tick; }
   void tick(const bool external_tick) { 
-    if (external_tick) _clock.Process(true);
-    else _clock.Tick(); 
+    _clock.Tick(external_tick);
     _tempo.process();
     _clock.SetTempo(_tempo.bpm());
   }
+
+  infrasonic::FeedbackSynth::Engine& engine() { return _engine; }
+  ParameterManager& params() { return _params; }
 
 private:
   NOCOPY(Core)
 
   void _on_clock_tick(const bool external_tick);
-  void _toggle_clock();
-  
+  void _toggle_clock();  
 
   static constexpr uint8_t kNotesCount = 7;
   static constexpr uint8_t kVoxCount = 4;
 
-  SynClock          _clock;
-  Tempo             _tempo; 
-  synthux::Divider  _divider;
+  infrasonic::FeedbackSynth::Engine _engine;
+  ParameterManager                  _params;
 
+  bleeptools::SynClock  _clock;
+  synthux::Divider      _divider;
+  Tempo                 _tempo; 
+  
   std::default_random_engine _rand_engine;
   std::uniform_int_distribution<uint8_t> _dice;
 
@@ -85,4 +87,5 @@ private:
   bool _tap;
 };
 
+};
 };

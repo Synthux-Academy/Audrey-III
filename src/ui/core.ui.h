@@ -19,6 +19,7 @@
 #include "../core/mparam.h"
 #include "settings.h"
 
+namespace synthux {
 namespace audrey { 
 
 class CoreUI {
@@ -64,6 +65,7 @@ private:
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();
+    int get_step_pad();
 
     void _on_tick();
 
@@ -74,10 +76,10 @@ private:
     void _draw_pitch_ring( const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix);
-    void _draw_audrey_ledring();
+    void _draw_audrey_ledring(const float t);
     float _seconds_to_t(float seconds);
-    void _draw_value_to_ring(synthux::MValue& param, uint16_t ctrl);
-    void _draw_mvalue(synthux::MValue& m_value, int color, float additional_val = 0.0f);
+    void _draw_value_to_ring(MValue& param, uint16_t ctrl);
+    void _draw_mvalue(MValue& m_value, int color, float additional_val = 0.0f);
     
     Hardware& _hw;
     Core& _core;
@@ -95,8 +97,7 @@ private:
 
     std::array<Cluster, 5> _clusters;
 
-
-    synthux::MValue _click_mix;
+    MValue _click_mix;
 
     LEDRing _ring;
 
@@ -125,9 +126,8 @@ private:
 
     TimeInterval<1500/*ms*/> _pot_latency;
 
-    daisy::StopwatchTimer _midi_timer;
-    bool _midi_in_note_on;
-    bool _midi_sent_note_on;
+
+    // std::bitset<Deck::Ref::Count> _pitch_quantized;
 
     bool swPush;
     bool _clock_on;
@@ -139,4 +139,5 @@ private:
     int _clock_timeout;
 };
 
+};
 };

@@ -1,22 +1,57 @@
 #include "core.ui.h"
-#include "Utility/dsp.h"
 #include "config.h"
-#include "expose.h"
 
-using namespace audrey;
-using namespace infrasonic;
-using namespace synthux;
 using namespace daisy;
+using namespace infrasonic;
+using namespace synthux::audrey;
 
-static float pulse_brightness(float time, float min_val = .5f, float max_val = 1.f) {
-    float normalized = (sinf(time * 6.f * M_PI) + 1.f) / 2.f; // 0–1
-    return min_val + normalized * (max_val - min_val);
+// static float pulse_brightness(float time, float min_val = .5f, float max_val = 1.f) {
+//     float normalized = (sinf(time * 6.f * M_PI) + 1.f) / 2.f; // 0–1
+//     return min_val + normalized * (max_val - min_val);
+// }
+
+float CoreUI::_seconds_to_t(float seconds)
+{
+    return seconds * (_t_frame / _t_step);
 }
 
+void CoreUI::_draw_leds() 
+{
+    // RING ////////////////////////////////////////////////
+    _ring.clear();
+
+    static float t = 0.0f;
+    t += _t_frame;
+
+    if(!_leds_loaded) {
+        _ring.set_hex_color(0xffffff);
+        _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
+        _ring.set_segment(0.0f, 0.999f);
+        _draw_loading_leds(t);
+        return;
+    }
+
+    if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
+        _draw_audrey_ledring(t);
+    }
+
+    _ring.set_brightness(1.0f);
+
+    if (swPush) {
+        _draw_value_to_ring(_core.params().pump_decay, Hardware::CTRL_PUMP);
+        _draw_value_to_ring(_core.params().dj, Hardware::CTRL_INPUT);
+    } 
+    else {
+        _draw_value_to_ring(_core.params().pump_depth, Hardware::CTRL_PUMP);
+        _draw_value_to_ring(_core.params().input_level, Hardware::CTRL_INPUT);
+    }
+
+    _ring.apply(_hw, Hardware::LED_RING_A);
+}
 void CoreUI::_draw_loading_leds(const float t)
 {
     _leds_loaded = true; // temp disable loading animation
-    const size_t num = 14;
+    // const size_t num = 14;
     // const float totalFadeInTime = 0.05f * (num - 1) + 0.1f;
 
     // const uint16_t leds[num] = {
@@ -43,34 +78,7 @@ void CoreUI::_draw_loading_leds(const float t)
     //     _hw.leds.Set(leds[i + 1], 0xffffff, brightness);
     // };
 }
-float CoreUI::_seconds_to_t(float seconds)
-{
-    return seconds * (_t_frame / _t_step);
-}
-
-void CoreUI::_draw_leds() 
-{
-    // RING ////////////////////////////////////////////////
-    _ring.clear();
-
-    if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
-        _draw_audrey_ledring();
-    }
-
-    _ring.set_brightness(1.0f);
-
-    if (swPush) {
-        _draw_value_to_ring(_core.params.pump_decay, Hardware::CTRL_PUMP);
-        _draw_value_to_ring(_core.params.dj, Hardware::CTRL_INPUT);
-    } 
-    else {
-        _draw_value_to_ring(_core.params.pump_depth, Hardware::CTRL_PUMP);
-        _draw_value_to_ring(_core.params.input_level, Hardware::CTRL_INPUT);
-    }
-
-    _ring.apply(_hw, Hardware::LED_RING_A);
-}
-void CoreUI::_draw_audrey_ledring()
+void CoreUI::_draw_audrey_ledring(const float t)
 {
     static float next_spawn_time = 0.0f;
     static std::default_random_engine ui_rng(std::random_device{}());
@@ -97,7 +105,7 @@ void CoreUI::_draw_audrey_ledring()
 
     for (int i = 0; i < 5; i++) {
         if(_clusters[i].state == 0) continue;
-        _ring.set_point_rgb_color(255, 255 * _core.params.hpf.value(), 0);  // Gold/yellow
+        _ring.set_point_rgb_color(255, 255 * _core.params().hpf.value(), 0);  // Gold/yellow
 
         _ring.add_cluster(_clusters[i].position, _clusters[i].brightness, _clusters[i].size);
         
@@ -122,7 +130,7 @@ void CoreUI::_draw_audrey_ledring()
     if (t > next_spawn_time) {
         for (int i = 0; i < 5; i++) {
             if(_clusters[i].state == 0) {
-                _clusters[i].position = get_cluster_pos(i, last_cluster_index, _core.params.frequency.value(), .2);
+                _clusters[i].position = get_cluster_pos(i, last_cluster_index, _core.params().frequency.value(), .2);
                 _clusters[i].size = 3; // WHen reverb is active, make this bigger
                 _clusters[i].brightness = 0.0f;
                 _clusters[i].time = 1.0f;

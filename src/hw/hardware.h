@@ -5,10 +5,8 @@
 #include "sr_165.h"
 #include "ws2812.h"
 
-namespace audrey
-{
-class Hardware
-{
+namespace synthux {
+class Hardware {
   public:
     // LED indexes in order of chain
     static constexpr uint16_t kNumLedsPerRing = 32;
@@ -108,7 +106,6 @@ class Hardware
     daisy::MidiUartHandler midi_uart;
 
   private:
-
     daisy::Mpr121I2C mpr121_;
 
     daisy::AnalogControl controls_[kNumAnalogControls];
@@ -126,4 +123,4 @@ class Hardware
     Hardware& operator=(const Hardware& a) = delete;
 };
 
-} // namespace audrey
+}; // namespace synthux

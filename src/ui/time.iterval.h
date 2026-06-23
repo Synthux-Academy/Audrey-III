@@ -2,8 +2,7 @@
 
 #include <sys/system.h>
 
-namespace audrey
-{
+namespace synthux {
 /// Derived from daisy StopwatchTimer
 
 template<size_t seconds>

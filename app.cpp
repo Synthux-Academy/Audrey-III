@@ -12,6 +12,7 @@
 using namespace daisy;
 using namespace infrasonic;
 
+namespace synthux {
 namespace audrey {
 
 class AppImpl {
@@ -45,9 +46,11 @@ class AppImpl {
     Hardware    _hw;
     Settings    _settings;
 };
+
+};
 };
 
-using namespace audrey;
+using namespace synthux::audrey;
 
 static AppImpl impl;
 

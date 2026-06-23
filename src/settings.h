@@ -3,6 +3,7 @@
 #include "hw/hardware.h"
 #include "nocopy.h"
 
+namespace synthux {
 namespace audrey {
 
 class Settings {
@@ -56,4 +57,5 @@ private:
     Data _data;
 };
 
+};
 };

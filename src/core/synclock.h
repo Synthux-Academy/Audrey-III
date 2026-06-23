@@ -1,8 +1,33 @@
+// Copyright 2026 bleeptools
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+// THE SOFTWARE.
+//
+// See http://creativecommons.org/licenses/MIT/ for more information.
+//
+// -----------------------------------------------------------------------------
+
 #pragma once
 
-#include <cmath>
 #include <array>
 #include <functional>
+#include <stdint.h>
+#include <cmath>
 
 #include "nocopy.h"
 
@@ -13,26 +38,27 @@ inline static bool fcomp(const float lhs, const float rhs, const int precision =
     return lhs_int == rhs_int;
 }
 
-namespace audrey {
+namespace bleeptools {
 
 class SynClock {
 public:
     SynClock();
     ~SynClock() {}
 
-    void Init(const float update_interval_mks, const int32_t ppqn_in, const int32_t ppqn_out);
+    void Init(const uint32_t update_interval_mks, const uint32_t ppqn_out);
+
+    uint32_t PPQNIn() const { return _ppqn_in; }
+    void SetPPQNIn(const uint32_t);
 
     /*
-    Called by internal interrupt timer (audio callback in this implementation).
+    Called by internal interrupt timer
     */
-    void Tick() { if (_is_running) _emit_ticks(false); }
+    void Tick(const bool external) {
+      if (_external_clock && external) _external_clock_tick();
+      else if (_is_running) _emit_ticks(); 
+    }
 
     void SetOnTick(std::function<void(const bool)> on_tick) { _on_tick = on_tick; }
-
-    /*
-    Read external clock pin
-    */
-    void Process(const bool state);
     
     float Tempo() { return 60000000.f / _tempo_mks; }
 
@@ -59,6 +85,8 @@ public:
 
     void Reset();
 
+    bool IsRunning() const { return _is_running; }
+
     void SetExternalClock(const bool on) { _external_clock = on; }
     bool ExternalClock() const { return _external_clock; }
 
@@ -75,13 +103,14 @@ private:
     /*
     See cpp file for details
     */
-    void _emit_ticks(const bool on_external_tick);
+    void _emit_ticks(const bool on_external_tick = false, const bool kick_off = false);
     
     uint32_t _get_tempo_mks(const float tempo) { return static_cast<uint32_t>(60.f * 1e6 / tempo); }
 
     std::function<void(const bool)> _on_tick;
 
     static constexpr float kExtClockOffset = .05f;
+    static constexpr int32_t kOverflowThresh = 1073741823; //INT32_MAX / 2;
 
     float _manual_tempo;
 

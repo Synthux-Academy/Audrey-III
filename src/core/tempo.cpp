@@ -2,7 +2,7 @@
 #include "daisy_seed.h"
 #include "expose.h"
 
-using namespace audrey;
+using namespace synthux::audrey;
 using namespace daisy;
 
 Tempo::Tempo():

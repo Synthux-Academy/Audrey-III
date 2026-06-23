@@ -3,6 +3,7 @@
 #include <array>
 #include "nocopy.h"
 
+namespace synthux {
 namespace audrey {
 
 class Tempo {
@@ -29,4 +30,5 @@ private:
     bool _tap;
 };
 
+};
 };
