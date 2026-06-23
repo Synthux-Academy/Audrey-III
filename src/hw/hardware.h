@@ -85,12 +85,12 @@ class Hardware {
     //       implementing enumerated pad logic internal to hw class
     inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
 
-    inline bool GetSwithA() const
+    inline bool GetSwitchA() const
     {
         return _switch_a.Pressed();
     }
 
-    inline bool GetSwithB() const
+    inline bool GetSwitchB() const
     {
         return _switch_b.Pressed();
     }
