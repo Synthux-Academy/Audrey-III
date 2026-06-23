@@ -86,12 +86,7 @@ private:
 
     uint16_t last_pot_moved = 99;
 
-    Hold<30> _hold_clear; //1.5s
-    Hold<10>  _hold_click_mix; //250ms
-
     std::array<Cluster, 5> _clusters;
-
-    MValue _click_mix;
 
     LEDRing _ring;
 
@@ -104,28 +99,13 @@ private:
     daisy::StopwatchTimer _led_timer;
     daisy::StopwatchTimer _blink_timer;
 
-    int _play_inc_a;
-    int _play_inc_b;
-    bool _show_rec_a;
-    bool _show_rec_b;
-    int8_t _alt_blink_count_a;
-    int8_t _alt_blink_count_b;
-    bool _middle_pitch_a;
-    bool _middle_pitch_b;
-    float pitch_seg_a;
-    float pitch_seg_b;
-
     bool _tempo_tap;
     SpeedMap<60> _speed_map;
 
     TimeInterval<1500/*ms*/> _pot_latency;
 
-
-    // std::bitset<Deck::Ref::Count> _pitch_quantized;
-
     bool _is_tap_pushed;
     bool _leds_loaded;
-    int _clock_timeout;
 };
 
 };

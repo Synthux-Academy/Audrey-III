@@ -39,9 +39,6 @@ void CoreUI::init() {
     _led_timer.Init();
     _startup_timer.Init();
 
-    _click_mix.set(0.f);
-
-    _hold_clear.init();
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
 };
 
@@ -58,9 +55,6 @@ void CoreUI::process()
     if (!_is_init) {
         _is_init = _startup_timer.HasPassedMs(1000);
     }
-
-    _hold_click_mix.process();
-    _core.set_click_mix(_click_mix.value());
     
     if (_pot_latency.is_passed()) {
         last_pot_moved = 99;
