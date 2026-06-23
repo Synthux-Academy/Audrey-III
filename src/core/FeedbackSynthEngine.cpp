@@ -1,6 +1,7 @@
 #include "FeedbackSynthEngine.h"
 #include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
+#include "expose.h"
 
 using namespace infrasonic;
 using namespace infrasonic::FeedbackSynth;
@@ -146,18 +147,29 @@ void Engine::process(float in, float &outL, float &outR)
   fb_lpf_.ProcessStereo(sampL, sampR);
   fb_hpf_.ProcessStereo(sampL, sampR);
 
-  // ---> Reverb
+  // ---> Feedback reverb
 
-  verb_->Process(sampL, sampR, &verbL, &verbR);
+  if (verb_in_loop) {
+    verb_->Process(sampL, sampR, &verbL, &verbR);
 
-  sampL -= (sampL - verbL) * verb_mix_;
-  sampR -= (sampR - verbR) * verb_mix_;
+    sampL -= (sampL - verbL) * verb_mix_;
+    sampR -= (sampR - verbR) * verb_mix_;
+  }
 
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
   fb_delayline_[0].Write(sampL * fb_gain_);
   fb_delayline_[1].Write(sampR * fb_gain_);
+
+  // ---> Post feedback reverb
+
+  if (!verb_in_loop) {
+    verb_->Process(sampL, sampR, &verbL, &verbR);
+
+    sampL -= (sampL - verbL) * verb_mix_;
+    sampR -= (sampR - verbR) * verb_mix_;
+  }
 
   // ---> Echo Delay
 

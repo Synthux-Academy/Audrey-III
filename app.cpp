@@ -75,11 +75,10 @@ void StartTickCallback(TimerHandle::PeriodElapsedCallback cb, uint32_t call_freq
     tim5_handle.Start();
 };
 
-
 static void AudioCallback(AudioHandle::InputBuffer  in,
                           AudioHandle::OutputBuffer out,
                           size_t                    size)
-{
+{   
     impl.ProcessAudio(in, out, size);
 };
 

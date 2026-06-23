@@ -20,30 +20,49 @@ void CoreUI::_draw_leds()
     // RING ////////////////////////////////////////////////
     _ring.clear();
 
-    static float t = 0.0f;
-    t += _t_frame;
+    // static float t = 0.0f;
+    // t += _t_frame;
 
-    if(!_leds_loaded) {
-        _ring.set_hex_color(0xffffff);
-        _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
-        _ring.set_segment(0.0f, 0.999f);
-        _draw_loading_leds(t);
-        return;
-    }
+    // if(!_leds_loaded) {
+    //     _ring.set_hex_color(0xffffff);
+    //     _ring.set_brightness(0.0f + sinf(t * 1.0f * M_PI) * 0.7f);
+    //     _ring.set_segment(0.0f, 0.999f);
+    //     _draw_loading_leds(t);
+    //     return;
+    // }
 
-    if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
-        _draw_audrey_ledring(t);
-    }
+    // if(last_pot_moved != Hardware::CTRL_PUMP || last_pot_moved != Hardware::CTRL_INPUT) {
+    //     _draw_audrey_ledring(t);
+    // }
 
-    _ring.set_brightness(1.0f);
+    // _ring.set_brightness(1.0f);
 
-    if (_is_tap_pushed) {
-        _draw_value_to_ring(_core.params().pump_decay, Hardware::CTRL_PUMP);
-        _draw_value_to_ring(_core.params().dj, Hardware::CTRL_INPUT);
-    } 
-    else {
-        _draw_value_to_ring(_core.params().pump_depth, Hardware::CTRL_PUMP);
-        _draw_value_to_ring(_core.params().input_level, Hardware::CTRL_INPUT);
+    // if (_is_tap_pushed) {
+    //     _draw_value_to_ring(_core.params().pump_decay, Hardware::CTRL_PUMP);
+    //     _draw_value_to_ring(_core.params().dj, Hardware::CTRL_INPUT);
+    // } 
+    // else {
+    //     _draw_value_to_ring(_core.params().pump_depth, Hardware::CTRL_PUMP);
+    //     _draw_value_to_ring(_core.params().input_level, Hardware::CTRL_INPUT);
+    // }
+
+    uint16_t states = _hw.GetMpr121TouchStates();
+    if (states > 0) {
+        uint32_t color = 0xffffff;
+        auto sw_a = _hw.GetSwitchA();
+        auto sw_b = _hw.GetSwitchB();
+        if (sw_a && !sw_b) {
+            color = 0xff0000;
+        }
+        else if (!sw_a && sw_b) {
+            color = 0x00ff00;
+        }
+        _ring.set_point_hex_color(color);
+        for (uint16_t i = 0; i < 12; i++) {
+            if ((1 << i) & states) {
+                _ring.add_point((i / 11.f), .8, true);
+            } 
+        }        
     }
 
     _ring.apply(_hw, Hardware::LED_RING_A);

@@ -15,8 +15,9 @@ namespace infrasonic {
 namespace FeedbackSynth {
 
 class Engine {
-
     public:
+        bool verb_in_loop;
+
         Engine() = default;
         ~Engine() = default;
 

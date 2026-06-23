@@ -164,12 +164,18 @@ void CoreUI::_process_midi()
     }
 }
 
-// Button ////////////////////////////////
+// Button ....................................
 void CoreUI::_process_switches() 
 {
+    // Tap button ............................
     auto is_pushed = _hw.GetSwPushState();
     if (is_pushed && !_is_tap_pushed) {
         _core.tap();
     }
     _is_tap_pushed = is_pushed;
+
+    // Tripple switch
+    auto on_a = _hw.GetSwitchA();
+    // auto on_b = _hw.GetSwitchA();
+    _core.set_verb_in_loop(on_a);
 }
