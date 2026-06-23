@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../common.h"
+#include "infrasonic.utils.h"
 #include "daisy_seed.h"
 #include "sr_165.h"
 #include "ws2812.h"

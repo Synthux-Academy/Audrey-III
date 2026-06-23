@@ -1,6 +1,6 @@
 #include "biquad.h"
 #include <cmath>
-#include "../common.h"
+#include "infrasonic.utils.h"
 
 using namespace infrasonic;
 

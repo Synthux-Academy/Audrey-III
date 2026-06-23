@@ -2,7 +2,7 @@
 
 #include <functional>
 
-#include "common.h"
+#include "infrasonic.utils.h"
 #include "settings.h"
 #include "hw/hardware.h"
 #include "ui/core.ui.h"

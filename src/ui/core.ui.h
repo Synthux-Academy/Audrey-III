@@ -6,7 +6,7 @@
 #include <bitset>
 #include <array>
 
-#include "../common.h"
+#include "infrasonic.utils.h"
 #include "color.h"
 #include "hw/hardware.h"
 #include "core/core.h"
@@ -61,15 +61,9 @@ private:
     static constexpr int kEnvAColor     = 0x00ff00;
     static constexpr int kFollowerColor = 0x00e1ff;
 
-    void _process_gate_in();
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();
-    int get_step_pad();
-
-    void _on_tick();
-
-    float snapped_speed(const float speed);
 
     void _draw_leds();
     void _draw_loading_leds(const float t);
@@ -129,12 +123,7 @@ private:
 
     // std::bitset<Deck::Ref::Count> _pitch_quantized;
 
-    bool swPush;
-    bool _clock_on;
-    bool trigIn;
-    bool _was_triggered;
-    bool _first_trigger = true;
-    bool _was_tapped;
+    bool _is_tap_pushed;
     bool _leds_loaded;
     int _clock_timeout;
 };

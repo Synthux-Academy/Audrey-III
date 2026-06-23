@@ -10,8 +10,6 @@ CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw            { hw },
 _core          { core },
 _settings      { settings },
-_clock_on      { false },
-_was_tapped    { false },
 _leds_loaded   { false }
 {};
 
@@ -45,9 +43,6 @@ void CoreUI::init() {
 
     _hold_clear.init();
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
-
-    auto on_tick = std::bind(&CoreUI::_on_tick, this);
-    _core.set_on_tick(on_tick);
 };
 
 void CoreUI::process() 
@@ -57,7 +52,6 @@ void CoreUI::process()
     _process_ui_queue();
     _process_midi();
     _process_switches();
-    _process_gate_in();
 
     _hw.midi_uart.TransmitEnqueuedMessages();
 
@@ -83,33 +77,10 @@ void CoreUI::process()
     }
 };
 
-// Inputs ///////////////////////////////////
-
-// Gate /////////////////////////////////////
-void CoreUI::_process_gate_in()
-{ 
-    // trigIn = _hw.GetClockInputState();
-
-    // if(trigIn) {
-    //     if (_was_triggered) return;
-    //     _core.engine().trigger_envelope();
-    //     _was_triggered = true;
-    //     if (_first_trigger){
-    //     _core.engine().set_trigger_source(true);
-    //     _first_trigger = false;
-    //     }
-    // }
-    // else {
-    //     _was_triggered = false;
-    // }
-}
-
 // Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
-
-    while(!_ui_queue.IsQueueEmpty())
-    {
+    while (!_ui_queue.IsQueueEmpty()) {
         auto event = _ui_queue.GetAndRemoveNextEvent();
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
@@ -162,13 +133,13 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_PUMP: {
-                    _core.params().pump_depth.process(val, !swPush);
-                    _core.params().pump_decay.process(val, swPush);
+                    _core.params().pump_depth.process(val, !_is_tap_pushed);
+                    _core.params().pump_decay.process(val, _is_tap_pushed);
                     break;
                 }
                 case Hardware::CTRL_INPUT: {
-                    _core.params().input_level.process(val, !swPush, nullptr);
-                    _core.params().dj.process(val, swPush);
+                    _core.params().input_level.process(val, !_is_tap_pushed, nullptr);
+                    _core.params().dj.process(val, _is_tap_pushed);
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {
@@ -202,37 +173,9 @@ void CoreUI::_process_midi()
 // Button ////////////////////////////////
 void CoreUI::_process_switches() 
 {
-    swPush = _hw.GetSwPushState();
-
-     if(swPush) {
-        if (_was_tapped) return;
-        _was_tapped = true;
-        
-        // if (_touched.test(ALT)) {
-        //     _core.toggle_external_sync();
-        // } 
-        // else {
-            _core.tap();
-        //}
+    auto is_pushed = _hw.GetSwPushState();
+    if (is_pushed && !_is_tap_pushed) {
+        _core.tap();
     }
-    else {
-        _was_tapped = false;
-    }
-}
-
-// LEDs /////////////////////////////////////
-void CoreUI::clock_led() {
-    static auto led_count = 0;
-    if (_clock_on) {
-        led_count ++;
-        if (led_count == 10) {
-            _clock_on = false;
-            led_count = 0;
-        }
-    }
-}
-
-void CoreUI::_on_tick() 
-{
-    _clock_on = true;
+    _is_tap_pushed = is_pushed;
 }

@@ -24,7 +24,7 @@ SOFTWARE
 */
 #pragma once
 
-#include "../common.h"
+#include "infrasonic.utils.h"
 
 namespace infrasonic
 {

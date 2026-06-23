@@ -30,25 +30,16 @@ public:
   void init(const float sample_rate, const float buffer_size);
 
   void set_mix(const float value) { _mix = value; }
-  void mix_mod_in(const float value) { 
-    if (value < 0.01) _mix_mod = 0.f;
-    else _mix_mod = value; 
-  }
-
   void set_click_mix(const float value) { _click_mix = value; }
 
   float tempo() { return _clock.Tempo(); }
   void tap() { _tempo.tap(); }
+  void tick(const bool external_tick);
   void toggle_external_sync();
   bool is_external_sync() const { return _clock.ExternalClock(); };
+
   void prepare();
   void process(const float* const* in, float** out, size_t size);
-  void set_on_tick(std::function<void()> on_tick) { _on_tick = on_tick; }
-  void tick(const bool external_tick) { 
-    _clock.Tick(external_tick);
-    _tempo.process();
-    _clock.SetTempo(_tempo.bpm());
-  }
 
   infrasonic::FeedbackSynth::Engine& engine() { return _engine; }
   ParameterManager& params() { return _params; }
@@ -79,8 +70,6 @@ private:
   float _click_mix;
   float _mix;
   float _mix_mod;
-
-  std::function<void()> _on_tick;
 
   int8_t _reset_count;
   int8_t _tick_count;

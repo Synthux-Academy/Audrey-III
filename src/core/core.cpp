@@ -1,9 +1,9 @@
 #include "core.h"
-#include "daisysp.h"
+
 #include <functional>
-#include "hw/buffer.sdram.h"
-#include "expose.h"
-#include "../common.h"
+#include <daisysp.h>
+
+#include "infrasonic.utils.h"
 
 using namespace synthux::audrey;
 using namespace daisysp;
@@ -29,6 +29,12 @@ void Core::toggle_external_sync()
     _clock.SetExternalClock(!_clock.ExternalClock());
 }
 
+void Core::tick(const bool external_tick) 
+{ 
+    _clock.Tick(external_tick);
+    _tempo.process();
+    _clock.SetTempo(_tempo.bpm());
+}
 void Core::_on_clock_tick(const bool external_tick) 
 { 
     // if (external_tick) {

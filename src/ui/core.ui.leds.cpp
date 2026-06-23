@@ -37,7 +37,7 @@ void CoreUI::_draw_leds()
 
     _ring.set_brightness(1.0f);
 
-    if (swPush) {
+    if (_is_tap_pushed) {
         _draw_value_to_ring(_core.params().pump_decay, Hardware::CTRL_PUMP);
         _draw_value_to_ring(_core.params().dj, Hardware::CTRL_INPUT);
     } 

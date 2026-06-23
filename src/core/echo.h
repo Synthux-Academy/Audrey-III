@@ -5,7 +5,7 @@
 #include <daisysp.h>
 
 #include "biquad.h"
-#include "../common.h"
+#include "infrasonic.utils.h"
 
 namespace infrasonic {
 

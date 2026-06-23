@@ -1,6 +1,6 @@
 #include "FeedbackSynthEngine.h"
 #include "hw/sdram_alloc.h"
-#include "../common.h"
+#include "infrasonic.utils.h"
 
 using namespace infrasonic;
 using namespace infrasonic::FeedbackSynth;
