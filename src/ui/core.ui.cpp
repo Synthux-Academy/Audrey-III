@@ -175,7 +175,6 @@ void CoreUI::_process_switches()
     _is_tap_pushed = is_pushed;
 
     // Tripple switch
-    auto on_a = _hw.GetSwitchA();
+    // auto on_a = _hw.GetSwitchA();
     // auto on_b = _hw.GetSwitchA();
-    _core.set_verb_in_loop(on_a);
 }

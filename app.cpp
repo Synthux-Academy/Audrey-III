@@ -60,9 +60,9 @@ void TickCallback(void* data) {
 
 bool state = false;
 
-//According to GetPClk2Freq docs, timers run at the frequency twice faster
-//as their peripheral frequency. So call_freq_hz should be twise smaller 
-//then synclock period.
+// According to GetPClk2Freq docs, timers run at the frequency twice faster
+// as their peripheral frequency. So call_freq_hz should be twise smaller 
+// then synclock period.
 TimerHandle tim5_handle;
 void StartTickCallback(TimerHandle::PeriodElapsedCallback cb, uint32_t call_freq_hz) {
     TimerHandle::Config timcfg;

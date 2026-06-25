@@ -4,83 +4,55 @@
 #include "expose.h"
 
 using namespace infrasonic;
-using namespace infrasonic::FeedbackSynth;
+using namespace synthux::audrey;
 using namespace daisysp;
 
 void Engine::init(const float sample_rate) 
 {
-  using ED = EchoDelay<kMaxEchoDelaySamp>;
-
-  echo_delay_[0] = EchoDelayPtr(SDRAM::allocate<ED>());
-  echo_delay_[1] = EchoDelayPtr(SDRAM::allocate<ED>());
-  verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
-
   sample_rate_ = sample_rate;
-  fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
 
-  noise_.Init();
-  noise_.SetAmp(dbfs2lin(-90.0f));
-
-  for (unsigned int i = 0; i < 2; i++) {
-
-    strings_[i].Init(sample_rate);
-    strings_[i].SetBrightness(0.98f);
-    strings_[i].SetFreq(mtof(40.0f));
-    strings_[i].SetDamping(0.4f);
-
-    fb_delayline_[i].Init();
-
+  using ED = EchoDelay<kMaxEchoDelaySamp>;
+  for (auto i = 0; i < 2; i++) {
+    echo_delay_[i] = EchoDelayPtr(SDRAM::allocate<ED>());
     echo_delay_[i]->Init(sample_rate);
-    echo_delay_[i]->SetDelayTime(5.0f, true);
-    echo_delay_[i]->SetFeedback(0.5f);
-    echo_delay_[i]->SetLagTime(0.5f);
-
-    overdrive_[i].Init();
-    overdrive_[i].SetDrive(0.4);
   }
 
+  verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
   verb_->Init(sample_rate);
   verb_->SetFeedback(0.85f);
   verb_->SetLpFreq(12000.0f);
 
-  fb_lpf_.Init(sample_rate);
-  fb_lpf_.SetQ(0.9f);
-  fb_lpf_.SetCutoff(18000.0f);
-
-  fb_hpf_.Init(sample_rate);
-  fb_hpf_.SetQ(0.9f);
-  fb_hpf_.SetCutoff(60.f);
+  for (auto& v: _vox) v.init(sample_rate);
 }
 
 void Engine::set_frequency_norm(const float norm) 
 {
   auto nn = fmap(norm, 16.0f, 72.0f);
   auto freq = mtof(nn);
-  strings_[0].SetFreq(freq);
-  strings_[1].SetFreq(freq);
+  for (auto& v: _vox) v.set_base_freq_hz(freq);
 }
 void Engine::set_feedback_norm(const float norm) 
 {
   float gain_db = fmap(norm, -60.0f, 12.0f);
-  fb_gain_ = dbfs2lin(gain_db); 
+  auto gain_norm = dbfs2lin(gain_db); 
+  for (auto& v: _vox) v.set_fb_norm(gain_norm);
 }
 void Engine::set_body_norm(const float norm) 
 {
   auto delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
-  fb_delay_samp_target_ =
-      DSY_CLAMP(delay_s * sample_rate_, 1.0f,
-                static_cast<float>(kMaxFeedbackDelaySamp - 1));
+  auto fb_delay_samp = DSY_CLAMP(delay_s * sample_rate_, 1.0f, static_cast<float>(Vox::kMaxFeedbackDelaySamp - 1));
+  for (auto& v: _vox) v.set_fb_delay_samp(fb_delay_samp);
 }
 
 void Engine::set_lpf_norm(const float norm) 
 {
   auto hz = fmap(norm, 100.0f, 18000.0f, Mapping::LOG);
-  fb_lpf_.SetCutoff(hz);
+  for (auto& v: _vox) v.set_lpf_hz(hz);
 }
 void Engine::set_hpf_norm(const float norm) 
 {
   auto hz = fmap(norm, 10.0f, 4000.0f, Mapping::LOG);
-  fb_hpf_.SetCutoff(hz);
+  for (auto& v: _vox) v.set_hpf_hz(hz);
 }
 
 void Engine::set_echo_send_norm(const float norm) 
@@ -117,58 +89,37 @@ void Engine::set_input_level_norm(const float norm)
   input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
 }
 
-void Engine::process(const float in0, const float in1, float &outL, float &outR) 
+void Engine::process(float in0, float in1, float &outL, float &outR)
 {
-  // --- Update audio-rate-smoothed control params ---
-
-  fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
-
   // --- Process Samples ---
 
-  float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR;
-  const float noise_samp = noise_.Process();
+  float bus0, bus1, vox0, vox1, echo0, echo1, verb0, verb1;
 
-  // ---> Feedback Loop
+  in0 *= input_level_;
+  in1 *= input_level_;
 
-  // Get noise + feedback output
-  inL = fb_delayline_[0].Read(fb_delay_samp_) + noise_samp + in0;
-  inR = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-        noise_samp + in1;
+  // ---> Voices
+  for (auto& v: _vox) {
+    if (!v.is_active()) continue;
+    v.process(in0, in1, vox0, vox1);
+    bus0 = .5f * (bus0 + vox0);
+    bus1 = .5f * (bus1 + vox1);
+  }
 
-  // Process through KS resonator
-  sampL = strings_[0].Process(inL);
-  sampR = strings_[1].Process(inR);
+  // ---> Post voices
+  verb_->Process(bus0, bus1, &verb0, &verb1);
 
-  // Distort + Clip
-  sampL = overdrive_[0].Process(sampL);
-  sampR = overdrive_[1].Process(sampR);
-
-  // Filter in feedback loop
-  fb_lpf_.ProcessStereo(sampL, sampR);
-  fb_hpf_.ProcessStereo(sampL, sampR);
-
-  // ---> Resonator feedback
-
-  // Write back into delay with attenuation
-  fb_delayline_[0].Write(sampL * fb_gain_);
-  fb_delayline_[1].Write(sampR * fb_gain_);
-
-  // ---> Post feedback
-
-  verb_->Process(sampL, sampR, &verbL, &verbR);
-
-  sampL -= (sampL - verbL) * verb_mix_;
-  sampR -= (sampR - verbR) * verb_mix_;
+  bus0 -= (bus0 - verb0) * verb_mix_;
+  bus1 -= (bus1 - verb1) * verb_mix_;
 
   // ---> Echo Delay
+  echo0 = echo_delay_[0]->Process(bus0 * echo_send_);
+  echo1 = echo_delay_[1]->Process(bus1 * echo_send_);
 
-  echoL = echo_delay_[0]->Process(sampL * echo_send_);
-  echoR = echo_delay_[1]->Process(sampR * echo_send_);
-
-  sampL = 0.5f * (sampL + echoL);
-  sampR = 0.5f * (sampR + echoR);
+  bus0 = .5f * (bus0 + echo0);
+  bus1 = .5f * (bus1 + echo1);
 
   // ---> Output
-  outL = sampL * output_level_;
-  outR = sampR * output_level_;
+  outL = bus0 * output_level_;
+  outR = bus1 * output_level_;
 }

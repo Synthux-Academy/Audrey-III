@@ -1,5 +1,6 @@
 #include "core.ui.h"
 #include "config.h"
+#include "expose.h"
 
 using namespace daisy;
 using namespace infrasonic;
@@ -60,7 +61,7 @@ void CoreUI::_draw_leds()
         _ring.set_point_hex_color(color);
         for (uint16_t i = 0; i < 12; i++) {
             if ((1 << i) & states) {
-                _ring.add_point((i / 11.f), .8, true);
+                _ring.add_point(((11 - i) / 11.f), .8, true);
             } 
         }        
     }

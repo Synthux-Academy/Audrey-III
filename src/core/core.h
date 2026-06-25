@@ -34,13 +34,11 @@ public:
   void tick(const bool external_tick);
   void toggle_external_sync();
   bool is_external_sync() const { return _clock.ExternalClock(); };
-
-  void set_verb_in_loop(const bool on) { _engine.verb_in_loop = on; }
   
   void prepare();
   void process(const float* const* in, float** out, size_t size);
 
-  infrasonic::FeedbackSynth::Engine& engine() { return _engine; }
+  synthux::audrey::Engine& engine() { return _engine; }
   ParameterManager& params() { return _params; }
 
 private:
@@ -49,7 +47,7 @@ private:
   void _on_clock_tick(const bool external_tick);
   void _toggle_clock();
 
-  infrasonic::FeedbackSynth::Engine _engine;
+  synthux::audrey::Engine _engine;
   ParameterManager                  _params;
 
   bleeptools::SynClock  _clock;

@@ -1,4 +1,5 @@
 #include "vox.h"
+#include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
 #include "expose.h"
 
@@ -20,7 +21,11 @@ void Vox::init(const float sample_rate)
     strings_[i].SetFreq(mtof(40.0f));
     strings_[i].SetDamping(0.4f);
 
-    fb_delayline_[i].Init();
+    using FBD = DelayLine<float, kMaxFeedbackDelaySamp>;
+    fb_delayline_[0] = FBDelayPtr(SDRAM::allocate<FBD>());
+    fb_delayline_[1] = FBDelayPtr(SDRAM::allocate<FBD>());
+    fb_delayline_[0]->Init();
+    fb_delayline_[1]->Init();
 
     fb_lpf_.Init(sample_rate);
     fb_lpf_.SetQ(0.9f);
@@ -30,42 +35,34 @@ void Vox::init(const float sample_rate)
     fb_hpf_.SetQ(0.9f);
     fb_hpf_.SetCutoff(60.f);
   }
-  _on_switch.init(sample_rate);
+  _switch.init(sample_rate);
 }
 
 void Vox::set_active(const bool on)
 {
-    _on_switch.set_on(on);
+    _switch.set_on(on);
 }
 
-void Vox::set_freq_norm(const float norm) 
+void Vox::set_base_freq_hz(const float hz) 
 {
-  auto nn = fmap(norm, 16.0f, 72.0f);
-  auto freq = mtof(nn);
-  strings_[0].SetFreq(freq);
-  strings_[1].SetFreq(freq);
+  strings_[0].SetFreq(hz);
+  strings_[1].SetFreq(hz);
 }
-void Vox::set_feedback_norm(const float norm) 
+void Vox::set_fb_norm(const float norm) 
 {
-  float gain_db = fmap(norm, -60.0f, 12.0f);
-  fb_gain_ = dbfs2lin(gain_db); 
+  fb_gain_ = norm;
 }
-void Vox::set_body_norm(const float norm) 
+void Vox::set_fb_delay_samp(const float samp) 
 {
-  auto delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
-  fb_delay_samp_target_ =
-      DSY_CLAMP(delay_s * sample_rate_, 1.0f,
-                static_cast<float>(kMaxFeedbackDelaySamp - 1));
+  fb_delay_samp_target_ = samp;
 }
 
-void Vox::set_lpf_norm(const float norm) 
+void Vox::set_lpf_hz(const float hz) 
 {
-  auto hz = fmap(norm, 100.0f, 18000.0f, Mapping::LOG);
   fb_lpf_.SetCutoff(hz);
 }
-void Vox::set_hpf_norm(const float norm) 
+void Vox::set_hpf_hz(const float hz) 
 {
-  auto hz = fmap(norm, 10.0f, 4000.0f, Mapping::LOG);
   fb_hpf_.SetCutoff(hz);
 }
 
@@ -77,14 +74,14 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
 
   // --- Process Samples ---
 
-  float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR;
+  float inL, inR, sampL, sampR;
   const float noise_samp = noise_.Process();
 
   // ---> Feedback Loop
 
   // Get noise + feedback output
-  inL = fb_delayline_[0].Read(fb_delay_samp_) + noise_samp + in0;
-  inR = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
+  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + in0;
+  inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
         noise_samp + in1;
 
   // Process through KS resonator
@@ -102,11 +99,11 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0].Write(sampL * fb_gain_);
-  fb_delayline_[1].Write(sampR * fb_gain_);
+  fb_delayline_[0]->Write(sampL * fb_gain_);
+  fb_delayline_[1]->Write(sampR * fb_gain_);
 
   // ---> Output
-  auto attenuation = _on_switch.process();
+  auto attenuation = _switch.process();
   outL = sampL * attenuation;
   outR = sampR * attenuation;
 }

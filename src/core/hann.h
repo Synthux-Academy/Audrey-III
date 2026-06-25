@@ -41,7 +41,7 @@ static std::array<float, kHannCurveSize> hannCurve() {
 
 static auto HannCurve = hannCurve();
 
-float Hann_Value_At(const float norm_pos)
+static float Hann_Value_At(const float norm_pos)
 {
   auto pos = (kHannCurveSize - 1) * norm_pos;
   auto int_pos = static_cast<size_t>(pos);

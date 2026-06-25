@@ -16,29 +16,29 @@ namespace audrey {
 
 class Vox {
     public:
+        static constexpr size_t kMaxFeedbackDelaySamp = 12000; // long enough for 250ms @48kHz        
+
         Vox() = default;
         ~Vox() = default;
 
         void init(const float sample_rate);
 
         void set_freq_mult(const float);
-        void set_freq_norm(const float);
-        void set_feedback_norm(const float);
-        void set_body_norm(const float norm);
+        void set_base_freq_hz(const float);
 
-        void set_lpf_norm(const float);
-        void set_hpf_norm(const float);
+        void set_lpf_hz(const float);
+        void set_hpf_hz(const float);
 
-        bool is_active() const { return !_on_switch.is_idle(); };
+        void set_fb_norm(const float);
+        void set_fb_delay_samp(const float norm);
+
+        bool is_active() const { return !_switch.is_idle(); };
         void set_active(const bool);
         
         void process(const float in0, const float in1, float &outL, float &outR);
 
     private:
         NOCOPY(Vox)
-
-        // long enough for 250ms at 48kHz
-        static constexpr size_t kMaxFeedbackDelaySamp = 12000;
 
         float sample_rate_;
         float fb_gain_      = 0.0f;
@@ -51,13 +51,15 @@ class Vox {
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;
-        daisysp::DelayLine<float, kMaxFeedbackDelaySamp> fb_delayline_[2];
         daisysp::Overdrive overdrive_[2];
-
         infrasonic::LPF12 fb_lpf_;
         infrasonic::HPF12 fb_hpf_;
 
-        SoftSwitch _on_switch;
+        
+        using FBDelayPtr = std::unique_ptr<daisysp::DelayLine<float, kMaxFeedbackDelaySamp>>;
+        FBDelayPtr fb_delayline_[2];
+
+        SoftSwitch _switch;
 };
 
 }

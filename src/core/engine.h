@@ -6,13 +6,20 @@
 #include "echo.h"
 #include "KarplusString.h"
 #include "nocopy.h"
+#include "vox.h"
 
 #ifdef __arm__
 #include <dev/sdram.h>
 #endif
 
-namespace infrasonic {
-namespace FeedbackSynth {
+/*
+* Derived from infrasonic::FeedbackSynth::Engine
+* - added multiple voices
+* - reverb moved out of the feedback chain
+* - namespace changed to synthux::audrey
+*/
+namespace synthux {
+namespace audrey {
 
 class Engine {
     public:
@@ -38,41 +45,26 @@ class Engine {
         void set_output_level_norm(const float);
         void set_input_level_norm(const float);
 
-        void process(const float in0, const float in1, float &outL, float &outR);
+        void process(float in0, float in1, float &outL, float &outR);
 
     private:
         NOCOPY(Engine)
 
-        // long enough for 250ms at 48kHz
-        static constexpr size_t kMaxFeedbackDelaySamp = 12000;
-        // long enough for 5s at 48kHz
-        static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
-
-        float sample_rate_;
-        float fb_gain_      = 0.0f;
-        float echo_send_    = 0.0f;
-        float verb_mix_     = 0.0f;
-        float output_level_ = 0.5f;
-        float input_level_  = 0.f;
-
-        float fb_delay_smooth_coef_;
-        float fb_delay_samp_        = 1000.f;
-        float fb_delay_samp_target_ = 64.f;
-
-        infrasonic::KarplusString strings_[2];
-        daisysp::WhiteNoise noise_;
-        daisysp::DelayLine<float, kMaxFeedbackDelaySamp> fb_delayline_[2];
-        daisysp::Overdrive overdrive_[2];
-
-        LPF12 fb_lpf_;
-        HPF12 fb_hpf_;
+        std::array<Vox, 2>  _vox;
 
         using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
         VerbPtr verb_;
+        float verb_mix_     = 0.0f;
 
-        using EchoDelayPtr = std::unique_ptr<EchoDelay<kMaxEchoDelaySamp>>;
+        static constexpr size_t kMaxEchoDelaySamp = 48000 * 5; // long enough for 5s at 48kHz
+        using EchoDelayPtr = std::unique_ptr<infrasonic::EchoDelay<kMaxEchoDelaySamp>>;
         EchoDelayPtr echo_delay_[2];
+        float echo_send_    = 0.0f;
+
+        float sample_rate_;
+        float output_level_ = 0.5f;
+        float input_level_  = 0.f;
 };
 
-}
-}
+};
+};
