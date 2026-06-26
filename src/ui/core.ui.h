@@ -10,13 +10,14 @@
 #include "color.h"
 #include "hw/hardware.h"
 #include "core/core.h"
+#include "touch.h"
 #include "nocopy.h"
 #include "hold.h"
 #include "mvalue.h"
 #include "speed.map.h"
 #include "time.iterval.h"
 #include "led.ring.h"
-#include "../core/mparam.h"
+#include "core/mparam.h"
 #include "settings.h"
 
 namespace synthux {
@@ -73,9 +74,10 @@ private:
     void _draw_value_to_ring(MValue& param, uint16_t ctrl);
     void _draw_mvalue(MValue& m_value, int color, float additional_val = 0.0f);
     
-    Hardware& _hw;
-    Core& _core;
-    Settings& _settings;
+    Hardware&   _hw;
+    Core&       _core;
+    Settings&   _settings;
+    Touch       _touch;
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;

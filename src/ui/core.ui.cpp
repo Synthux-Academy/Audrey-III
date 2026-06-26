@@ -39,13 +39,16 @@ void CoreUI::init() {
     _led_timer.Init();
     _startup_timer.Init();
 
+    _touch.init(&_hw, &_core);
+
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
 };
 
 void CoreUI::process() 
 {
     _hw.ProcessDigitalControls();
-    _pot_monitor.Process();;
+    _pot_monitor.Process();
+    _touch.process();
     _process_ui_queue();
     _process_midi();
     _process_switches();

@@ -45,6 +45,8 @@ class Engine {
         void set_output_level_norm(const float);
         void set_input_level_norm(const float);
 
+        void set_active_voxs(const float* values, const uint16_t count);
+
         void process(float in0, float in1, float &outL, float &outR);
 
     private:

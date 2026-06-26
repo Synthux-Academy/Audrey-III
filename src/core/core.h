@@ -34,7 +34,7 @@ public:
   void tick(const bool external_tick);
   void toggle_external_sync();
   bool is_external_sync() const { return _clock.ExternalClock(); };
-  
+
   void prepare();
   void process(const float* const* in, float** out, size_t size);
 
@@ -47,11 +47,11 @@ private:
   void _on_clock_tick(const bool external_tick);
   void _toggle_clock();
 
-  synthux::audrey::Engine _engine;
-  ParameterManager                  _params;
+  Engine            _engine;
+  ParameterManager  _params;
 
   bleeptools::SynClock  _clock;
-  synthux::Divider      _divider;
+  Divider               _divider;
   Tempo                 _tempo;
 };
 

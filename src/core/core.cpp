@@ -12,9 +12,10 @@ Core::Core():
 _divider { Divider(kPPQN) }
 {};
  
-void Core::init(const float sample_rate, const float callback_buffer_size) {
+void Core::init(const float sample_rate, const float callback_buffer_size) 
+{
     _engine.init(sample_rate);
-    
+
     _clock.Init(2000, kPPQN);
 
     using namespace std::placeholders;

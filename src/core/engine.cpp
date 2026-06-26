@@ -89,6 +89,11 @@ void Engine::set_input_level_norm(const float norm)
   input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
 }
 
+void Engine::set_active_voxs(const float* values, const uint16_t count)
+{
+  
+}
+
 void Engine::process(float in0, float in1, float &outL, float &outR)
 {
   // --- Process Samples ---
