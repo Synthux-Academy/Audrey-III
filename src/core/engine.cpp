@@ -89,17 +89,13 @@ void Engine::set_input_level_norm(const float norm)
   input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
 }
 
-inline float freq_mult(const float val)
-{
-    return infrasonic::map(val, 0.f, 9.f, .25f, 4.f);
-}
-void Engine::set_active_voxs(const float* values, const uint16_t count)
+void Engine::set_active_voxs(const float* freq_mult, const uint16_t count)
 {
   for (auto& v: _vox) v.set_active(false);
   
   for (size_t i = 0; i < std::min((size_t)count, _vox.size()); i++) {
     _vox[i].set_active(true);
-    _vox[i].set_freq_mult(freq_mult(values[i]));
+    _vox[i].set_freq_mult(freq_mult[i]);
   }
 }
 

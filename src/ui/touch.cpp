@@ -1,4 +1,5 @@
 #include "touch.h"
+#include "infrasonic.utils.h"
 
 using namespace synthux::audrey;
 
@@ -9,6 +10,10 @@ void Touch::init(Hardware* hw, Core* core)
 }
 
 static constexpr uint16_t kMaxTouches = 12;
+inline float freq_mult(const float val)
+{
+    return infrasonic::map(val, 0.f, 9.f, .25f, 4.f);
+}
 void Touch::process()
 {
     auto state = _hw->GetMpr121TouchStates();
@@ -17,6 +22,9 @@ void Touch::process()
     float values[kMaxTouches] = { 0 };
     uint16_t touch_count = 0;
     _touches(state, values, touch_count);
+    for (uint16_t i = 0; i < touch_count; i++) {
+        values[i] = freq_mult(values[i]);
+    }
     _core->engine().set_active_voxs(values, touch_count);
 }
 
