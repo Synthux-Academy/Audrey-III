@@ -28,13 +28,12 @@ public:
     CoreUI(Hardware&, Core&, Settings&);
     ~CoreUI() = default;
 
-    struct Cluster
-    {
+    struct Cluster {
         float brightness;
         float position;
         float size;
         float time;
-        int state; // 0 is idle, 1 is growing, 2 is shrinking
+        uint8_t state; // 0 is idle, 1 is growing, 2 is shrinking
     };
 
     void init();
