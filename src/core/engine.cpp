@@ -126,15 +126,13 @@ void Engine::process(float in0, float in1, float &outL, float &outR)
   }
 
   // ---> Post voices
-  // verb_->Process(bus0, bus1, &verb0, &verb1);
-
-  // bus0 -= (bus0 - verb0) * verb_mix_;
-  // bus1 -= (bus1 - verb1) * verb_mix_;
+  verb_->Process(bus0, bus1, &verb0, &verb1);
+  bus0 -= (bus0 - verb0) * verb_mix_;
+  bus1 -= (bus1 - verb1) * verb_mix_;
 
   // ---> Echo Delay
   echo0 = echo_delay_[0]->Process(bus0 * echo_send_);
   echo1 = echo_delay_[1]->Process(bus1 * echo_send_);
-
   bus0 = .5f * (bus0 + echo0);
   bus1 = .5f * (bus1 + echo1);
 
