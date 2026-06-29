@@ -58,7 +58,8 @@ class Engine {
         VerbPtr verb_;
         float verb_mix_     = 0.0f;
 
-        static constexpr size_t kMaxEchoDelaySamp = 48000 * 5; // long enough for 5s at 48kHz
+        static constexpr size_t kMaxEchoDelaySec = 5;
+        static constexpr size_t kMaxEchoDelaySamp = 48000 * kMaxEchoDelaySec; // long enough for 5s at 48kHz
         using EchoDelayPtr = std::unique_ptr<infrasonic::EchoDelay<kMaxEchoDelaySamp>>;
         EchoDelayPtr echo_delay_[2];
         float echo_send_    = 0.0f;

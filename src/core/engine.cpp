@@ -11,6 +11,12 @@ void Engine::init(const float sample_rate)
 {
   sample_rate_ = sample_rate;
 
+  auto i = 0;
+  for (auto& v: _vox) {
+    v.init(sample_rate);
+    v.ref = ++i;
+  }
+
   using ED = EchoDelay<kMaxEchoDelaySamp>;
   for (auto i = 0; i < 2; i++) {
     echo_delay_[i] = EchoDelayPtr(SDRAM::allocate<ED>());
@@ -21,13 +27,6 @@ void Engine::init(const float sample_rate)
   verb_->Init(sample_rate);
   verb_->SetFeedback(0.85f);
   verb_->SetLpFreq(12000.0f);
-
-  auto i = 0;
-  for (auto& v: _vox) {
-    v.init(sample_rate);
-    i++;
-    v.ref = i;
-  }
 }
 
 void Engine::set_frequency_norm(const float norm) 
@@ -66,8 +65,8 @@ void Engine::set_echo_send_norm(const float norm)
 }
 void Engine::set_echo_speed_norm(const float norm) 
 {
-  echo_delay_[0]->SetDelayTime(norm);
-  echo_delay_[1]->SetDelayTime(norm);
+  echo_delay_[0]->SetDelayTime(norm * kMaxEchoDelaySec);
+  echo_delay_[1]->SetDelayTime(norm * kMaxEchoDelaySec);
 }
 void Engine::set_echo_fb_norm(const float norm) 
 {
@@ -109,7 +108,7 @@ void Engine::process(float in0, float in1, float &outL, float &outR)
 {
   // --- Process Samples ---
 
-  float bus0, bus1, vox0, vox1, echo0, echo1, verb0, verb1;
+  float bus0 = 0, bus1 = 0, vox0 = 0, vox1 = 0, echo0 = 0, echo1 = 0, verb0 = 0, verb1 = 0;
 
   // in0 *= input_level_;
   // in1 *= input_level_;
@@ -124,10 +123,10 @@ void Engine::process(float in0, float in1, float &outL, float &outR)
   }
 
   // ---> Post voices
-  verb_->Process(bus0, bus1, &verb0, &verb1);
+  // verb_->Process(bus0, bus1, &verb0, &verb1);
 
-  bus0 -= (bus0 - verb0) * verb_mix_;
-  bus1 -= (bus1 - verb1) * verb_mix_;
+  // bus0 -= (bus0 - verb0) * verb_mix_;
+  // bus1 -= (bus1 - verb1) * verb_mix_;
 
   // ---> Echo Delay
   echo0 = echo_delay_[0]->Process(bus0 * echo_send_);

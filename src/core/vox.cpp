@@ -57,8 +57,6 @@ void Vox::set_freq_mult(const float mult)
 }
 void Vox::_apply_freq()
 {
-  if (ref == 1) FP3(_freq_mult)
-  if (ref == 2) FP4(_freq_mult)
 
   auto freq = _base_freq_hz * _freq_mult;
   strings_[0].SetFreq(freq);
