@@ -45,9 +45,21 @@ void Vox::set_active(const bool on)
 
 void Vox::set_base_freq_hz(const float hz) 
 {
-  strings_[0].SetFreq(hz);
-  strings_[1].SetFreq(hz);
+  _base_freq_hz = hz;
+  _apply_freq();
 }
+void Vox::set_freq_mult(const float mult)
+{
+  _freq_mult = mult;
+  _apply_freq();
+}
+void Vox::_apply_freq()
+{
+  auto freq = _base_freq_hz * _freq_mult;
+  strings_[0].SetFreq(freq);
+  strings_[1].SetFreq(freq);
+}
+
 void Vox::set_fb_norm(const float norm) 
 {
   fb_gain_ = norm;
@@ -70,6 +82,8 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
 {
   // --- Update audio-rate-smoothed control params ---
 
+  auto attenuation = _switch.process();
+
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
 
   // --- Process Samples ---
@@ -80,9 +94,9 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   // ---> Feedback Loop
 
   // Get noise + feedback output
-  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + in0;
+  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp;// + in0;
   inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-        noise_samp + in1;
+        noise_samp;// + in1;
 
   // Process through KS resonator
   sampL = strings_[0].Process(inL);
@@ -91,6 +105,8 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);
   sampR = overdrive_[1].Process(sampR);
+
+  FP3(sampL)
 
   // Filter in feedback loop
   fb_lpf_.ProcessStereo(sampL, sampR);
@@ -103,7 +119,6 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   fb_delayline_[1]->Write(sampR * fb_gain_);
 
   // ---> Output
-  auto attenuation = _switch.process();
   outL = sampL * attenuation;
   outR = sampR * attenuation;
 }

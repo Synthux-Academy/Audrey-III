@@ -40,6 +40,8 @@ class Vox {
     private:
         NOCOPY(Vox)
 
+        void _apply_freq();
+
         float sample_rate_;
         float fb_gain_      = 0.0f;
 
@@ -47,7 +49,8 @@ class Vox {
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
 
-        float _freq_mult = 1.f;
+        float _freq_mult    = 1.f;
+        float _base_freq_hz = 440.f; 
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;

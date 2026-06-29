@@ -110,10 +110,11 @@ void Engine::process(float in0, float in1, float &outL, float &outR)
 
   // ---> Voices
   for (auto& v: _vox) {
-    if (!v.is_active()) continue;
     v.process(in0, in1, vox0, vox1);
-    bus0 = .5f * (bus0 + vox0);
-    bus1 = .5f * (bus1 + vox1);
+    if (v.is_active()) {
+      bus0 = .5f * (bus0 + vox0);
+      bus1 = .5f * (bus1 + vox1);
+    }
   }
 
   // ---> Post voices
