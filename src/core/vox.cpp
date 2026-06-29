@@ -13,7 +13,7 @@ void Vox::init(const float sample_rate)
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
 
   noise_.Init();
-  noise_.SetAmp(dbfs2lin(-90.0f));
+  noise_.SetAmp(dbfs2lin(-12.0f));
 
   for (unsigned int i = 0; i < 2; i++) {
     strings_[i].Init(sample_rate);
@@ -97,7 +97,7 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   // ---> Feedback Loop
 
   // Get noise + feedback output
-  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + in1;
+  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + in0;
   inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
         noise_samp + in1;
 

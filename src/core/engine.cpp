@@ -113,8 +113,8 @@ void Engine::process(float in0, float in1, float &outL, float &outR)
 
   float bus0 = 0, bus1 = 0, vox0 = 0, vox1 = 0, echo0 = 0, echo1 = 0, verb0 = 0, verb1 = 0;
 
-  // in0 *= input_level_;
-  // in1 *= input_level_;
+  in0 *= input_level_;
+  in1 *= input_level_;
 
   // ---> Voices
   for (auto& v: _vox) {
