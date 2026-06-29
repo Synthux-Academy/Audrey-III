@@ -18,6 +18,8 @@ class Vox {
     public:
         static constexpr size_t kMaxFeedbackDelaySamp = 12000; // long enough for 250ms @48kHz        
 
+        int ref;
+
         Vox() = default;
         ~Vox() = default;
 

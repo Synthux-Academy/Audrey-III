@@ -1,5 +1,6 @@
 #include "touch.h"
 #include "infrasonic.utils.h"
+#include "expose.h"
 
 using namespace synthux::audrey;
 
@@ -18,7 +19,8 @@ void Touch::process()
 {
     auto state = _hw->GetMpr121TouchStates();
     if (state == _state) return;
-    
+    _state = state;
+
     float values[kMaxTouches] = { 0 };
     uint16_t touch_count = 0;
     _touches(state, values, touch_count);
@@ -38,7 +40,7 @@ void Touch::_touches(uint16_t state, float* values, uint16_t& count)
     for (auto i = 0; i < kMaxTouches; i++) {
         if (1 << i & state) {
             if (touch_idx == kNoTouch || i - touch_idx == 1) {
-                group_summ += i;
+                group_summ += (11 - i);
                 group_count += 1;
                 touch_idx = i;
                 values[value_idx] = group_summ / group_count;

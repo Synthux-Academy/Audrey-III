@@ -21,20 +21,22 @@ void Vox::init(const float sample_rate)
     strings_[i].SetFreq(mtof(40.0f));
     strings_[i].SetDamping(0.4f);
 
+    overdrive_[i].Init();
+    overdrive_[i].SetDrive(0.4);
+
     using FBD = DelayLine<float, kMaxFeedbackDelaySamp>;
-    fb_delayline_[0] = FBDelayPtr(SDRAM::allocate<FBD>());
-    fb_delayline_[1] = FBDelayPtr(SDRAM::allocate<FBD>());
-    fb_delayline_[0]->Init();
-    fb_delayline_[1]->Init();
-
-    fb_lpf_.Init(sample_rate);
-    fb_lpf_.SetQ(0.9f);
-    fb_lpf_.SetCutoff(18000.0f);
-
-    fb_hpf_.Init(sample_rate);
-    fb_hpf_.SetQ(0.9f);
-    fb_hpf_.SetCutoff(60.f);
+    fb_delayline_[i] = FBDelayPtr(SDRAM::allocate<FBD>());
+    fb_delayline_[i]->Init();
   }
+
+  fb_lpf_.Init(sample_rate);
+  fb_lpf_.SetQ(0.9f);
+  fb_lpf_.SetCutoff(18000.0f);
+
+  fb_hpf_.Init(sample_rate);
+  fb_hpf_.SetQ(0.9f);
+  fb_hpf_.SetCutoff(60.f);
+
   _switch.init(sample_rate);
 }
 
@@ -55,6 +57,9 @@ void Vox::set_freq_mult(const float mult)
 }
 void Vox::_apply_freq()
 {
+  if (ref == 1) FP3(_freq_mult)
+  if (ref == 2) FP4(_freq_mult)
+
   auto freq = _base_freq_hz * _freq_mult;
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
@@ -94,9 +99,9 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   // ---> Feedback Loop
 
   // Get noise + feedback output
-  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp;// + in0;
+  inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + in1;
   inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-        noise_samp;// + in1;
+        noise_samp + in1;
 
   // Process through KS resonator
   sampL = strings_[0].Process(inL);
@@ -105,8 +110,6 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);
   sampR = overdrive_[1].Process(sampR);
-
-  FP3(sampL)
 
   // Filter in feedback loop
   fb_lpf_.ProcessStereo(sampL, sampR);

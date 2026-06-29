@@ -22,7 +22,12 @@ void Engine::init(const float sample_rate)
   verb_->SetFeedback(0.85f);
   verb_->SetLpFreq(12000.0f);
 
-  for (auto& v: _vox) v.init(sample_rate);
+  auto i = 0;
+  for (auto& v: _vox) {
+    v.init(sample_rate);
+    i++;
+    v.ref = i;
+  }
 }
 
 void Engine::set_frequency_norm(const float norm) 
@@ -92,8 +97,9 @@ void Engine::set_input_level_norm(const float norm)
 void Engine::set_active_voxs(const float* freq_mult, const uint16_t count)
 {
   for (auto& v: _vox) v.set_active(false);
-  
-  for (size_t i = 0; i < std::min((size_t)count, _vox.size()); i++) {
+
+  auto cnt = std::min((size_t)count, _vox.size());
+  for (size_t i = 0; i < cnt; i++) {
     _vox[i].set_active(true);
     _vox[i].set_freq_mult(freq_mult[i]);
   }
@@ -105,8 +111,8 @@ void Engine::process(float in0, float in1, float &outL, float &outR)
 
   float bus0, bus1, vox0, vox1, echo0, echo1, verb0, verb1;
 
-  in0 *= input_level_;
-  in1 *= input_level_;
+  // in0 *= input_level_;
+  // in1 *= input_level_;
 
   // ---> Voices
   for (auto& v: _vox) {
