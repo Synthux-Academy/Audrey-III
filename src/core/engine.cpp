@@ -21,6 +21,9 @@ void Engine::init(const float sample_rate)
   for (auto i = 0; i < 2; i++) {
     echo_delay_[i] = EchoDelayPtr(SDRAM::allocate<ED>());
     echo_delay_[i]->Init(sample_rate);
+    echo_delay_[i]->SetDelayTime(5.0f, true);
+    echo_delay_[i]->SetFeedback(0.5f);
+    echo_delay_[i]->SetLagTime(0.5f);
   }
 
   verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
