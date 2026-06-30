@@ -13,7 +13,7 @@ void Vox::init(const float sample_rate)
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
 
   noise_.Init();
-  noise_.SetAmp(dbfs2lin(-12.0f));
+  noise_.SetAmp(dbfs2lin(-80.0f));
 
   for (unsigned int i = 0; i < 2; i++) {
     strings_[i].Init(sample_rate);
@@ -85,8 +85,6 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
 {
   // --- Update audio-rate-smoothed control params ---
 
-  auto attenuation = _switch.process();
-
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
 
   // --- Process Samples ---
@@ -100,6 +98,10 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + in0;
   inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
         noise_samp + in1;
+
+  auto attenuation = _switch.process();
+  inL *= attenuation;
+  inR *= attenuation;
 
   // Process through KS resonator
   sampL = strings_[0].Process(inL);
@@ -120,6 +122,6 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   fb_delayline_[1]->Write(sampR * fb_gain_);
 
   // ---> Output
-  outL = sampL * attenuation;
-  outR = sampR * attenuation;
+  outL = sampL;// * attenuation;
+  outR = sampR;// * attenuation;
 }

@@ -11,9 +11,11 @@ void Touch::init(Hardware* hw, Core* core)
 }
 
 static constexpr uint16_t kMaxTouches = 12;
+static constexpr float kMult[] = { .5f, .67f, 1.f, 1.5f, 2.f };
 inline float freq_mult(const float val)
-{
-    return infrasonic::map(val, 0.f, 9.f, .25f, 4.f);
+ {
+    auto idx = infrasonic::map(val, 0.f, 9.f, 0.f, 4.f);
+    return kMult[(int)idx];
 }
 void Touch::process()
 {

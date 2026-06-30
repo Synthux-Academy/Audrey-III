@@ -52,7 +52,7 @@ class Engine {
     private:
         NOCOPY(Engine)
 
-        std::array<Vox, 2>  _vox;
+        std::array<Vox, 3>  _vox;
 
         using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
         VerbPtr verb_;

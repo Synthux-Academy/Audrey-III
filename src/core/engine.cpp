@@ -13,8 +13,8 @@ void Engine::init(const float sample_rate)
 
   auto i = 0;
   for (auto& v: _vox) {
+    v.ref = i++;
     v.init(sample_rate);
-    v.ref = ++i;
   }
 
   using ED = EchoDelay<kMaxEchoDelaySamp>;
@@ -30,6 +30,8 @@ void Engine::init(const float sample_rate)
   verb_->Init(sample_rate);
   verb_->SetFeedback(0.85f);
   verb_->SetLpFreq(12000.0f);
+
+  _vox[0].set_active(true);
 }
 
 void Engine::set_frequency_norm(const float norm) 
@@ -98,12 +100,15 @@ void Engine::set_input_level_norm(const float norm)
 
 void Engine::set_active_voxs(const float* freq_mult, const uint16_t count)
 {
-  for (auto& v: _vox) v.set_active(false);
+  size_t i;
+  for (i = 1; i < _vox.size(); i++) {
+    _vox[i].set_active(false);
+  }
 
-  auto cnt = std::min((size_t)count, _vox.size());
-  for (size_t i = 0; i < cnt; i++) {
+  auto cnt = std::min((size_t)count, _vox.size() - 1);
+  for (i = 1; i < cnt + 1; i++) {
     _vox[i].set_active(true);
-    _vox[i].set_freq_mult(freq_mult[i]);
+    _vox[i].set_freq_mult(freq_mult[i-1]);
   }
 }
 
@@ -120,10 +125,13 @@ void Engine::process(float in0, float in1, float &outL, float &outR)
   for (auto& v: _vox) {
     v.process(in0, in1, vox0, vox1);
     if (v.is_active()) {
-      bus0 = .5f * (bus0 + vox0);
-      bus1 = .5f * (bus1 + vox1);
+      bus0 += vox0;
+      bus1 += vox1;
     }
   }
+
+  bus0 = SoftClip(bus0 * 0.7071f);
+  bus1 = SoftClip(bus1 * 0.7071f);
 
   // ---> Post voices
   verb_->Process(bus0, bus1, &verb0, &verb1);
