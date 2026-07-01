@@ -14,6 +14,7 @@ void Engine::init(const float sample_rate)
   auto i = 0;
   for (auto& v: _vox) {
     v.ref = i++;
+    v.set_fb_smooth(i > 1);
     v.init(sample_rate);
   }
 
@@ -122,16 +123,21 @@ void Engine::process(float in0, float in1, float &outL, float &outR)
   in1 *= input_level_;
 
   // ---> Voices
-  for (auto& v: _vox) {
-    v.process(in0, in1, vox0, vox1);
-    if (v.is_active()) {
+  for (size_t i = 0; i < _vox.size(); i++) {
+    _vox[i].process(in0, in1, vox0, vox1);
+    if (!_vox[i].is_active()) continue;
+    if (i == 0) {
       bus0 += vox0;
       bus1 += vox1;
     }
+    else {
+      bus0 += vox0 * .25f;
+      bus1 += vox1 * .25f;
+    }
   }
 
-  bus0 = SoftClip(bus0 * 0.7071f);
-  bus1 = SoftClip(bus1 * 0.7071f);
+  bus0 = SoftClip(bus0);
+  bus1 = SoftClip(bus1);
 
   // ---> Post voices
   verb_->Process(bus0, bus1, &verb0, &verb1);

@@ -11,6 +11,7 @@ void Vox::init(const float sample_rate)
 {
   sample_rate_ = sample_rate;
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
+  fb_gain_smooth_coef_ = onepole_coef(.5f, sample_rate);
 
   noise_.Init();
   noise_.SetAmp(dbfs2lin(-80.0f));
@@ -43,6 +44,9 @@ void Vox::init(const float sample_rate)
 void Vox::set_active(const bool on)
 {
     _switch.set_on(on);
+    if (!on && fb_gain_smmooth_) {
+      fb_gain_ = 0;
+    }
 }
 
 void Vox::set_base_freq_hz(const float hz) 
@@ -57,7 +61,6 @@ void Vox::set_freq_mult(const float mult)
 }
 void Vox::_apply_freq()
 {
-
   auto freq = _base_freq_hz * _freq_mult;
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
@@ -65,7 +68,12 @@ void Vox::_apply_freq()
 
 void Vox::set_fb_norm(const float norm) 
 {
-  fb_gain_ = norm;
+  if (fb_gain_smmooth_) {
+    fb_gain_target_ = norm;
+  }
+  else {
+    fb_gain_ = norm;
+  }
 }
 void Vox::set_fb_delay_samp(const float samp) 
 {
@@ -86,6 +94,10 @@ void Vox::process(const float in0, const float in1, float &outL, float &outR)
   // --- Update audio-rate-smoothed control params ---
 
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
+  
+  if (fb_gain_smmooth_) {
+    fonepole(fb_gain_, fb_gain_target_, fb_gain_smooth_coef_);
+  }
 
   // --- Process Samples ---
 
