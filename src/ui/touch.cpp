@@ -19,6 +19,7 @@ inline float freq_mult(const float val)
 }
 void Touch::process()
 {
+    #ifdef TOUCH
     auto state = _hw->GetMpr121TouchStates();
     if (state == _state) return;
     _state = state;
@@ -30,6 +31,7 @@ void Touch::process()
         values[i] = freq_mult(values[i]);
     }
     _core->engine().set_active_voxs(values, touch_count);
+    #endif
 }
 
 static constexpr uint16_t kNoTouch = 0xffff;

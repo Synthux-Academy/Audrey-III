@@ -5,6 +5,8 @@
 #include "sr_165.h"
 #include "ws2812.h"
 
+#define TOUCH
+
 namespace synthux {
 class Hardware {
   public:
@@ -49,8 +51,6 @@ class Hardware {
 
     static constexpr uint8_t kNumAnalogControls = CTRL_LAST;
 
-    uint8_t mpr_res = 0;
-
     Hardware()  = default;
     ~Hardware() = default;
 
@@ -81,8 +81,6 @@ class Hardware {
 
     uint32_t GetBootButtonHeldTime() const;
 
-    // TODO: same as above, this is just quick code for testing - recommend
-    //       implementing enumerated pad logic internal to hw class
     inline uint16_t GetMpr121TouchStates() { return mpr121_.Touched(); }
 
     inline bool GetSwitchA() const

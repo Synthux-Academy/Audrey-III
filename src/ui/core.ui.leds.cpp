@@ -47,6 +47,7 @@ void CoreUI::_draw_leds()
     //     _draw_value_to_ring(_core.params().input_level, Hardware::CTRL_INPUT);
     // }
 
+    #ifdef TOUCH
     uint16_t states = _hw.GetMpr121TouchStates();
     if (states > 0) {
         uint32_t color = 0xffffff;
@@ -65,6 +66,7 @@ void CoreUI::_draw_leds()
             } 
         }        
     }
+    #endif
 
     _ring.apply(_hw, Hardware::LED_RING_A);
 }
