@@ -1,6 +1,4 @@
 #pragma once
-#ifndef INFS_KARPLUSSTRING_H
-#define INFS_KARPLUSSTRING_H
 
 #include <stdint.h>
 #include <daisysp.h>
@@ -16,11 +14,11 @@ namespace infrasonic
  *  Original code licensed as MIT Copyright (c) 2020 Electrosmith, Corp.
  *  (see DaisySP/LICENSE)
 */
-class KarplusString
+class FeedbackString
 {
   public:
-    KarplusString() {}
-    ~KarplusString() {}
+    FeedbackString() = default;
+    ~FeedbackString() = default;
 
     /** Initialize the module.
         \param sample_rate Audio engine sample rate
@@ -71,6 +69,4 @@ class KarplusString
     float src_phase_;
     float out_sample_[2];
 };
-} // namespace infrasonic
-
-#endif
+}; // namespace infrasonic

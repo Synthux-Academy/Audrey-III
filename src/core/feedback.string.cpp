@@ -1,16 +1,16 @@
 #include <cmath>
-#include "KarplusString.h"
+#include "feedback.string.h"
 #include <stdlib.h>
 
 using namespace infrasonic;
 
-void KarplusString::Init(float sample_rate)
+void FeedbackString::Init(float sample_rate)
 {
     sample_rate_ = sample_rate;
 
     SetFreq(440.f);
-    brightness_           = .5f;
-    damping_              = .5f;
+    brightness_ = .5f;
+    damping_    = .5f;
 
     string_.Init();
     Reset();
@@ -22,7 +22,7 @@ void KarplusString::Init(float sample_rate)
     crossfade_.Init();
 }
 
-void KarplusString::Reset()
+void FeedbackString::Reset()
 {
     string_.Reset();
     iir_damping_filter_.Init(sample_rate_);
@@ -34,31 +34,29 @@ void KarplusString::Reset()
     src_phase_                      = 0.0f;
 }
 
-float KarplusString::Process(const float in)
+float FeedbackString::Process(const float in)
 {
     return ProcessInternal(in);
 }
 
-void KarplusString::SetFreq(float freq)
+void FeedbackString::SetFreq(float freq)
 {
     freq /= sample_rate_;
     frequency_ = daisysp::fclamp(freq, 0.f, .25f);
 }
 
-void KarplusString::SetBrightness(float brightness)
+void FeedbackString::SetBrightness(float brightness)
 {
     brightness_ = daisysp::fclamp(brightness, 0.f, 1.f);
 }
 
-void KarplusString::SetDamping(float damping)
+void FeedbackString::SetDamping(float damping)
 {
     damping_ = daisysp::fclamp(damping, 0.f, 1.f);
 }
 
-float KarplusString::ProcessInternal(const float in)
+float FeedbackString::ProcessInternal(const float in)
 {
-    // float brightness = brightness_;
-
     float delay = 1.0f / frequency_;
     delay       = daisysp::fclamp(delay, 4.f, kDelayLineSize - 4.0f);
 
@@ -74,32 +72,12 @@ float KarplusString::ProcessInternal(const float in)
         src_ratio  = 1.0f;
     }
 
-    // float damping_cutoff
-        // = fmin(12.0f + damping_ * damping_ * 60.0f + brightness * 24.0f, 84.0f);
-    // float damping_f
-        // = fmin(frequency_ * powf(2.f, damping_cutoff * daisysp::kOneTwelfth), 0.499f);
-
-    // Crossfade to infinite decay.
-    // if(damping_ >= 0.95f)
-    // {
-    //     float to_infinite = 20.0f * (damping_ - 0.95f);
-    //     brightness += to_infinite * (1.0f - brightness);
-    //     damping_f += to_infinite * (0.4999f - damping_f);
-    //     damping_cutoff += to_infinite * (128.0f - damping_cutoff);
-    // }
-
-    // float temp_f = damping_f * sample_rate_;
-    // iir_damping_filter_.SetFreq(temp_f);
-
-    // float ratio                = powf(2.f, damping_cutoff * daisysp::kOneTwelfth);
-    // float damping_compensation = 1.f - 2.f * atanf(1.f / ratio) / (TWOPI_F);
-
     src_phase_ += src_ratio;
     if(src_phase_ > 1.0f)
     {
         float s = 0.0f;
         src_phase_ -= 1.0f;
-        // delay   = delay * damping_compensation;
+
         s = string_.ReadHermite(delay);
         s += in;
         s = daisysp::fclamp(s, -20.f, +20.f);

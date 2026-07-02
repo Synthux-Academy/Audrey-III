@@ -3,7 +3,7 @@
 #include <memory>
 #include <daisysp.h>
 #include "biquad.h"
-#include "KarplusString.h"
+#include "feedback.string.h"
 #include "softswitch.h"
 #include "nocopy.h"
 
@@ -60,7 +60,7 @@ class Vox {
         float _freq_mult = 1.f;
         float _base_freq_hz = 440.f; 
 
-        infrasonic::KarplusString strings_[2];
+        infrasonic::FeedbackString strings_[2];
         daisysp::WhiteNoise noise_;
         daisysp::Overdrive overdrive_[2];
         infrasonic::LPF12 fb_lpf_;

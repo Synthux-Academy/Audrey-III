@@ -4,7 +4,6 @@
 #include <daisysp.h>
 #include "biquad.h"
 #include "echo.h"
-#include "KarplusString.h"
 #include "nocopy.h"
 #include "vox.h"
 
