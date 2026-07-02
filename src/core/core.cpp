@@ -14,7 +14,10 @@ _divider { Divider(kPPQN) }
  
 void Core::init(const float sample_rate, const float callback_buffer_size) 
 {
-    _engine.init(sample_rate);
+    _string.Init(sample_rate);
+    _string.SetFreq(440.f);
+    _string.SetBrightness(.8f);
+    _string.SetDamping(.5f);
 
     _clock.Init(2000, kPPQN);
 
@@ -38,7 +41,7 @@ void Core::tick(const bool external_tick)
 }
 void Core::_on_clock_tick(const bool external_tick) 
 { 
-    
+
 };
 
 void Core::process(const float* const* in, float** out, size_t size) 
@@ -50,7 +53,8 @@ void Core::process(const float* const* in, float** out, size_t size)
         in_a[0] = in[0][i];
         in_a[1] = in[1][i];
 
-        _engine.process(in_a[0], in_a[1], out_a[0], out_a[1]);
+        // _engine.process(in_a[0], in_a[1], out_a[0], out_a[1]);
+        out_a[0] = out_a[1] = _string.Process(in_a[0] * _input);
         
         out[0][i] = SoftLimit(out_a[0]);
         out[1][i] = SoftLimit(out_a[1]);

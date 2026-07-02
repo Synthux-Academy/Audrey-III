@@ -84,8 +84,9 @@ void CoreUI::_process_ui_queue()
             _moved.set(event.asPotMoved.id); // use this instead of last pot moved
             switch (event.asPotMoved.id) {
                 case Hardware::CTRL_FREQ: {
-                    _core.engine().set_frequency_norm(val);
-                    _core.params().frequency.process(val, true);
+                    // _core.engine().set_frequency_norm(val);
+                    // _core.params().frequency.process(val, true);
+                    _core.set_freq(val);
                     break;
                 } 
                 case Hardware::CTRL_BODY: {
@@ -114,15 +115,18 @@ void CoreUI::_process_ui_queue()
                     break;
                 } 
                 case Hardware::CTRL_DELATY_REPS: {
-                    _core.engine().set_echo_fb_norm(val);
+                    _core.set_brightness(val);
+                    // _core.engine().set_echo_fb_norm(val);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SEND: {
-                    _core.engine().set_echo_send_norm(val);
+                    _core.set_nonlinearity(val);
+                    // _core.engine().set_echo_send_norm(val);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SPEED: {
-                    _core.engine().set_echo_speed_norm(val);
+                    _core.set_damping(val);
+                    // _core.engine().set_echo_speed_norm(val);
                     break;
                 }
                 case Hardware::CTRL_ANIMATE: {
@@ -135,8 +139,7 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_INPUT: {
-                    _core.params().input_level.process(val, !_is_tap_pushed, nullptr);
-                    _core.params().dj.process(val, _is_tap_pushed);
+                    _core.set_input(val);
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {

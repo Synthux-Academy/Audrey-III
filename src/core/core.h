@@ -1,9 +1,9 @@
-// SYNTHUX ACADEMY /////////////////////////////////////////
-// SPOTYKACH ///////////////////////////////////////////////
 #pragma once
 
 #include <array>
 #include <random>
+
+#include <daisysp.h>
 
 #include "nocopy.h"
 #include "config.h"
@@ -41,11 +41,38 @@ public:
   synthux::audrey::Engine& engine() { return _engine; }
   ParameterManager& params() { return _params; }
 
+  void set_brightness(const float norm)
+  {
+    _string.SetBrightness(norm);
+  }
+
+  void set_nonlinearity(const float norm)
+  {
+    _string.SetNonLinearity(norm);
+  }
+
+  void set_damping(const float norm)
+  {
+    _string.SetDamping(norm);
+  }
+
+  void set_input(const float norm)
+  {
+    _input = norm * norm;
+  }
+
+  void set_freq(const float norm)
+  {
+    _string.SetFreq(infrasonic::map(norm, 0.f, 1.f, 20.f, 1000.f));
+  }
+
 private:
   NOCOPY(Core)
 
   void _on_clock_tick(const bool external_tick);
   void _toggle_clock();
+
+  daisysp::String   _string; 
 
   Engine            _engine;
   ParameterManager  _params;
@@ -53,6 +80,8 @@ private:
   bleeptools::SynClock  _clock;
   Divider               _divider;
   Tempo                 _tempo;
+
+  float _input = 1.f;
 };
 
 };
