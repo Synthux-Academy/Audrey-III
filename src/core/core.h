@@ -11,7 +11,7 @@
 #include "tempo.h"
 #include "divider.h"
 
-#include "engine.h"
+#include "feedback.engine.h"
 #include "mparam.h"
 
 namespace synthux {
@@ -38,7 +38,7 @@ public:
   void prepare();
   void process(const float* const* in, float** out, size_t size);
 
-  synthux::audrey::Engine& engine() { return _engine; }
+  synthux::audrey::FeedbackEngine& engine() { return _engine; }
   ParameterManager& params() { return _params; }
 
   void set_brightness(const float norm)
@@ -74,7 +74,7 @@ private:
 
   daisysp::String   _string; 
 
-  Engine            _engine;
+  FeedbackEngine    _engine;
   ParameterManager  _params;
 
   bleeptools::SynClock  _clock;

@@ -1,4 +1,4 @@
-#include "vox.h"
+#include "feedback.vox.h"
 #include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
 #include "expose.h"
@@ -7,7 +7,7 @@ using namespace infrasonic;
 using namespace synthux::audrey;
 using namespace daisysp;
 
-void Vox::init(const float sample_rate) 
+void FeedbackVox::init(const float sample_rate) 
 {
   sample_rate_ = sample_rate;
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
@@ -41,7 +41,7 @@ void Vox::init(const float sample_rate)
   _switch.init(sample_rate);
 }
 
-void Vox::set_active(const bool on)
+void FeedbackVox::set_active(const bool on)
 {
     _switch.set_on(on);
     if (!on && fb_gain_smmooth_) {
@@ -49,24 +49,24 @@ void Vox::set_active(const bool on)
     }
 }
 
-void Vox::set_base_freq_hz(const float hz) 
+void FeedbackVox::set_base_freq_hz(const float hz) 
 {
   _base_freq_hz = hz;
   _apply_freq();
 }
-void Vox::set_freq_mult(const float mult)
+void FeedbackVox::set_freq_mult(const float mult)
 {
   _freq_mult = mult;
   _apply_freq();
 }
-void Vox::_apply_freq()
+void FeedbackVox::_apply_freq()
 {
   auto freq = _base_freq_hz * _freq_mult;
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
 }
 
-void Vox::set_fb_norm(const float norm) 
+void FeedbackVox::set_fb_norm(const float norm) 
 {
   if (fb_gain_smmooth_) {
     fb_gain_target_ = norm;
@@ -75,21 +75,21 @@ void Vox::set_fb_norm(const float norm)
     fb_gain_ = norm;
   }
 }
-void Vox::set_fb_delay_samp(const float samp) 
+void FeedbackVox::set_fb_delay_samp(const float samp) 
 {
   fb_delay_samp_target_ = samp;
 }
 
-void Vox::set_lpf_hz(const float hz) 
+void FeedbackVox::set_lpf_hz(const float hz) 
 {
   fb_lpf_.SetCutoff(hz);
 }
-void Vox::set_hpf_hz(const float hz) 
+void FeedbackVox::set_hpf_hz(const float hz) 
 {
   fb_hpf_.SetCutoff(hz);
 }
 
-void Vox::process(const float in0, const float in1, float &outL, float &outR) 
+void FeedbackVox::process(const float in0, const float in1, float &outL, float &outR) 
 {
   // --- Update audio-rate-smoothed control params ---
 

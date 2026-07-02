@@ -1,4 +1,4 @@
-#include "engine.h"
+#include "feedback.engine.h"
 #include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
 #include "expose.h"
@@ -7,7 +7,7 @@ using namespace infrasonic;
 using namespace synthux::audrey;
 using namespace daisysp;
 
-void Engine::init(const float sample_rate) 
+void FeedbackEngine::init(const float sample_rate) 
 {
   sample_rate_ = sample_rate;
 
@@ -35,71 +35,71 @@ void Engine::init(const float sample_rate)
   _vox[0].set_active(true);
 }
 
-void Engine::set_frequency_norm(const float norm) 
+void FeedbackEngine::set_frequency_norm(const float norm) 
 {
   auto nn = fmap(norm, 16.0f, 72.0f);
   auto freq = mtof(nn);
   for (auto& v: _vox) v.set_base_freq_hz(freq);
 }
-void Engine::set_feedback_norm(const float norm) 
+void FeedbackEngine::set_feedback_norm(const float norm) 
 {
   float gain_db = fmap(norm, -60.0f, 12.0f);
   auto gain_norm = dbfs2lin(gain_db); 
   for (auto& v: _vox) v.set_fb_norm(gain_norm);
 }
-void Engine::set_body_norm(const float norm) 
+void FeedbackEngine::set_body_norm(const float norm) 
 {
   auto delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
-  auto fb_delay_samp = DSY_CLAMP(delay_s * sample_rate_, 1.0f, static_cast<float>(Vox::kMaxFeedbackDelaySamp - 1));
+  auto fb_delay_samp = DSY_CLAMP(delay_s * sample_rate_, 1.0f, static_cast<float>(FeedbackVox::kMaxFeedbackDelaySamp - 1));
   for (auto& v: _vox) v.set_fb_delay_samp(fb_delay_samp);
 }
 
-void Engine::set_lpf_norm(const float norm) 
+void FeedbackEngine::set_lpf_norm(const float norm) 
 {
   auto hz = fmap(norm, 100.0f, 18000.0f, Mapping::LOG);
   for (auto& v: _vox) v.set_lpf_hz(hz);
 }
-void Engine::set_hpf_norm(const float norm) 
+void FeedbackEngine::set_hpf_norm(const float norm) 
 {
   auto hz = fmap(norm, 10.0f, 4000.0f, Mapping::LOG);
   for (auto& v: _vox) v.set_hpf_hz(hz);
 }
 
-void Engine::set_echo_send_norm(const float norm) 
+void FeedbackEngine::set_echo_send_norm(const float norm) 
 {
   echo_send_ = norm;
 }
-void Engine::set_echo_speed_norm(const float norm) 
+void FeedbackEngine::set_echo_speed_norm(const float norm) 
 {
   echo_delay_[0]->SetDelayTime(norm * kMaxEchoDelaySec);
   echo_delay_[1]->SetDelayTime(norm * kMaxEchoDelaySec);
 }
-void Engine::set_echo_fb_norm(const float norm) 
+void FeedbackEngine::set_echo_fb_norm(const float norm) 
 {
   echo_delay_[0]->SetFeedback(norm);
   echo_delay_[1]->SetFeedback(norm);
 }
 
-void Engine::set_reverb_send_norm(const float norm) 
+void FeedbackEngine::set_reverb_send_norm(const float norm) 
 {
   verb_mix_ = fclamp(norm, 0.0f, 1.0f);
 }
-void Engine::set_reverb_decay_norm(const float norm) 
+void FeedbackEngine::set_reverb_decay_norm(const float norm) 
 { 
   auto time = fmap(norm, 0.2f, 1.0f);
   verb_->SetFeedback(time);
 }
 
-void Engine::set_output_level_norm(const float norm) 
+void FeedbackEngine::set_output_level_norm(const float norm) 
 { 
   output_level_ = fmap(norm, 0.0f, 1.0f, daisysp::Mapping::EXP); 
 }
-void Engine::set_input_level_norm(const float norm) 
+void FeedbackEngine::set_input_level_norm(const float norm) 
 { 
   input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
 }
 
-void Engine::set_active_voxs(const float* freq_mult, const uint16_t count)
+void FeedbackEngine::set_active_voxs(const float* freq_mult, const uint16_t count)
 {
   size_t i;
   for (i = 1; i < _vox.size(); i++) {
@@ -113,10 +113,9 @@ void Engine::set_active_voxs(const float* freq_mult, const uint16_t count)
   }
 }
 
-void Engine::process(float in0, float in1, float &outL, float &outR)
+void FeedbackEngine::process(float in0, float in1, float &outL, float &outR)
 {
   // --- Process Samples ---
-
   float bus0 = 0, bus1 = 0, vox0 = 0, vox1 = 0, echo0 = 0, echo1 = 0, verb0 = 0, verb1 = 0;
 
   in0 *= input_level_;

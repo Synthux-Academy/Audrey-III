@@ -14,14 +14,14 @@
 namespace synthux {
 namespace audrey {
 
-class Vox {
+class FeedbackVox {
     public:
         static constexpr size_t kMaxFeedbackDelaySamp = 12000; // long enough for 250ms @48kHz        
 
         int ref;
 
-        Vox() = default;
-        ~Vox() = default;
+        FeedbackVox() = default;
+        ~FeedbackVox() = default;
 
         void init(const float sample_rate);
 
@@ -42,7 +42,7 @@ class Vox {
         void process(const float in0, const float in1, float &outL, float &outR);
 
     private:
-        NOCOPY(Vox)
+        NOCOPY(FeedbackVox)
 
         void _apply_freq();
 

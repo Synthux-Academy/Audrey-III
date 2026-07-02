@@ -5,14 +5,14 @@
 #include "biquad.h"
 #include "echo.h"
 #include "nocopy.h"
-#include "vox.h"
+#include "feedback.vox.h"
 
 #ifdef __arm__
 #include <dev/sdram.h>
 #endif
 
 /*
-* Derived from infrasonic::FeedbackSynth::Engine
+* Derived from infrasonic::FeedbackSynth::FeedbackEngine
 * - added multiple voices
 * - reverb moved out of the feedback chain
 * - namespace changed to synthux::audrey
@@ -20,10 +20,10 @@
 namespace synthux {
 namespace audrey {
 
-class Engine {
+class FeedbackEngine {
     public:
-        Engine() = default;
-        ~Engine() = default;
+        FeedbackEngine() = default;
+        ~FeedbackEngine() = default;
 
         void init(const float sample_rate);
 
@@ -49,9 +49,9 @@ class Engine {
         void process(float in0, float in1, float &outL, float &outR);
 
     private:
-        NOCOPY(Engine)
+        NOCOPY(FeedbackEngine)
 
-        std::array<Vox, 3>  _vox;
+        std::array<FeedbackVox, 3>  _vox;
 
         using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
         VerbPtr verb_;
