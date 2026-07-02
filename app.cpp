@@ -9,6 +9,11 @@
 #include "core/core.h"
 #include "expose.h"
 
+// #define METER
+#ifdef METER
+#include "meter.h"
+#endif
+
 using namespace daisy;
 using namespace infrasonic;
 
@@ -85,8 +90,8 @@ static void AudioCallback(AudioHandle::InputBuffer  in,
 void AppImpl::Init() 
 {
     auto sample_rate = 48000;
-    auto block_size = 4;
-    _hw.Init(sample_rate, 16);
+    auto block_size = 16;
+    _hw.Init(sample_rate, block_size);
     _core.init(sample_rate, block_size);
     _ui.init();
 
@@ -102,6 +107,10 @@ void AppImpl::Init()
 
     _settings.init(_hw);
     _settings.read();
+
+    #ifdef METER
+    Meter::cpu().load.Init(sample_rate, block_size);
+    #endif
 }
 
 void AppImpl::Loop()
@@ -121,6 +130,17 @@ void AppImpl::Loop()
         {
             logDebugInfo();
             _log_timer.Restart();
+
+            #ifdef METER
+            auto& loadMeter = Meter::cpu().load;
+            const float avgLoad = loadMeter.GetAvgCpuLoad();
+            const float maxLoad = loadMeter.GetMaxCpuLoad();
+            const float minLoad = loadMeter.GetMinCpuLoad();
+            Log::PrintLine("Processing Load %:");
+            Log::PrintLine("Max: " FLT_FMT3, FLT_VAR3(maxLoad * 100.0f));
+            Log::PrintLine("Avg: " FLT_FMT3, FLT_VAR3(avgLoad * 100.0f));
+            Log::PrintLine("Min: " FLT_FMT3, FLT_VAR3(minLoad * 100.0f));
+            #endif
         }
         #endif
     }
@@ -130,8 +150,16 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
                            AudioHandle::OutputBuffer out,
                            size_t                    size)
 {
+    #ifdef METER
+    Meter::cpu().load.OnBlockStart();
+    #endif
+
     _hw.ProcessAnalogControls();
     _core.process(in, out, size);
+
+    #ifdef METER
+    Meter::cpu().load.OnBlockEnd();
+    #endif
 }
 
 void AppImpl::tick(const bool external) {
@@ -175,7 +203,6 @@ void AppImpl::logDebugInfo()
     // float val = hw.GetAnalogControlValue(Hardware::CTRL_PITCH_A);
     // float val = hw.GetControlVoltageValue(Hardware::CV_V_OCT_A);
     // Log::PrintLine(FLT_FMT(5), FLT_VAR(5, val));
-    // uint16_t touch = hw.GetMpr121TouchStates();
 }
 #endif
 
