@@ -1,5 +1,4 @@
 #include "feedback.engine.h"
-#include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
 #include "expose.h"
 
@@ -17,20 +16,6 @@ void FeedbackEngine::init(const float sample_rate)
     v.set_fb_smooth(i > 1);
     v.init(sample_rate);
   }
-
-  using ED = EchoDelay<kMaxEchoDelaySamp>;
-  for (auto i = 0; i < 2; i++) {
-    echo_delay_[i] = EchoDelayPtr(SDRAM::allocate<ED>());
-    echo_delay_[i]->Init(sample_rate);
-    echo_delay_[i]->SetDelayTime(5.0f, true);
-    echo_delay_[i]->SetFeedback(0.5f);
-    echo_delay_[i]->SetLagTime(0.5f);
-  }
-
-  verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
-  verb_->Init(sample_rate);
-  verb_->SetFeedback(0.85f);
-  verb_->SetLpFreq(12000.0f);
 
   _vox[0].set_active(true);
 }
@@ -65,36 +50,7 @@ void FeedbackEngine::set_hpf_norm(const float norm)
   for (auto& v: _vox) v.set_hpf_hz(hz);
 }
 
-void FeedbackEngine::set_echo_send_norm(const float norm) 
-{
-  echo_send_ = norm;
-}
-void FeedbackEngine::set_echo_speed_norm(const float norm) 
-{
-  echo_delay_[0]->SetDelayTime(norm * kMaxEchoDelaySec);
-  echo_delay_[1]->SetDelayTime(norm * kMaxEchoDelaySec);
-}
-void FeedbackEngine::set_echo_fb_norm(const float norm) 
-{
-  echo_delay_[0]->SetFeedback(norm);
-  echo_delay_[1]->SetFeedback(norm);
-}
-
-void FeedbackEngine::set_reverb_send_norm(const float norm) 
-{
-  verb_mix_ = fclamp(norm, 0.0f, 1.0f);
-}
-void FeedbackEngine::set_reverb_decay_norm(const float norm) 
-{ 
-  auto time = fmap(norm, 0.2f, 1.0f);
-  verb_->SetFeedback(time);
-}
-
-void FeedbackEngine::set_output_level_norm(const float norm) 
-{ 
-  output_level_ = fmap(norm, 0.0f, 1.0f, daisysp::Mapping::EXP); 
-}
-void FeedbackEngine::set_input_level_norm(const float norm) 
+void FeedbackEngine::set_input_level_norm(const float norm)
 { 
   input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
 }
@@ -116,7 +72,7 @@ void FeedbackEngine::set_active_voxs(const float* freq_mult, const uint16_t coun
 void FeedbackEngine::process(float in0, float in1, float &outL, float &outR)
 {
   // --- Process Samples ---
-  float bus0 = 0, bus1 = 0, vox0 = 0, vox1 = 0, echo0 = 0, echo1 = 0, verb0 = 0, verb1 = 0;
+  float bus0 = 0, bus1 = 0, vox0 = 0, vox1 = 0;
 
   in0 *= input_level_;
   in1 *= input_level_;
@@ -135,21 +91,6 @@ void FeedbackEngine::process(float in0, float in1, float &outL, float &outR)
     }
   }
 
-  bus0 = SoftClip(bus0);
-  bus1 = SoftClip(bus1);
-
-  // ---> Post voices
-  verb_->Process(bus0, bus1, &verb0, &verb1);
-  bus0 -= (bus0 - verb0) * verb_mix_;
-  bus1 -= (bus1 - verb1) * verb_mix_;
-
-  // ---> Echo Delay
-  echo0 = echo_delay_[0]->Process(bus0 * echo_send_);
-  echo1 = echo_delay_[1]->Process(bus1 * echo_send_);
-  bus0 = .5f * (bus0 + echo0);
-  bus1 = .5f * (bus1 + echo1);
-
-  // ---> Output
-  outL = bus0 * output_level_;
-  outR = bus1 * output_level_;
+  outL = SoftClip(bus0);
+  outR = SoftClip(bus1);
 }

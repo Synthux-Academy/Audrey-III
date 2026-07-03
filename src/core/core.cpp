@@ -3,8 +3,10 @@
 #include <functional>
 #include <daisysp.h>
 
+#include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
 
+using namespace infrasonic;
 using namespace synthux::audrey;
 using namespace daisysp;
 
@@ -12,12 +14,28 @@ Core::Core():
 _divider { Divider(kPPQN) }
 {};
  
-void Core::init(const float sample_rate, const float callback_buffer_size) 
+void Core::init(const float sample_rate, const float callback_buffer_size)
 {
+    _engine.init(sample_rate);
+
     _string.Init(sample_rate);
     _string.SetFreq(440.f);
     _string.SetBrightness(.8f);
     _string.SetDamping(.5f);
+
+    using ED = EchoDelay<kMaxEchoDelaySamp>;
+    for (auto i = 0; i < 2; i++) {
+        echo_delay_[i] = EchoDelayPtr(SDRAM::allocate<ED>());
+        echo_delay_[i]->Init(sample_rate);
+        echo_delay_[i]->SetDelayTime(5.0f, true);
+        echo_delay_[i]->SetFeedback(0.5f);
+        echo_delay_[i]->SetLagTime(0.5f);
+    }
+
+    verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
+    verb_->Init(sample_rate);
+    verb_->SetFeedback(0.85f);
+    verb_->SetLpFreq(12000.0f);
 
     _clock.Init(2000, kPPQN);
 
@@ -44,19 +62,60 @@ void Core::_on_clock_tick(const bool external_tick)
 
 };
 
-void Core::process(const float* const* in, float** out, size_t size) 
+void Core::set_reverb_send_norm(const float norm)
+{
+    verb_mix_ = fclamp(norm, 0.0f, 1.0f);
+}
+void Core::set_reverb_decay_norm(const float norm)
+{
+    auto time = fmap(norm, 0.2f, 1.0f);
+    verb_->SetFeedback(time);
+}
+
+void Core::set_echo_send_norm(const float norm)
+{
+    echo_send_ = norm;
+}
+void Core::set_echo_speed_norm(const float norm)
+{
+    echo_delay_[0]->SetDelayTime(norm * kMaxEchoDelaySec);
+    echo_delay_[1]->SetDelayTime(norm * kMaxEchoDelaySec);
+}
+void Core::set_echo_fb_norm(const float norm)
+{
+    echo_delay_[0]->SetFeedback(norm);
+    echo_delay_[1]->SetFeedback(norm);
+}
+
+void Core::set_output_level_norm(const float norm)
+{
+    output_level_ = fmap(norm, 0.0f, 1.0f, daisysp::Mapping::EXP);
+}
+
+void Core::process(const float* const* in, float** out, size_t size)
 {
     float in_a[2] = { 0, 0 };
-    float out_a[2] = { 0, 0 };
+    float bus0 = 0, bus1 = 0, echo0 = 0, echo1 = 0, verb0 = 0, verb1 = 0;
 
     for (size_t i = 0; i < size; i++) {
         in_a[0] = in[0][i];
         in_a[1] = in[1][i];
 
-        // _engine.process(in_a[0], in_a[1], out_a[0], out_a[1]);
-        out_a[0] = out_a[1] = _string.Process(in_a[0] * _input);
-        
-        out[0][i] = SoftLimit(out_a[0]);
-        out[1][i] = SoftLimit(out_a[1]);
+        // ---> Engine
+        _engine.process(in_a[0], in_a[1], bus0, bus1);
+
+        // ---> Reverb
+        verb_->Process(bus0, bus1, &verb0, &verb1);
+        bus0 -= (bus0 - verb0) * verb_mix_;
+        bus1 -= (bus1 - verb1) * verb_mix_;
+
+        // ---> Delay
+        echo0 = echo_delay_[0]->Process(bus0 * echo_send_);
+        echo1 = echo_delay_[1]->Process(bus1 * echo_send_);
+        bus0 = .5f * (bus0 + echo0);
+        bus1 = .5f * (bus1 + echo1);
+
+        out[0][i] = SoftLimit(bus0 * output_level_);
+        out[1][i] = SoftLimit(bus1 * output_level_);
     }
 };

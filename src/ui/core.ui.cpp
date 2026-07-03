@@ -24,15 +24,15 @@ void CoreUI::init() {
             case Hardware::CTRL_HIGH_PASS:   _core.engine().set_hpf_norm(val); break;
             case Hardware::CTRL_LOW_PASS:    _core.engine().set_lpf_norm(val); break;
             case Hardware::CTRL_FDBACK:      _core.engine().set_feedback_norm(val); break;
-            case Hardware::CTRL_VERB_SEND:   _core.engine().set_reverb_send_norm(val); break;
-            case Hardware::CTRL_VERB_DECAY:  _core.engine().set_reverb_decay_norm(val); break;
-            case Hardware::CTRL_DELATY_REPS: _core.engine().set_echo_fb_norm(val); break;
-            case Hardware::CTRL_DELAY_SEND:  _core.engine().set_echo_send_norm(val); break;
-            case Hardware::CTRL_DELAY_SPEED: _core.engine().set_echo_speed_norm(val); break;
+            case Hardware::CTRL_VERB_SEND:   _core.set_reverb_send_norm(val); break;
+            case Hardware::CTRL_VERB_DECAY:  _core.set_reverb_decay_norm(val); break;
+            case Hardware::CTRL_DELATY_REPS: _core.set_echo_fb_norm(val); break;
+            case Hardware::CTRL_DELAY_SEND:  _core.set_echo_send_norm(val); break;
+            case Hardware::CTRL_DELAY_SPEED: _core.set_echo_speed_norm(val); break;
             case Hardware::CTRL_ANIMATE:     _core.params().animate.process(val,true); break;
             case Hardware::CTRL_PUMP:        _core.params().pump_depth.process(val,true); break;
             case Hardware::CTRL_INPUT:       _core.params().input_level.process(val,true); break;
-            case Hardware::CTRL_OUTPUT:      _core.engine().set_output_level_norm(val); break;
+            case Hardware::CTRL_OUTPUT:      _core.set_output_level_norm(val); break;
         }
     }
 
@@ -107,26 +107,26 @@ void CoreUI::_process_ui_queue()
                    break;
                 }
                 case Hardware::CTRL_VERB_SEND: {
-                    _core.engine().set_reverb_send_norm(val);
+                    _core.set_reverb_send_norm(val);
                     break;
-                } 
+                }
                 case Hardware::CTRL_VERB_DECAY: {
-                    _core.engine().set_reverb_decay_norm(val);
+                    _core.set_reverb_decay_norm(val);
                     break;
-                } 
+                }
                 case Hardware::CTRL_DELATY_REPS: {
                     _core.set_brightness(val);
-                    // _core.engine().set_echo_fb_norm(val);
+                    // _core.set_echo_fb_norm(val);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SEND: {
                     _core.set_nonlinearity(val);
-                    // _core.engine().set_echo_send_norm(val);
+                    // _core.set_echo_send_norm(val);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SPEED: {
                     _core.set_damping(val);
-                    // _core.engine().set_echo_speed_norm(val);
+                    // _core.set_echo_speed_norm(val);
                     break;
                 }
                 case Hardware::CTRL_ANIMATE: {
@@ -143,7 +143,7 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {
-                    _core.engine().set_output_level_norm(val);
+                    _core.set_output_level_norm(val);
                     break;
                 }
             }
