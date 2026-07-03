@@ -12,10 +12,13 @@
 #include "tempo.h"
 #include "divider.h"
 #include "echo.h"
+#include "xfade.h"
 
 #include "feedback.engine.h"
 #include "fx.engine.h"
 #include "mparam.h"
+
+#include "mode.h"
 
 namespace synthux {
 namespace audrey {
@@ -41,8 +44,8 @@ public:
   void prepare();
   void process(const float* const* in, float** out, size_t size);
 
-  synthux::audrey::FeedbackEngine& engine() { return _engine; }
-  synthux::audrey::FxEngine& fx() { return _fx; }
+  synthux::audrey::FeedbackEngine& fb_engine() { return _fb_engine; }
+  synthux::audrey::FxEngine& fx_engine() { return _fx_engine; }
   ParameterManager& params() { return _params; }
 
   void set_reverb_send_norm(const float);
@@ -54,30 +57,7 @@ public:
 
   void set_output_level_norm(const float);
 
-  void set_brightness(const float norm)
-  {
-    _string.SetBrightness(norm);
-  }
-
-  void set_nonlinearity(const float norm)
-  {
-    _string.SetNonLinearity(norm);
-  }
-
-  void set_damping(const float norm)
-  {
-    _string.SetDamping(norm);
-  }
-
-  void set_input(const float norm)
-  {
-    _input = norm * norm;
-  }
-
-  void set_freq(const float norm)
-  {
-    _string.SetFreq(infrasonic::map(norm, 0.f, 1.f, 20.f, 1000.f));
-  }
+  void set_mix_norm(const float);
 
 private:
   NOCOPY(Core)
@@ -85,10 +65,9 @@ private:
   void _on_clock_tick(const bool external_tick);
   void _toggle_clock();
 
-  daisysp::String   _string;
-
-  FeedbackEngine    _engine;
-  FxEngine          _fx;
+  FeedbackEngine    _fb_engine;
+  FxEngine          _fx_engine;
+  XFade             _xfade;
   ParameterManager  _params;
 
   using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
@@ -106,8 +85,6 @@ private:
   bleeptools::SynClock  _clock;
   Divider               _divider;
   Tempo                 _tempo;
-
-  float _input = 1.f;
 };
 
 };

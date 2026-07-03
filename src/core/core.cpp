@@ -16,12 +16,8 @@ _divider { Divider(kPPQN) }
  
 void Core::init(const float sample_rate, const float callback_buffer_size)
 {
-    _engine.init(sample_rate);
-
-    _string.Init(sample_rate);
-    _string.SetFreq(440.f);
-    _string.SetBrightness(.8f);
-    _string.SetDamping(.5f);
+    _fb_engine.init(sample_rate);
+    _fx_engine.init(sample_rate);
 
     using ED = EchoDelay<kMaxEchoDelaySamp>;
     for (auto i = 0; i < 2; i++) {
@@ -92,17 +88,26 @@ void Core::set_output_level_norm(const float norm)
     output_level_ = fmap(norm, 0.0f, 1.0f, daisysp::Mapping::EXP);
 }
 
+void Core::set_mix_norm(const float norm)
+{
+    _xfade.set_stage(norm);
+}
+
 void Core::process(const float* const* in, float** out, size_t size)
 {
     float in_a[2] = { 0, 0 };
     float bus0 = 0, bus1 = 0, echo0 = 0, echo1 = 0, verb0 = 0, verb1 = 0;
+    float fb0 = 0, fb1 = 0, fx0 = 0, fx1 = 0;
 
     for (size_t i = 0; i < size; i++) {
         in_a[0] = in[0][i];
         in_a[1] = in[1][i];
 
-        // ---> Engine
-        _engine.process(in_a[0], in_a[1], bus0, bus1);
+        // ---> Engines
+        _fb_engine.process(in_a[0], in_a[1], fb0, fb1);
+        _fx_engine.process(in_a[0], in_a[1], fx0, fx1);
+
+        _xfade.process(fb0, fb1, fx0, fx1, bus0, bus1);
 
         // ---> Reverb
         verb_->Process(bus0, bus1, &verb0, &verb1);

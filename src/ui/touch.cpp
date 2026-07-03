@@ -30,7 +30,7 @@ void Touch::process()
     for (uint16_t i = 0; i < touch_count; i++) {
         values[i] = freq_mult(values[i]);
     }
-    _core->engine().set_active_voxs(values, touch_count);
+    _core->fb_engine().set_active_voxs(values, touch_count);
     #endif
 }
 
