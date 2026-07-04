@@ -8,16 +8,13 @@ using namespace daisysp;
 void FxEngine::init(const float sample_rate)
 {
   for (uint8_t i = 0; i < kResonatorsCount; i++) {
-    _resonators_l[i].Init(sample_rate);
-    _resonators_l[i].SetBrightness(.8f);
-    _resonators_l[i].SetFreq(440.f);
-    _resonators_l[i].SetDamping(.5f);
-
-    _resonators_r[i].Init(sample_rate);
-    _resonators_r[i].SetBrightness(.8f);
-    _resonators_r[i].SetFreq(440.f);
-    _resonators_r[i].SetDamping(.5f);
+    _resonators[i].Init(sample_rate);
+    _resonators[i].SetBrightness(.8f);
+    _resonators[i].SetFreq(440.f);
+    _resonators[i].SetDamping(.5f);
   }
+
+  _resonator_on[0] = true;
 
   _lpf.Init(sample_rate);
   _lpf.SetQ(0.9f);
@@ -35,23 +32,19 @@ void FxEngine::set_resonator_on(const bool on, const uint8_t idx)
 
 void FxEngine::set_resonator_freq_hz(const float hz, const uint8_t idx)
 {
-  _resonators_l[idx].SetFreq(hz);
-  _resonators_r[idx].SetFreq(hz);
+  _resonators[idx].SetFreq(hz);
 }
 void FxEngine::set_resonator_brightness(const float norm, const uint8_t idx)
 {
-  _resonators_l[idx].SetBrightness(norm);
-  _resonators_r[idx].SetBrightness(norm);
+  _resonators[idx].SetBrightness(norm);
 }
 void FxEngine::set_resonator_nonlinearity(const float norm, const uint8_t idx)
 {
-  _resonators_l[idx].SetNonLinearity(norm);
-  _resonators_r[idx].SetNonLinearity(norm);
+  _resonators[idx].SetNonLinearity(norm);
 }
 void FxEngine::set_resonator_damping(const float norm, const uint8_t idx)
 {
-  _resonators_l[idx].SetDamping(norm);
-  _resonators_r[idx].SetDamping(norm);
+  _resonators[idx].SetDamping(norm);
 }
 
 void FxEngine::set_lpf_norm(const float norm)
@@ -69,8 +62,8 @@ void FxEngine::process(const float in0, const float in1, float& out0, float& out
 {
   float bus0 = 0, bus1 = 0;
   for (uint8_t i = 0; i < kResonatorsCount; i++) {
-    auto sampL = _resonators_l[i].Process(in0);
-    auto sampR = _resonators_r[i].Process(in1);
+    float sampL = 0, sampR = 0;
+    _resonators[i].Process(in0, in1, sampL, sampR);
     if (!_resonator_on[i]) continue;
     bus0 += sampL * .5f;
     bus1 += sampR * .5f;

@@ -3,6 +3,7 @@
 #include <array>
 #include <daisysp.h>
 #include "biquad.h"
+#include "fx.string.h"
 
 namespace synthux {
 namespace audrey {
@@ -27,10 +28,9 @@ public:
 
 private:
 
-    static constexpr uint8_t kResonatorsCount = 5;
+    static constexpr uint8_t kResonatorsCount = 2;
 
-    std::array<daisysp::String, kResonatorsCount> _resonators_l;
-    std::array<daisysp::String, kResonatorsCount> _resonators_r;
+    std::array<infrasonic::FxString, kResonatorsCount> _resonators;
     std::array<bool, kResonatorsCount> _resonator_on = {};
 
     infrasonic::LPF12 _lpf;

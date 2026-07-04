@@ -5,7 +5,7 @@
 #include "sr_165.h"
 #include "ws2812.h"
 
-// #define TOUCH
+#define TOUCH
 
 namespace synthux {
 class Hardware {
