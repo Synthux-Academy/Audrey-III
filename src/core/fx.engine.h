@@ -28,9 +28,9 @@ public:
 
 private:
 
-    static constexpr uint8_t kResonatorsCount = 2;
+    static constexpr uint8_t kResonatorsCount = 3;
 
-    std::array<infrasonic::FxString, kResonatorsCount> _resonators;
+    std::array<FxString, kResonatorsCount> _resonators;
     std::array<bool, kResonatorsCount> _resonator_on = {};
 
     infrasonic::LPF12 _lpf;

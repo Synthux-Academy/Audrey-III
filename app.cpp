@@ -9,7 +9,7 @@
 #include "core/core.h"
 #include "expose.h"
 
-// #define METER
+#define METER
 #ifdef METER
 #include "meter.h"
 #endif

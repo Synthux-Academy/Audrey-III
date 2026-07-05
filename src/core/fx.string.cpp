@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 using namespace daisysp;
-using namespace infrasonic;
+using namespace synthux::audrey;
 
 void FxString::Init(float sample_rate)
 {
@@ -69,16 +69,61 @@ void FxString::SetFreq(float freq)
 void FxString::SetNonLinearity(float non_linearity_amount)
 {
     non_linearity_amount_ = fclamp(non_linearity_amount, 0.f, 1.f);
+    _update_nonlinearity_coeffs();
 }
-
 void FxString::SetBrightness(float brightness)
 {
     brightness_ = fclamp(brightness, 0.f, 1.f);
+    _update_damping_coeffs();
 }
-
 void FxString::SetDamping(float damping)
 {
     damping_ = fclamp(damping, 0.f, 1.f);
+    _update_damping_coeffs();
+}
+
+void FxString::_update_damping_coeffs()
+{
+    // Everything here only depends on damping_/brightness_, never on
+    // frequency_, so it doesn't need to be recomputed per audio sample -
+    // only when damping or brightness actually change (once, at init, in
+    // this engine).
+    float brightness = brightness_;
+
+    float damping_cutoff
+        = daisysp::fmin(12.0f + damping_ * damping_ * 60.0f + brightness * 24.0f, 84.0f);
+    cached_pow2_damping_cutoff_ = powf(2.f, damping_cutoff * kOneTwelfth);
+
+    float to_infinite = 0.0f;
+    if (damping_ >= 0.95f) {
+        to_infinite = 20.0f * (damping_ - 0.95f);
+        brightness += to_infinite * (1.0f - brightness);
+        damping_cutoff += to_infinite * (128.0f - damping_cutoff);
+    }
+    cached_to_infinite_ = to_infinite;
+
+    float ratio = powf(2.f, damping_cutoff * kOneTwelfth);
+    cached_damping_compensation_ = 1.f - 2.f * atanf(1.f / ratio) / (TWOPI_F);
+
+    cached_noise_filter_ = 0.06f + 0.94f * brightness * brightness;
+}
+void FxString::_update_nonlinearity_coeffs()
+{
+    // Everything here only depends on non_linearity_amount_, so it's
+    // precomputed on SetNonLinearity() rather than per audio sample.
+    cached_stretch_point_
+        = non_linearity_amount_ * (2.0f - non_linearity_amount_) * 0.225f;
+
+    float noise_amount_sqrt = non_linearity_amount_ > 0.75f
+                                  ? 4.0f * (non_linearity_amount_ - 0.75f)
+                                  : 0.0f;
+    cached_noise_amount_ = noise_amount_sqrt * noise_amount_sqrt * 0.1f;
+
+    float bridge_curving_sqrt = non_linearity_amount_;
+    cached_bridge_curving_ = bridge_curving_sqrt * bridge_curving_sqrt * 0.01f;
+
+    cached_ap_gain_ = -0.618f * non_linearity_amount_
+                      / (0.15f + fabsf(non_linearity_amount_));
 }
 
 template <FxString::StringNonLinearity non_linearity>
@@ -148,8 +193,6 @@ void FxString::ProcessChannel(Channel&    ch,
 template <FxString::StringNonLinearity non_linearity>
 void FxString::ProcessInternal(const float inL, const float inR, float& outL, float& outR)
 {
-    float brightness = brightness_;
-
     float delay = 1.0f / frequency_;
     delay       = fclamp(delay, 4.f, kDelayLineSize - 4.0f);
 
@@ -164,17 +207,12 @@ void FxString::ProcessInternal(const float inL, const float inR, float& outL, fl
         src_ratio  = 1.0f;
     }
 
-    float damping_cutoff
-        = daisysp::fmin(12.0f + damping_ * damping_ * 60.0f + brightness * 24.0f, 84.0f);
-    float damping_f
-        = daisysp::fmin(frequency_ * powf(2.f, damping_cutoff * kOneTwelfth), 0.499f);
-
-    // Crossfade to infinite decay.
+    // damping_f still depends on frequency_ (which changes per note), so it
+    // can't be fully precomputed - but the powf() that feeds it only
+    // depends on damping_/brightness_, so that part comes from the cache.
+    float damping_f = daisysp::fmin(frequency_ * cached_pow2_damping_cutoff_, 0.499f);
     if (damping_ >= 0.95f) {
-        float to_infinite = 20.0f * (damping_ - 0.95f);
-        brightness += to_infinite * (1.0f - brightness);
-        damping_f += to_infinite * (0.4999f - damping_f);
-        damping_cutoff += to_infinite * (128.0f - damping_cutoff);
+        damping_f += cached_to_infinite_ * (0.4999f - damping_f);
     }
 
     // Shared damping-filter coefficients: computed once per sample instead
@@ -184,50 +222,33 @@ void FxString::ProcessInternal(const float inL, const float inR, float& outL, fl
     damping_g_      = tanf(PI_F * clamped_f);
     damping_gi_     = 1.f / (1.f + damping_g_);
 
-    float ratio                = powf(2.f, damping_cutoff * kOneTwelfth);
-    float damping_compensation = 1.f - 2.f * atanf(1.f / ratio) / (TWOPI_F);
-
-    float stretch_point
-        = non_linearity_amount_ * (2.0f - non_linearity_amount_) * 0.225f;
     float stretch_correction = (160.0f / sample_rate_) * delay;
     stretch_correction       = fclamp(stretch_correction, 1.f, 2.1f);
-
-    float noise_amount_sqrt = non_linearity_amount_ > 0.75f
-                                  ? 4.0f * (non_linearity_amount_ - 0.75f)
-                                  : 0.0f;
-    float noise_amount = noise_amount_sqrt * noise_amount_sqrt * 0.1f;
-    float noise_filter = 0.06f + 0.94f * brightness * brightness;
-
-    float bridge_curving_sqrt = non_linearity_amount_;
-    float bridge_curving = bridge_curving_sqrt * bridge_curving_sqrt * 0.01f;
-
-    float ap_gain = -0.618f * non_linearity_amount_
-                    / (0.15f + fabsf(non_linearity_amount_));
 
     src_phase_ += src_ratio;
     if (src_phase_ > 1.0f) {
         src_phase_ -= 1.0f;
 
-        float channel_delay = delay * damping_compensation;
+        float channel_delay = delay * cached_damping_compensation_;
 
         ProcessChannel<non_linearity>(ch_[0],
                                        inL,
                                        channel_delay,
-                                       stretch_point,
+                                       cached_stretch_point_,
                                        stretch_correction,
-                                       ap_gain,
-                                       bridge_curving,
-                                       noise_amount,
-                                       noise_filter);
+                                       cached_ap_gain_,
+                                       cached_bridge_curving_,
+                                       cached_noise_amount_,
+                                       cached_noise_filter_);
         ProcessChannel<non_linearity>(ch_[1],
                                        inR,
                                        channel_delay,
-                                       stretch_point,
+                                       cached_stretch_point_,
                                        stretch_correction,
-                                       ap_gain,
-                                       bridge_curving,
-                                       noise_amount,
-                                       noise_filter);
+                                       cached_ap_gain_,
+                                       cached_bridge_curving_,
+                                       cached_noise_amount_,
+                                       cached_noise_filter_);
     }
 
     ch_[0].crossfade_.SetPos(src_phase_);

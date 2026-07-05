@@ -6,8 +6,8 @@
 #include "Utility/dcblock.h"
 #include "Utility/delayline.h"
 
-namespace infrasonic
-{
+namespace synthux {
+namespace audrey {
 /**
        @brief Stereo Comb filter / KS string.
 
@@ -77,6 +77,15 @@ class FxString
     template <FxString::StringNonLinearity non_linearity>
     void ProcessInternal(const float inL, const float inR, float& outL, float& outR);
 
+    // damping_ and brightness_ are only ever set once (at init) in this
+    // engine, so everything derived purely from them (i.e. not also from
+    // frequency_, which does change per-note) is precomputed here instead
+    // of being recomputed on every audio sample.
+    void _update_damping_coeffs();
+
+    // Likewise for non_linearity_amount_.
+    void _update_nonlinearity_coeffs();
+
     struct Channel;
 
     template <FxString::StringNonLinearity non_linearity>
@@ -118,11 +127,25 @@ class FxString
 
     float sample_rate_;
 
-    // Shared one-pole damping filter coefficients (computed once per sample).
+    // Cached, precomputed on SetDamping()/SetBrightness() rather than per sample.
+    float cached_pow2_damping_cutoff_   = 1.0f;
+    float cached_to_infinite_           = 0.0f;
+    float cached_damping_compensation_  = 1.0f;
+    float cached_noise_filter_          = 0.0f;
+
+    // Cached, precomputed on SetNonLinearity() rather than per sample.
+    float cached_stretch_point_  = 0.0f;
+    float cached_noise_amount_   = 0.0f;
+    float cached_bridge_curving_ = 0.0f;
+    float cached_ap_gain_        = 0.0f;
+
+    // Shared one-pole damping filter coefficients (computed once per sample,
+    // since they still depend on frequency_ which can change every note).
     float damping_g_, damping_gi_;
 
     // Shared low-pitch upsampling phase (depends only on frequency_, which
     // is identical for both channels).
     float src_phase_;
 };
-} // namespace infrasonic
+};
+};
