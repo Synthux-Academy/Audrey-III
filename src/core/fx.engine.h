@@ -19,7 +19,8 @@ public:
 
     void set_resonator_on(const bool on) { _onoff.set_on(on); }
 
-    void set_resonator_freq_hz(const float);
+    void set_resonator_freq_norm(const float);
+    void set_resonator_freq_mult(const float);
     void set_resonator_brightness(const float);
     void set_resonator_nonlinearity(const float);
     void set_resonator_damping(const float);
@@ -34,6 +35,10 @@ private:
     infrasonic::HPF12 _hpf;
 
     SoftSwitch _onoff;
+
+    float _base_freq_hz;
+    float _freq_mult;
+    void _apply_freq();
 };
 
 }

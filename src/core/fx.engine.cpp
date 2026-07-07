@@ -1,5 +1,6 @@
 #include "fx.engine.h"
 #include "infrasonic.utils.h"
+#include "expose.h"
 
 using namespace infrasonic;
 using namespace synthux::audrey;
@@ -23,10 +24,23 @@ void FxEngine::init(const float sample_rate)
   _onoff.init(sample_rate);
 }
 
-void FxEngine::set_resonator_freq_hz(const float hz)
+void FxEngine::set_resonator_freq_norm(const float norm)
 {
+  auto nn = fmap(norm, 16.0f, 72.0f);
+  _base_freq_hz = mtof(nn);
+  _apply_freq();
+}
+void FxEngine::set_resonator_freq_mult(const float mult)
+{
+  _freq_mult = mult;
+  _apply_freq();
+}
+void FxEngine::_apply_freq()
+{
+  auto hz = _freq_mult * _base_freq_hz;
   _resonator.SetFreq(hz);
 }
+
 void FxEngine::set_resonator_brightness(const float norm)
 {
   _resonator.SetBrightness(norm);
@@ -56,6 +70,7 @@ void FxEngine::process(const float in0, const float in1, float& out0, float& out
   auto bus0 = 0.f, bus1 = 0.f;
   
   auto att = _onoff.process();
+
   auto trig0 = in0 * att;
   auto trig1 = in1 * att;
   _resonator.Process(trig0, trig1, bus0, bus1);

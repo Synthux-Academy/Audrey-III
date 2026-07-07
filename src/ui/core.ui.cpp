@@ -85,6 +85,7 @@ void CoreUI::_process_ui_queue()
             switch (event.asPotMoved.id) {
                 case Hardware::CTRL_FREQ: {
                     _core.fb_engine().set_frequency_norm(val);
+                    _core.fx_engine().set_resonator_freq_norm(val);
                     _core.params().frequency.process(val, true);
                     break;
                 }
