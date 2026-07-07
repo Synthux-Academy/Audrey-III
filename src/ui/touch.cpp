@@ -22,20 +22,23 @@ void Touch::process()
     #ifdef TOUCH
     auto state = _hw->GetMpr121TouchStates();
     if (state == _state) return;
-    _state = state;
+    
 
     float values[kMaxTouches] = { 0 };
     uint16_t touch_count = 0;
-    _touches(state, values, touch_count);
+    _fb_touches(state, values, touch_count);
     for (uint16_t i = 0; i < touch_count; i++) {
         values[i] = freq_mult(values[i]);
     }
     _core->fb_engine().set_active_voxs(values, touch_count);
+    
+
+    _state = state;
     #endif
 }
 
 static constexpr uint16_t kNoTouch = 0xffff;
-void Touch::_touches(uint16_t state, float* values, uint16_t& count) 
+void Touch::_fb_touches(uint16_t state, float* values, uint16_t& count) 
 {
     float group_summ = 0;
     float group_count = 0;
@@ -58,4 +61,37 @@ void Touch::_touches(uint16_t state, float* values, uint16_t& count)
             touch_idx = kNoTouch;
         }
     }
+}
+void Touch::_fx_touch(uint16_t state, uint16_t& idx)
+{
+    uint16_t i, k;
+    for (i = 0; i < kMaxTouches; i++) {
+        auto pad = 1 << i;
+        if ((pad & _state) && !(pad & state)) {
+            // remove existing touch
+            auto found = false;
+            k = 0; 
+            while (k < kMaxTouches) {
+                if (_touches[k] == pad) { 
+                    _touches[k] = kNoTouch;
+                    found = true;
+                }
+                if (found && k < kMaxTouches - 1) {
+                    _touches[k] = _touches[k+1];
+                    _touches[k+1] = kNoTouch;
+                }
+                k++;
+            }
+        }
+        if ((pad & state) && !(pad & _state)) {
+            // add a new touch to the top
+            k = 0;
+            while (k < kMaxTouches - 1) {
+                _touches[k+1] = _touches[k];
+                k++;
+            }
+            _touches[0] = i;
+        }
+    }
+    idx = _touches[0];
 }

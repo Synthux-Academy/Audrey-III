@@ -87,6 +87,8 @@ private:
 
     std::array<Cluster, 5> _clusters;
 
+    std::array<MValue, 5> _fx_reso_freq;
+
     LEDRing _ring;
 
     const float _t_frame = 0.0005f;

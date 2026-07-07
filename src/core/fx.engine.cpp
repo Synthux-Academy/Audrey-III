@@ -7,14 +7,10 @@ using namespace daisysp;
 
 void FxEngine::init(const float sample_rate)
 {
-  for (uint8_t i = 0; i < kResonatorsCount; i++) {
-    _resonators[i].Init(sample_rate);
-    _resonators[i].SetBrightness(.8f);
-    _resonators[i].SetFreq(440.f);
-    _resonators[i].SetDamping(.5f);
-  }
-
-  _resonator_on[0] = true;
+    _resonator.Init(sample_rate);
+    _resonator.SetBrightness(.8f);
+    _resonator.SetFreq(440.f);
+    _resonator.SetDamping(.5f);
 
   _lpf.Init(sample_rate);
   _lpf.SetQ(0.9f);
@@ -25,26 +21,21 @@ void FxEngine::init(const float sample_rate)
   _hpf.SetCutoff(60.f);
 }
 
-void FxEngine::set_resonator_on(const bool on, const uint8_t idx)
+void FxEngine::set_resonator_freq_hz(const float hz)
 {
-  _resonator_on[idx] = on;
+  _resonator.SetFreq(hz);
 }
-
-void FxEngine::set_resonator_freq_hz(const float hz, const uint8_t idx)
+void FxEngine::set_resonator_brightness(const float norm)
 {
-  _resonators[idx].SetFreq(hz);
+  _resonator.SetBrightness(norm);
 }
-void FxEngine::set_resonator_brightness(const float norm, const uint8_t idx)
+void FxEngine::set_resonator_nonlinearity(const float norm)
 {
-  _resonators[idx].SetBrightness(norm);
+  _resonator.SetNonLinearity(norm);
 }
-void FxEngine::set_resonator_nonlinearity(const float norm, const uint8_t idx)
+void FxEngine::set_resonator_damping(const float norm)
 {
-  _resonators[idx].SetNonLinearity(norm);
-}
-void FxEngine::set_resonator_damping(const float norm, const uint8_t idx)
-{
-  _resonators[idx].SetDamping(norm);
+  _resonator.SetDamping(norm);
 }
 
 void FxEngine::set_lpf_norm(const float norm)
@@ -61,13 +52,7 @@ void FxEngine::set_hpf_norm(const float norm)
 void FxEngine::process(const float in0, const float in1, float& out0, float& out1)
 {
   float bus0 = 0, bus1 = 0;
-  for (uint8_t i = 0; i < kResonatorsCount; i++) {
-    float sampL = 0, sampR = 0;
-    _resonators[i].Process(in0, in1, sampL, sampR);
-    if (!_resonator_on[i]) continue;
-    bus0 += sampL * .5f;
-    bus1 += sampR * .5f;
-  }
+  _resonator.Process(in0, in1, bus0, bus1);
 
   _lpf.ProcessStereo(bus0, bus1);
   _hpf.ProcessStereo(bus0, bus1);

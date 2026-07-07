@@ -16,22 +16,18 @@ public:
     void init(const float sample_rate);
     void process(const float in0, const float in1, float& out0, float& out1);
 
-    void set_resonator_on(const bool, const uint8_t idx);
+    void set_resonator_on(const bool);
 
-    void set_resonator_freq_hz(const float, const uint8_t idx);
-    void set_resonator_brightness(const float, const uint8_t idx);
-    void set_resonator_nonlinearity(const float, const uint8_t idx);
-    void set_resonator_damping(const float, const uint8_t idx);
+    void set_resonator_freq_hz(const float);
+    void set_resonator_brightness(const float);
+    void set_resonator_nonlinearity(const float);
+    void set_resonator_damping(const float);
 
     void set_lpf_norm(const float);
     void set_hpf_norm(const float);
 
 private:
-
-    static constexpr uint8_t kResonatorsCount = 3;
-
-    std::array<FxString, kResonatorsCount> _resonators;
-    std::array<bool, kResonatorsCount> _resonator_on = {};
+    FxString _resonator;
 
     infrasonic::LPF12 _lpf;
     infrasonic::HPF12 _hpf;
