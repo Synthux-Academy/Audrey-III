@@ -4,6 +4,7 @@
 #include <daisysp.h>
 #include "biquad.h"
 #include "fx.string.h"
+#include "softswitch.h"
 
 namespace synthux {
 namespace audrey {
@@ -16,7 +17,7 @@ public:
     void init(const float sample_rate);
     void process(const float in0, const float in1, float& out0, float& out1);
 
-    void set_resonator_on(const bool);
+    void set_resonator_on(const bool on) { _onoff.set_on(on); }
 
     void set_resonator_freq_hz(const float);
     void set_resonator_brightness(const float);
@@ -31,6 +32,8 @@ private:
 
     infrasonic::LPF12 _lpf;
     infrasonic::HPF12 _hpf;
+
+    SoftSwitch _onoff;
 };
 
 }

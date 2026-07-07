@@ -8,6 +8,7 @@ void Touch::init(Hardware* hw, Core* core)
 {
     _hw = hw;
     _core = core;
+    _touches.fill(kNoTouch);
 }
 
 static constexpr uint16_t kMaxTouches = 12;
@@ -23,7 +24,7 @@ void Touch::process()
     auto state = _hw->GetMpr121TouchStates();
     if (state == _state) return;
     
-
+    // Touches for feedback
     float values[kMaxTouches] = { 0 };
     uint16_t touch_count = 0;
     _fb_touches(state, values, touch_count);
@@ -31,8 +32,18 @@ void Touch::process()
         values[i] = freq_mult(values[i]);
     }
     _core->fb_engine().set_active_voxs(values, touch_count);
-    
 
+    // Tocuhes for fx
+    auto idx = kNoTouch;
+    _fx_touch(state, idx);
+    auto& fx = _core->fx_engine();
+    if (idx != kNoTouch) {
+        fx.set_resonator_on(true);
+        fx.set_resonator_freq_hz(200); // TODO frequency map
+    }
+    else {
+        fx.set_resonator_on(false);
+    }
     _state = state;
     #endif
 }
@@ -72,7 +83,7 @@ void Touch::_fx_touch(uint16_t state, uint16_t& idx)
             auto found = false;
             k = 0; 
             while (k < kMaxTouches) {
-                if (_touches[k] == pad) { 
+                if (_touches[k] == i) { 
                     _touches[k] = kNoTouch;
                     found = true;
                 }
@@ -83,14 +94,18 @@ void Touch::_fx_touch(uint16_t state, uint16_t& idx)
                 k++;
             }
         }
+    }
+    for (i = 0; i < kMaxTouches; i++) {
+        auto pad = 1 << i;
         if ((pad & state) && !(pad & _state)) {
             // add a new touch to the top
-            k = 0;
-            while (k < kMaxTouches - 1) {
-                _touches[k+1] = _touches[k];
-                k++;
+            k = kMaxTouches - 2;
+            while (k > 0) {
+                _touches[k] = _touches[k-1];
+                k--;
             }
             _touches[0] = i;
+            break;
         }
     }
     idx = _touches[0];

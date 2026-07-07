@@ -19,6 +19,8 @@ void FxEngine::init(const float sample_rate)
   _hpf.Init(sample_rate);
   _hpf.SetQ(0.9f);
   _hpf.SetCutoff(60.f);
+
+  _onoff.init(sample_rate);
 }
 
 void FxEngine::set_resonator_freq_hz(const float hz)
@@ -51,8 +53,12 @@ void FxEngine::set_hpf_norm(const float norm)
 
 void FxEngine::process(const float in0, const float in1, float& out0, float& out1)
 {
-  float bus0 = 0, bus1 = 0;
-  _resonator.Process(in0, in1, bus0, bus1);
+  auto bus0 = 0.f, bus1 = 0.f;
+  
+  auto att = _onoff.process();
+  auto trig0 = in0 * att;
+  auto trig1 = in1 * att;
+  _resonator.Process(trig0, trig1, bus0, bus1);
 
   _lpf.ProcessStereo(bus0, bus1);
   _hpf.ProcessStereo(bus0, bus1);
