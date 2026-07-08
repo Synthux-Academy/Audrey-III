@@ -63,8 +63,8 @@ void CoreUI::process()
     if (_touch.has_touch()) {
         fx.set_resonator_on(true);
         auto freq_norm = _fx_reso_freq[_touch.fx_touch_idx()].value();
-        auto freq = infrasonic::map(freq_norm, 0.f, 1.f, .5f, 2.f);
-        fx.set_resonator_freq_mult(freq);
+        auto freq_mult = infrasonic::map(freq_norm, 0.f, 1.f, .5f, 2.f);
+        fx.set_resonator_freq_mult(freq_mult);
     }
     else {
         fx.set_resonator_on(false);
