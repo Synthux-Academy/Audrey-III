@@ -106,11 +106,12 @@ void CoreUI::_process_ui_queue()
                 } 
                 case Hardware::CTRL_HIGH_PASS: {
                     _core.fb_engine().set_hpf_norm(val);
-                    _core.params().hpf.process(val, true);
+                    _core.fx_engine().set_hpf_norm(val);
                     break;
                 } 
                 case Hardware::CTRL_LOW_PASS: {
                    _core.fb_engine().set_lpf_norm(val);
+                   _core.fx_engine().set_lpf_norm(val);
                    break;
                 }
                 case Hardware::CTRL_FDBACK: {
@@ -139,7 +140,11 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_FADER: {
-                    // _core.fb_engine().set_animate(val);
+                    if (_touch.has_touch()) {
+                        for (size_t i = 0; i < _fx_reso_freq.size(); i++) {
+                            _fx_reso_freq[i].process(val, i == _touch.fx_touch_idx());
+                        }
+                    }
                     break;
                 }
                 case Hardware::CTRL_PUMP: {
