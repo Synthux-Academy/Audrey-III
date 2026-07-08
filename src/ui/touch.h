@@ -12,9 +12,12 @@ public:
     void init(Hardware*, Core*);
     void process();
 
+    bool has_touch() const { return fx_touch_idx() != kNoTouch; }
+    uint16_t fx_touch_idx() const { return _touches[0]; }
+
 private:
     void _fb_touches(uint16_t state, float* values, uint16_t& count);
-    void _fx_touch(uint16_t state, uint16_t& idx);
+    void _fx_touch(uint16_t state);
 
     static constexpr uint16_t kNoTouch = 0xffff;
     static constexpr uint16_t kMaxTouches = 12;

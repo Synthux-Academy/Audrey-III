@@ -54,6 +54,11 @@ void FxEngine::set_resonator_damping(const float norm)
   _resonator.SetDamping(norm);
 }
 
+void FxEngine::set_drive_norm(const float norm)
+{
+  for (auto& d: _drive) d.SetDrive(norm);
+}
+
 void FxEngine::set_lpf_norm(const float norm)
 {
   auto hz = fmap(norm, 100.0f, 18000.0f, Mapping::LOG);
@@ -74,6 +79,9 @@ void FxEngine::process(const float in0, const float in1, float& out0, float& out
   auto trig0 = in0 * att;
   auto trig1 = in1 * att;
   _resonator.Process(trig0, trig1, bus0, bus1);
+
+  bus0 = _drive[0].Process(bus0);
+  bus1 = _drive[1].Process(bus1);
 
   _lpf.ProcessStereo(bus0, bus1);
   _hpf.ProcessStereo(bus0, bus1);

@@ -19,12 +19,12 @@ inline float fb_freq_mult(const float val)
     auto idx = infrasonic::map(val, 0.f, 9.f, 0.f, 4.f);
     return kMult[(int)idx];
 }
-inline float fx_freq_mult(uint16_t idx)
+inline float fx_freq_mult(uint16_t pad)
 {
-    idx -= 2;
-    auto norm = static_cast<float>(idx) / (kMaxTouches - 1);
-    auto mult_idx = infrasonic::map(norm, 0.f, 1.f, 0.f, 4.f);
-    return kMult[(int)mult_idx];
+    auto max_idx = kMaxTouches - 1;
+    auto norm = static_cast<float>(max_idx - pad) / max_idx;
+    auto idx = infrasonic::map(norm, 0.f, 1.f, 0.f, 4.f);
+    return kMult[(int)idx]; 
 }
 void Touch::process()
 {
@@ -42,16 +42,7 @@ void Touch::process()
     _core->fb_engine().set_active_voxs(values, touch_count);
 
     // Tocuhes for fx
-    auto idx = kNoTouch;
-    _fx_touch(state, idx);
-    auto& fx = _core->fx_engine();
-    if (idx != kNoTouch) {
-        fx.set_resonator_on(true);
-        fx.set_resonator_freq_mult(fx_freq_mult(kMaxTouches - idx - 1));
-    }
-    else {
-        fx.set_resonator_on(false);
-    }
+    _fx_touch(state);
     _state = state;
     #endif
 }
@@ -80,7 +71,7 @@ void Touch::_fb_touches(uint16_t state, float* values, uint16_t& count)
         }
     }
 }
-void Touch::_fx_touch(uint16_t state, uint16_t& idx)
+void Touch::_fx_touch(uint16_t state)
 {
     uint16_t i, k;
     for (i = 0; i < kMaxTouches; i++) {
@@ -115,5 +106,4 @@ void Touch::_fx_touch(uint16_t state, uint16_t& idx)
             break;
         }
     }
-    idx = _touches[0];
 }

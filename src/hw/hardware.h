@@ -43,7 +43,7 @@ class Hardware {
         CTRL_DELAY_SPEED,
         CTRL_DELAY_SEND,
         CTRL_DELATY_REPS,
-        CTRL_ANIMATE,
+        CTRL_FADER,
 
 
         CTRL_LAST

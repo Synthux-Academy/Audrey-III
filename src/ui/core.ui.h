@@ -72,7 +72,7 @@ private:
     float _seconds_to_t(float seconds);
     void _draw_value_to_ring(MValue& param, uint16_t ctrl);
     void _draw_mvalue(MValue& m_value, int color, float additional_val = 0.0f);
-    
+
     Hardware&   _hw;
     Core&       _core;
     Settings&   _settings;

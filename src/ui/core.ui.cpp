@@ -29,7 +29,7 @@ void CoreUI::init() {
             case Hardware::CTRL_DELATY_REPS: _core.set_echo_fb_norm(val); break;
             case Hardware::CTRL_DELAY_SEND:  _core.set_echo_send_norm(val); break;
             case Hardware::CTRL_DELAY_SPEED: _core.set_echo_speed_norm(val); break;
-            case Hardware::CTRL_ANIMATE:     _core.params().animate.process(val,true); break;
+            case Hardware::CTRL_FADER:     _core.params().animate.process(val,true); break;
             case Hardware::CTRL_PUMP:        _core.params().pump_depth.process(val,true); break;
             case Hardware::CTRL_INPUT:       _core.params().input_level.process(val,true); _core.set_mix_norm(val); break;
             case Hardware::CTRL_OUTPUT:      _core.set_output_level_norm(val); break;
@@ -58,7 +58,18 @@ void CoreUI::process()
     if (!_is_init) {
         _is_init = _startup_timer.HasPassedMs(1000);
     }
-    
+
+    auto& fx = _core.fx_engine();
+    if (_touch.has_touch()) {
+        fx.set_resonator_on(true);
+        auto freq_norm = _fx_reso_freq[_touch.fx_touch_idx()].value();
+        auto freq = infrasonic::map(freq_norm, 0.f, 1.f, .5f, 2.f);
+        fx.set_resonator_freq_mult(freq);
+    }
+    else {
+        fx.set_resonator_on(false);
+    }
+
     if (_pot_latency.is_passed()) {
         last_pot_moved = 99;
     }
@@ -104,6 +115,7 @@ void CoreUI::_process_ui_queue()
                 }
                 case Hardware::CTRL_FDBACK: {
                    _core.fb_engine().set_feedback_norm(val);
+                   _core.fx_engine().set_drive_norm(val);
                    break;
                 }
                 case Hardware::CTRL_VERB_SEND: {
@@ -126,7 +138,7 @@ void CoreUI::_process_ui_queue()
                     _core.set_echo_speed_norm(val);
                     break;
                 }
-                case Hardware::CTRL_ANIMATE: {
+                case Hardware::CTRL_FADER: {
                     // _core.fb_engine().set_animate(val);
                     break;
                 }
