@@ -92,7 +92,6 @@ void CoreUI::_process_ui_queue()
         auto event = _ui_queue.GetAndRemoveNextEvent();
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
-            _moved.set(event.asPotMoved.id); // use this instead of last pot moved
             switch (event.asPotMoved.id) {
                 case Hardware::CTRL_FREQ: {
                     _core.fb_engine().set_frequency_norm(val);

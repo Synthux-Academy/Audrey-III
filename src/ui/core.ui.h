@@ -81,7 +81,6 @@ private:
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
     std::bitset<Hardware::CTRL_LAST> _init;
-    std::bitset<Hardware::CTRL_LAST> _moved;
 
     uint16_t last_pot_moved = 99;
 
