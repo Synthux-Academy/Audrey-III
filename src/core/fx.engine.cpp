@@ -21,6 +21,14 @@ void FxEngine::init(const float sample_rate)
   _hpf.SetQ(0.9f);
   _hpf.SetCutoff(60.f);
 
+  for (auto& c: _chorus) {
+    c.Init(sample_rate);
+    c.SetLfoFreq(0.6f);
+    c.SetDelay(0.5f);
+    c.SetFeedback(0.f);
+  }
+  _chorus_mix = 0.f;
+
   _onoff.init(sample_rate);
 }
 
@@ -59,6 +67,12 @@ void FxEngine::set_drive_norm(const float norm)
   for (auto& d: _drive) d.SetDrive(norm);
 }
 
+void FxEngine::set_chorus_norm(const float norm)
+{
+  _chorus_mix = norm;
+  for (auto& c: _chorus) c.SetLfoDepth(norm);
+}
+
 void FxEngine::set_lpf_norm(const float norm)
 {
   auto hz = fmap(norm, 100.0f, 18000.0f, Mapping::LOG);
@@ -82,6 +96,11 @@ void FxEngine::process(const float in0, const float in1, float& out0, float& out
 
   bus0 = _drive[0].Process(bus0);
   bus1 = _drive[1].Process(bus1);
+
+  auto chorus0 = _chorus[0].Process(bus0);
+  auto chorus1 = _chorus[1].Process(bus1);
+  bus0 -= (bus0 - chorus0) * _chorus_mix;
+  bus1 -= (bus1 - chorus1) * _chorus_mix;
 
   _lpf.ProcessStereo(bus0, bus1);
   _hpf.ProcessStereo(bus0, bus1);

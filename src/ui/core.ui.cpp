@@ -21,7 +21,7 @@ void CoreUI::init() {
         float val = _hw.GetPotValue(ctrl);
         switch (ctrl) {
             case Hardware::CTRL_FREQ:        _core.fb_engine().set_frequency_norm(val); break;
-            case Hardware::CTRL_BODY:        _core.fb_engine().set_body_norm(val); break;
+            case Hardware::CTRL_BODY:        _core.fb_engine().set_body_norm(val); _core.fx_engine().set_chorus_norm(val); break;
             case Hardware::CTRL_HIGH_PASS:   _core.fb_engine().set_hpf_norm(val); break;
             case Hardware::CTRL_LOW_PASS:    _core.fb_engine().set_lpf_norm(val); break;
             case Hardware::CTRL_FDBACK:      _core.fb_engine().set_feedback_norm(val); break;
@@ -103,8 +103,9 @@ void CoreUI::_process_ui_queue()
                 }
                 case Hardware::CTRL_BODY: {
                     _core.fb_engine().set_body_norm(val);
+                    _core.fx_engine().set_chorus_norm(val);
                     break;
-                } 
+                }
                 case Hardware::CTRL_HIGH_PASS: {
                     _core.fb_engine().set_hpf_norm(val);
                     _core.fx_engine().set_hpf_norm(val);

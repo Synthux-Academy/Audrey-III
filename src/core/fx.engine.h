@@ -27,6 +27,8 @@ public:
 
     void set_drive_norm(const float);
 
+    void set_chorus_norm(const float);
+
     void set_lpf_norm(const float);
     void set_hpf_norm(const float);
 
@@ -35,6 +37,9 @@ private:
     FxString _resonator;
 
     daisysp::Overdrive _drive[2];
+
+    daisysp::ChorusEngine _chorus[2];
+    float _chorus_mix;
 
     infrasonic::LPF12 _lpf;
     infrasonic::HPF12 _hpf;
