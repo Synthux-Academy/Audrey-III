@@ -19,13 +19,6 @@ inline float fb_freq_mult(const float val)
     auto idx = infrasonic::map(val, 0.f, 9.f, 0.f, 4.f);
     return kMult[(int)idx];
 }
-inline float fx_freq_mult(uint16_t pad)
-{
-    auto max_idx = kMaxTouches - 1;
-    auto norm = static_cast<float>(max_idx - pad) / max_idx;
-    auto idx = infrasonic::map(norm, 0.f, 1.f, 0.f, 4.f);
-    return kMult[(int)idx]; 
-}
 void Touch::process()
 {
     #ifdef TOUCH
@@ -106,4 +99,13 @@ void Touch::_fx_touch(uint16_t state)
             break;
         }
     }
+}
+
+uint16_t Touch::fx_touch_idx(const uint8_t map_base) const
+{
+    if (!has_touch() || map_base == 0) return kNoTouch;
+    auto touch_idx = _touches[0];
+    auto max_idx = kMaxTouches - 1;
+    auto touch_norm = (max_idx - touch_idx)  / static_cast<float>(kPadCount);
+    return std::round((map_base - 1) * touch_norm);
 }

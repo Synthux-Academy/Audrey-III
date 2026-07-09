@@ -1,6 +1,7 @@
 #include "core.ui.h"
 #include "Utility/dsp.h"
 #include "config.h"
+#include "expose.h"
 
 using namespace daisy;
 using namespace infrasonic;
@@ -62,7 +63,8 @@ void CoreUI::process()
     auto& fx = _core.fx_engine();
     if (_touch.has_touch()) {
         fx.set_resonator_on(true);
-        auto freq_norm = _fx_reso_freq[_touch.fx_touch_idx()].value();
+        auto idx = _touch.fx_touch_idx(_fx_reso_freq.size());
+        auto freq_norm = _fx_reso_freq[idx].value();
         auto freq_mult = infrasonic::map(freq_norm, 0.f, 1.f, .5f, 2.f);
         fx.set_resonator_freq_mult(freq_mult);
     }
@@ -140,8 +142,9 @@ void CoreUI::_process_ui_queue()
                 }
                 case Hardware::CTRL_FADER: {
                     if (_touch.has_touch()) {
+                        auto touch_idx = _touch.fx_touch_idx(_fx_reso_freq.size());
                         for (size_t i = 0; i < _fx_reso_freq.size(); i++) {
-                            _fx_reso_freq[i].process(val, i == _touch.fx_touch_idx());
+                            _fx_reso_freq[i].process(val, i == touch_idx);
                         }
                     }
                     break;

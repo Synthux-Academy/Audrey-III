@@ -12,8 +12,8 @@ public:
     void init(Hardware*, Core*);
     void process();
 
-    bool has_touch() const { return fx_touch_idx() != kNoTouch; }
-    uint16_t fx_touch_idx() const { return _touches[0]; }
+    bool has_touch() const { return _touches[0] != kNoTouch; }
+    uint16_t fx_touch_idx(const uint8_t map_base) const;
 
 private:
     void _fb_touches(uint16_t state, float* values, uint16_t& count);
@@ -21,6 +21,7 @@ private:
 
     static constexpr uint16_t kNoTouch = 0xffff;
     static constexpr uint16_t kMaxTouches = 12;
+    static constexpr uint16_t kPadCount = 10;
 
     Hardware* _hw;
     Core*     _core;
