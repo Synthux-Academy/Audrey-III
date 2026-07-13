@@ -21,8 +21,8 @@ public:
   void set_stage(const float value) {
     _stage = value;
     auto sq = value * value;
-    _lhs = 1.f - sq;
-    _rhs = 2.f * value - sq;
+    _lhs = std::clamp(1.f - sq, 0.f, 1.f);
+    _rhs = std::clamp(2.f * value - sq, 0.f, 1.f);
   }
 
   float stage() const {

@@ -107,7 +107,7 @@ void Core::process(const float* const* in, float** out, size_t size)
         _fb_engine.process(in_a[0], in_a[1], fb0, fb1);
         _fx_engine.process(in_a[0], in_a[1], fx0, fx1);
 
-        _xfade.process(fb0, fb1, fx0, fx1, bus0, bus1);
+        _xfade.process(fb0 * .5f, fb1 * .5f, fx0, fx1, bus0, bus1);
 
         // ---> Reverb
         verb_->Process(bus0, bus1, &verb0, &verb1);
