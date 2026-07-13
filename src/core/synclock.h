@@ -24,19 +24,11 @@
 
 #pragma once
 
+#include <cmath>
 #include <array>
 #include <functional>
-#include <stdint.h>
-#include <cmath>
 
 #include "nocopy.h"
-
-inline static bool fcomp(const float lhs, const float rhs, const int precision = 2) {
-    auto digits = precision * 10;
-    auto lhs_int = static_cast<int32_t>(roundf(lhs * digits));
-    auto rhs_int = static_cast<int32_t>(roundf(rhs * digits));
-    return lhs_int == rhs_int;
-}
 
 namespace bleeptools {
 
@@ -45,28 +37,28 @@ public:
     SynClock();
     ~SynClock() {}
 
-    void Init(const uint32_t update_interval_mks, const uint32_t ppqn_out);
+    void init(const uint32_t update_interval_mks, const uint32_t ppqn_out);
 
-    uint32_t PPQNIn() const { return _ppqn_in; }
-    void SetPPQNIn(const uint32_t);
+    uint32_t ppqn_in() const { return _ppqn_in; }
+    void set_ppqn_in(const uint32_t);
 
     /*
     Called by internal interrupt timer
     */
-    void Tick(const bool external) {
+    void tick(const bool external) {
       if (_external_clock && external) _external_clock_tick();
       else if (_is_running) _emit_ticks(); 
     }
 
-    void SetOnTick(std::function<void(const bool)> on_tick) { _on_tick = on_tick; }
+    void set_on_tick(std::function<void(const bool)> on_tick) { _on_tick = on_tick; }
     
-    float Tempo() { return 60000000.f / _tempo_mks; }
+    float tempo() { return 60000000.f / _tempo_mks; }
 
     /*
     Setting tempo from internal control. 
     Has no effect in case of syncing to extrnal clock.
     */
-    void SetTempo(const float norm_value);
+    void set_tempo(const float norm_value);
 
     /*
     In case of external clock sync this
@@ -74,21 +66,21 @@ public:
     starts on the first tick of the external clock.
     see clock_in_tick() below.
     */
-    void Run() {
-      Reset();
+    void run() {
+      reset();
       if (_external_clock) _is_about_to_run = true; else _is_running = true;
     }
 
-    void Stop() {
+    void stop() {
       _is_running = false;
     }
 
-    void Reset();
+    void reset();
 
-    bool IsRunning() const { return _is_running; }
+    bool is_running() const { return _is_running; }
 
-    void SetExternalClock(const bool on) { _external_clock = on; }
-    bool ExternalClock() const { return _external_clock; }
+    void set_external_clock(const bool on) { _external_clock = on; }
+    bool external_clock() const { return _external_clock; }
 
 private:
     NOCOPY(SynClock)

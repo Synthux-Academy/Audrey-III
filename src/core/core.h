@@ -35,11 +35,11 @@ public:
   
   void init(const float sample_rate, const float buffer_size);
 
-  float tempo() { return _clock.Tempo(); }
+  float tempo() { return _clock.tempo(); }
   void tap() { _tempo.tap(); }
   void tick(const bool external_tick);
   void toggle_external_sync();
-  bool is_external_sync() const { return _clock.ExternalClock(); };
+  bool is_external_sync() const { return _clock.external_clock(); };
 
   void prepare();
   void process(const float* const* in, float** out, size_t size);
