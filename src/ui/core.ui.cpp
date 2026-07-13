@@ -197,7 +197,9 @@ void CoreUI::_process_switches()
     }
     _is_tap_pushed = is_pushed;
 
-    // Tripple switch
-    // auto on_a = _hw.GetSwitchA();
-    // auto on_b = _hw.GetSwitchA();
+    // Tripple switch: switch-A-only position keeps the current touch-controlled
+    // behavior; the center and switch-B positions both engage drone mode.
+    auto sw_a = _hw.GetSwitchA();
+    auto sw_b = _hw.GetSwitchB();
+    _core.fx_engine().set_drone(!(sw_a && !sw_b));
 }

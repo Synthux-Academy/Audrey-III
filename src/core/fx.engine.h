@@ -17,7 +17,8 @@ public:
     void init(const float sample_rate);
     void process(const float in0, const float in1, float& out0, float& out1);
 
-    void set_resonator_on(const bool on) { _onoff.set_on(on); }
+    void set_resonator_on(const bool on) { _onoff.set_on(_drone || on); }
+    void set_drone(const bool on) { _drone = on; }
 
     void set_resonator_freq_norm(const float);
     void set_resonator_freq_mult(const float);
@@ -45,6 +46,7 @@ private:
     infrasonic::HPF12 _hpf;
 
     SoftSwitch _onoff;
+    bool _drone { false };
 
     float _base_freq_hz;
     float _freq_mult;
