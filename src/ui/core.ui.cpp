@@ -142,12 +142,7 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_FADER: {
-                    if (_touch.has_touch()) {
-                        auto touch_idx = _touch.fx_touch_idx(_fx_reso_freq.size());
-                        for (size_t i = 0; i < _fx_reso_freq.size(); i++) {
-                            _fx_reso_freq[i].process(val, i == touch_idx);
-                        }
-                    }
+                    _core.set_mix_norm(val);
                     break;
                 }
                 case Hardware::CTRL_PUMP: {
@@ -156,7 +151,12 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_INPUT: {
-                    _core.set_mix_norm(val);
+                    if (_touch.has_touch()) {
+                        auto touch_idx = _touch.fx_touch_idx(_fx_reso_freq.size());
+                        for (size_t i = 0; i < _fx_reso_freq.size(); i++) {
+                            _fx_reso_freq[i].process(val, i == touch_idx);
+                        }
+                    }
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {
