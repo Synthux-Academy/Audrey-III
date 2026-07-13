@@ -8,9 +8,7 @@
 
 #include "nocopy.h"
 #include "config.h"
-#include "synclock.h"
-#include "tempo.h"
-#include "divider.h"
+#include "driver.h"
 #include "echo.h"
 #include "xfade.h"
 
@@ -30,23 +28,11 @@ enum class ModType: uint8_t {
 
 class Core {
 public:
-  Core();
-  ~Core() {};
+  Core() = default;
+  ~Core() = default;
   
   void init(const float sample_rate, const float buffer_size);
-
-  float tempo() { return _clock.tempo(); }
-  void tap() { _tempo.tap(); }
-  void tick(const bool external_tick);
-  void toggle_external_sync();
-  bool is_external_sync() const { return _clock.external_clock(); };
-
-  void prepare();
   void process(const float* const* in, float** out, size_t size);
-
-  synthux::audrey::FeedbackEngine& fb_engine() { return _fb_engine; }
-  synthux::audrey::FxEngine& fx_engine() { return _fx_engine; }
-  ParameterManager& params() { return _params; }
 
   void set_reverb_send_norm(const float);
   void set_reverb_decay_norm(const float);
@@ -59,14 +45,19 @@ public:
 
   void set_mix_norm(const float);
 
+  FeedbackEngine& fb_engine() { return _fb_engine; }
+  FxEngine& fx_engine() { return _fx_engine; }
+  Driver& driver() { return _driver; }
+  ParameterManager& params() { return _params; }
+
 private:
   NOCOPY(Core)
 
-  void _on_clock_tick(const bool external_tick);
   void _toggle_clock();
 
   FeedbackEngine    _fb_engine;
   FxEngine          _fx_engine;
+  Driver            _driver;
   XFade             _xfade;
   ParameterManager  _params;
 
@@ -81,10 +72,6 @@ private:
   float echo_send_    = 0.0f;
 
   float output_level_ = 0.5f;
-
-  bleeptools::SynClock  _clock;
-  Divider               _divider;
-  Tempo                 _tempo;
 };
 
 };

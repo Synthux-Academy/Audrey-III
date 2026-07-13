@@ -193,7 +193,7 @@ void CoreUI::_process_switches()
     // Tap button ............................
     auto is_pushed = _hw.GetSwPushState();
     if (is_pushed && !_is_tap_pushed) {
-        _core.tap();
+        _core.driver().tap_tempo();
     }
     _is_tap_pushed = is_pushed;
 

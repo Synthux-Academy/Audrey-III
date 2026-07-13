@@ -10,10 +10,6 @@ using namespace infrasonic;
 using namespace synthux::audrey;
 using namespace daisysp;
 
-Core::Core():
-_divider { Divider(kPPQN) }
-{};
- 
 void Core::init(const float sample_rate, const float callback_buffer_size)
 {
     _fb_engine.init(sample_rate);
@@ -33,29 +29,7 @@ void Core::init(const float sample_rate, const float callback_buffer_size)
     verb_->SetFeedback(0.85f);
     verb_->SetLpFreq(12000.0f);
 
-    _clock.init(2000, kPPQN);
-
-    using namespace std::placeholders;
-    auto on_clock = std::bind(&Core::_on_clock_tick, this, _1);
-    _clock.set_tempo(_tempo.bpm());
-    _clock.set_on_tick(on_clock);
-    _clock.run();
-};
-
-void Core::toggle_external_sync() 
-{ 
-    _clock.set_external_clock(!_clock.external_clock());
-}
-
-void Core::tick(const bool external_tick) 
-{ 
-    _clock.tick(external_tick);
-    _tempo.process();
-    _clock.set_tempo(_tempo.bpm());
-}
-void Core::_on_clock_tick(const bool external_tick) 
-{ 
-
+    _driver.init();
 };
 
 void Core::set_reverb_send_norm(const float norm)

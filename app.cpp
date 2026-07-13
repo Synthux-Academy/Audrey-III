@@ -163,9 +163,8 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
 }
 
 void AppImpl::tick(const bool external) {
-    _core.tick(external);
+    _core.driver().tick(external);
 }
-
 
 #if DEBUG
 void AppImpl::logDebugInfo()
