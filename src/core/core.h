@@ -54,6 +54,11 @@ private:
   NOCOPY(Core)
 
   void _toggle_clock();
+  void _trigger_pump();
+
+  static constexpr float kPumpAttackTime = 0.005f; // fast attack, 5ms
+  static constexpr float kPumpDecayTimeMin = 0.2f;
+  static constexpr float kPumpDecayTimeMax = 1.0f;
 
   FeedbackEngine    _fb_engine;
   FxEngine          _fx_engine;
@@ -72,6 +77,9 @@ private:
   float echo_send_    = 0.0f;
 
   float output_level_ = 0.5f;
+
+  daisysp::Adsr _pump_env;
+  bool          _pump_gate_ = false;
 };
 
 };

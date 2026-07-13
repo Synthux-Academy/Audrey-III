@@ -29,7 +29,19 @@ void Core::init(const float sample_rate, const float callback_buffer_size)
     verb_->SetFeedback(0.85f);
     verb_->SetLpFreq(12000.0f);
 
+    _pump_env.Init(sample_rate);
+    _pump_env.SetSustainLevel(1.0f);
+    _pump_env.SetAttackTime(kPumpAttackTime);
+    _pump_env.SetDecayTime(0.0f);
+    _pump_env.SetReleaseTime(kPumpDecayTimeMin);
+
+    _driver.set_on_tick(std::bind(&Core::_trigger_pump, this));
     _driver.init();
+};
+
+void Core::_trigger_pump()
+{
+    _pump_gate_ = true;
 };
 
 void Core::set_reverb_send_norm(const float norm)
@@ -87,6 +99,14 @@ void Core::process(const float* const* in, float** out, size_t size)
         verb_->Process(bus0, bus1, &verb0, &verb1);
         bus0 -= (bus0 - verb0) * verb_mix_;
         bus1 -= (bus1 - verb1) * verb_mix_;
+
+        // ---> Pump
+        _pump_env.SetReleaseTime(fmap(_params.pump_decay.value(), kPumpDecayTimeMin, kPumpDecayTimeMax));
+        auto pump_env = _pump_env.Process(_pump_gate_);
+        if (_pump_env.GetCurrentSegment() == ADSR_SEG_DECAY) _pump_gate_ = false;
+        auto pump_amt = _params.pump_depth.value();
+        bus0 *= 1.0f - pump_amt * (1.0f - pump_env);
+        bus1 *= 1.0f - pump_amt * (1.0f - pump_env);
 
         // ---> Delay
         echo0 = echo_delay_[0]->Process(bus0 * echo_send_);
