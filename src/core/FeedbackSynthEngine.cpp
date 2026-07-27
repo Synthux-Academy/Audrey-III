@@ -91,15 +91,33 @@ void Engine::set_body_norm(const float norm)
                 static_cast<float>(kMaxFeedbackDelaySamp - 1));
 }
 
-void Engine::set_lpf_norm(const float norm) 
+void Engine::set_lpf_norm(const float norm)
 {
-  auto hz = fmap(norm, 100.0f, 18000.0f, Mapping::LOG);
-  fb_lpf_.SetCutoff(hz);
+  lpf_norm_ = norm;
+  _apply_lpf();
 }
-void Engine::set_hpf_norm(const float norm) 
+void Engine::set_hpf_norm(const float norm)
 {
-  auto hz = fmap(norm, 10.0f, 4000.0f, Mapping::LOG);
-  fb_hpf_.SetCutoff(hz);
+  hpf_norm_ = norm;
+  _apply_hpf();
+}
+void Engine::set_filter_stereo_shift_hz(const float hz)
+{
+  filter_shift_hz_ = hz;
+  _apply_lpf();
+  _apply_hpf();
+}
+void Engine::_apply_lpf()
+{
+  auto hz = fmap(lpf_norm_, 100.0f, 18000.0f, Mapping::LOG);
+  auto half_shift = filter_shift_hz_ * 0.5f;
+  fb_lpf_.SetCutoffStereo(hz + half_shift, hz - half_shift);
+}
+void Engine::_apply_hpf()
+{
+  auto hz = fmap(hpf_norm_, 10.0f, 4000.0f, Mapping::LOG);
+  auto half_shift = filter_shift_hz_ * 0.5f;
+  fb_hpf_.SetCutoffStereo(hz + half_shift, hz - half_shift);
 }
 
 void Engine::set_echo_send_norm(const float norm) 

@@ -52,7 +52,9 @@ public:
   void set_echo_speed_norm(const float norm);
   void set_output_level_norm(const float norm);
 
-  // CTRL_ANIMATE: volume of the second engine
+  // CTRL_ANIMATE: volume of the second engine. Past the halfway point it also
+  // splits the LP/HP filter cutoffs apart for L/R (same shift on both engines),
+  // growing linearly to kMaxFilterStereoShiftHz at full turn.
   void set_animate_norm(const float norm);
   // CTRL_PUMP: frequency shift of the second engine, 0..1 octave
   void set_pump_norm(const float norm);
@@ -77,6 +79,7 @@ private:
   static constexpr float kMixGain      = 0.7072f;
   static constexpr float kBodyShift    = 0.25f;
   static constexpr float kFeedbackShift = 0.0625f;
+  static constexpr float kMaxFilterStereoShiftHz = 30.0f;
 
   infrasonic::FeedbackSynth::Engine _engine;
   infrasonic::FeedbackSynth::Engine _engine2;

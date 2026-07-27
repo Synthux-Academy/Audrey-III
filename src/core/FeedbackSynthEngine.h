@@ -31,6 +31,8 @@ class Engine {
 
         void set_lpf_norm(const float);
         void set_hpf_norm(const float);
+        // Hz: shifts the LPF/HPF cutoffs apart between L and R (L up, R down)
+        void set_filter_stereo_shift_hz(const float hz);
 
         void set_echo_speed_norm(const float);
         void set_echo_fb_norm(const float);
@@ -48,6 +50,8 @@ class Engine {
         NOCOPY(Engine)
 
         void _apply_frequency();
+        void _apply_lpf();
+        void _apply_hpf();
 
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
@@ -68,6 +72,10 @@ class Engine {
         float base_freq_hz_     = 0.0f;
         float freq_shift_mult_  = 1.0f;
         bool  stereo_bias_      = false;
+
+        float lpf_norm_         = 1.0f;
+        float hpf_norm_         = 0.0f;
+        float filter_shift_hz_  = 0.0f;
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;

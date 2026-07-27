@@ -34,7 +34,17 @@ class BiquadSection {
         BiquadSection() {}
         ~BiquadSection() {}
 
-        void SetCoefficients(const Coefficients coefficients) { coefs_ = coefficients; }
+        // Sets coefficients for both channels together (mono/matched-stereo use)
+        void SetCoefficients(const Coefficients coefficients) {
+            coefs_[0] = coefficients;
+            coefs_[1] = coefficients;
+        }
+
+        // Sets coefficients for a single channel, allowing L/R to differ
+        void SetCoefficients(const Coefficients coefficients, const int channel) {
+            assert(channel < 2);
+            coefs_[channel] = coefficients;
+        }
 
         inline float Process(const float in, const int channel)
         {
@@ -42,11 +52,11 @@ class BiquadSection {
 
             // TODO: arm accelerated version
 
-            const float &b0 = coefs_[0];
-            const float &b1 = coefs_[1];
-            const float &b2 = coefs_[2];
-            const float &a1 = coefs_[3];
-            const float &a2 = coefs_[4];
+            const float &b0 = coefs_[channel][0];
+            const float &b1 = coefs_[channel][1];
+            const float &b2 = coefs_[channel][2];
+            const float &a1 = coefs_[channel][3];
+            const float &a2 = coefs_[channel][4];
 
             // Transposed direct form 2
             float y = b0 * in + s1_[channel];
@@ -56,8 +66,8 @@ class BiquadSection {
         }
 
     private:
-        // coef
-        Coefficients coefs_{0, 0, 0, 0, 0};
+        // coef, one set per channel so L/R cutoffs can differ
+        Coefficients coefs_[2]{ {0, 0, 0, 0, 0}, {0, 0, 0, 0, 0} };
 
         // state
         float s1_[2] = {0, 0};
@@ -82,13 +92,21 @@ class BiquadCascade {
 
         void Init(const float sample_rate) {
             sample_rate_ = sample_rate;
-            cutoff_hz_ = sample_rate * 0.25f;
+            cutoff_hz_[0] = cutoff_hz_[1] = sample_rate * 0.25f;
             SetFlatResponse();
         }
 
         inline void SetCutoff(const float cutoff_hz)
         {
-            cutoff_hz_ = daisysp::fclamp(cutoff_hz, 1.f, sample_rate_ * 0.5f);
+            cutoff_hz_[0] = cutoff_hz_[1] = daisysp::fclamp(cutoff_hz, 1.f, sample_rate_ * 0.5f);
+            updateCoefficients();
+        }
+
+        /// Sets independent L/R cutoffs, e.g. for stereo-widened filter movement
+        inline void SetCutoffStereo(const float cutoff_hz_l, const float cutoff_hz_r)
+        {
+            cutoff_hz_[0] = daisysp::fclamp(cutoff_hz_l, 1.f, sample_rate_ * 0.5f);
+            cutoff_hz_[1] = daisysp::fclamp(cutoff_hz_r, 1.f, sample_rate_ * 0.5f);
             updateCoefficients();
         }
 
@@ -103,7 +121,7 @@ class BiquadCascade {
         /// Update params simultaneously, recalculating coefficients only once 
         inline void SetParams(const float cutoff_hz, const float q)
         {
-            cutoff_hz_ = daisysp::fclamp(cutoff_hz, 1.f, sample_rate_ * 0.5f);
+            cutoff_hz_[0] = cutoff_hz_[1] = daisysp::fclamp(cutoff_hz, 1.f, sample_rate_ * 0.5f);
             for (size_t i=0; i<NumSections; i++) {
                 q_[i] = daisysp::fmax(q, 0.1f);
             }
@@ -142,13 +160,14 @@ class BiquadCascade {
     private:
 
         float sample_rate_;
-        float cutoff_hz_, q_[NumSections];
+        float cutoff_hz_[2], q_[NumSections];
 
         std::array<BiquadSection, NumSections> biquads_;
 
         inline void updateCoefficients() {
             for (size_t i=0; i<NumSections; i++) {
-                biquads_[i].SetCoefficients(BiquadSection::CalculateCoefficients(FilterType, sample_rate_, cutoff_hz_, q_[i]));
+                biquads_[i].SetCoefficients(BiquadSection::CalculateCoefficients(FilterType, sample_rate_, cutoff_hz_[0], q_[i]), 0);
+                biquads_[i].SetCoefficients(BiquadSection::CalculateCoefficients(FilterType, sample_rate_, cutoff_hz_[1], q_[i]), 1);
             }
         }
 };

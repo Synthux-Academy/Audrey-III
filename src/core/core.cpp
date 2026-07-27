@@ -142,6 +142,12 @@ void Core::set_output_level_norm(const float norm)
 void Core::set_animate_norm(const float norm)
 {
     _engine2_gain = norm;
+
+    // Past the halfway point, start splitting the LP/HP cutoffs apart for L/R,
+    // growing linearly up to kMaxFilterStereoShiftHz. Same shift on both engines.
+    auto shift_hz = fmaxf(0.f, (norm - 0.5f) * 2.f) * kMaxFilterStereoShiftHz;
+    _engine.set_filter_stereo_shift_hz(shift_hz);
+    _engine2.set_filter_stereo_shift_hz(shift_hz);
 }
 void Core::set_pump_norm(const float norm)
 {
