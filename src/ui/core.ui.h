@@ -82,6 +82,8 @@ private:
     std::bitset<Hardware::CTRL_LAST> _init;
     std::bitset<Hardware::CTRL_LAST> _moved;
 
+    float _dot = 0;
+
     uint16_t last_pot_moved = 99;
 
     std::array<Cluster, 5> _clusters;

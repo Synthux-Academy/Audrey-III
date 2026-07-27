@@ -76,7 +76,7 @@ void Hardware::Init(float sr, size_t blocksize)
     mpr_cfg.transport_config.scl    = kI2CSclPin;
     mpr_cfg.transport_config.sda    = kI2CSdaPin;
     mpr_cfg.transport_config.speed  = I2CHandle::Config::Speed::I2C_400KHZ;
-    mpr121_.Init(mpr_cfg);
+    // mpr121_.Init(mpr_cfg);
 
     // --- Init ADCs ---
     // (normally I'd write loopable config structs for this but

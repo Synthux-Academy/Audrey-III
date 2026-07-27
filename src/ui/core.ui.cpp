@@ -135,6 +135,7 @@ void CoreUI::_process_ui_queue()
                 case Hardware::CTRL_INPUT: {
                     _core.params().input_level.process(val, !_is_tap_pushed, nullptr);
                     _core.params().dj.process(val, _is_tap_pushed);
+                    _dot = val;
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {

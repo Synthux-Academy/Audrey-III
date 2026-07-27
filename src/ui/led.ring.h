@@ -22,9 +22,8 @@ public:
     void set_point_rgb_color(uint8_t r, uint8_t g, uint8_t b);
 
     void add_point(float norm_position, const float brightness, const bool sharp = false);
-    void add_cluster(float norm_position, const float brightness, const int size = 3);
 
-    void apply(Hardware&, const Hardware::LedId);
+    void apply(Hardware&);
 
     void clear();
 
