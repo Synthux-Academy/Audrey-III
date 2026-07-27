@@ -80,7 +80,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 
 float Core::_wrap01(const float v)
 {
-    float w = v - floorf(v);
+    auto w = v - floorf(v);
     return w;
 }
 
@@ -97,7 +97,7 @@ void Core::set_body_norm(const float norm)
 void Core::set_feedback_norm(const float norm)
 {
     _engine.set_feedback_norm(norm);
-    _engine2.set_feedback_norm(_wrap01(norm + kFeedbackShift));
+    _engine2.set_feedback_norm(std::max(norm - kFeedbackShift, 0.f));
 }
 void Core::set_hpf_norm(const float norm)
 {

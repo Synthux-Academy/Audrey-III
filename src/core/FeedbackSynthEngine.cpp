@@ -193,27 +193,19 @@ void Engine::process(float in, float &outL, float &outR)
 
   // ---> Feedback reverb
 
-  if (verb_in_loop) {
-    verb_->Process(sampL, sampR, &verbL, &verbR);
+  auto verbInL = sampL * verb_mix_;
+  auto verbInR = sampR * verb_mix_;
 
-    sampL -= (sampL - verbL) * verb_mix_;
-    sampR -= (sampR - verbR) * verb_mix_;
-  }
+  verb_->Process(verbInL, verbInR, &verbL, &verbR);
+
+  sampL = (sampL + verbL) * .7072f;
+  sampR = (sampR + verbR) * .7072f;
 
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
   fb_delayline_[0]->Write(sampL * fb_gain_);
   fb_delayline_[1]->Write(sampR * fb_gain_);
-
-  // ---> Post feedback reverb
-
-  if (!verb_in_loop) {
-    verb_->Process(sampL, sampR, &verbL, &verbR);
-
-    sampL -= (sampL - verbL) * verb_mix_;
-    sampR -= (sampR - verbR) * verb_mix_;
-  }
 
   // ---> Echo Delay
 
