@@ -26,6 +26,8 @@ class Engine {
         void set_frequency_norm(const float);
         void set_feedback_norm(const float);
         void set_body_norm(const float norm);
+        void set_freq_shift_norm(const float norm);
+        void set_stereo_bias(const bool bias);
 
         void set_lpf_norm(const float);
         void set_hpf_norm(const float);
@@ -45,6 +47,8 @@ class Engine {
     private:
         NOCOPY(Engine)
 
+        void _apply_frequency();
+
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         // long enough for 5s at 48kHz
@@ -61,9 +65,12 @@ class Engine {
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
 
+        float base_freq_hz_     = 0.0f;
+        float freq_shift_mult_  = 1.0f;
+        bool  stereo_bias_      = false;
+
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;
-        daisysp::DelayLine<float, kMaxFeedbackDelaySamp> fb_delayline_[2];
         daisysp::Overdrive overdrive_[2];
 
         LPF12 fb_lpf_;
@@ -74,6 +81,11 @@ class Engine {
 
         using EchoDelayPtr = std::unique_ptr<EchoDelay<kMaxEchoDelaySamp>>;
         EchoDelayPtr echo_delay_[2];
+
+        // Allocated in SDRAM - two of these per Engine is too much for SRAM
+        using FbDelayLine = daisysp::DelayLine<float, kMaxFeedbackDelaySamp>;
+        using FbDelayLinePtr = std::unique_ptr<FbDelayLine>;
+        FbDelayLinePtr fb_delayline_[2];
 };
 
 }

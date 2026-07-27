@@ -19,20 +19,20 @@ void CoreUI::init() {
     for (uint8_t ctrl = 0; ctrl < Hardware::kNumAnalogControls; ctrl++) {
         float val = _hw.GetPotValue(ctrl);
         switch (ctrl) {
-            case Hardware::CTRL_FREQ:        _core.engine().set_frequency_norm(val); break;
-            case Hardware::CTRL_BODY:        _core.engine().set_body_norm(val); break;
-            case Hardware::CTRL_HIGH_PASS:   _core.engine().set_hpf_norm(val); break;
-            case Hardware::CTRL_LOW_PASS:    _core.engine().set_lpf_norm(val); break;
-            case Hardware::CTRL_FDBACK:      _core.engine().set_feedback_norm(val); break;
-            case Hardware::CTRL_VERB_SEND:   _core.engine().set_reverb_send_norm(val); break;
-            case Hardware::CTRL_VERB_DECAY:  _core.engine().set_reverb_decay_norm(val); break;
-            case Hardware::CTRL_DELATY_REPS: _core.engine().set_echo_fb_norm(val); break;
-            case Hardware::CTRL_DELAY_SEND:  _core.engine().set_echo_send_norm(val); break;
-            case Hardware::CTRL_DELAY_SPEED: _core.engine().set_echo_speed_norm(val); break;
-            case Hardware::CTRL_ANIMATE:     _core.params().animate.process(val,true); break;
-            case Hardware::CTRL_PUMP:        _core.params().pump_depth.process(val,true); break;
+            case Hardware::CTRL_FREQ:        _core.set_frequency_norm(val); break;
+            case Hardware::CTRL_BODY:        _core.set_body_norm(val); break;
+            case Hardware::CTRL_HIGH_PASS:   _core.set_hpf_norm(val); break;
+            case Hardware::CTRL_LOW_PASS:    _core.set_lpf_norm(val); break;
+            case Hardware::CTRL_FDBACK:      _core.set_feedback_norm(val); break;
+            case Hardware::CTRL_VERB_SEND:   _core.set_reverb_send_norm(val); break;
+            case Hardware::CTRL_VERB_DECAY:  _core.set_reverb_decay_norm(val); break;
+            case Hardware::CTRL_DELATY_REPS: _core.set_echo_fb_norm(val); break;
+            case Hardware::CTRL_DELAY_SEND:  _core.set_echo_send_norm(val); break;
+            case Hardware::CTRL_DELAY_SPEED: _core.set_echo_speed_norm(val); break;
+            case Hardware::CTRL_ANIMATE:     _core.set_animate_norm(val); _core.params().animate.process(val,true); break;
+            case Hardware::CTRL_PUMP:        _core.set_pump_norm(val); _core.params().pump_depth.process(val,true); break;
             case Hardware::CTRL_INPUT:       _core.params().input_level.process(val,true); break;
-            case Hardware::CTRL_OUTPUT:      _core.engine().set_output_level_norm(val); break;
+            case Hardware::CTRL_OUTPUT:      _core.set_output_level_norm(val); break;
         }
     }
 
@@ -81,52 +81,53 @@ void CoreUI::_process_ui_queue()
             _moved.set(event.asPotMoved.id); // use this instead of last pot moved
             switch (event.asPotMoved.id) {
                 case Hardware::CTRL_FREQ: {
-                    _core.engine().set_frequency_norm(val);
+                    _core.set_frequency_norm(val);
                     _core.params().frequency.process(val, true);
                     break;
-                } 
+                }
                 case Hardware::CTRL_BODY: {
-                    _core.engine().set_body_norm(val);
+                    _core.set_body_norm(val);
                     break;
-                } 
+                }
                 case Hardware::CTRL_HIGH_PASS: {
-                    _core.engine().set_hpf_norm(val);
+                    _core.set_hpf_norm(val);
                     _core.params().hpf.process(val, true);
                     break;
-                } 
+                }
                 case Hardware::CTRL_LOW_PASS: {
-                   _core.engine().set_lpf_norm(val);
+                   _core.set_lpf_norm(val);
                    break;
                 }
                 case Hardware::CTRL_FDBACK: {
-                   _core.engine().set_feedback_norm(val);
+                   _core.set_feedback_norm(val);
                    break;
                 }
                 case Hardware::CTRL_VERB_SEND: {
-                    _core.engine().set_reverb_send_norm(val);
+                    _core.set_reverb_send_norm(val);
                     break;
-                } 
+                }
                 case Hardware::CTRL_VERB_DECAY: {
-                    _core.engine().set_reverb_decay_norm(val);
+                    _core.set_reverb_decay_norm(val);
                     break;
-                } 
+                }
                 case Hardware::CTRL_DELATY_REPS: {
-                    _core.engine().set_echo_fb_norm(val);
+                    _core.set_echo_fb_norm(val);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SEND: {
-                    _core.engine().set_echo_send_norm(val);
+                    _core.set_echo_send_norm(val);
                     break;
                 }
                 case Hardware::CTRL_DELAY_SPEED: {
-                    _core.engine().set_echo_speed_norm(val);
+                    _core.set_echo_speed_norm(val);
                     break;
                 }
                 case Hardware::CTRL_ANIMATE: {
-                    // _core.engine().set_animate(val);
+                    _core.set_animate_norm(val);
                     break;
                 }
                 case Hardware::CTRL_PUMP: {
+                    _core.set_pump_norm(val);
                     _core.params().pump_depth.process(val, !_is_tap_pushed);
                     _core.params().pump_decay.process(val, _is_tap_pushed);
                     break;
@@ -137,7 +138,7 @@ void CoreUI::_process_ui_queue()
                     break;
                 }
                 case Hardware::CTRL_OUTPUT: {
-                    _core.engine().set_output_level_norm(val);
+                    _core.set_output_level_norm(val);
                     break;
                 }
             }
@@ -176,6 +177,7 @@ void CoreUI::_process_switches()
 
     // Tripple switch
     auto on_a = _hw.GetSwitchA();
-    // auto on_b = _hw.GetSwitchA();
+    auto on_b = _hw.GetSwitchB();
     _core.set_verb_in_loop(on_a);
+    _core.set_stereo_bias(on_b);
 }

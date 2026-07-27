@@ -11,10 +11,14 @@ using namespace daisysp;
 Core::Core():
 _divider { Divider(kPPQN) }
 {};
- 
+
 void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.init(sample_rate);
-    
+    _engine2.init(sample_rate);
+
+    _engine.set_stereo_bias(false);
+    _engine2.set_stereo_bias(true);
+
     _clock.Init(2000, kPPQN);
 
     using namespace std::placeholders;
@@ -53,18 +57,98 @@ void Core::_on_clock_tick(const bool external_tick)
     // }   
 };
 
-void Core::process(const float* const* in, float** out, size_t size) 
+void Core::process(const float* const* in, float** out, size_t size)
 {
     float in_a[2] = { 0, 0 };
     float out_a[2] = { 0, 0 };
+    float out_b[2] = { 0, 0 };
 
     for (size_t i = 0; i < size; i++) {
         in_a[0] = in[0][i];
         in_a[1] = in[1][i];
 
         _engine.process(in_a[1], out_a[0], out_a[1]);
-        
-        out[0][i] = SoftLimit(out_a[0]);
-        out[1][i] = SoftLimit(out_a[1]);
+        _engine2.process(in_a[1], out_b[0], out_b[1]);
+
+        float mix_l = out_a[0] + out_b[0] * _engine2_gain;
+        float mix_r = out_a[1] + out_b[1] * _engine2_gain;
+
+        out[0][i] = SoftLimit(mix_l * kMixGain);
+        out[1][i] = SoftLimit(mix_r * kMixGain);
     }
 };
+
+float Core::_wrap01(const float v)
+{
+    float w = v - floorf(v);
+    return w;
+}
+
+void Core::set_frequency_norm(const float norm)
+{
+    _engine.set_frequency_norm(norm);
+    _engine2.set_frequency_norm(norm);
+}
+void Core::set_body_norm(const float norm)
+{
+    _engine.set_body_norm(norm);
+    _engine2.set_body_norm(_wrap01(norm + kBodyShift));
+}
+void Core::set_feedback_norm(const float norm)
+{
+    _engine.set_feedback_norm(norm);
+    _engine2.set_feedback_norm(_wrap01(norm + kFeedbackShift));
+}
+void Core::set_hpf_norm(const float norm)
+{
+    _engine.set_hpf_norm(norm);
+    _engine2.set_hpf_norm(norm);
+}
+void Core::set_lpf_norm(const float norm)
+{
+    _engine.set_lpf_norm(norm);
+    _engine2.set_lpf_norm(norm);
+}
+void Core::set_reverb_send_norm(const float norm)
+{
+    _engine.set_reverb_send_norm(norm);
+    _engine2.set_reverb_send_norm(norm);
+}
+void Core::set_reverb_decay_norm(const float norm)
+{
+    _engine.set_reverb_decay_norm(norm);
+    _engine2.set_reverb_decay_norm(norm);
+}
+void Core::set_echo_fb_norm(const float norm)
+{
+    _engine.set_echo_fb_norm(norm);
+    _engine2.set_echo_fb_norm(norm);
+}
+void Core::set_echo_send_norm(const float norm)
+{
+    _engine.set_echo_send_norm(norm);
+    _engine2.set_echo_send_norm(norm);
+}
+void Core::set_echo_speed_norm(const float norm)
+{
+    _engine.set_echo_speed_norm(norm);
+    _engine2.set_echo_speed_norm(norm);
+}
+void Core::set_output_level_norm(const float norm)
+{
+    _engine.set_output_level_norm(norm);
+    _engine2.set_output_level_norm(norm);
+}
+void Core::set_animate_norm(const float norm)
+{
+    _engine2_gain = norm;
+}
+void Core::set_pump_norm(const float norm)
+{
+    _engine2.set_freq_shift_norm(norm);
+}
+void Core::set_stereo_bias(const bool bias)
+{
+    _engine.set_stereo_bias(bias);
+    _engine2.set_stereo_bias(!bias);
+}

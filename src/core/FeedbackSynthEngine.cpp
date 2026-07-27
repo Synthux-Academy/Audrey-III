@@ -1,4 +1,5 @@
 #include "FeedbackSynthEngine.h"
+#include <cmath>
 #include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
 #include "expose.h"
@@ -15,6 +16,9 @@ void Engine::init(const float sample_rate)
   echo_delay_[1] = EchoDelayPtr(SDRAM::allocate<ED>());
   verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
 
+  fb_delayline_[0] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
+  fb_delayline_[1] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
+
   sample_rate_ = sample_rate;
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
 
@@ -28,7 +32,7 @@ void Engine::init(const float sample_rate)
     strings_[i].SetFreq(mtof(40.0f));
     strings_[i].SetDamping(0.4f);
 
-    fb_delayline_[i].Init();
+    fb_delayline_[i]->Init();
 
     echo_delay_[i]->Init(sample_rate);
     echo_delay_[i]->SetDelayTime(5.0f, true);
@@ -52,14 +56,29 @@ void Engine::init(const float sample_rate)
   fb_hpf_.SetCutoff(60.f);
 }
 
-void Engine::set_frequency_norm(const float norm) 
+void Engine::set_frequency_norm(const float norm)
 {
   auto nn = fmap(norm, 16.0f, 72.0f);
-  auto freq = mtof(nn);
+  base_freq_hz_ = mtof(nn);
+  _apply_frequency();
+}
+void Engine::set_freq_shift_norm(const float norm)
+{
+  // norm in [0, 1] maps to a shift of 0..1 octave
+  freq_shift_mult_ = powf(2.0f, norm);
+  _apply_frequency();
+}
+void Engine::_apply_frequency()
+{
+  auto freq = base_freq_hz_ * freq_shift_mult_;
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
 }
-void Engine::set_feedback_norm(const float norm) 
+void Engine::set_stereo_bias(const bool bias)
+{
+  stereo_bias_ = bias;
+}
+void Engine::set_feedback_norm(const float norm)
 {
   float gain_db = fmap(norm, -60.0f, 12.0f);
   fb_gain_ = dbfs2lin(gain_db); 
@@ -131,9 +150,16 @@ void Engine::process(float in, float &outL, float &outR)
   // ---> Feedback Loop
 
   // Get noise + feedback output
-  inL = fb_delayline_[0].Read(fb_delay_samp_) + noise_samp + in;
-  inR = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-        noise_samp + in;
+  // stereo_bias_ picks which channel reads the shorter (offset) delay tap
+  if (stereo_bias_) {
+    inL = fb_delayline_[0]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
+          noise_samp + in;
+    inR = fb_delayline_[1]->Read(fb_delay_samp_) + noise_samp + in;
+  } else {
+    inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + in;
+    inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
+          noise_samp + in;
+  }
 
   // Process through KS resonator
   sampL = strings_[0].Process(inL);
@@ -159,8 +185,8 @@ void Engine::process(float in, float &outL, float &outR)
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0].Write(sampL * fb_gain_);
-  fb_delayline_[1].Write(sampR * fb_gain_);
+  fb_delayline_[0]->Write(sampL * fb_gain_);
+  fb_delayline_[1]->Write(sampR * fb_gain_);
 
   // ---> Post feedback reverb
 

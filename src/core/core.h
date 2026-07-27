@@ -35,12 +35,34 @@ public:
   void toggle_external_sync();
   bool is_external_sync() const { return _clock.ExternalClock(); };
 
-  void set_verb_in_loop(const bool on) { _engine.verb_in_loop = on; }
-  
+  void set_verb_in_loop(const bool on) {
+    _engine.verb_in_loop = on;
+    _engine2.verb_in_loop = on;
+  }
+
+  void set_frequency_norm(const float norm);
+  void set_body_norm(const float norm);
+  void set_feedback_norm(const float norm);
+  void set_hpf_norm(const float norm);
+  void set_lpf_norm(const float norm);
+  void set_reverb_send_norm(const float norm);
+  void set_reverb_decay_norm(const float norm);
+  void set_echo_fb_norm(const float norm);
+  void set_echo_send_norm(const float norm);
+  void set_echo_speed_norm(const float norm);
+  void set_output_level_norm(const float norm);
+
+  // CTRL_ANIMATE: volume of the second engine
+  void set_animate_norm(const float norm);
+  // CTRL_PUMP: frequency shift of the second engine, 0..1 octave
+  void set_pump_norm(const float norm);
+
+  // 0/1 setting - the two engines always get opposite values
+  void set_stereo_bias(const bool bias);
+
   void prepare();
   void process(const float* const* in, float** out, size_t size);
 
-  infrasonic::FeedbackSynth::Engine& engine() { return _engine; }
   ParameterManager& params() { return _params; }
 
 private:
@@ -49,7 +71,17 @@ private:
   void _on_clock_tick(const bool external_tick);
   void _toggle_clock();
 
+  static float _wrap01(const float v);
+
+  // -3dB pair mix coefficient (1/sqrt(2))
+  static constexpr float kMixGain      = 0.7072f;
+  static constexpr float kBodyShift    = 0.25f;
+  static constexpr float kFeedbackShift = 0.0625f;
+
   infrasonic::FeedbackSynth::Engine _engine;
+  infrasonic::FeedbackSynth::Engine _engine2;
+  float                              _engine2_gain = 1.0f;
+
   ParameterManager                  _params;
 
   bleeptools::SynClock  _clock;
