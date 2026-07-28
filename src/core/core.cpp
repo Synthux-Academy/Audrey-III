@@ -134,12 +134,18 @@ void Core::set_echo_speed_norm(const float norm)
     _engine.set_echo_speed_norm(norm);
     _engine2.set_echo_speed_norm(norm);
 }
+void Core::set_input_level_norm(const float norm)
+{
+    _engine.set_input_level_norm(norm);
+    _engine2.set_input_level_norm(norm);
+}
+
 void Core::set_output_level_norm(const float norm)
 {
     _engine.set_output_level_norm(norm);
     _engine2.set_output_level_norm(norm);
 }
-void Core::set_animate_norm(const float norm)
+void Core::set_engine2_amount_norm(const float norm)
 {
     _engine2_gain = norm;
 
@@ -149,7 +155,7 @@ void Core::set_animate_norm(const float norm)
     _engine.set_filter_stereo_shift_hz(shift_hz);
     _engine2.set_filter_stereo_shift_hz(shift_hz);
 }
-void Core::set_pump_norm(const float norm)
+void Core::set_engine2_shift_norm(const float norm)
 {
     _engine2.set_freq_shift_norm(norm);
 }

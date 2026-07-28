@@ -13,9 +13,7 @@ float CoreUI::_seconds_to_t(float seconds)
 void CoreUI::_draw_leds() 
 {
     _ring.clear();
-
-    _ring.set_segment(_dot, _dot + 0.1f);
-
+    //...
     _ring.apply(_hw);
 }
 void CoreUI::_draw_loading_leds(const float t)
@@ -24,9 +22,7 @@ void CoreUI::_draw_loading_leds(const float t)
 }
 void CoreUI::_draw_value_to_ring(MValue& param, uint16_t ctrl)
 {
-    if(ctrl == last_pot_moved) {
-        _draw_mvalue(param, 0xffffff, 0.0f);
-    }
+    
 }
 void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
 {

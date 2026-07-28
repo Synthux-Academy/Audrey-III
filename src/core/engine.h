@@ -69,9 +69,6 @@ class Engine {
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
 
-        float freq_smooth_coef_;
-        float freq_target_      = 0.f;
-        float freq_             = 50.f;
         float base_freq_hz_     = 0.0f;
         float freq_shift_mult_  = 1.0f;
 
@@ -84,6 +81,8 @@ class Engine {
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;
         daisysp::Overdrive overdrive_[2];
+        
+        
 
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;

@@ -93,7 +93,7 @@ void AppImpl::Init()
     auto block_size = 16;
     _hw.Init(sample_rate, block_size);
     _core.init(sample_rate, block_size);
-    _ui.init();
+    _ui.init(sample_rate / block_size);
 
     Log::StartLog(false);
 #if DEBUG
@@ -122,8 +122,7 @@ void AppImpl::Loop()
             System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
         }
 
-        _ui.process();
-        //_core.prepare();
+        _ui.process_loop_rate();
         
         #if DEBUG
         if(_log_timer.HasPassedMs(250))
@@ -153,6 +152,7 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
     Meter::cpu().load.OnBlockStart();
     #endif
     _hw.ProcessAnalogControls();
+    _ui.process_audio_cb_rate();
     _core.process(in, out, size);
     #ifdef METER
     Meter::cpu().load.OnBlockEnd();

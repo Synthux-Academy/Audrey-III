@@ -16,8 +16,8 @@
 #include "speed.map.h"
 #include "time.iterval.h"
 #include "led.ring.h"
-#include "../core/mparam.h"
 #include "settings.h"
+#include "smooth.h"
 
 namespace synthux {
 namespace audrey { 
@@ -36,8 +36,10 @@ public:
         int state; // 0 is idle, 1 is growing, 2 is shrinking
     };
 
-    void init();
-    void process();
+    void init(const float audio_cb_rate);
+    void process_loop_rate();
+    void process_audio_cb_rate();
+
 
     void calibrate(const bool recalibrate);
 
@@ -71,21 +73,15 @@ private:
     float _seconds_to_t(float seconds);
     void _draw_value_to_ring(MValue& param, uint16_t ctrl);
     void _draw_mvalue(MValue& m_value, int color, float additional_val = 0.0f);
-    
+
     Hardware& _hw;
     Core& _core;
     Settings& _settings;
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
-    std::bitset<Hardware::CTRL_LAST> _init;
-    std::bitset<Hardware::CTRL_LAST> _moved;
 
-    float _dot = 0;
-
-    uint16_t last_pot_moved = 99;
-
-    std::array<Cluster, 5> _clusters;
+    std::array<SmoothValue, Hardware::CTRL_LAST> _values;
 
     LEDRing _ring;
 

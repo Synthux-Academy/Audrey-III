@@ -38,11 +38,10 @@ class Hardware {
         CTRL_PUMP,
         CTRL_LOW_PASS,
         CTRL_OUTPUT,
-        CTRL_DELAY_SPEED,
-        CTRL_DELAY_SEND,
-        CTRL_DELATY_REPS,
+        CTRL_DLY_SPEED,
+        CTRL_DLY_SEND,
+        CTRL_DLY_REPS,
         CTRL_ANIMATE,
-
 
         CTRL_LAST
     };

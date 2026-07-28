@@ -13,28 +13,25 @@ _settings      { settings },
 _leds_loaded   { false }
 {};
 
-void CoreUI::init() {
+void CoreUI::init(const float audio_cb_rate) {
     _hw.StartAdcs();
-
-    for (uint8_t ctrl = 0; ctrl < Hardware::kNumAnalogControls; ctrl++) {
-        float val = _hw.GetPotValue(ctrl);
-        switch (ctrl) {
-            case Hardware::CTRL_FREQ:        _core.set_frequency_norm(val); break;
-            case Hardware::CTRL_BODY:        _core.set_body_norm(val); break;
-            case Hardware::CTRL_HIGH_PASS:   _core.set_hpf_norm(val); break;
-            case Hardware::CTRL_LOW_PASS:    _core.set_lpf_norm(val); break;
-            case Hardware::CTRL_FDBACK:      _core.set_feedback_norm(val); break;
-            case Hardware::CTRL_VERB_SEND:   _core.set_reverb_send_norm(val); break;
-            case Hardware::CTRL_VERB_DECAY:  _core.set_reverb_decay_norm(val); break;
-            case Hardware::CTRL_DELATY_REPS: _core.set_echo_fb_norm(val); break;
-            case Hardware::CTRL_DELAY_SEND:  _core.set_echo_send_norm(val); break;
-            case Hardware::CTRL_DELAY_SPEED: _core.set_echo_speed_norm(val); break;
-            case Hardware::CTRL_ANIMATE:     _core.set_animate_norm(val); _core.params().animate.process(val,true); break;
-            case Hardware::CTRL_PUMP:        _core.set_pump_norm(val); _core.params().pump_depth.process(val,true); break;
-            case Hardware::CTRL_INPUT:       _core.params().input_level.process(val,true); break;
-            case Hardware::CTRL_OUTPUT:      _core.set_output_level_norm(val); break;
-        }
-    }
+    using namespace std::placeholders;
+    using H = Hardware;
+    auto sr = audio_cb_rate;
+    _values[H::CTRL_FREQ].init(sr, std::bind(&Core::set_frequency_norm, &_core, _1), .2f);
+    _values[H::CTRL_BODY].init(sr, std::bind(&Core::set_body_norm, &_core, _1), 1.f);
+    _values[H::CTRL_HIGH_PASS].init(sr, std::bind(&Core::set_hpf_norm, &_core, _1));
+    _values[H::CTRL_LOW_PASS].init(sr, std::bind(&Core::set_lpf_norm, &_core, _1));
+    _values[H::CTRL_FDBACK].init(sr, std::bind(&Core::set_feedback_norm, &_core, _1));
+    _values[H::CTRL_VERB_SEND].init(sr, std::bind(&Core::set_reverb_send_norm, &_core, _1));
+    _values[H::CTRL_VERB_DECAY].init(sr, std::bind(&Core::set_reverb_decay_norm, &_core, _1));
+    _values[H::CTRL_DLY_REPS].init(sr, std::bind(&Core::set_echo_fb_norm, &_core, _1));
+    _values[H::CTRL_DLY_SEND].init(sr, std::bind(&Core::set_echo_send_norm, &_core, _1));
+    _values[H::CTRL_DLY_SPEED].init(sr, std::bind(&Core::set_echo_speed_norm, &_core, _1), .1f);
+    _values[H::CTRL_ANIMATE].init(sr, std::bind(&Core::set_engine2_amount_norm, &_core, _1));
+    _values[H::CTRL_PUMP].init(sr, std::bind(&Core::set_engine2_shift_norm, &_core, _1));
+    _values[H::CTRL_INPUT].init(sr, std::bind(&Core::set_input_level_norm, &_core, _1));
+    _values[H::CTRL_OUTPUT].init(sr, std::bind(&Core::set_output_level_norm, &_core, _1));
 
     _led_timer.Init();
     _startup_timer.Init();
@@ -42,7 +39,7 @@ void CoreUI::init() {
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
 };
 
-void CoreUI::process() 
+void CoreUI::process_loop_rate() 
 {
     _hw.ProcessDigitalControls();
     _pot_monitor.Process();;
@@ -55,13 +52,7 @@ void CoreUI::process()
     if (!_is_init) {
         _is_init = _startup_timer.HasPassedMs(1000);
     }
-    
-    if (_pot_latency.is_passed()) {
-        last_pot_moved = 99;
-    }
 
-    // The LED refresh should run at least 200Hz for temporal dithering,
-    // but faster is better
     if(_led_timer.HasPassedMs(2))
     {
         _led_timer.Restart();
@@ -71,83 +62,27 @@ void CoreUI::process()
     }
 };
 
+void CoreUI::process_audio_cb_rate()
+{
+    for (auto& v: _values) v.process();
+}
+
 // Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
+    if (!_startup_timer.HasPassedMs(500)) return;
+
     while (!_ui_queue.IsQueueEmpty()) {
         auto event = _ui_queue.GetAndRemoveNextEvent();
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
-            _moved.set(event.asPotMoved.id); // use this instead of last pot moved
-            switch (event.asPotMoved.id) {
-                case Hardware::CTRL_FREQ: {
-                    _core.set_frequency_norm(val);
-                    _core.params().frequency.process(val, true);
-                    break;
-                }
-                case Hardware::CTRL_BODY: {
-                    _core.set_body_norm(val);
-                    break;
-                }
-                case Hardware::CTRL_HIGH_PASS: {
-                    _core.set_hpf_norm(val);
-                    _core.params().hpf.process(val, true);
-                    break;
-                }
-                case Hardware::CTRL_LOW_PASS: {
-                   _core.set_lpf_norm(val);
-                   break;
-                }
-                case Hardware::CTRL_FDBACK: {
-                   _core.set_feedback_norm(val);
-                   break;
-                }
-                case Hardware::CTRL_VERB_SEND: {
-                    _core.set_reverb_send_norm(val);
-                    break;
-                }
-                case Hardware::CTRL_VERB_DECAY: {
-                    _core.set_reverb_decay_norm(val);
-                    break;
-                }
-                case Hardware::CTRL_DELATY_REPS: {
-                    _core.set_echo_fb_norm(val);
-                    break;
-                }
-                case Hardware::CTRL_DELAY_SEND: {
-                    _core.set_echo_send_norm(val);
-                    break;
-                }
-                case Hardware::CTRL_DELAY_SPEED: {
-                    _core.set_echo_speed_norm(val);
-                    break;
-                }
-                case Hardware::CTRL_ANIMATE: {
-                    _core.set_animate_norm(val);
-                    break;
-                }
-                case Hardware::CTRL_PUMP: {
-                    _core.set_pump_norm(val);
-                    _core.params().pump_depth.process(val, !_is_tap_pushed);
-                    _core.params().pump_decay.process(val, _is_tap_pushed);
-                    break;
-                }
-                case Hardware::CTRL_INPUT: {
-                    _core.params().input_level.process(val, !_is_tap_pushed, nullptr);
-                    _core.params().dj.process(val, _is_tap_pushed);
-                    _dot = val;
-                    break;
-                }
-                case Hardware::CTRL_OUTPUT: {
-                    _core.set_output_level_norm(val);
-                    break;
-                }
+            auto id = event.asPotMoved.id;
+            switch (id) {
+                default: _values[id].set(val, !_is_init);
             }
-
-            _pot_latency.start();
-            last_pot_moved = event.asPotMoved.id;
         }
     }
+    _is_init = true;
 }
 
 // MIDI /////////////////////////////////////

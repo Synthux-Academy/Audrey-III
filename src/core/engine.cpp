@@ -1,4 +1,4 @@
-#include "FeedbackSynthEngine.h"
+#include "engine.h"
 #include <cmath>
 #include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
@@ -21,7 +21,6 @@ void Engine::init(const float sample_rate)
 
   sample_rate_ = sample_rate;
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
-  freq_smooth_coef_     = onepole_coef(0.2f, sample_rate);
 
   noise_.Init();
   noise_.SetAmp(dbfs2lin(-90.0f));
@@ -71,7 +70,9 @@ void Engine::set_freq_shift_norm(const float norm)
 }
 void Engine::_apply_frequency()
 {
-  freq_target_ = base_freq_hz_ * freq_shift_mult_;
+  auto freq = base_freq_hz_ * freq_shift_mult_;
+  strings_[0].SetFreq(freq);
+  strings_[1].SetFreq(freq);
 }
 void Engine::set_stereo_bias(const bool bias)
 {
@@ -158,9 +159,6 @@ void Engine::process(float in, float &outL, float &outR)
   // --- Update audio-rate-smoothed control params ---
 
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
-  fonepole(freq_, freq_target_, freq_smooth_coef_);
-  strings_[0].SetFreq(freq_);
-  strings_[1].SetFreq(freq_);
 
   // --- Process Samples ---
 

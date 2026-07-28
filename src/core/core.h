@@ -11,8 +11,7 @@
 #include "tempo.h"
 #include "divider.h"
 
-#include "FeedbackSynthEngine.h"
-#include "mparam.h"
+#include "engine.h"
 
 namespace synthux {
 namespace audrey {
@@ -50,22 +49,14 @@ public:
   void set_echo_fb_norm(const float norm);
   void set_echo_send_norm(const float norm);
   void set_echo_speed_norm(const float norm);
+  void set_input_level_norm(const float norm);
   void set_output_level_norm(const float norm);
-
-  // CTRL_ANIMATE: volume of the second engine. Past the halfway point it also
-  // splits the LP/HP filter cutoffs apart for L/R (same shift on both engines),
-  // growing linearly to kMaxFilterStereoShiftHz at full turn.
-  void set_animate_norm(const float norm);
-  // CTRL_PUMP: frequency shift of the second engine, 0..1 octave
-  void set_pump_norm(const float norm);
-
-  // 0/1 setting - the two engines always get opposite values
+  void set_engine2_amount_norm(const float norm);
+  void set_engine2_shift_norm(const float norm);
   void set_stereo_bias(const bool bias);
 
   void prepare();
   void process(const float* const* in, float** out, size_t size);
-
-  ParameterManager& params() { return _params; }
 
 private:
   NOCOPY(Core)
@@ -83,14 +74,11 @@ private:
 
   infrasonic::FeedbackSynth::Engine _engine;
   infrasonic::FeedbackSynth::Engine _engine2;
-  float                              _engine2_gain = 1.0f;
-
-  ParameterManager                  _params;
+  float                             _engine2_gain = 1.0f;
 
   bleeptools::SynClock  _clock;
   synthux::Divider      _divider;
   Tempo                 _tempo;
 };
-
 };
 };
