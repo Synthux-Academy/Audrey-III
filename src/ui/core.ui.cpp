@@ -10,6 +10,7 @@ CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw            { hw },
 _core          { core },
 _settings      { settings },
+_clusters      { },
 _leds_loaded   { false }
 {};
 

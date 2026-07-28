@@ -29,11 +29,15 @@ public:
 
     struct Cluster
     {
-        float brightness;
-        float position;
-        float size;
-        float time;
-        int state; // 0 is idle, 1 is growing, 2 is shrinking
+        float brightness;   // current rendered intensity (envelope * flicker)
+        float position;     // normalized 0..1 position on the ring, fixed for the cluster's life
+        float size;         // current glow width, in LED-step units
+        float time;         // elapsed seconds in the current state
+        int   state;        // 0 is idle, 1 is growing/holding, 2 is shrinking
+
+        float hold_time;      // seconds to hold at full brightness before shrinking
+        float flicker_value;  // smoothed random walk in [-1, 1] driving the fire flicker
+        float flicker_depth;  // how far this cluster's flicker dips below full brightness (10-30%)
     };
 
     void init(const float audio_cb_rate);
@@ -61,6 +65,8 @@ private:
     static constexpr int kEnvAColor     = 0x00ff00;
     static constexpr int kFollowerColor = 0x00e1ff;
 
+    static constexpr uint8_t kMaxFireClusters = 6;
+
     void _process_ui_queue();
     void _process_midi();
     void _process_switches();
@@ -84,6 +90,7 @@ private:
     std::array<SmoothValue, Hardware::CTRL_LAST> _values;
 
     LEDRing _ring;
+    std::array<Cluster, kMaxFireClusters> _clusters;
 
     const float _t_frame = 0.0005f;
     const float _t_step = 0.002f;

@@ -1,19 +1,158 @@
 #include "core.ui.h"
 #include "config.h"
+#include <algorithm>
 
 using namespace daisy;
 using namespace infrasonic;
 using namespace synthux::audrey;
+
+namespace
+{
+    inline infrasonic::Color lerp_color(const infrasonic::Color& a, const infrasonic::Color& b, float t)
+    {
+        return a + (b - a) * std::clamp(t, 0.f, 1.f);
+    }
+
+    inline infrasonic::Color lerp3_color(const infrasonic::Color& a, const infrasonic::Color& b, const infrasonic::Color& c, float t)
+    {
+        return t < 0.5f ? lerp_color(a, b, t * 2.f) : lerp_color(b, c, (t - 0.5f) * 2.f);
+    }
+
+    // Fire gradient: soft white at rest, through yellow/orange, to a hot red core -
+    // edges stay capped at yellow/orange even at max feedback (they never go red).
+    constexpr infrasonic::Color kEmberWhite  { 1.f,   0.957f, 0.9f  };
+    constexpr infrasonic::Color kEmberOrange { 1.f,   0.55f,  0.08f };
+    constexpr infrasonic::Color kEmberRed    { 1.f,   0.f,   0.f };
+    constexpr infrasonic::Color kEmberYellow { 1.f,   0.8f,   0.16f };
+
+    // Filter-engaged tints: cutting highs (lpf closing) skews velvet, cutting
+    // lows (hpf opening up) skews green.
+    // constexpr infrasonic::Color kVelvetTint { 0.5f,  0.12f, 0.65f };
+    // constexpr infrasonic::Color kGreenTint  { 0.16f, 0.78f, 0.27f };
+    constexpr infrasonic::Color kVelvetTint { 0.f,  0.f, 0.f };
+    constexpr infrasonic::Color kGreenTint  { 0.f, 0.f, 0.f };
+    constexpr float kMaxTintAmount = 0.9f;
+
+    // Cluster lifecycle timing (seconds).
+    constexpr float kGrowTime        = 0.18f;
+    constexpr float kShrinkTime      = 0.35f;
+    constexpr float kHoldTimeMin     = 0.4f;
+    constexpr float kHoldTimeMax     = 1.4f;
+    constexpr float kSpawnRatePerSec = 2.5f;
+    constexpr uint8_t kMinActiveClusters = 1;
+
+    // Fire "aliveness" flicker: brightness gently dips by a random 10-30% depth,
+    // wandering on a ~1s time scale.
+    constexpr float kFlickerTau      = 0.35f;
+    constexpr float kFlickerDepthMin = 0.10f;
+    constexpr float kFlickerDepthMax = 0.30f;
+
+    // Reverb smear: base glow width in LED-steps, widened up to kMaxSmearWidth
+    // extra steps as send level and room size (decay) increase.
+    constexpr float kBaseWidth     = 1.0f;
+    constexpr float kMaxSmearWidth = 3.0f;
+}
 
 float CoreUI::_seconds_to_t(float seconds)
 {
     return seconds * (_t_frame / _t_step);
 }
 
-void CoreUI::_draw_leds() 
+void CoreUI::_draw_leds()
 {
+    using H = Hardware;
+    const auto dt = _t_step;
+
+    const auto feedback   = _values[H::CTRL_FDBACK].value();
+    const auto lpf_norm   = _values[H::CTRL_LOW_PASS].value();
+    const auto hpf_norm   = _values[H::CTRL_HIGH_PASS].value();
+    const auto verb_send  = _values[H::CTRL_VERB_SEND].value();
+    const auto verb_decay = _values[H::CTRL_VERB_DECAY].value();
+
+    auto core_color = lerp3_color(kEmberWhite, kEmberOrange, kEmberRed, feedback);
+    auto edge_color  = lerp3_color(kEmberWhite, kEmberYellow, kEmberOrange, feedback);
+
+    // Squared so a lightly-engaged filter barely tints the fire colors at all -
+    // only a filter that's substantially engaged pulls the cluster toward
+    // velvet/green. A linear blend here made even a modest cut muddy the fire
+    // hue (e.g. orange + a little green reads as a washed-out yellow-green).
+    const auto lpf_cut = std::clamp(1.f - lpf_norm, 0.f, 1.f);
+    const auto hpf_cut = std::clamp(hpf_norm, 0.f, 1.f);
+    const auto lpf_tint = lpf_cut * lpf_cut * kMaxTintAmount;
+    const auto hpf_tint = hpf_cut * hpf_cut * kMaxTintAmount;
+    if (lpf_tint > 0.f) {
+        core_color = lerp_color(core_color, kVelvetTint, lpf_tint);
+        edge_color = lerp_color(edge_color, kVelvetTint, lpf_tint);
+    }
+    if (hpf_tint > 0.f) {
+        core_color = lerp_color(core_color, kGreenTint, hpf_tint);
+        edge_color = lerp_color(edge_color, kGreenTint, hpf_tint);
+    }
+
+    // Reverb mix gates whether smearing happens at all; room size (decay)
+    // scales how far the glow reaches once it does - together they decide
+    // how much neighboring clusters merge into one another.
+    const auto smear = std::clamp(verb_send * (0.4f + 0.6f * verb_decay), 0.f, 1.f);
+    const auto width = kBaseWidth + smear * kMaxSmearWidth;
+
+    // More feedback keeps more clusters alight at once.
+    const float desired_active = kMinActiveClusters +
+        feedback * (kMaxFireClusters - kMinActiveClusters);
+
+    uint8_t active_count = 0;
+    for (auto& c : _clusters) if (c.state != 0) active_count++;
+
     _ring.clear();
-    //...
+
+    for (auto& c : _clusters) {
+        if (c.state == 0) {
+            // Idle slots randomly ignite - popping up anywhere on the ring,
+            // more often the more headroom feedback leaves for new clusters.
+            if (active_count < desired_active &&
+                Random::GetFloat(0.f, 1.f) < dt * kSpawnRatePerSec) {
+                c.position      = Random::GetFloat(0.f, 1.f);
+                c.state         = 1;
+                c.time          = 0.f;
+                c.brightness    = 0.f;
+                c.hold_time     = Random::GetFloat(kHoldTimeMin, kHoldTimeMax);
+                c.flicker_value = 0.f;
+                c.flicker_depth = Random::GetFloat(kFlickerDepthMin, kFlickerDepthMax);
+                active_count++;
+            }
+            continue;
+        }
+
+        c.time += dt;
+
+        float envelope;
+        if (c.state == 1) {
+            envelope = std::min(c.time / kGrowTime, 1.f);
+            if (c.time > kGrowTime + c.hold_time) {
+                c.state = 2;
+                c.time  = 0.f;
+            }
+        }
+        else {
+            envelope = std::max(1.f - c.time / kShrinkTime, 0.f);
+            if (c.time >= kShrinkTime) {
+                c.state      = 0;
+                c.brightness = 0.f;
+                continue;
+            }
+        }
+
+        // Slow random walk (one-pole smoothed noise) gives each cluster its
+        // own "alive" flicker, dipping by its own 10-30% depth.
+        c.flicker_value += (Random::GetFloat(-1.f, 1.f) - c.flicker_value) * (dt / kFlickerTau);
+        const auto flicker01   = 0.5f * (c.flicker_value + 1.f);
+        const auto flicker_mult = 1.f - c.flicker_depth * flicker01;
+
+        c.brightness = envelope * flicker_mult;
+        c.size       = width;
+
+        _ring.add_glow(c.position, c.brightness, c.size, core_color, edge_color);
+    }
+
     _ring.apply(_hw);
 }
 void CoreUI::_draw_loading_leds(const float t)
@@ -22,15 +161,15 @@ void CoreUI::_draw_loading_leds(const float t)
 }
 void CoreUI::_draw_value_to_ring(MValue& param, uint16_t ctrl)
 {
-    
+
 }
 void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
 {
     _ring.set_point_hex_color(color);
-    _ring.add_point(m_value.value() + additional_val, 1.0f); 
+    _ring.add_point(m_value.value() + additional_val, 1.0f);
 
     if (!m_value.is_tracking()) {
         _ring.set_point_hex_color(0xff0000);
-        _ring.add_point(m_value.in_value() + additional_val, 1.0f); 
+        _ring.add_point(m_value.in_value() + additional_val, 1.0f);
     }
 }

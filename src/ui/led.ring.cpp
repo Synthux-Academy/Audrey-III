@@ -1,5 +1,7 @@
 #include "led.ring.h"
 #include "expose.h"
+#include <algorithm>
+#include <cmath>
 
 using namespace synthux::audrey;
 using namespace infrasonic;
@@ -112,18 +114,65 @@ void LEDRing::add_point(float norm_position, const float brightness, const bool 
 
 }
 
-void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay)
+int8_t LEDRing::_wrap(int32_t idx) const
 {
     while (idx < 0) idx += kCount;
     while (idx >= kCount) idx -= kCount;
+    return static_cast<int8_t>(idx);
+}
+
+void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float brightness, const bool overlay)
+{
+    idx = _wrap(idx);
     if (overlay) {
         _colors[idx] += color * (0.85 * brightness + 0.15);
     }
     else {
         _colors[idx] = color;
     }
-    
+
     _brights[idx] = overlay ? _segment_brightness : brightness;
+}
+
+void LEDRing::add_glow(float norm_position, const float intensity, const float width, const infrasonic::Color& core_color, const infrasonic::Color& edge_color)
+{
+    if (intensity <= 0.f) return;
+
+    // A cyclic position (unlike add_point/set_segment's knob-style 0..1 range,
+    // 0 and 1 here are the same point on the ring), so it's scaled by the full
+    // LED count rather than kUpperBound.
+    norm_position -= std::floor(norm_position);
+    const float center = norm_position * kCount;
+    const float safe_width = std::max(width, 0.1f);
+
+    // Linear falloff: weight is 1 at the center, 0.6 one LED-step out, 0.2 two
+    // steps out, reaching zero at 2.5 steps - matching the 100/60/20% cluster
+    // profile. `width` stretches the step size so glows can widen/merge.
+    const auto radius = static_cast<int32_t>(std::ceil(2.5f * safe_width));
+    const auto base   = static_cast<int32_t>(std::floor(center));
+
+    for (auto offset = -radius; offset <= radius; offset++) {
+        const auto idx    = base + offset;
+        const auto dist    = std::abs(idx - center);
+        const auto weight = std::clamp(1.f - 0.4f * dist / safe_width, 0.f, 1.f);
+        if (weight <= 0.001f) continue;
+
+        const auto color   = edge_color + (core_color - edge_color) * weight;
+        const auto glow    = color * (weight * intensity);
+        const auto wrapped = _wrap(idx);
+
+        // Lighten (per-channel max) rather than add: an overlapping cluster's
+        // weaker tail then brightens a neighbor without diluting its hue - a
+        // hot red center stays red instead of being muddied toward orange by
+        // a neighbor's edge bleeding into the same LED.
+        const auto& existing = _colors[wrapped];
+        _colors[wrapped] = infrasonic::Color(
+            std::max(existing.Red(),   glow.Red()),
+            std::max(existing.Green(), glow.Green()),
+            std::max(existing.Blue(),  glow.Blue())
+        );
+        _brights[wrapped] = _segment_brightness;
+    }
 }
 
 void set_led(synthux::Hardware& hw, const uint16_t ring, const uint16_t idx, const int color, const float brightness)
