@@ -34,7 +34,6 @@ void CoreUI::init(const float audio_cb_rate) {
     _values[H::CTRL_OUTPUT].init(sr, std::bind(&Core::set_output_level_norm, &_core, _1));
 
     _led_timer.Init();
-    _startup_timer.Init();
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
 };
@@ -48,10 +47,6 @@ void CoreUI::process_loop_rate()
     _process_switches();
 
     _hw.midi_uart.TransmitEnqueuedMessages();
-
-    if (!_is_init) {
-        _is_init = _startup_timer.HasPassedMs(1000);
-    }
 
     if(_led_timer.HasPassedMs(2))
     {
@@ -70,19 +65,16 @@ void CoreUI::process_audio_cb_rate()
 // Knobs ////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
-    if (!_startup_timer.HasPassedMs(500)) return;
-
     while (!_ui_queue.IsQueueEmpty()) {
         auto event = _ui_queue.GetAndRemoveNextEvent();
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
             auto id = event.asPotMoved.id;
             switch (id) {
-                default: _values[id].set(val, !_is_init);
+                default: _values[id].set(val);
             }
         }
     }
-    _is_init = true;
 }
 
 // MIDI /////////////////////////////////////
@@ -105,11 +97,11 @@ void CoreUI::_process_midi()
 void CoreUI::_process_switches() 
 {
     // Tap button ............................
-    auto is_pushed = _hw.GetSwPushState();
-    if (is_pushed && !_is_tap_pushed) {
-        _core.tap();
-    }
-    _is_tap_pushed = is_pushed;
+    // auto is_pushed = _hw.GetSwPushState();
+    // if (is_pushed && !_is_tap_pushed) {
+    //     _core.tap();
+    // }
+    // _is_tap_pushed = is_pushed;
 
     // Tripple switch
     auto on_a = _hw.GetSwitchA();

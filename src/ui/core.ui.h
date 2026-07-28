@@ -88,18 +88,8 @@ private:
     const float _t_frame = 0.0005f;
     const float _t_step = 0.002f;
 
-    bool _is_init;
-    daisy::StopwatchTimer _startup_timer;
-
     daisy::StopwatchTimer _led_timer;
-    daisy::StopwatchTimer _blink_timer;
 
-    bool _tempo_tap;
-    SpeedMap<60> _speed_map;
-
-    TimeInterval<1500/*ms*/> _pot_latency;
-
-    bool _is_tap_pushed;
     bool _leds_loaded;
 };
 
