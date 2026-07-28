@@ -91,8 +91,9 @@ void Core::set_frequency_norm(const float norm)
 }
 void Core::set_body_norm(const float norm)
 {
-    _engine.set_body_norm(norm);
-    _engine2.set_body_norm(_wrap01(norm + kBodyShift));
+    auto exp_norm = norm * norm;
+    _engine.set_body_norm(exp_norm);
+    _engine2.set_body_norm(_wrap01(exp_norm + kBodyShift));
 }
 void Core::set_feedback_norm(const float norm)
 {
@@ -126,13 +127,15 @@ void Core::set_echo_fb_norm(const float norm)
 }
 void Core::set_echo_send_norm(const float norm)
 {
-    _engine.set_echo_send_norm(norm);
-    _engine2.set_echo_send_norm(norm);
+    auto exp_norm = norm * norm;
+    _engine.set_echo_send_norm(exp_norm);
+    _engine2.set_echo_send_norm(exp_norm);
 }
 void Core::set_echo_speed_norm(const float norm)
 {
-    _engine.set_echo_speed_norm(norm);
-    _engine2.set_echo_speed_norm(norm);
+    auto exp_norm = norm * norm;
+    _engine.set_echo_speed_norm(exp_norm);
+    _engine2.set_echo_speed_norm(exp_norm);
 }
 void Core::set_input_level_norm(const float norm)
 {
@@ -142,16 +145,18 @@ void Core::set_input_level_norm(const float norm)
 
 void Core::set_output_level_norm(const float norm)
 {
-    _engine.set_output_level_norm(norm);
-    _engine2.set_output_level_norm(norm);
+    auto exp_norm = norm * norm;
+    _engine.set_output_level_norm(exp_norm);
+    _engine2.set_output_level_norm(exp_norm);
 }
 void Core::set_engine2_amount_norm(const float norm)
 {
-    _engine2_gain = norm;
+    auto exp_norm = norm * norm;
+    _engine2_gain = exp_norm;
 
     // Past the halfway point, start splitting the LP/HP cutoffs apart for L/R,
     // growing linearly up to kMaxFilterStereoShiftHz. Same shift on both engines.
-    auto shift_hz = fmaxf(0.f, (norm - 0.5f) * 2.f) * kMaxFilterStereoShiftHz;
+    auto shift_hz = fmaxf(0.f, (exp_norm - 0.5f) * 2.f) * kMaxFilterStereoShiftHz;
     _engine.set_filter_stereo_shift_hz(shift_hz);
     _engine2.set_filter_stereo_shift_hz(shift_hz);
 }
