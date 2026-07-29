@@ -1,57 +1,59 @@
 #include "core.ui.h"
 #include "config.h"
 #include <algorithm>
+#include "expose.h"
 
-using namespace daisy;
 using namespace infrasonic;
 using namespace synthux::audrey;
 
-namespace
+inline Color lerp_color(const Color& a, const Color& b, float t)
 {
-    inline infrasonic::Color lerp_color(const infrasonic::Color& a, const infrasonic::Color& b, float t)
-    {
-        return a + (b - a) * std::clamp(t, 0.f, 1.f);
-    }
-
-    inline infrasonic::Color lerp3_color(const infrasonic::Color& a, const infrasonic::Color& b, const infrasonic::Color& c, float t)
-    {
-        return t < 0.5f ? lerp_color(a, b, t * 2.f) : lerp_color(b, c, (t - 0.5f) * 2.f);
-    }
-
-    // Fire gradient: soft white at rest, through yellow/orange, to a hot red core -
-    // edges stay capped at yellow/orange even at max feedback (they never go red).
-    constexpr infrasonic::Color kEmberWhite  { 1.f,   0.957f, 0.9f  };
-    constexpr infrasonic::Color kEmberOrange { 1.f,   0.55f,  0.08f };
-    constexpr infrasonic::Color kEmberRed    { 1.f,   0.f,   0.f };
-    constexpr infrasonic::Color kEmberYellow { 1.f,   0.8f,   0.16f };
-
-    // Filter-engaged tints: cutting highs (lpf closing) skews velvet, cutting
-    // lows (hpf opening up) skews green.
-    // constexpr infrasonic::Color kVelvetTint { 0.5f,  0.12f, 0.65f };
-    // constexpr infrasonic::Color kGreenTint  { 0.16f, 0.78f, 0.27f };
-    constexpr infrasonic::Color kVelvetTint { 0.f,  0.f, 0.f };
-    constexpr infrasonic::Color kGreenTint  { 0.f, 0.f, 0.f };
-    constexpr float kMaxTintAmount = 0.9f;
-
-    // Cluster lifecycle timing (seconds).
-    constexpr float kGrowTime        = 0.18f;
-    constexpr float kShrinkTime      = 0.35f;
-    constexpr float kHoldTimeMin     = 0.4f;
-    constexpr float kHoldTimeMax     = 1.4f;
-    constexpr float kSpawnRatePerSec = 2.5f;
-    constexpr uint8_t kMinActiveClusters = 1;
-
-    // Fire "aliveness" flicker: brightness gently dips by a random 10-30% depth,
-    // wandering on a ~1s time scale.
-    constexpr float kFlickerTau      = 0.35f;
-    constexpr float kFlickerDepthMin = 0.10f;
-    constexpr float kFlickerDepthMax = 0.30f;
-
-    // Reverb smear: base glow width in LED-steps, widened up to kMaxSmearWidth
-    // extra steps as send level and room size (decay) increase.
-    constexpr float kBaseWidth     = 1.0f;
-    constexpr float kMaxSmearWidth = 3.0f;
+    auto factor = std::clamp(t, 0.f, 1.f);
+    return Color(
+                unitclamp(a.Red() + (b.Red() - a.Red()) * factor),
+                unitclamp(a.Green() + (b.Green() - a.Green()) * factor),
+                unitclamp(a.Blue() + (b.Blue() - a.Blue()) * factor)
+                );
 }
+
+inline Color lerp3_color(const Color& a, const Color& b, const Color& c, float t)
+{
+    return t < 0.5f ? lerp_color(a, b, t * 2.f) : lerp_color(b, c, (t - 0.5f) * 2.f);
+}
+
+// Fire gradient: soft white at rest, through yellow/orange, to a hot red core -
+// edges stay capped at yellow/orange even at max feedback (they never go red).
+constexpr Color kEmberWhite  { 1.f,   0.957f, 0.9f  };
+constexpr Color kEmberOrange { 1.f,   0.55f,  0.08f };
+constexpr Color kEmberRed    { 1.f,   0.f,   0.f };
+constexpr Color kEmberYellow { 1.f,   0.8f,   0.16f };
+
+// Filter-engaged tints: cutting highs (lpf closing) skews velvet, cutting
+// lows (hpf opening up) skews green.
+constexpr infrasonic::Color kVelvetTint { 0.5f,  0.12f, 0.65f };
+constexpr infrasonic::Color kGreenTint  { 0.16f, 0.78f, 0.27f };
+// constexpr Color kVelvetTint { 0.f,  0.f, 0.f };
+// constexpr Color kGreenTint  { 0.f, 0.f, 0.f };
+constexpr float kMaxTintAmount = 0.9f;
+
+// Cluster lifecycle timing (seconds).
+constexpr float kGrowTime        = 0.18f;
+constexpr float kShrinkTime      = 0.35f;
+constexpr float kHoldTimeMin     = 0.4f;
+constexpr float kHoldTimeMax     = 1.4f;
+constexpr float kSpawnRatePerSec = 2.5f;
+constexpr uint8_t kMinActiveClusters = 1;
+
+// Fire "aliveness" flicker: brightness gently dips by a random 10-30% depth,
+// wandering on a ~1s time scale.
+constexpr float kFlickerTau      = 0.35f;
+constexpr float kFlickerDepthMin = 0.10f;
+constexpr float kFlickerDepthMax = 0.30f;
+
+// Reverb smear: base glow width in LED-steps, widened up to kMaxSmearWidth
+// extra steps as send level and room size (decay) increase.
+constexpr float kBaseWidth     = 1.0f;
+constexpr float kMaxSmearWidth = 3.0f;
 
 float CoreUI::_seconds_to_t(float seconds)
 {
@@ -72,6 +74,10 @@ void CoreUI::_draw_leds()
     auto core_color = lerp3_color(kEmberWhite, kEmberOrange, kEmberRed, feedback);
     auto edge_color  = lerp3_color(kEmberWhite, kEmberYellow, kEmberOrange, feedback);
 
+    FP3(core_color.Red8())
+    FP4(core_color.Green8())
+    FP5(core_color.Blue8())
+
     // Squared so a lightly-engaged filter barely tints the fire colors at all -
     // only a filter that's substantially engaged pulls the cluster toward
     // velvet/green. A linear blend here made even a modest cut muddy the fire
@@ -80,7 +86,7 @@ void CoreUI::_draw_leds()
     const auto hpf_cut = std::clamp(hpf_norm, 0.f, 1.f);
     const auto lpf_tint = lpf_cut * lpf_cut * kMaxTintAmount;
     const auto hpf_tint = hpf_cut * hpf_cut * kMaxTintAmount;
-    if (lpf_tint > 0.f) {
+    if (lpf_tint < 0.95f) {
         core_color = lerp_color(core_color, kVelvetTint, lpf_tint);
         edge_color = lerp_color(edge_color, kVelvetTint, lpf_tint);
     }
@@ -104,6 +110,7 @@ void CoreUI::_draw_leds()
 
     _ring.clear();
 
+    using namespace daisy;
     for (auto& c : _clusters) {
         if (c.state == 0) {
             // Idle slots randomly ignite - popping up anywhere on the ring,
