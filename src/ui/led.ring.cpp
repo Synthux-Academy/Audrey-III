@@ -137,10 +137,7 @@ void LEDRing::_set(int8_t idx, const infrasonic::Color color, const float bright
 
 void LEDRing::add_glow(float norm_position, const float intensity, const float width, const infrasonic::Color& core_color, const infrasonic::Color& edge_color)
 {
-    // FP3(core_color.Red8())
-    // FP4(core_color.Green8())
-    // FP5(core_color.Blue8())
-    
+   
     if (intensity <= 0.f) return;
 
     // A cyclic position (unlike add_point/set_segment's knob-style 0..1 range,

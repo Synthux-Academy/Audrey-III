@@ -32,8 +32,6 @@ constexpr Color kEmberYellow { 1.f,   0.8f,   0.16f };
 // lows (hpf opening up) skews green.
 constexpr infrasonic::Color kVelvetTint { 0.5f,  0.12f, 0.65f };
 constexpr infrasonic::Color kGreenTint  { 0.16f, 0.78f, 0.27f };
-// constexpr Color kVelvetTint { 0.f,  0.f, 0.f };
-// constexpr Color kGreenTint  { 0.f, 0.f, 0.f };
 constexpr float kMaxTintAmount = 0.9f;
 
 // Cluster lifecycle timing (seconds).
