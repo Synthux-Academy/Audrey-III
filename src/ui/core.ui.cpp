@@ -9,6 +9,7 @@ using namespace synthux::audrey;
 CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
 _hw            { hw },
 _core          { core },
+_midi          { hw, core },
 _settings      { settings },
 _clusters      { },
 _leds_loaded   { false }
@@ -37,6 +38,14 @@ void CoreUI::init(const float audio_cb_rate) {
     _led_timer.Init();
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
+
+    using namespace std::placeholders;
+    _midi.set_on_note_on(std::bind(&CoreUI::_on_midi_note_on, this, _1, _2));
+    _midi.set_on_note_off(std::bind(&CoreUI::_on_midi_note_off, this, _1));
+    _midi.set_on_cc(std::bind(&CoreUI::_on_midi_cc, this, _1, _2));
+    _midi.set_on_start(std::bind(&CoreUI::_on_midi_start, this));
+    _midi.set_on_stop(std::bind(&CoreUI::_on_midi_stop, this));
+    _midi.set_on_clock(std::bind(&CoreUI::_on_midi_clock, this));
 };
 
 void CoreUI::process_loop_rate() 
@@ -44,10 +53,8 @@ void CoreUI::process_loop_rate()
     _hw.ProcessDigitalControls();
     _pot_monitor.Process();;
     _process_ui_queue();
-    _process_midi();
+    _midi.process();
     _process_switches();
-
-    _hw.midi_uart.TransmitEnqueuedMessages();
 
     if(_led_timer.HasPassedMs(2))
     {
@@ -79,19 +86,29 @@ void CoreUI::_process_ui_queue()
 }
 
 // MIDI /////////////////////////////////////
-void CoreUI::_process_midi()
+// Placeholder handlers - not wired to internal logic yet
+void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
 {
-    _hw.midi_uart.Listen();
-    while(_hw.midi_uart.HasEvents())
-    {
-        auto event = _hw.midi_uart.PopEvent();
-        switch(event.type)
-        {
-            case MidiMessageType::NoteOn: break;
-            case MidiMessageType::NoteOff: break;
-            default: break;
-        }
-    }
+}
+
+void CoreUI::_on_midi_note_off(const uint8_t note)
+{
+}
+
+void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
+{
+}
+
+void CoreUI::_on_midi_start()
+{
+}
+
+void CoreUI::_on_midi_stop()
+{
+}
+
+void CoreUI::_on_midi_clock()
+{
 }
 
 // Button ....................................

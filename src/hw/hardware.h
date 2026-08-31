@@ -103,6 +103,7 @@ class Hardware {
     infrasonic::Ws2812 leds;
 
     daisy::MidiUartHandler midi_uart;
+    daisy::MidiUsbHandler midi_usb;
 
   private:
     daisy::Mpr121I2C mpr121_;

@@ -10,6 +10,7 @@
 #include "color.h"
 #include "hw/hardware.h"
 #include "core/core.h"
+#include "core.midi.h"
 #include "nocopy.h"
 #include "hold.h"
 #include "mvalue.h"
@@ -68,8 +69,15 @@ private:
     static constexpr uint8_t kMaxFireClusters = 6;
 
     void _process_ui_queue();
-    void _process_midi();
     void _process_switches();
+
+    // MIDI placeholder handlers - not wired to internal logic yet
+    void _on_midi_note_on(const uint8_t note, const uint8_t velocity);
+    void _on_midi_note_off(const uint8_t note);
+    void _on_midi_cc(const uint8_t control_number, const float value);
+    void _on_midi_start();
+    void _on_midi_stop();
+    void _on_midi_clock();
 
     void _draw_leds();
     void _draw_loading_leds(const float t);
@@ -82,6 +90,7 @@ private:
 
     Hardware& _hw;
     Core& _core;
+    CoreMIDI _midi;
     Settings& _settings;
 
     daisy::UiEventQueue _ui_queue;
