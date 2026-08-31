@@ -41,20 +41,6 @@ void Core::tick(const bool external_tick)
 }
 void Core::_on_clock_tick(const bool external_tick) 
 { 
-    // if (external_tick) {
-    //     if (++_reset_count == 16) _reset_count = 0;
-    //     if (_reset_count == 0) {
-    //         _divider.reset();
-    //     }
-    // }
-
-    // auto tick = _divider.tick();
-    // auto quarter = false;
-    // if (tick && _on_tick && _tick_count-- == 0) {
-    //     _on_tick();
-    //     _tick_count = 3;
-    //     quarter = true;
-    // }   
 };
 
 void Core::process(const float* const* in, float** out, size_t size)
@@ -82,6 +68,12 @@ float Core::_wrap01(const float v)
 {
     auto w = v - floorf(v);
     return w;
+}
+
+void Core::set_on(const bool on)
+{
+    _engine.set_on(on);
+    _engine2.set_on(on);
 }
 
 void Core::set_frequency_norm(const float norm)

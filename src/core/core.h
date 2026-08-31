@@ -34,6 +34,8 @@ public:
   void toggle_external_sync();
   bool is_external_sync() const { return _clock.ExternalClock(); };
 
+  void set_on(const bool);
+
   void set_frequency_norm(const float norm);
   void set_body_norm(const float norm);
   void set_feedback_norm(const float norm);

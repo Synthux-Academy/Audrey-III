@@ -12,7 +12,8 @@ _core          { core },
 _midi          { hw, core },
 _settings      { settings },
 _clusters      { },
-_leds_loaded   { false }
+_leds_loaded   { false },
+_drone_mode    { true }
 {};
 
 void CoreUI::init(const float audio_cb_rate) {
@@ -46,6 +47,8 @@ void CoreUI::init(const float audio_cb_rate) {
     _midi.set_on_start(std::bind(&CoreUI::_on_midi_start, this));
     _midi.set_on_stop(std::bind(&CoreUI::_on_midi_stop, this));
     _midi.set_on_clock(std::bind(&CoreUI::_on_midi_clock, this));
+
+    _core.set_on(true);
 };
 
 void CoreUI::process_loop_rate() 
@@ -89,10 +92,17 @@ void CoreUI::_process_ui_queue()
 // Placeholder handlers - not wired to internal logic yet
 void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
 {
+    if (_alt) _drone_mode = !_drone_mode;
+    else {
+        auto freq_norm = std::min(1.f, std::max(0.f, float(note) - 16.f) / 56.f);
+        _core.set_frequency_norm(freq_norm);
+        if (!_drone_mode) _core.set_on(true);
+    }
 }
 
 void CoreUI::_on_midi_note_off(const uint8_t note)
 {
+    if (!_drone_mode) _core.set_on(false);
 }
 
 void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
@@ -115,7 +125,7 @@ void CoreUI::_on_midi_clock()
 void CoreUI::_process_switches() 
 {
     // Tap button ............................
-    // auto is_pushed = _hw.GetSwPushState();
+    _alt = _hw.GetSwPushState();
     // if (is_pushed && !_is_tap_pushed) {
     //     _core.tap();
     // }

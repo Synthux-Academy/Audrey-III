@@ -107,6 +107,8 @@ private:
     daisy::StopwatchTimer _led_timer;
 
     bool _leds_loaded;
+    bool _drone_mode;
+    bool _alt;
 };
 
 };

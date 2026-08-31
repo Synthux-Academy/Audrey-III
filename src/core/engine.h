@@ -23,6 +23,8 @@ class Engine {
 
         void init(const float sample_rate);
 
+        void set_on(const bool);
+
         void set_frequency_norm(const float);
         void set_feedback_norm(const float);
         void set_body_norm(const float norm);
@@ -59,24 +61,26 @@ class Engine {
         static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
 
         float sample_rate_;
-        float fb_gain_      = 0.0f;
-        float echo_send_    = 0.0f;
-        float verb_mix_     = 0.0f;
-        float output_level_ = 0.5f;
+        float fb_gain_      = 0.f;
+        float echo_send_    = 0.f;
+        float verb_mix_     = 0.f;
+        float output_level_ = .5f;
         float input_level_  = 0.f;
 
         float fb_delay_smooth_coef_;
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
 
-        float base_freq_hz_     = 0.0f;
-        float freq_shift_mult_  = 1.0f;
+        float base_freq_hz_     = 0.f;
+        float freq_shift_mult_  = 1.f;
 
         bool  stereo_bias_      = false;
 
-        float lpf_norm_         = 1.0f;
-        float hpf_norm_         = 0.0f;
-        float filter_shift_hz_  = 0.0f;
+        float lpf_norm_         = 1.f;
+        float hpf_norm_         = 0.f;
+        float filter_shift_hz_  = 0.f;
+
+        float _on_mult          = 0.f;
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;

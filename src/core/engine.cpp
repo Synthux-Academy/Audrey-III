@@ -56,6 +56,11 @@ void Engine::init(const float sample_rate)
   fb_hpf_.SetCutoff(60.f);
 }
 
+void Engine::set_on(const bool on)
+{
+  _on_mult = on ? 1.f : 0.f;
+}
+
 void Engine::set_frequency_norm(const float norm)
 {
   auto nn = fmap(norm, 16.0f, 72.0f);
@@ -206,8 +211,8 @@ void Engine::process(float in, float &outL, float &outR)
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0]->Write(sampL * fb_gain_);
-  fb_delayline_[1]->Write(sampR * fb_gain_);
+  fb_delayline_[0]->Write(sampL * fb_gain_ * _on_mult);
+  fb_delayline_[1]->Write(sampR * fb_gain_ * _on_mult);
 
   // ---> Echo Delay
 
