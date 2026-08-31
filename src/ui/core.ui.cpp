@@ -48,7 +48,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _midi.set_on_stop(std::bind(&CoreUI::_on_midi_stop, this));
     _midi.set_on_clock(std::bind(&CoreUI::_on_midi_clock, this));
 
-    _core.set_on(true);
+    _core.set_on(_drone_mode);
 };
 
 void CoreUI::process_loop_rate() 
@@ -92,7 +92,10 @@ void CoreUI::_process_ui_queue()
 // Placeholder handlers - not wired to internal logic yet
 void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
 {
-    if (_alt) _drone_mode = !_drone_mode;
+    if (_alt) {
+        _drone_mode = !_drone_mode;
+        _core.set_on(_drone_mode);
+    }
     else {
         auto freq_norm = std::min(1.f, std::max(0.f, float(note) - 16.f) / 56.f);
         _core.set_frequency_norm(freq_norm);
