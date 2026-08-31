@@ -34,11 +34,6 @@ public:
   void toggle_external_sync();
   bool is_external_sync() const { return _clock.ExternalClock(); };
 
-  void set_verb_in_loop(const bool on) {
-    _engine.verb_in_loop = on;
-    _engine2.verb_in_loop = on;
-  }
-
   void set_frequency_norm(const float norm);
   void set_body_norm(const float norm);
   void set_feedback_norm(const float norm);
@@ -53,7 +48,6 @@ public:
   void set_output_level_norm(const float norm);
   void set_engine2_amount_norm(const float norm);
   void set_engine2_shift_norm(const float norm);
-  void set_stereo_bias(const bool bias);
 
   void prepare();
   void process(const float* const* in, float** out, size_t size);

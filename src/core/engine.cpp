@@ -192,17 +192,13 @@ void Engine::process(float in, float &outL, float &outR)
   fb_hpf_.ProcessStereo(sampL, sampR);
 
   // ---> Feedback reverb
-
   // auto verbInL = sampL * verb_mix_;
   // auto verbInR = sampR * verb_mix_;
-
   // verb_->Process(verbInL, verbInR, &verbL, &verbR);
-
   // sampL = (sampL + verbL) * .7072f;
   // sampR = (sampR + verbR) * .7072f;
 
   verb_->Process(sampL, sampR, &verbL, &verbR);
-
   sampL -= (sampL - verbL) * verb_mix_;
   sampR -= (sampR - verbR) * verb_mix_;
 

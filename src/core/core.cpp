@@ -164,8 +164,3 @@ void Core::set_engine2_shift_norm(const float norm)
 {
     _engine2.set_freq_shift_norm(norm);
 }
-void Core::set_stereo_bias(const bool bias)
-{
-    _engine.set_stereo_bias(bias);
-    _engine2.set_stereo_bias(!bias);
-}
