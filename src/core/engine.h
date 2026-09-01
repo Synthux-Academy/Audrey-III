@@ -51,6 +51,10 @@ class Engine {
         void set_output_level_norm(const float);
         void set_input_level_norm(const float);
 
+        void set_pump_amnt_norm(const float);
+        void set_pump_decay_sec(const float);
+        void pump();
+
         void process(float in, float &outL, float &outR);
 
     private:
@@ -95,8 +99,6 @@ class Engine {
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;
         daisysp::Overdrive overdrive_[2];
-        
-        
 
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;

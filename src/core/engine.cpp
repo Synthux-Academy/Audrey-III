@@ -177,6 +177,21 @@ void Engine::set_input_level_norm(const float norm)
   input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
 }
 
+void Engine::set_pump_amnt_norm(const float norm)
+{
+
+}
+
+void set_pump_decay_sec(const float sec)
+{
+
+}
+
+void Engine::pump()
+{
+  
+}
+
 void Engine::process(float in, float &outL, float &outR) 
 {
   // --- Update audio-rate-smoothed control params ---

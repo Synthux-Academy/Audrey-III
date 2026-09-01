@@ -9,7 +9,7 @@ using namespace synthux::audrey;
 using namespace daisysp;
 
 Core::Core():
-_divider { Divider(kPPQN) }
+_divider { Divider(kPPQN, Every::_4th) }
 {};
 
 void Core::init(const float sample_rate, const float callback_buffer_size) {
@@ -53,6 +53,11 @@ void Core::tick(const bool external_tick)
 }
 void Core::_on_clock_tick(const bool external_tick) 
 { 
+    //  Adjust Engine set_pump_decay_sec to fit 1/4th
+
+    if (_divider.tick()) {
+        // pump() on both engines
+    }
 };
 
 void Core::process(const float* const* in, float** out, size_t size)
