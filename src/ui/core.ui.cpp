@@ -73,7 +73,7 @@ void CoreUI::process_audio_cb_rate()
     for (auto& v: _values) v.process();
 }
 
-// Knobs ////////////////////////////////////
+// Knobs /////////////////////////////////////////////////////
 void CoreUI::_process_ui_queue()
 {
     while (!_ui_queue.IsQueueEmpty()) {
@@ -88,8 +88,8 @@ void CoreUI::_process_ui_queue()
     }
 }
 
-// MIDI /////////////////////////////////////
-// Placeholder handlers - not wired to internal logic yet
+// MIDI ////////////////////////////////////////////////////////
+// Placeholder handlers - not wired to internal logic yet //////
 void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
 {
     if (_alt) {
@@ -97,15 +97,18 @@ void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
         _core.set_on(_drone_mode);
     }
     else {
-        auto freq_norm = std::min(1.f, std::max(0.f, float(note) - 16.f) / 56.f);
-        _core.set_frequency_norm(freq_norm);
+        using E = infrasonic::FeedbackSynth::Engine;
+        _core.set_pitch_key(std::clamp(note, E::kMinPitch, E::kMaxPitch));
         if (!_drone_mode) _core.set_on(true);
     }
 }
 
 void CoreUI::_on_midi_note_off(const uint8_t note)
 {
-    if (!_drone_mode) _core.set_on(false);
+    if (!_drone_mode) {
+        _core.set_on(false);
+        _core.set_pitch_key(0);
+    }
 }
 
 void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)

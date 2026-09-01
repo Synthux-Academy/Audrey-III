@@ -16,7 +16,8 @@ namespace FeedbackSynth {
 
 class Engine {
     public:
-        bool verb_in_loop;
+        static constexpr uint8_t kMinPitch = 72;
+        static constexpr uint8_t kMaxPitch = 72;
 
         Engine() = default;
         ~Engine() = default;
@@ -25,6 +26,7 @@ class Engine {
 
         void set_on(const bool);
 
+        void set_pitch_key(const float);
         void set_frequency_norm(const float);
         void set_feedback_norm(const float);
         void set_body_norm(const float norm);
@@ -50,7 +52,6 @@ class Engine {
 
     private:
         NOCOPY(Engine)
-
         void _apply_frequency();
         void _apply_lpf();
         void _apply_hpf();
@@ -71,6 +72,8 @@ class Engine {
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
 
+        float freq_norm_;
+        float pitch_;
         float base_freq_hz_     = 0.f;
         float freq_shift_mult_  = 1.f;
 

@@ -61,10 +61,14 @@ void Engine::set_on(const bool on)
   _on_mult = on ? 1.f : 0.f;
 }
 
+void Engine::set_pitch_key(const float key)
+{
+  pitch_ = key;
+  _apply_frequency();
+}
 void Engine::set_frequency_norm(const float norm)
 {
-  auto nn = fmap(norm, 16.0f, 72.0f);
-  base_freq_hz_ = mtof(nn);
+  freq_norm_ = norm;
   _apply_frequency();
 }
 void Engine::set_freq_shift_norm(const float norm)
@@ -73,8 +77,12 @@ void Engine::set_freq_shift_norm(const float norm)
   freq_shift_mult_ = powf(2.0f, norm);
   _apply_frequency();
 }
+
 void Engine::_apply_frequency()
 {
+  auto nn = pitch_ > 0 ? pitch_ : fmap(freq_norm_, 16.0f, 72.0f);
+  base_freq_hz_ = mtof(nn);
+
   auto freq = base_freq_hz_ * freq_shift_mult_;
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);

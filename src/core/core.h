@@ -1,5 +1,5 @@
 // SYNTHUX ACADEMY /////////////////////////////////////////
-// SPOTYKACH ///////////////////////////////////////////////
+// AUDREY III //////////////////////////////////////////////
 #pragma once
 
 #include <array>
@@ -36,6 +36,7 @@ public:
 
   void set_on(const bool);
 
+  void set_pitch_key(const float);
   void set_frequency_norm(const float norm);
   void set_body_norm(const float norm);
   void set_feedback_norm(const float norm);

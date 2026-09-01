@@ -76,6 +76,12 @@ void Core::set_on(const bool on)
     _engine2.set_on(on);
 }
 
+void Core::set_pitch_key(const float key)
+{
+    _engine.set_pitch_key(key);
+    _engine2.set_pitch_key(key);
+}
+
 void Core::set_frequency_norm(const float norm)
 {
     _engine.set_frequency_norm(norm);
