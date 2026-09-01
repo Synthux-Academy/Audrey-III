@@ -82,6 +82,20 @@ void CoreUI::_process_ui_queue()
             auto val = event.asPotMoved.newPosition;
             auto id = event.asPotMoved.id;
             switch (id) {
+                case Hardware::CTRL_VERB_DECAY: {
+                    // Seed both pickups from the knob's first reported position
+                    // so the primary (reverb decay) param tracks immediately.
+                    if (!_shared_decay_seeded) {
+                        _verb_decay.set(val);
+                        _on_decay.set(val);
+                        _shared_decay_seeded = true;
+                    }
+                    _verb_decay.process(val, !_alt);
+                    _on_decay.process(val, _alt);
+                    _values[id].set(_verb_decay.value());
+                    _core.set_on_decay_norm(_on_decay.value());
+                    break;
+                }
                 default: _values[id].set(val);
             }
         }

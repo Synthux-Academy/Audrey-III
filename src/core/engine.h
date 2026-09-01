@@ -6,6 +6,7 @@
 #include "echo.h"
 #include "KarplusString.h"
 #include "nocopy.h"
+#include "smooth.h"
 
 #ifdef __arm__
 #include <dev/sdram.h>
@@ -25,6 +26,8 @@ class Engine {
         void init(const float sample_rate);
 
         void set_on(const bool);
+        // Fall time of the on/off gate ramp: norm 0..1 -> 10ms..1.5s (exp).
+        void set_on_decay_norm(const float);
 
         void set_pitch_key(const float);
         void set_frequency_norm(const float);
@@ -83,7 +86,11 @@ class Engine {
         float hpf_norm_         = 0.f;
         float filter_shift_hz_  = 0.f;
 
+        // Target of the on/off gate; smoothed per-sample by _on_smoother with a
+        // fast (~10ms) attack and a knob-controlled decay.
+        static constexpr float kOnAttackTime = 0.010f;
         float _on_mult          = 0.f;
+        synthux::OnePoleSmoother _on_smoother;
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;

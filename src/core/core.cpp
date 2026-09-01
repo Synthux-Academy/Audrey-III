@@ -87,6 +87,11 @@ void Core::set_on(const bool on)
     _engine.set_on(on);
     _engine2.set_on(on);
 }
+void Core::set_on_decay_norm(const float norm)
+{
+    _engine.set_on_decay_norm(norm);
+    _engine2.set_on_decay_norm(norm);
+}
 
 void Core::set_pitch_key(const float key)
 {

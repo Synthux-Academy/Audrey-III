@@ -22,6 +22,10 @@ void Engine::init(const float sample_rate)
   sample_rate_ = sample_rate;
   fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
 
+  // Fast attack so the gate opens instantly; decay starts at its minimum and
+  // is stretched up to 1.5s via set_on_decay_norm.
+  _on_smoother.init(sample_rate, kOnAttackTime, 0.010f);
+
   noise_.Init();
   noise_.SetAmp(dbfs2lin(-90.0f));
 
@@ -59,6 +63,12 @@ void Engine::init(const float sample_rate)
 void Engine::set_on(const bool on)
 {
   _on_mult = on ? 1.f : 0.f;
+}
+
+void Engine::set_on_decay_norm(const float norm)
+{
+  auto time_s = fmap(norm, 0.010f, 1.5f, daisysp::Mapping::EXP);
+  _on_smoother.set_decay_time(time_s);
 }
 
 void Engine::set_pitch_key(const float key)
@@ -173,6 +183,8 @@ void Engine::process(float in, float &outL, float &outR)
 
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
 
+  const float on_mult = _on_smoother.process(_on_mult);
+
   // --- Process Samples ---
 
   float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR;
@@ -219,8 +231,8 @@ void Engine::process(float in, float &outL, float &outR)
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0]->Write(sampL * fb_gain_ * _on_mult);
-  fb_delayline_[1]->Write(sampR * fb_gain_ * _on_mult);
+  fb_delayline_[0]->Write(sampL * fb_gain_ * on_mult);
+  fb_delayline_[1]->Write(sampR * fb_gain_ * on_mult);
 
   // ---> Echo Delay
 

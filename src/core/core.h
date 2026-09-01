@@ -36,6 +36,7 @@ public:
   bool is_external_sync() const { return _clock.ExternalClock(); };
 
   void set_on(const bool);
+  void set_on_decay_norm(const float norm);
 
   void set_pitch_key(const float);
   void set_frequency_norm(const float norm);

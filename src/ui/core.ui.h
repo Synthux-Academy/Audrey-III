@@ -98,6 +98,13 @@ private:
 
     std::array<SmoothValue, Hardware::CTRL_LAST> _values;
 
+    // The reverb-decay knob is shared: it drives reverb decay normally, and the
+    // engine on/off gate decay while _alt is held. Each MValue does soft
+    // takeover so switching _alt never jumps the parameter it lands on.
+    MValue _verb_decay;
+    MValue _on_decay;
+    bool   _shared_decay_seeded = false;
+
     LEDRing _ring;
     std::array<Cluster, kMaxFireClusters> _clusters;
 
