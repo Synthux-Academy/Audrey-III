@@ -11,16 +11,26 @@ _core { core }
 
 void CoreMIDI::process()
 {
-    _hw.midi_usb.Listen();
-    while(_hw.midi_usb.HasEvents())
-    {
-        auto event = _hw.midi_usb.PopEvent();
+    _hw.midi_uart.Listen();
+    while(_hw.midi_uart.HasEvents()) {
+        auto event = _hw.midi_uart.PopEvent();
         _process_event(event);
     }
 
+    #ifndef DEBUG
+    _hw.midi_usb.Listen();
+    while(_hw.midi_usb.HasEvents()) {
+        auto event = _hw.midi_usb.PopEvent();
+        _process_event(event);
+    }
+    #endif
+
     // Modified libDaisy MIDI handlers require explicit call to transmit
     // enqueued messages instead of blocking every time a message is sent
+    _hw.midi_uart.TransmitEnqueuedMessages();
+    #ifndef DEBUG
     _hw.midi_usb.TransmitEnqueuedMessages();
+    #endif
 }
 
 void CoreMIDI::_process_event(daisy::MidiEvent& event)
