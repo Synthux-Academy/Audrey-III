@@ -19,6 +19,18 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _engine.set_stereo_bias(false);
     _engine2.set_stereo_bias(true);
 
+    // Route the voice-stealing Driver onto the two engines. Each voice index
+    // owns one engine: a note-on sets that engine's pitch and gates it on,
+    // a note-off (or a steal releasing the previous note) gates it off.
+    _driver.SetOnNoteOn([this](uint8_t vox, uint8_t note, bool /*steal*/) {
+        auto& engine = _voice(vox);
+        engine.set_pitch_key(static_cast<float>(note));
+        engine.set_on(true);
+    });
+    _driver.SetOnNoteOff([this](uint8_t vox) {
+        _voice(vox).set_on(false);
+    });
+
     _clock.Init(2000, kPPQN);
 
     using namespace std::placeholders;
@@ -158,7 +170,19 @@ void Core::set_engine2_amount_norm(const float norm)
     _engine.set_filter_stereo_shift_hz(shift_hz);
     _engine2.set_filter_stereo_shift_hz(shift_hz);
 }
-void Core::set_engine2_shift_norm(const float norm)
+void Core::note_on(const uint8_t note)
 {
-    _engine2.set_freq_shift_norm(norm);
+    _driver.NoteOn(note);
+}
+void Core::note_off(const uint8_t note)
+{
+    _driver.NoteOff(note);
+}
+void Core::all_notes_off()
+{
+    _driver.AllOff();
+}
+infrasonic::FeedbackSynth::Engine& Core::_voice(const uint8_t index)
+{
+    return index == 0 ? _engine : _engine2;
 }

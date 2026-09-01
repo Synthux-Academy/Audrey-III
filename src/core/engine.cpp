@@ -80,7 +80,7 @@ void Engine::set_freq_shift_norm(const float norm)
 
 void Engine::_apply_frequency()
 {
-  auto nn = pitch_ > 0 ? pitch_ : fmap(freq_norm_, 16.0f, 72.0f);
+  auto nn = std::clamp(pitch_ + fmap(freq_norm_, -12.0f, 12.0f), 16.f, 72.f);
   base_freq_hz_ = mtof(nn);
 
   auto freq = base_freq_hz_ * freq_shift_mult_;

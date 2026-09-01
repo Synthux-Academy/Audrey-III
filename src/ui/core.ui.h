@@ -18,7 +18,7 @@
 #include "time.iterval.h"
 #include "led.ring.h"
 #include "settings.h"
-#include "smooth.h"
+#include "smooth.value.h"
 
 namespace synthux {
 namespace audrey { 

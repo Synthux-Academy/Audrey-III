@@ -32,7 +32,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _values[H::CTRL_DLY_SEND].init(sr, std::bind(&Core::set_echo_send_norm, &_core, _1));
     _values[H::CTRL_DLY_SPEED].init(sr, std::bind(&Core::set_echo_speed_norm, &_core, _1), .1f);
     _values[H::CTRL_ANIMATE].init(sr, std::bind(&Core::set_engine2_amount_norm, &_core, _1));
-    _values[H::CTRL_PUMP].init(sr, std::bind(&Core::set_engine2_shift_norm, &_core, _1));
+    // CTRL_PUMP (engine 2 frequency shift) is intentionally left unbound.
     _values[H::CTRL_INPUT].init(sr, std::bind(&Core::set_input_level_norm, &_core, _1));
     _values[H::CTRL_OUTPUT].init(sr, std::bind(&Core::set_output_level_norm, &_core, _1));
 
@@ -94,21 +94,25 @@ void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
 {
     if (_alt) {
         _drone_mode = !_drone_mode;
+        // Release any driver-held voices before the drone re-gates the engines,
+        // otherwise a pending note-off would gate them straight back off.
+        _core.all_notes_off();
         _core.set_on(_drone_mode);
+        return;
     }
-    else {
+
+    if (_drone_mode) {
         using E = infrasonic::FeedbackSynth::Engine;
         _core.set_pitch_key(std::clamp(note, E::kMinPitch, E::kMaxPitch));
-        if (!_drone_mode) _core.set_on(true);
+    }
+    else {
+        _core.note_on(note);
     }
 }
 
 void CoreUI::_on_midi_note_off(const uint8_t note)
 {
-    if (!_drone_mode) {
-        _core.set_on(false);
-        _core.set_pitch_key(0);
-    }
+    if (!_drone_mode) _core.note_off(note);
 }
 
 void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)

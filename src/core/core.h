@@ -10,6 +10,7 @@
 #include "synclock.h"
 #include "tempo.h"
 #include "divider.h"
+#include "driver.h"
 
 #include "engine.h"
 
@@ -50,7 +51,12 @@ public:
   void set_input_level_norm(const float norm);
   void set_output_level_norm(const float norm);
   void set_engine2_amount_norm(const float norm);
-  void set_engine2_shift_norm(const float norm);
+
+  // Polyphonic note control. The voice-stealing Driver owns the mapping of
+  // held notes onto the two engines.
+  void note_on(const uint8_t note);
+  void note_off(const uint8_t note);
+  void all_notes_off();
 
   void prepare();
   void process(const float* const* in, float** out, size_t size);
@@ -63,6 +69,11 @@ private:
 
   static float _wrap01(const float v);
 
+  // Maps a Driver voice index onto the matching engine.
+  infrasonic::FeedbackSynth::Engine& _voice(const uint8_t index);
+
+  static constexpr uint8_t kVoiceCount = 2;
+
   // -3dB pair mix coefficient (1/sqrt(2))
   static constexpr float kMixGain      = 0.7072f;
   static constexpr float kBodyShift    = 0.25f;
@@ -72,6 +83,8 @@ private:
   infrasonic::FeedbackSynth::Engine _engine;
   infrasonic::FeedbackSynth::Engine _engine2;
   float                             _engine2_gain = 1.0f;
+
+  synthux::Driver<kVoiceCount>      _driver;
 
   bleeptools::SynClock  _clock;
   synthux::Divider      _divider;
