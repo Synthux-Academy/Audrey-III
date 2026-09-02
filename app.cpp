@@ -156,9 +156,11 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
     #ifdef METER
     Meter::cpu().load.OnBlockStart();
     #endif
+
     _hw.ProcessAnalogControls();
     _ui.process_audio_cb_rate();
     _core.process(in, out, size);
+    
     #ifdef METER
     Meter::cpu().load.OnBlockEnd();
     #endif

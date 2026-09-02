@@ -147,9 +147,9 @@ void Hardware::Init(float sr, size_t blocksize)
     midi_cfg.transport_config.tx     = kMidiUartTxPin;
     midi_uart.Init(midi_cfg);
     midi_uart.StartReceive();
-
-    #ifndef DEBUG
+    
     // --- USB MIDI ---
+    #ifndef DEBUG
     MidiUsbHandler::Config midi_usb_cfg;
     midi_usb_cfg.transport_config.periph = MidiUsbTransport::Config::Periph::EXTERNAL;
     midi_usb.Init(midi_usb_cfg);
