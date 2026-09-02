@@ -55,7 +55,7 @@ public:
   void set_pump_amnt_norm(const float norm);
 
   // Polyphonic note control. The voice-stealing Driver owns the mapping of
-  // held notes onto the two engines.
+  // held notes onto the engines.
   void note_on(const uint8_t note);
   void note_off(const uint8_t note);
   void all_notes_off();
@@ -82,9 +82,19 @@ private:
   static constexpr float kFeedbackShift = 0.0625f;
   static constexpr float kMaxFilterStereoShiftHz = 30.0f;
 
-  infrasonic::FeedbackSynth::Engine _engine;
-  infrasonic::FeedbackSynth::Engine _engine2;
+  // Sidechain-style "pump" on the mixed output. Retriggered on musical
+  // divisions in _on_clock_tick: the fixed ~15ms attack ducks the mix, then
+  // the decay (stretched per-tick, spans a 1/4 note) slowly restores it.
+  // Applied inversed: gain = 1 - _pump_amnt * env.
+  static constexpr float kPumpAttackTime = 0.015f;
+
+  // Voice 0 is the primary engine (always at unity in the mix); the rest are
+  // secondary and blended in via _engine2_gain.
+  std::array<infrasonic::FeedbackSynth::Engine, kVoiceCount> _engines;
   float                             _engine2_gain = 1.0f;
+
+  daisysp::Adsr _pump_env;
+  float         _pump_amnt = 0.f;
 
   synthux::Driver<kVoiceCount>      _driver;
 

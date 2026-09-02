@@ -51,10 +51,6 @@ class Engine {
         void set_output_level_norm(const float);
         void set_input_level_norm(const float);
 
-        void set_pump_amnt_norm(const float);
-        void set_pump_decay_sec(const float);
-        void pump();
-
         void process(float in, float &outL, float &outR);
 
     private:
@@ -95,14 +91,6 @@ class Engine {
         static constexpr float kOnAttackTime = 0.010f;
         float _on_mult          = 0.f;
         synthux::OnePoleSmoother _on_smoother;
-
-        // Sidechain-style "pump" envelope. Retriggered by pump() on musical
-        // divisions: the fixed ~15ms attack ducks the output, then the decay
-        // (stretched per-tick via set_pump_decay_sec) slowly restores it.
-        // Applied inversed: gain = 1 - pump_amnt_ * env.
-        static constexpr float kPumpAttackTime = 0.015f;
-        float pump_amnt_        = 0.f;
-        daisysp::Adsr pump_env_;
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;
