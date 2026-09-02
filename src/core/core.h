@@ -55,8 +55,6 @@ public:
   void set_output_level_norm(const float norm);
   void set_pump_amnt_norm(const float norm);
 
-  // Polyphonic note control. The voice-stealing Driver owns the mapping of
-  // held notes onto the engines.
   void note_on(const uint8_t note);
   void note_off(const uint8_t note);
   void all_notes_off();

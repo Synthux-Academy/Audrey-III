@@ -115,7 +115,7 @@ private:
 
     bool _leds_loaded;
     bool _drone_mode;
-    bool _alt;
+    bool _is_tap_pushed;
 };
 
 };

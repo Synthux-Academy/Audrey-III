@@ -79,7 +79,6 @@ void Core::_on_clock_tick(const bool external_tick)
         _pump_env.Retrigger(false);
     }
 };
-
 void Core::process(const float* const* in, float** out, size_t size)
 {
     float in_a[2] = { 0, 0 };
@@ -185,7 +184,6 @@ void Core::set_input_level_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_input_level_norm(norm);
 }
-
 void Core::set_output_level_norm(const float norm)
 {
     auto exp_norm = norm * norm;

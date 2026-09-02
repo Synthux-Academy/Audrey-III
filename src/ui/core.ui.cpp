@@ -89,8 +89,8 @@ void CoreUI::_process_ui_queue()
                         _on_decay.set(val);
                         _shared_decay_seeded = true;
                     }
-                    _verb_decay.process(val, !_alt);
-                    _on_decay.process(val, _alt);
+                    _verb_decay.process(val, !_is_tap_pushed);
+                    _on_decay.process(val, _is_tap_pushed);
                     _values[id].set(_verb_decay.value());
                     _core.set_on_decay_norm(_on_decay.value());
                     break;
@@ -105,7 +105,7 @@ void CoreUI::_process_ui_queue()
 // Placeholder handlers - not wired to internal logic yet //////
 void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
 {
-    if (_alt) {
+    if (_is_tap_pushed) {
         _drone_mode = !_drone_mode;
         // Release any driver-held voices before the drone re-gates the engines,
         // otherwise a pending note-off would gate them straight back off.
@@ -148,11 +148,11 @@ void CoreUI::_on_midi_clock()
 void CoreUI::_process_switches() 
 {
     // Tap button ............................
-    _alt = _hw.GetSwPushState();
-    // if (is_pushed && !_is_tap_pushed) {
-    //     _core.tap();
-    // }
-    // _is_tap_pushed = is_pushed;
+    auto is_pushed = _hw.GetSwPushState();
+    if (is_pushed && !_is_tap_pushed) {
+        _core.tap();
+    }
+    _is_tap_pushed = is_pushed;
 
     // Tripple switch
     // auto on_a = _hw.GetSwitchA();

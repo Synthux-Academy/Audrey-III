@@ -48,7 +48,7 @@ class Engine {
         void set_input_level_norm(const float);
 
         void process(float in, float &outL, float &outR);
-
+        
     private:
         NOCOPY(Engine)
         void _apply_frequency();
