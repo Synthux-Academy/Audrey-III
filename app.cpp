@@ -99,10 +99,11 @@ void AppImpl::Init()
     _core.init(sample_rate, block_size);
     _ui.init(sample_rate / block_size);
 
+    #if DEBUG
     Log::StartLog(false);
-#if DEBUG
     _log_timer.Init();
-#endif
+    #endif
+
     StartTickCallback(TickCallback, 250);
     auto& audio = _hw.seed.audio_handle;
     audio.SetSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
