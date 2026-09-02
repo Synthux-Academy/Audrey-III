@@ -3,6 +3,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <random>
 
 #include "nocopy.h"
@@ -11,6 +12,7 @@
 #include "tempo.h"
 #include "divider.h"
 #include "driver.h"
+#include "echo.h"
 
 #include "engine.h"
 
@@ -92,6 +94,16 @@ private:
   // secondary and blended in via _engine2_gain.
   std::array<infrasonic::FeedbackSynth::Engine, kVoiceCount> _engines;
   float                             _engine2_gain = 1.0f;
+
+  // Stereo tape echo on the summed mix (end of the chain). Was previously a
+  // per-engine effect; now a single instance processes the mixed output.
+  // long enough for 5s at 48kHz
+  static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
+  using EchoDelay = infrasonic::EchoDelay<kMaxEchoDelaySamp>;
+  // Allocated in SDRAM - the delay line is too large for SRAM
+  using EchoDelayPtr = std::unique_ptr<EchoDelay>;
+  EchoDelayPtr _echo_delay[2];
+  float        _echo_send = 0.f;
 
   daisysp::Adsr _pump_env;
   float         _pump_amnt = 0.f;

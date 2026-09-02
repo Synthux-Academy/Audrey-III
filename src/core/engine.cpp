@@ -8,12 +8,8 @@ using namespace infrasonic;
 using namespace infrasonic::FeedbackSynth;
 using namespace daisysp;
 
-void Engine::init(const float sample_rate) 
+void Engine::init(const float sample_rate)
 {
-  using ED = EchoDelay<kMaxEchoDelaySamp>;
-
-  echo_delay_[0] = EchoDelayPtr(SDRAM::allocate<ED>());
-  echo_delay_[1] = EchoDelayPtr(SDRAM::allocate<ED>());
   verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
 
   fb_delayline_[0] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
@@ -37,11 +33,6 @@ void Engine::init(const float sample_rate)
     strings_[i].SetDamping(0.4f);
 
     fb_delayline_[i]->Init();
-
-    echo_delay_[i]->Init(sample_rate);
-    echo_delay_[i]->SetDelayTime(5.0f, true);
-    echo_delay_[i]->SetFeedback(0.5f);
-    echo_delay_[i]->SetLagTime(0.5f);
 
     overdrive_[i].Init();
     overdrive_[i].SetDrive(0.4);
@@ -143,22 +134,7 @@ void Engine::_apply_hpf()
   fb_hpf_.SetCutoffStereo(hz + half_shift, hz - half_shift);
 }
 
-void Engine::set_echo_send_norm(const float norm) 
-{
-  echo_send_ = norm;
-}
-void Engine::set_echo_speed_norm(const float norm) 
-{
-  echo_delay_[0]->SetDelayTime(norm);
-  echo_delay_[1]->SetDelayTime(norm);
-}
-void Engine::set_echo_fb_norm(const float norm) 
-{
-  echo_delay_[0]->SetFeedback(norm);
-  echo_delay_[1]->SetFeedback(norm);
-}
-
-void Engine::set_reverb_send_norm(const float norm) 
+void Engine::set_reverb_send_norm(const float norm)
 {
   verb_mix_ = fclamp(norm, 0.0f, 1.0f);
 }
@@ -187,7 +163,7 @@ void Engine::process(float in, float &outL, float &outR)
 
   // --- Process Samples ---
 
-  float inL, inR, sampL, sampR, echoL, echoR, verbL, verbR;
+  float inL, inR, sampL, sampR, verbL, verbR;
   const float noise_samp = noise_.Process();
 
   // ---> Feedback Loop
@@ -228,13 +204,6 @@ void Engine::process(float in, float &outL, float &outR)
   // Write back into delay with attenuation
   fb_delayline_[0]->Write(sampL * fb_gain_ * on_mult);
   fb_delayline_[1]->Write(sampR * fb_gain_ * on_mult);
-
-  // ---> Echo Delay
-
-  echoL = echo_delay_[0]->Process(sampL * echo_send_);
-  echoR = echo_delay_[1]->Process(sampR * echo_send_);
-  sampL = 0.5f * (sampL + echoL);
-  sampR = 0.5f * (sampR + echoR);
 
   // ---> Output
   

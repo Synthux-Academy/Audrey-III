@@ -4,6 +4,7 @@
 #include <daisysp.h>
 
 #include "infrasonic.utils.h"
+#include "hw/sdram_alloc.h"
 
 using namespace synthux::audrey;
 using namespace daisysp;
@@ -18,6 +19,15 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
         // Alternate which channel reads the shorter (offset) delay tap so the
         // stacked voices spread across the stereo field.
         _engines[i].set_stereo_bias((i % 2) == 1);
+    }
+
+    // Stereo echo on the mixed output, allocated in SDRAM.
+    for (auto& echo : _echo_delay) {
+        echo = EchoDelayPtr(infrasonic::SDRAM::allocate<EchoDelay>());
+        echo->Init(sample_rate);
+        echo->SetDelayTime(5.0f, true);
+        echo->SetFeedback(0.5f);
+        echo->SetLagTime(0.5f);
     }
 
     // Route the voice-stealing Driver onto the engines. Each voice index owns
@@ -89,6 +99,13 @@ void Core::process(const float* const* in, float** out, size_t size)
             mix_r += er * gain;
         }
 
+        // ---> Echo delay on the mixed signal (end of the chain).
+        // EchoDelay is full-wet; blend it 50/50 with the dry mix.
+        const float echo_l = _echo_delay[0]->Process(mix_l * _echo_send);
+        const float echo_r = _echo_delay[1]->Process(mix_r * _echo_send);
+        mix_l = 0.5f * (mix_l + echo_l);
+        mix_r = 0.5f * (mix_r + echo_r);
+
         // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
         // the attack, slowly restored over the decay.
         const float pump_gain = 1.f - _pump_amnt * _pump_env.Process(false);
@@ -154,17 +171,16 @@ void Core::set_reverb_decay_norm(const float norm)
 }
 void Core::set_echo_fb_norm(const float norm)
 {
-    for (auto& engine : _engines) engine.set_echo_fb_norm(norm);
+    for (auto& echo : _echo_delay) echo->SetFeedback(norm);
 }
 void Core::set_echo_send_norm(const float norm)
 {
-    auto exp_norm = norm * norm;
-    for (auto& engine : _engines) engine.set_echo_send_norm(exp_norm);
+    _echo_send = norm * norm;
 }
 void Core::set_echo_speed_norm(const float norm)
 {
     auto exp_norm = norm * norm;
-    for (auto& engine : _engines) engine.set_echo_speed_norm(exp_norm);
+    for (auto& echo : _echo_delay) echo->SetDelayTime(exp_norm);
 }
 void Core::set_input_level_norm(const float norm)
 {

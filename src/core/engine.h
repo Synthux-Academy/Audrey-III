@@ -3,7 +3,6 @@
 #include <memory>
 #include <daisysp.h>
 #include "biquad.h"
-#include "echo.h"
 #include "KarplusString.h"
 #include "nocopy.h"
 #include "smooth.h"
@@ -41,10 +40,6 @@ class Engine {
         // Hz: shifts the LPF/HPF cutoffs apart between L and R (L up, R down)
         void set_filter_stereo_shift_hz(const float hz);
 
-        void set_echo_speed_norm(const float);
-        void set_echo_fb_norm(const float);
-        void set_echo_send_norm(const float);
-
         void set_reverb_send_norm(const float);
         void set_reverb_decay_norm(const float);
 
@@ -61,12 +56,9 @@ class Engine {
 
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
-        // long enough for 5s at 48kHz
-        static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
 
         float sample_rate_;
         float fb_gain_      = 0.f;
-        float echo_send_    = 0.f;
         float verb_mix_     = 0.f;
         float output_level_ = .5f;
         float input_level_  = 0.f;
@@ -101,9 +93,6 @@ class Engine {
 
         using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
         VerbPtr verb_;
-
-        using EchoDelayPtr = std::unique_ptr<EchoDelay<kMaxEchoDelaySamp>>;
-        EchoDelayPtr echo_delay_[2];
 
         // Allocated in SDRAM - two of these per Engine is too much for SRAM
         using FbDelayLine = daisysp::DelayLine<float, kMaxFeedbackDelaySamp>;
