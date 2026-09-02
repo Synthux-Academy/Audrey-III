@@ -2,29 +2,23 @@
 #include "daisy_seed.h"
 #include "expose.h"
 
-using namespace synthux::audrey;
+using namespace synthux;
 using namespace daisy;
 
 Tempo::Tempo():
 _prev_time  { 0 },
 _bpm        { 120.f },
 _pointer    { 0 },
-_full       { false },
-_tap        { false }
+_full       { false }
 {};
 
-void Tempo::process() {
-    if (!_tap) return;
-    _tap = false;
-
+void Tempo::tap() 
+{
     auto time = System::GetNow();
     if (_prev_time != 0) {
         auto diff = time - _prev_time;
-        if (diff < 239) { //~251BPM
-            return;
-        }
-
-        if (diff > 3160) { //~19BPM
+        if ((diff > 60000.f / kMin)) {
+            _avg = 0;
             _pointer = 0;
             _full = false;
             _prev_time = time;
@@ -43,8 +37,8 @@ void Tempo::process() {
             for (uint8_t i = 0; i < size; i++) {
                 summ += _times[i];
             }
-            auto avg = static_cast<float>(summ) / static_cast<float>(size);
-            _bpm = 60000.f / (avg);
+            _avg = static_cast<float>(summ) / static_cast<float>(size);
+            _bpm = std::clamp(60000.f / _avg, kMin, kMax);
         }
     }
     _prev_time = time;

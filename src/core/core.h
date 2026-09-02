@@ -11,7 +11,7 @@
 #include "synclock.h"
 #include "tempo.h"
 #include "divider.h"
-#include "driver.h"
+#include "dispatcher.h"
 #include "echo.h"
 
 #include "engine.h"
@@ -53,7 +53,6 @@ public:
   void set_echo_speed_norm(const float norm);
   void set_input_level_norm(const float norm);
   void set_output_level_norm(const float norm);
-  void set_engine2_amount_norm(const float norm);
   void set_pump_amnt_norm(const float norm);
 
   // Polyphonic note control. The voice-stealing Driver owns the mapping of
@@ -90,10 +89,7 @@ private:
   // Applied inversed: gain = 1 - _pump_amnt * env.
   static constexpr float kPumpAttackTime = 0.015f;
 
-  // Voice 0 is the primary engine (always at unity in the mix); the rest are
-  // secondary and blended in via _engine2_gain.
   std::array<infrasonic::FeedbackSynth::Engine, kVoiceCount> _engines;
-  float                             _engine2_gain = 1.0f;
 
   // Stereo tape echo on the summed mix (end of the chain). Was previously a
   // per-engine effect; now a single instance processes the mixed output.
@@ -108,11 +104,10 @@ private:
   daisysp::Adsr _pump_env;
   float         _pump_amnt = 0.f;
 
-  synthux::Driver<kVoiceCount>      _driver;
-
-  bleeptools::SynClock  _clock;
-  synthux::Divider      _divider;
-  Tempo                 _tempo;
+  bleeptools::SynClock    _clock;
+  Tempo                   _tempo;
+  Divider                 _divider;
+  Dispatcher<kVoiceCount> _driver;
 };
 };
 };

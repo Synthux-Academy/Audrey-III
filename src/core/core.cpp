@@ -19,6 +19,7 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
         // Alternate which channel reads the shorter (offset) delay tap so the
         // stacked voices spread across the stereo field.
         _engines[i].set_stereo_bias((i % 2) == 1);
+        _engines[i].set_filter_stereo_shift_hz(kMaxFilterStereoShiftHz);
     }
 
     // Stereo echo on the mixed output, allocated in SDRAM.
@@ -66,7 +67,6 @@ void Core::toggle_external_sync()
 void Core::tick(const bool external_tick) 
 { 
     _clock.Tick(external_tick);
-    _tempo.process();
     _clock.SetTempo(_tempo.bpm());
 }
 void Core::_on_clock_tick(const bool external_tick)
@@ -94,9 +94,8 @@ void Core::process(const float* const* in, float** out, size_t size)
             float el = 0.f, er = 0.f;
             _engines[e].process(in_a[1], el, er);
             // Voice 0 sits at unity; the secondary voices fold in via the gain.
-            const float gain = (e == 0) ? 1.0f : _engine2_gain;
-            mix_l += el * gain;
-            mix_r += er * gain;
+            mix_l += el;
+            mix_r += er;
         }
 
         // ---> Echo delay on the mixed signal (end of the chain).
@@ -191,16 +190,6 @@ void Core::set_output_level_norm(const float norm)
 {
     auto exp_norm = norm * norm;
     for (auto& engine : _engines) engine.set_output_level_norm(exp_norm);
-}
-void Core::set_engine2_amount_norm(const float norm)
-{
-    auto exp_norm = norm * norm;
-    _engine2_gain = exp_norm;
-
-    // Past the halfway point, start splitting the LP/HP cutoffs apart for L/R,
-    // growing linearly up to kMaxFilterStereoShiftHz. Same shift on every engine.
-    auto shift_hz = fmaxf(0.f, (exp_norm - 0.5f) * 2.f) * kMaxFilterStereoShiftHz;
-    for (auto& engine : _engines) engine.set_filter_stereo_shift_hz(shift_hz);
 }
 void Core::set_pump_amnt_norm(const float norm)
 {

@@ -6,9 +6,9 @@
 namespace synthux {
 
 template<uint8_t max_vox_count>
-class Driver {
+class Dispatcher {
 public:
-  Driver():
+  Dispatcher():
     _note_on_count  { 0 },
     _vox_count      { max_vox_count } {
     for (uint8_t i = 0; i < _vox_count; i++) {
@@ -81,7 +81,7 @@ public:
   }
 
 private:
-  NOCOPY(Driver)
+  NOCOPY(Dispatcher)
 
   struct Voice {
     uint8_t index;
