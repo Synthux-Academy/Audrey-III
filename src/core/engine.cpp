@@ -10,7 +10,7 @@ using namespace daisysp;
 
 void Engine::init(const float sample_rate)
 {
-  verb_ = VerbPtr(SDRAM::allocate<ReverbSc>());
+  verb_ = VerbPtr(SDRAM::allocate<infrasonic::ReverbSc>());
 
   fb_delayline_[0] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
   fb_delayline_[1] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());

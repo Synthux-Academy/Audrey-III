@@ -3,6 +3,7 @@
 #include <memory>
 #include <daisysp.h>
 #include "biquad.h"
+#include "reverbsc.h"
 #include "KarplusString.h"
 #include "nocopy.h"
 #include "smooth.h"
@@ -91,7 +92,7 @@ class Engine {
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;
 
-        using VerbPtr = std::unique_ptr<daisysp::ReverbSc>;
+        using VerbPtr = std::unique_ptr<infrasonic::ReverbSc>;
         VerbPtr verb_;
 
         // Allocated in SDRAM - two of these per Engine is too much for SRAM
