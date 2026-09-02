@@ -32,7 +32,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _values[H::CTRL_DLY_SEND].init(sr, std::bind(&Core::set_echo_send_norm, &_core, _1));
     _values[H::CTRL_DLY_SPEED].init(sr, std::bind(&Core::set_echo_speed_norm, &_core, _1), .1f);
     _values[H::CTRL_ANIMATE].init(sr, std::bind(&Core::set_engine2_amount_norm, &_core, _1));
-    // CTRL_PUMP (engine 2 frequency shift) is intentionally left unbound.
+    _values[H::CTRL_PUMP].init(sr, std::bind(&Core::set_pump_amnt_norm, &_core, _1));
     _values[H::CTRL_INPUT].init(sr, std::bind(&Core::set_input_level_norm, &_core, _1));
     _values[H::CTRL_OUTPUT].init(sr, std::bind(&Core::set_output_level_norm, &_core, _1));
 

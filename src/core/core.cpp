@@ -51,12 +51,16 @@ void Core::tick(const bool external_tick)
     _tempo.process();
     _clock.SetTempo(_tempo.bpm());
 }
-void Core::_on_clock_tick(const bool external_tick) 
-{ 
-    //  Adjust Engine set_pump_decay_sec to fit 1/4th
+void Core::_on_clock_tick(const bool external_tick)
+{
+    // Stretch the pump decay so one duck spans a 1/4 note at the current tempo.
+    const float quarter_sec = 60.0f / _clock.Tempo();
+    _engine.set_pump_decay_sec(quarter_sec);
+    _engine2.set_pump_decay_sec(quarter_sec);
 
     if (_divider.tick()) {
-        // pump() on both engines
+        _engine.pump();
+        _engine2.pump();
     }
 };
 
@@ -179,6 +183,12 @@ void Core::set_engine2_amount_norm(const float norm)
     auto shift_hz = fmaxf(0.f, (exp_norm - 0.5f) * 2.f) * kMaxFilterStereoShiftHz;
     _engine.set_filter_stereo_shift_hz(shift_hz);
     _engine2.set_filter_stereo_shift_hz(shift_hz);
+}
+void Core::set_pump_amnt_norm(const float norm)
+{
+    auto exp_norm = norm * norm;
+    _engine.set_pump_amnt_norm(exp_norm);
+    _engine2.set_pump_amnt_norm(exp_norm);
 }
 void Core::note_on(const uint8_t note)
 {

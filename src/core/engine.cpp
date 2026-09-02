@@ -26,6 +26,13 @@ void Engine::init(const float sample_rate)
   // is stretched up to 1.5s via set_on_decay_norm.
   _on_smoother.init(sample_rate, kOnAttackTime, 0.010f);
 
+  // "Pump" ducking envelope: fixed fast attack, one-shot decay to zero. The
+  // decay time is set per musical tick from Core via set_pump_decay_sec.
+  pump_env_.Init(sample_rate);
+  pump_env_.SetAttackTime(kPumpAttackTime);
+  pump_env_.SetSustainLevel(0.f);
+  pump_env_.SetDecayTime(0.3f);
+
   noise_.Init();
   noise_.SetAmp(dbfs2lin(-90.0f));
 
@@ -179,17 +186,17 @@ void Engine::set_input_level_norm(const float norm)
 
 void Engine::set_pump_amnt_norm(const float norm)
 {
-
+  pump_amnt_ = fclamp(norm, 0.f, 1.f);
 }
 
-void set_pump_decay_sec(const float sec)
+void Engine::set_pump_decay_sec(const float sec)
 {
-
+  pump_env_.SetDecayTime(sec);
 }
 
 void Engine::pump()
 {
-  
+  pump_env_.Retrigger(false);
 }
 
 void Engine::process(float in, float &outL, float &outR) 
@@ -199,6 +206,10 @@ void Engine::process(float in, float &outL, float &outR)
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
 
   const float on_mult = _on_smoother.process(_on_mult);
+
+  // Inversed pump envelope: full gain at rest, ducked toward (1 - pump_amnt_)
+  // on the attack, slowly restored over the decay.
+  const float pump_gain = 1.f - pump_amnt_ * pump_env_.Process(false);
 
   // --- Process Samples ---
 
@@ -232,11 +243,6 @@ void Engine::process(float in, float &outL, float &outR)
   fb_hpf_.ProcessStereo(sampL, sampR);
 
   // ---> Feedback reverb
-  // auto verbInL = sampL * verb_mix_;
-  // auto verbInR = sampR * verb_mix_;
-  // verb_->Process(verbInL, verbInR, &verbL, &verbR);
-  // sampL = (sampL + verbL) * .7072f;
-  // sampR = (sampR + verbR) * .7072f;
 
   verb_->Process(sampL, sampR, &verbL, &verbR);
   sampL -= (sampL - verbL) * verb_mix_;
@@ -253,11 +259,11 @@ void Engine::process(float in, float &outL, float &outR)
 
   echoL = echo_delay_[0]->Process(sampL * echo_send_);
   echoR = echo_delay_[1]->Process(sampR * echo_send_);
-
   sampL = 0.5f * (sampL + echoL);
   sampR = 0.5f * (sampR + echoR);
 
   // ---> Output
-  outL = sampL * output_level_;
-  outR = sampR * output_level_;
+  
+  outL = sampL * output_level_ * pump_gain;
+  outR = sampR * output_level_ * pump_gain;
 }
