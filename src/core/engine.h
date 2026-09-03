@@ -33,13 +33,10 @@ class Engine {
         void set_frequency_norm(const float);
         void set_feedback_norm(const float);
         void set_body_norm(const float norm);
-        void set_freq_shift_norm(const float norm);
         void set_stereo_bias(const bool bias);
 
         void set_lpf_norm(const float);
         void set_hpf_norm(const float);
-        // Hz: shifts the LPF/HPF cutoffs apart between L and R (L up, R down)
-        void set_filter_stereo_shift_hz(const float hz);
 
         void set_reverb_send_norm(const float);
         void set_reverb_decay_norm(const float);
@@ -71,13 +68,11 @@ class Engine {
         float freq_norm_;
         float pitch_;
         float base_freq_hz_     = 0.f;
-        float freq_shift_mult_  = 1.f;
 
         bool  stereo_bias_      = false;
 
         float lpf_norm_         = 1.f;
         float hpf_norm_         = 0.f;
-        float filter_shift_hz_  = 0.f;
 
         // Target of the on/off gate; smoothed per-sample by _on_smoother with a
         // fast (~10ms) attack and a knob-controlled decay.

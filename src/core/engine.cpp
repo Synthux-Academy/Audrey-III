@@ -72,21 +72,13 @@ void Engine::set_frequency_norm(const float norm)
   freq_norm_ = norm;
   _apply_frequency();
 }
-void Engine::set_freq_shift_norm(const float norm)
-{
-  // norm in [0, 1] maps to a shift of 0..1 octave
-  freq_shift_mult_ = powf(2.0f, norm);
-  _apply_frequency();
-}
 
 void Engine::_apply_frequency()
 {
   auto nn = std::clamp(pitch_ + fmap(freq_norm_, -12.0f, 12.0f), 16.f, 72.f);
   base_freq_hz_ = mtof(nn);
-
-  auto freq = base_freq_hz_ * freq_shift_mult_;
-  strings_[0].SetFreq(freq);
-  strings_[1].SetFreq(freq);
+  strings_[0].SetFreq(base_freq_hz_);
+  strings_[1].SetFreq(base_freq_hz_);
 }
 void Engine::set_stereo_bias(const bool bias)
 {
@@ -115,23 +107,15 @@ void Engine::set_hpf_norm(const float norm)
   hpf_norm_ = norm;
   _apply_hpf();
 }
-void Engine::set_filter_stereo_shift_hz(const float hz)
-{
-  filter_shift_hz_ = hz;
-  _apply_lpf();
-  _apply_hpf();
-}
 void Engine::_apply_lpf()
 {
   auto hz = fmap(lpf_norm_, 100.0f, 18000.0f, Mapping::LOG);
-  auto half_shift = filter_shift_hz_ * 0.5f;
-  fb_lpf_.SetCutoffStereo(hz + half_shift, hz - half_shift);
+  fb_lpf_.SetCutoffStereo(hz, hz);
 }
 void Engine::_apply_hpf()
 {
   auto hz = fmap(hpf_norm_, 10.0f, 4000.0f, Mapping::LOG);
-  auto half_shift = filter_shift_hz_ * 0.5f;
-  fb_hpf_.SetCutoffStereo(hz + half_shift, hz - half_shift);
+  fb_hpf_.SetCutoffStereo(hz, hz);
 }
 
 void Engine::set_reverb_send_norm(const float norm)

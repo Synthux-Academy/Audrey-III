@@ -16,10 +16,7 @@ _divider { Divider(kPPQN, Every::_4th) }
 void Core::init(const float sample_rate, const float callback_buffer_size) {
     for (size_t i = 0; i < kVoiceCount; i++) {
         _engines[i].init(sample_rate);
-        // Alternate which channel reads the shorter (offset) delay tap so the
-        // stacked voices spread across the stereo field.
-        _engines[i].set_stereo_bias((i % 2) == 1);
-        _engines[i].set_filter_stereo_shift_hz(kMaxFilterStereoShiftHz);
+        _engines[i].set_stereo_bias(i % 2);
     }
 
     // Stereo echo on the mixed output, allocated in SDRAM.
