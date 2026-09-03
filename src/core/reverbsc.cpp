@@ -49,8 +49,44 @@ static int DelayLineMaxSamples(float sr, float i_pitch_mod, int n);
 static const float kOutputGain = 0.35;
 static const float kJpScale    = 0.25;
 
+/* Lookup table replacing cosf() in the damping filter coefficient calc
+   below; that calc only runs when lpfreq_ changes, but avoiding cosf keeps
+   the cost bounded and predictable. */
+#define REVSC_COS_TABLE_SIZE 1024
+static float kCosTable[REVSC_COS_TABLE_SIZE];
+static bool  kCosTableInit = false;
+
+static void InitCosTable()
+{
+    if(kCosTableInit)
+        return;
+    for(int i = 0; i < REVSC_COS_TABLE_SIZE; i++)
+    {
+        kCosTable[i]
+            = cosf((2.0f * (float)M_PI * (float)i) / (float)REVSC_COS_TABLE_SIZE);
+    }
+    kCosTableInit = true;
+}
+
+static float LookupCos(float x)
+{
+    const float two_pi = 2.0f * (float)M_PI;
+    x                  = fmodf(x, two_pi);
+    if(x < 0.0f)
+        x += two_pi;
+
+    float findex = x * ((float)REVSC_COS_TABLE_SIZE / two_pi);
+    int   idx0   = (int)findex;
+    float frac   = findex - (float)idx0;
+    int   idx1   = (idx0 + 1) & (REVSC_COS_TABLE_SIZE - 1);
+    idx0 &= (REVSC_COS_TABLE_SIZE - 1);
+
+    return kCosTable[idx0] + frac * (kCosTable[idx1] - kCosTable[idx0]);
+}
+
 int ReverbSc::Init(float sr)
 {
+    InitCosTable();
     i_sample_rate_ = sr;
     sample_rate_   = sr;
     feedback_      = 0.97;
@@ -163,7 +199,7 @@ int ReverbSc::Process(const float &in1,
     {
         prv_lpfreq_ = lpfreq_;
         damp_fact
-            = 2.0f - cosf(prv_lpfreq_ * (2.0f * (float)M_PI) / sample_rate_);
+            = 2.0f - LookupCos(prv_lpfreq_ * (2.0f * (float)M_PI) / sample_rate_);
         damp_fact = damp_fact_
             = damp_fact - sqrtf(damp_fact * damp_fact - 1.0f);
     }

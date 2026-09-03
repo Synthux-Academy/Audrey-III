@@ -106,7 +106,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 
         // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
         // the attack, slowly restored over the decay.
-        const float pump_gain = 1.f - _pump_amnt * _pump_env.Process(false);
+        const auto pump_gain = 1.f - _pump_amnt * _pump_env.Process(false);
 
         out[0][i] = SoftLimit(mix_l) * kMixGain * pump_gain * _out_level_norm;
         out[1][i] = SoftLimit(mix_r) * kMixGain * pump_gain * _out_level_norm;

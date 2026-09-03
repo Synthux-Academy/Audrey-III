@@ -86,8 +86,6 @@ void CoreUI::_process_ui_queue()
             auto id = event.asPotMoved.id;
             switch (id) {
                 case Hardware::CTRL_VERB_DECAY: {
-                    // Seed both pickups from the knob's first reported position
-                    // so the primary (reverb decay) param tracks immediately.
                     if (!_shared_decay_seeded) {
                         _verb_decay.set(val);
                         _on_decay.set(val);
