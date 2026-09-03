@@ -82,6 +82,9 @@ private:
     void _on_pad_touch(const uint16_t);
     void _on_pad_release(const uint16_t);
 
+    void _trigger_note(const uint8_t);
+    void _release_note(const uint8_t);
+
     void _draw_leds();
     void _draw_loading_leds(const float t);
     void _draw_pitch_ring( const uint32_t color, float t);

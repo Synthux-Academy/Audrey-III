@@ -72,10 +72,6 @@ void CoreUI::_draw_leds()
     auto core_color = lerp3_color(kEmberWhite, kEmberOrange, kEmberRed, feedback);
     auto edge_color  = lerp3_color(kEmberWhite, kEmberYellow, kEmberOrange, feedback);
 
-    FP3(core_color.Red8())
-    FP4(core_color.Green8())
-    FP5(core_color.Blue8())
-
     // Squared so a lightly-engaged filter barely tints the fire colors at all -
     // only a filter that's substantially engaged pulls the cluster toward
     // velvet/green. A linear blend here made even a modest cut muddy the fire

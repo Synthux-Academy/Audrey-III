@@ -108,8 +108,8 @@ void Core::process(const float* const* in, float** out, size_t size)
         // the attack, slowly restored over the decay.
         const float pump_gain = 1.f - _pump_amnt * _pump_env.Process(false);
 
-        out[0][i] = SoftLimit(mix_l * kMixGain * pump_gain);
-        out[1][i] = SoftLimit(mix_r * kMixGain * pump_gain);
+        out[0][i] = SoftLimit(mix_l) * kMixGain * pump_gain * _out_level_norm;
+        out[1][i] = SoftLimit(mix_r) * kMixGain * pump_gain * _out_level_norm;
     }
 };
 
@@ -186,8 +186,7 @@ void Core::set_input_level_norm(const float norm)
 }
 void Core::set_output_level_norm(const float norm)
 {
-    auto exp_norm = norm * norm;
-    for (auto& engine : _engines) engine.set_output_level_norm(exp_norm);
+    _out_level_norm = norm * norm;
 }
 void Core::set_pump_amnt_norm(const float norm)
 {

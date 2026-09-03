@@ -106,6 +106,8 @@ private:
   Tempo                   _tempo;
   Divider                 _divider;
   Dispatcher<kVoiceCount> _driver;
+
+  float _out_level_norm = 1.f;
 };
 };
 };

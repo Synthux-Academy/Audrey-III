@@ -130,7 +130,7 @@ void AppImpl::Loop()
         _ui.process_loop_rate();
         
         #if DEBUG
-        if(_log_timer.HasPassedMs(250))
+        if(_log_timer.HasPassedMs(100))
         {
             logDebugInfo();
             _log_timer.Restart();
