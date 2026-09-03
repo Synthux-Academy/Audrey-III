@@ -177,7 +177,7 @@ void Core::set_echo_send_norm(const float norm)
 }
 void Core::set_echo_speed_norm(const float norm)
 {
-    auto exp_norm = norm * norm;
+    auto exp_norm = infrasonic::map(norm * norm, 0.f, 1.f, .05f, 5.f);
     for (auto& echo : _echo_delay) echo->SetDelayTime(exp_norm);
 }
 void Core::set_input_level_norm(const float norm)
