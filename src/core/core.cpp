@@ -10,7 +10,8 @@ using namespace synthux::audrey;
 using namespace daisysp;
 
 Core::Core():
-_divider { Divider(kPPQN, Every::_4th) }
+_divider { Divider(kPPQN, Every::_4th) },
+_diverse_timbre { true }
 {};
 
 void Core::init(const float sample_rate, const float callback_buffer_size) {
@@ -55,27 +56,6 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _clock.SetOnTick(on_clock);
     _clock.Run();
 };
-
-void Core::toggle_external_sync() 
-{ 
-    _clock.SetExternalClock(!_clock.ExternalClock());
-}
-
-void Core::tick(const bool external_tick) 
-{ 
-    _clock.Tick(external_tick);
-    _clock.SetTempo(_tempo.bpm());
-}
-void Core::_on_clock_tick(const bool external_tick)
-{
-    // Stretch the pump decay so one duck spans a 1/4 note at the current tempo.
-    const float quarter_sec = 60.0f / _clock.Tempo();
-    _pump_env.SetDecayTime(quarter_sec);
-
-    if (_divider.tick()) {
-        _pump_env.Retrigger(false);
-    }
-};
 void Core::process(const float* const* in, float** out, size_t size)
 {
     float in_a[2] = { 0, 0 };
@@ -110,11 +90,25 @@ void Core::process(const float* const* in, float** out, size_t size)
     }
 };
 
-float Core::_wrap01(const float v)
-{
-    auto w = v - floorf(v);
-    return w;
+void Core::toggle_external_sync() 
+{ 
+    _clock.SetExternalClock(!_clock.ExternalClock());
 }
+void Core::tick(const bool external_tick) 
+{ 
+    _clock.Tick(external_tick);
+    _clock.SetTempo(_tempo.bpm());
+}
+void Core::_on_clock_tick(const bool external_tick)
+{
+    // Stretch the pump decay so one duck spans a 1/4 note at the current tempo.
+    const float quarter_sec = 60.0f / _clock.Tempo();
+    _pump_env.SetDecayTime(quarter_sec);
+
+    if (_divider.tick()) {
+        _pump_env.Retrigger(false);
+    }
+};
 
 void Core::set_on(const bool on)
 {
@@ -129,25 +123,57 @@ void Core::set_pitch_key(const float key)
 {
     for (auto& engine : _engines) engine.set_pitch_key(key);
 }
-
 void Core::set_frequency_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_frequency_norm(norm);
 }
+
+static float wrap01(const float v)
+{
+    auto w = v - floorf(v);
+    return w;
+}
 void Core::set_body_norm(const float norm)
 {
-    auto exp_norm = norm * norm;
-    _engines[0].set_body_norm(exp_norm);
-    // Each secondary voice is offset a further kBodyShift up the wrapped range.
-    for (size_t i = 1; i < kVoiceCount; i++)
-        _engines[i].set_body_norm(_wrap01(exp_norm + kBodyShift * i));
+    _body_norm = norm * norm;
+    _apply_body();
+}
+void Core::_apply_body()
+{
+    if (_diverse_timbre) {
+        _engines[0].set_body_norm(_body_norm);
+        for (size_t i = 1; i < kVoiceCount; i++) {
+            _engines[i].set_body_norm(wrap01(_body_norm + kBodyShift * i));
+        }
+    }
+    else {
+        for (auto& e: _engines) e.set_body_norm(_body_norm);
+    }
 }
 void Core::set_feedback_norm(const float norm)
 {
-    // Each secondary voice pulls a further kFeedbackShift below the primary.
-    for (size_t i = 0; i < kVoiceCount; i++)
-        _engines[i].set_feedback_norm(std::max(norm - kFeedbackShift * i, 0.f));
+    _fb_norm = norm;
+    _apply_feedback();
 }
+void Core::_apply_feedback()
+{
+    if (_diverse_timbre) {
+        // Each secondary voice pulls a further kFeedbackShift below the primary.
+        for (size_t i = 0; i < kVoiceCount; i++)
+            _engines[i].set_feedback_norm(std::max(_fb_norm - kFeedbackShift * i, 0.f));
+    }
+    else {
+        for (auto& e: _engines) e.set_feedback_norm(_fb_norm);
+    }
+    
+}
+void Core::set_diverse_timbre(const bool diverse)
+{
+    _diverse_timbre = diverse;
+    _apply_body();
+    _apply_feedback();
+}
+
 void Core::set_hpf_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_hpf_norm(norm);
@@ -156,6 +182,7 @@ void Core::set_lpf_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_lpf_norm(norm);
 }
+
 void Core::set_reverb_send_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_reverb_send_norm(norm);
@@ -164,6 +191,7 @@ void Core::set_reverb_decay_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_reverb_decay_norm(norm);
 }
+
 void Core::set_echo_fb_norm(const float norm)
 {
     for (auto& echo : _echo_delay) echo->SetFeedback(norm);
@@ -177,6 +205,7 @@ void Core::set_echo_speed_norm(const float norm)
     auto exp_norm = infrasonic::map(norm * norm, 0.f, 1.f, .05f, 5.f);
     for (auto& echo : _echo_delay) echo->SetDelayTime(exp_norm);
 }
+
 void Core::set_input_level_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_input_level_norm(norm);
@@ -189,6 +218,7 @@ void Core::set_pump_amnt_norm(const float norm)
 {
     _pump_amnt = fclamp(norm * norm, 0.f, 1.f);
 }
+
 void Core::note_on(const uint8_t note)
 {
     _driver.NoteOn(note);
@@ -201,6 +231,7 @@ void Core::all_notes_off()
 {
     _driver.AllOff();
 }
+
 infrasonic::FeedbackSynth::Engine& Core::_voice(const uint8_t index)
 {
     return _engines[index];

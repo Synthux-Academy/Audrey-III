@@ -96,7 +96,6 @@ void Engine::set_body_norm(const float norm)
       DSY_CLAMP(delay_s * sample_rate_, 1.0f,
                 static_cast<float>(kMaxFeedbackDelaySamp - 1));
 }
-
 void Engine::set_lpf_norm(const float norm)
 {
   lpf_norm_ = norm;
@@ -117,7 +116,6 @@ void Engine::_apply_hpf()
   auto hz = fmap(hpf_norm_, 10.0f, 4000.0f, Mapping::LOG);
   fb_hpf_.SetCutoffStereo(hz, hz);
 }
-
 void Engine::set_reverb_send_norm(const float norm)
 {
   verb_mix_ = fclamp(norm, 0.0f, 1.0f);
@@ -165,14 +163,14 @@ void Engine::process(float in, float &outL, float &outR)
   }
 
   // Process through KS resonator
-  sampL = strings_[0].Process(inL);
-  sampR = strings_[1].Process(inR);
+  sampL = strings_[0].Process(inL * on_mult);
+  sampR = strings_[1].Process(inR * on_mult);
 
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);
   sampR = overdrive_[1].Process(sampR);
 
-  // Filter in feedback loop
+// Filter in feedback loop
   fb_lpf_.ProcessStereo(sampL, sampR);
   fb_hpf_.ProcessStereo(sampL, sampR);
 
@@ -186,8 +184,8 @@ void Engine::process(float in, float &outL, float &outR)
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0]->Write(sampL * fb_gain_ * on_mult);
-  fb_delayline_[1]->Write(sampR * fb_gain_ * on_mult);
+  fb_delayline_[0]->Write(sampL * fb_gain_);
+  fb_delayline_[1]->Write(sampR * fb_gain_);
 
   // ---> Output
   

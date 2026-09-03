@@ -111,6 +111,7 @@ void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
         _drone_mode = !_drone_mode;
         _core.all_notes_off();
         _core.set_on(_drone_mode);
+        _core.set_diverse_timbre(_drone_mode);
         return;
     }
 
@@ -161,6 +162,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
         _drone_mode = !_drone_mode;
         _core.all_notes_off();
         _core.set_on(_drone_mode);
+        _core.set_diverse_timbre(_drone_mode);
         return;
     }
     _trigger_note(kScale[pad - 2]);

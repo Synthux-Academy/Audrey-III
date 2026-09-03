@@ -19,17 +19,13 @@
 namespace synthux {
 namespace audrey {
 
-enum class ModType: uint8_t {
-  Follow,
-  LFO
-};
-
 class Core {
 public:
   Core();
   ~Core() {};
   
   void init(const float sample_rate, const float buffer_size);
+  void process(const float* const* in, float** out, size_t size);
 
   float tempo() { return _clock.Tempo(); }
   void tap() { _tempo.tap(); }
@@ -42,15 +38,21 @@ public:
 
   void set_pitch_key(const float);
   void set_frequency_norm(const float norm);
+  
   void set_body_norm(const float norm);
   void set_feedback_norm(const float norm);
+  void set_diverse_timbre(const bool);
+  
   void set_hpf_norm(const float norm);
   void set_lpf_norm(const float norm);
+  
   void set_reverb_send_norm(const float norm);
   void set_reverb_decay_norm(const float norm);
+  
   void set_echo_fb_norm(const float norm);
   void set_echo_send_norm(const float norm);
   void set_echo_speed_norm(const float norm);
+  
   void set_input_level_norm(const float norm);
   void set_output_level_norm(const float norm);
   void set_pump_amnt_norm(const float norm);
@@ -59,16 +61,13 @@ public:
   void note_off(const uint8_t note);
   void all_notes_off();
 
-  void prepare();
-  void process(const float* const* in, float** out, size_t size);
-
 private:
   NOCOPY(Core)
 
   void _on_clock_tick(const bool external_tick);
-  void _toggle_clock();
 
-  static float _wrap01(const float v);
+  void _apply_feedback();
+  void _apply_body();
 
   // Maps a Driver voice index onto the matching engine.
   infrasonic::FeedbackSynth::Engine& _voice(const uint8_t index);
@@ -107,7 +106,11 @@ private:
   Divider                 _divider;
   Dispatcher<kVoiceCount> _driver;
 
+  float _fb_norm;
+  float _body_norm;
   float _out_level_norm = 1.f;
+
+  bool _diverse_timbre;
 };
 };
 };
