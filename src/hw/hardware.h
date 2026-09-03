@@ -78,6 +78,10 @@ class Hardware {
 
     bool GetSwPushState();
 
+    void ProcessPads();
+    void SetOnPadTouch(std::function<void(uint16_t)> on_touch) { _on_pad_touch = on_touch; };
+    void SetOnPadRelease(std::function<void(uint16_t)> on_release) { _on_pad_release = on_release; };
+
     uint32_t GetBootButtonHeldTime() const;
 
     // TODO: same as above, this is just quick code for testing - recommend
@@ -107,6 +111,9 @@ class Hardware {
 
   private:
     daisy::Mpr121I2C mpr121_;
+    uint16_t mpr121_state_;
+    std::function<void(uint16_t)> _on_pad_touch;
+    std::function<void(uint16_t)> _on_pad_release;
 
     daisy::AnalogControl controls_[kNumAnalogControls];
 

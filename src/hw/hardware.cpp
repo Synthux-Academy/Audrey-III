@@ -76,7 +76,7 @@ void Hardware::Init(float sr, size_t blocksize)
     mpr_cfg.transport_config.scl    = kI2CSclPin;
     mpr_cfg.transport_config.sda    = kI2CSdaPin;
     mpr_cfg.transport_config.speed  = I2CHandle::Config::Speed::I2C_400KHZ;
-    // mpr121_.Init(mpr_cfg);
+    mpr121_.Init(mpr_cfg);
 
     // --- Init ADCs ---
     // (normally I'd write loopable config structs for this but
@@ -211,4 +211,27 @@ bool Hardware::GetSwPushState()
 bool Hardware::GetClockInputState()
 {
     return !clock_in_.Read();
+}
+
+void Hardware::ProcessPads()
+{
+    if (!_on_pad_touch || !_on_pad_release) return;
+
+    uint16_t pad;
+    bool is_touched;
+    bool was_touched;
+    auto state = mpr121_.Touched();
+    for (uint16_t i = 0; i < 12; i++) {
+        pad = 1 << i;
+        is_touched = state & pad;
+        was_touched = mpr121_state_ & pad;
+
+        if (is_touched && !was_touched) {
+            _on_pad_touch(i);
+        }
+        else if (was_touched && !is_touched) {
+            _on_pad_release(i);
+        }
+    }
+    mpr121_state_ = state;
 }

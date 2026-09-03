@@ -1,6 +1,7 @@
 #include "core.ui.h"
 #include "Utility/dsp.h"
 #include "config.h"
+#include "expose.h"
 
 using namespace daisy;
 using namespace infrasonic;
@@ -39,7 +40,6 @@ void CoreUI::init(const float audio_cb_rate) {
 
     _pot_monitor.Init(_ui_queue, _hw, 500, 0.01f, 0.005f);
 
-    using namespace std::placeholders;
     _midi.set_on_note_on(std::bind(&CoreUI::_on_midi_note_on, this, _1, _2));
     _midi.set_on_note_off(std::bind(&CoreUI::_on_midi_note_off, this, _1));
     _midi.set_on_cc(std::bind(&CoreUI::_on_midi_cc, this, _1, _2));
@@ -47,12 +47,16 @@ void CoreUI::init(const float audio_cb_rate) {
     _midi.set_on_stop(std::bind(&CoreUI::_on_midi_stop, this));
     _midi.set_on_clock(std::bind(&CoreUI::_on_midi_clock, this));
 
+    _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
+    _hw.SetOnPadRelease(std::bind(&CoreUI::_on_pad_release, this, _1));
+
     _core.set_on(_drone_mode);
 };
 
 void CoreUI::process_loop_rate() 
 {
     _hw.ProcessDigitalControls();
+    _hw.ProcessPads();
     _pot_monitor.Process();;
     _process_ui_queue();
     _midi.process();
@@ -157,5 +161,14 @@ void CoreUI::_process_switches()
     // Tripple switch
     // auto on_a = _hw.GetSwitchA();
     // auto on_b = _hw.GetSwitchB();
+    
+}
+
+void CoreUI::_on_pad_touch(const uint16_t pad)
+{
+    IP1(pad)
+}
+void CoreUI::_on_pad_release(const uint16_t pad)
+{
     
 }
