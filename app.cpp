@@ -105,16 +105,16 @@ void AppImpl::Init()
     #endif
 
     StartTickCallback(TickCallback, 250);
-    auto& audio = _hw.seed.audio_handle;
-    audio.SetSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
-    audio.SetBlockSize(16);
-    audio.Start(AudioCallback);
+    auto& seed = _hw.seed;
+    seed.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
+    seed.SetAudioBlockSize(64);
+    seed.StartAudio(AudioCallback);
 
     _settings.init(_hw);
     _settings.read();
 
     #ifdef METER
-    Meter::cpu().load.Init(sample_rate, block_size);
+    Meter::cpu().load.Init(seed.AudioSampleRate(), seed.AudioBlockSize());
     #endif
 }
 
