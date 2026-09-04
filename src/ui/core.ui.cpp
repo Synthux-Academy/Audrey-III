@@ -180,9 +180,26 @@ void CoreUI::_trigger_note(const uint8_t note)
     }
     else {
         _core.note_on(note);
+        _hw.SetGateOut(true);
     }
 }
 void CoreUI::_release_note(const uint8_t note)
 {
-    if (!_drone_mode) _core.note_off(note);
+    if (!_drone_mode) {
+        _core.note_off(note);
+        _hw.SetGateOut(false);
+    }
+}
+
+void CoreUI::gate_in(const bool high)
+{
+   if (_drone_mode) return;
+   static bool was_high = false;
+   if (high && !was_high) {
+        _core.note_on(30);
+   }
+   else if (was_high && !high) {
+    _core.note_off(30);
+   }
+   was_high = high;
 }

@@ -61,11 +61,11 @@ void Hardware::Init(float sr, size_t blocksize)
     gpio_cfg.pull = GPIO::Pull::NOPULL;
 
     gpio_cfg.pin = kClockInputPin;
-    clock_in_.Init(gpio_cfg);
+    gate_in_.Init(gpio_cfg);
 
     gpio_cfg.mode = GPIO::Mode::OUTPUT;
     gpio_cfg.pin  = kClockOutputPin;
-    clock_out_.Init(gpio_cfg);
+    gate_out_.Init(gpio_cfg);
 
     // --- MPR121 (I2C) ---
 
@@ -208,9 +208,9 @@ bool Hardware::GetSwPushState()
     return swPush_.Pressed();
 }
 
-bool Hardware::GetClockInputState()
+bool Hardware::GetGateInputState()
 {
-    return !clock_in_.Read();
+    return !gate_in_.Read();
 }
 
 void Hardware::ProcessPads()

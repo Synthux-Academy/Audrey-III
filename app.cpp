@@ -94,7 +94,7 @@ static void AudioCallback(AudioHandle::InputBuffer  in,
 void AppImpl::Init() 
 {
     auto sample_rate = 48000;
-    auto block_size = 16;
+    auto block_size = 128;
     _hw.Init(sample_rate, block_size);
     _core.init(sample_rate, block_size);
     _ui.init(sample_rate / block_size);
@@ -107,7 +107,7 @@ void AppImpl::Init()
     StartTickCallback(TickCallback, 250);
     auto& seed = _hw.seed;
     seed.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
-    seed.SetAudioBlockSize(64);
+    seed.SetAudioBlockSize(block_size);
     seed.StartAudio(AudioCallback);
 
     _settings.init(_hw);
@@ -168,8 +168,8 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
 
 void AppImpl::tick(const bool external) {
     _core.tick(external);
+    _ui.gate_in(_hw.GetGateInputState());
 }
-
 
 #if DEBUG
 void AppImpl::logDebugInfo()

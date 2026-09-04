@@ -45,6 +45,7 @@ public:
     void process_loop_rate();
     void process_audio_cb_rate();
 
+    void gate_in(const bool);
 
     void calibrate(const bool recalibrate);
 

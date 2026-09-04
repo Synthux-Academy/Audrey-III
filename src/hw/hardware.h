@@ -73,8 +73,8 @@ class Hardware {
         return GetAnalogControlValue((AnalogControlId)pot_id);
     }
 
-    bool GetClockInputState();
-    inline void SetClockOut(bool state) { clock_out_.Write(state); }
+    bool GetGateInputState();
+    inline void SetGateOut(bool state) { gate_out_.Write(state); }
 
     bool GetSwPushState();
 
@@ -123,8 +123,8 @@ class Hardware {
     daisy::Switch _switch_a;
     daisy::Switch _switch_b;
 
-    daisy::GPIO clock_in_;
-    daisy::GPIO clock_out_;
+    daisy::GPIO gate_in_;
+    daisy::GPIO gate_out_;
 
     Hardware(const Hardware& a)            = delete;
     Hardware& operator=(const Hardware& a) = delete;
