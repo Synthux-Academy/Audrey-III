@@ -13,7 +13,7 @@
 #include "divider.h"
 #include "dispatcher.h"
 #include "echo.h"
-
+#include "duck.h"
 #include "engine.h"
 
 namespace synthux {
@@ -98,13 +98,11 @@ private:
   EchoDelayPtr _echo_delay[2];
   float        _echo_send = 0.f;
 
-  daisysp::Adsr _pump_env;
-  float         _pump_amnt = 0.f;
-
   bleeptools::SynClock    _clock;
   Tempo                   _tempo;
   Divider                 _divider;
   Dispatcher<kVoiceCount> _driver;
+  Duck                    _duck;
 
   float _fb_norm;
   float _body_norm;

@@ -41,12 +41,7 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
         _voice(vox).set_on(false);
     });
 
-    // "Pump" ducking envelope on the mixed output: fixed fast attack, one-shot
-    // decay to zero. The decay time is set per musical tick in _on_clock_tick.
-    _pump_env.Init(sample_rate);
-    _pump_env.SetAttackTime(kPumpAttackTime);
-    _pump_env.SetSustainLevel(0.f);
-    _pump_env.SetDecayTime(0.3f);
+    _duck.init(sample_rate);
 
     _clock.Init(2000, kPPQN);
 
@@ -83,7 +78,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 
         // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
         // the attack, slowly restored over the decay.
-        const auto pump_gain = 1.f - _pump_amnt * _pump_env.Process(false);
+        const auto pump_gain = _duck.process();
 
         out[0][i] = SoftLimit(mix_l) * kMixGain * pump_gain * _out_level_norm;
         out[1][i] = SoftLimit(mix_r) * kMixGain * pump_gain * _out_level_norm;
@@ -103,11 +98,8 @@ void Core::_on_clock_tick(const bool external_tick)
 {
     // Stretch the pump decay so one duck spans a 1/4 note at the current tempo.
     const float quarter_sec = 60.0f / _clock.Tempo();
-    _pump_env.SetDecayTime(quarter_sec);
-
-    if (_divider.tick()) {
-        _pump_env.Retrigger(false);
-    }
+    _duck.set_time_sec(quarter_sec);
+    if (_divider.tick()) _duck.trigger();
 };
 
 void Core::set_on(const bool on)
@@ -216,7 +208,7 @@ void Core::set_output_level_norm(const float norm)
 }
 void Core::set_pump_amnt_norm(const float norm)
 {
-    _pump_amnt = fclamp(norm * norm, 0.f, 1.f);
+    _duck.set_amnt_norm(norm);
 }
 
 void Core::note_on(const uint8_t note)
