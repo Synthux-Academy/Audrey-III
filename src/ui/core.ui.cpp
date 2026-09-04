@@ -32,6 +32,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _values[H::CTRL_DLY_REPS].init(sr, std::bind(&Core::set_echo_fb_norm, &_core, _1));
     _values[H::CTRL_DLY_SEND].init(sr, std::bind(&Core::set_echo_send_norm, &_core, _1));
     _values[H::CTRL_DLY_SPEED].init(sr, std::bind(&Core::set_echo_speed_norm, &_core, _1), .1f);
+    _values[H::CTRL_FADER].init(sr, std::bind(&Core::set_decay_norm, &_core, _1));
     _values[H::CTRL_PUMP].init(sr, std::bind(&Core::set_pump_amnt_norm, &_core, _1));
     _values[H::CTRL_INPUT].init(sr, std::bind(&Core::set_input_level_norm, &_core, _1));
     _values[H::CTRL_OUTPUT].init(sr, std::bind(&Core::set_output_level_norm, &_core, _1));
@@ -58,7 +59,6 @@ void CoreUI::process_loop_rate()
     _hw.ProcessDigitalControls();
     _hw.ProcessPads();
     _pot_monitor.Process();;
-    _process_ui_queue();
     _midi.process();
     _process_switches();
 
@@ -74,33 +74,6 @@ void CoreUI::process_loop_rate()
 void CoreUI::process_audio_cb_rate()
 {
     for (auto& v: _values) v.process();
-}
-
-// Knobs /////////////////////////////////////////////////////
-void CoreUI::_process_ui_queue()
-{
-    while (!_ui_queue.IsQueueEmpty()) {
-        auto event = _ui_queue.GetAndRemoveNextEvent();
-        if (event.type == UiEventQueue::Event::EventType::potMoved) {
-            auto val = event.asPotMoved.newPosition;
-            auto id = event.asPotMoved.id;
-            switch (id) {
-                case Hardware::CTRL_VERB_DECAY: {
-                    if (!_shared_decay_seeded) {
-                        _verb_decay.set(val);
-                        _on_decay.set(val);
-                        _shared_decay_seeded = true;
-                    }
-                    _verb_decay.process(val, !_is_tap_pushed);
-                    _on_decay.process(val, _is_tap_pushed);
-                    _values[id].set(_verb_decay.value());
-                    _core.set_on_decay_norm(_on_decay.value());
-                    break;
-                }
-                default: _values[id].set(val);
-            }
-        }
-    }
 }
 
 // MIDI ////////////////////////////////////////////////////////

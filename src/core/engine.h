@@ -25,9 +25,8 @@ class Engine {
 
         void init(const float sample_rate);
 
-        void set_on(const bool);
-        // Fall time of the on/off gate ramp: norm 0..1 -> 10ms..1.5s (exp).
-        void set_on_decay_norm(const float);
+        void set_gate_open(const bool);
+        void set_decay_norm(const float);
 
         void set_pitch_key(const float);
         void set_frequency_norm(const float);

@@ -51,12 +51,12 @@ void Engine::init(const float sample_rate)
   fb_hpf_.SetCutoff(60.f);
 }
 
-void Engine::set_on(const bool on)
+void Engine::set_gate_open(const bool on)
 {
   _on_mult = on ? 1.f : 0.f;
 }
 
-void Engine::set_on_decay_norm(const float norm)
+void Engine::set_decay_norm(const float norm)
 {
   auto time_s = fmap(norm, 0.010f, 1.5f, daisysp::Mapping::EXP);
   _on_smoother.set_decay_time(time_s);

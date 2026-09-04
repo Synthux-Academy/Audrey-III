@@ -41,7 +41,7 @@ class Hardware {
         CTRL_DLY_SPEED,
         CTRL_DLY_SEND,
         CTRL_DLY_REPS,
-        CTRL_ANIMATE,
+        CTRL_FADER,
 
         CTRL_LAST
     };

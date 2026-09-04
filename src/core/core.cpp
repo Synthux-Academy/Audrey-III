@@ -35,10 +35,10 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     _driver.SetOnNoteOn([this](uint8_t vox, uint8_t note, bool /*steal*/) {
         auto& engine = _voice(vox);
         engine.set_pitch_key(static_cast<float>(note));
-        engine.set_on(true);
+        engine.set_gate_open(true);
     });
     _driver.SetOnNoteOff([this](uint8_t vox) {
-        _voice(vox).set_on(false);
+        _voice(vox).set_gate_open(false);
     });
 
     _duck.init(sample_rate);
@@ -104,11 +104,11 @@ void Core::_on_clock_tick(const bool external_tick)
 
 void Core::set_on(const bool on)
 {
-    for (auto& engine : _engines) engine.set_on(on);
+    for (auto& e : _engines) e.set_gate_open(on);
 }
-void Core::set_on_decay_norm(const float norm)
+void Core::set_decay_norm(const float norm)
 {
-    for (auto& engine : _engines) engine.set_on_decay_norm(norm);
+    for (auto& e : _engines) e.set_decay_norm(norm);
 }
 
 void Core::set_pitch_key(const float key)
@@ -181,7 +181,7 @@ void Core::set_reverb_send_norm(const float norm)
 }
 void Core::set_reverb_decay_norm(const float norm)
 {
-    for (auto& engine : _engines) engine.set_reverb_decay_norm(norm);
+    for (auto& e : _engines) e.set_reverb_decay_norm(norm);
 }
 
 void Core::set_echo_fb_norm(const float norm)
