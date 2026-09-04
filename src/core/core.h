@@ -72,7 +72,7 @@ private:
   // Maps a Driver voice index onto the matching engine.
   infrasonic::FeedbackSynth::Engine& _voice(const uint8_t index);
 
-  static constexpr uint8_t kVoiceCount = 2;
+  static constexpr uint8_t kVoiceCount = 3;
 
   // -3dB pair mix coefficient (1/sqrt(2))
   static constexpr float kMixGain      = 0.7072f;

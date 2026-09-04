@@ -1,8 +1,5 @@
 //
-//  duck.cpp
-//
-//  Created by Vladylslav Lytvynenko on 03.09.26.
-//
+
 
 #include "duck.h"
 #include <math.h>
