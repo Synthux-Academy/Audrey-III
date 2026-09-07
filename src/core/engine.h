@@ -17,7 +17,7 @@ namespace FeedbackSynth {
 
 class Engine {
     public:
-        static constexpr uint8_t kMinPitch = 72;
+        static constexpr uint8_t kMinPitch = 16;
         static constexpr uint8_t kMaxPitch = 72;
 
         Engine() = default;
@@ -40,10 +40,7 @@ class Engine {
         void set_reverb_send_norm(const float);
         void set_reverb_decay_norm(const float);
 
-        void set_output_level_norm(const float);
-        void set_input_level_norm(const float);
-
-        void process(float in, float &outL, float &outR);
+        void process(const float inL, const float inR, float &outL, float &outR);
         
     private:
         NOCOPY(Engine)
@@ -57,8 +54,6 @@ class Engine {
         float sample_rate_;
         float fb_gain_      = 0.f;
         float verb_mix_     = 0.f;
-        float output_level_ = .5f;
-        float input_level_  = 0.f;
 
         float fb_delay_smooth_coef_;
         float fb_delay_samp_        = 1000.f;
@@ -86,7 +81,7 @@ class Engine {
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;
 
-        using VerbPtr = std::unique_ptr<infrasonic::ReverbSc>;
+        using VerbPtr = std::unique_ptr<synthux::ReverbSc>;
         VerbPtr verb_;
 
         // Allocated in SDRAM - two of these per Engine is too much for SRAM

@@ -10,7 +10,7 @@ using namespace daisysp;
 
 void Engine::init(const float sample_rate)
 {
-  verb_ = VerbPtr(SDRAM::allocate<infrasonic::ReverbSc>());
+  verb_ = VerbPtr(SDRAM::allocate<synthux::ReverbSc>());
 
   fb_delayline_[0] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
   fb_delayline_[1] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
@@ -126,16 +126,7 @@ void Engine::set_reverb_decay_norm(const float norm)
   verb_->SetFeedback(time);
 }
 
-void Engine::set_output_level_norm(const float norm) 
-{ 
-  output_level_ = fmap(norm, 0.0f, 1.0f, daisysp::Mapping::EXP); 
-}
-void Engine::set_input_level_norm(const float norm) 
-{ 
-  input_level_ = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP); 
-}
-
-void Engine::process(float in, float &outL, float &outR)
+void Engine::process(const float inL, const float inR, float &outL, float &outR)
 {
   // --- Update audio-rate-smoothed control params ---
 
@@ -145,7 +136,7 @@ void Engine::process(float in, float &outL, float &outR)
 
   // --- Process Samples ---
 
-  float inL, inR, sampL, sampR, verbL, verbR;
+  float srcL, srcR, sampL, sampR, verbL, verbR;
   const float noise_samp = noise_.Process();
 
   // ---> Feedback Loop
@@ -153,18 +144,18 @@ void Engine::process(float in, float &outL, float &outR)
   // Get noise + feedback output
   // stereo_bias_ picks which channel reads the shorter (offset) delay tap
   if (stereo_bias_) {
-    inL = fb_delayline_[0]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-          noise_samp + in;
-    inR = fb_delayline_[1]->Read(fb_delay_samp_) + noise_samp + in;
+    srcL = fb_delayline_[0]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
+          noise_samp + inL;
+    srcR = fb_delayline_[1]->Read(fb_delay_samp_) + noise_samp + inR;
   } else {
-    inL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + in;
-    inR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
-          noise_samp + in;
+    srcL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + inL;
+    srcR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
+          noise_samp + inR;
   }
 
   // Process through KS resonator
-  sampL = strings_[0].Process(inL * on_mult);
-  sampR = strings_[1].Process(inR * on_mult);
+  sampL = strings_[0].Process(srcL * on_mult);
+  sampR = strings_[1].Process(srcR * on_mult);
 
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);
@@ -188,7 +179,6 @@ void Engine::process(float in, float &outL, float &outR)
   fb_delayline_[1]->Write(sampR * fb_gain_);
 
   // ---> Output
-  
-  outL = sampL * output_level_;
-  outR = sampR * output_level_;
+  outL = sampL;
+  outR = sampR;
 }

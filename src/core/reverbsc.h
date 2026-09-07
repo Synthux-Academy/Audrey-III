@@ -17,7 +17,7 @@ https://opensource.org/license/lgpl-2-1/
 #ifndef INFS_REVERBSC_H
 #define INFS_REVERBSC_H
 
-namespace infrasonic
+namespace synthux
 {
 /** Number of parallel comb/allpass delay lines. */
 static constexpr int kReverbScLines = 6;

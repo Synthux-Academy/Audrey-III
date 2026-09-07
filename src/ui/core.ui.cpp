@@ -59,6 +59,7 @@ void CoreUI::process_loop_rate()
     _hw.ProcessDigitalControls();
     _hw.ProcessPads();
     _pot_monitor.Process();;
+    _process_ui_queue();
     _midi.process();
     _process_switches();
 
@@ -74,6 +75,19 @@ void CoreUI::process_loop_rate()
 void CoreUI::process_audio_cb_rate()
 {
     for (auto& v: _values) v.process();
+}
+
+// Knobs /////////////////////////////////////////////////////
+void CoreUI::_process_ui_queue()
+{
+    while (!_ui_queue.IsQueueEmpty()) {
+        auto event = _ui_queue.GetAndRemoveNextEvent();
+        if (event.type == UiEventQueue::Event::EventType::potMoved) {
+            auto val = event.asPotMoved.newPosition;
+            auto id = event.asPotMoved.id;
+            _values[id].set(val);
+        }
+    }
 }
 
 // MIDI ////////////////////////////////////////////////////////

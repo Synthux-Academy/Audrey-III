@@ -10,7 +10,9 @@ using namespace synthux::audrey;
 using namespace daisysp;
 
 Core::Core():
-_divider { Divider(kPPQN, Every::_4th) },
+_divider        { Divider(kPPQN, Every::_4th) },
+_in_level       { 1.f},
+_out_level_norm { .5f },
 _diverse_timbre { true }
 {};
 
@@ -53,17 +55,17 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
 };
 void Core::process(const float* const* in, float** out, size_t size)
 {
-    float in_a[2] = { 0, 0 };
+    float inL, inR;
 
     for (size_t i = 0; i < size; i++) {
-        in_a[0] = in[0][i];
-        in_a[1] = in[1][i];
+        inL = in[0][i] * _in_level;
+        inR = in[1][i] * _in_level;
 
         float mix_l = 0.f;
         float mix_r = 0.f;
         for (size_t e = 0; e < kVoiceCount; e++) {
             float el = 0.f, er = 0.f;
-            _engines[e].process(in_a[1], el, er);
+            _engines[e].process(inL, inR, el, er);
             // Voice 0 sits at unity; the secondary voices fold in via the gain.
             mix_l += el;
             mix_r += er;
@@ -200,7 +202,7 @@ void Core::set_echo_speed_norm(const float norm)
 
 void Core::set_input_level_norm(const float norm)
 {
-    for (auto& engine : _engines) engine.set_input_level_norm(norm);
+    _in_level = fmap(norm, 0.0f, 4.0f, daisysp::Mapping::EXP);
 }
 void Core::set_output_level_norm(const float norm)
 {

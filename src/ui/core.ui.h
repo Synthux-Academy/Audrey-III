@@ -69,6 +69,7 @@ private:
 
     static constexpr uint8_t kMaxFireClusters = 6;
 
+    void _process_ui_queue();
     void _process_switches();
 
     // MIDI placeholder handlers - not wired to internal logic yet

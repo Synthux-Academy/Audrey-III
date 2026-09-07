@@ -106,7 +106,8 @@ private:
 
   float _fb_norm;
   float _body_norm;
-  float _out_level_norm = 1.f;
+  float _in_level;
+  float _out_level_norm;
 
   bool _diverse_timbre;
 };
