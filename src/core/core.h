@@ -29,9 +29,8 @@ public:
 
   float tempo() { return _clock.Tempo(); }
   void tap() { _tempo.tap(); }
+  void setup_clock(const uint8_t ppqn, const bool external);
   void tick(const bool external_tick);
-  void toggle_external_sync();
-  bool is_external_sync() const { return _clock.ExternalClock(); };
 
   void set_on(const bool);
   void set_decay_norm(const float norm);

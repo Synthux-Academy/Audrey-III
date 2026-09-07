@@ -8,6 +8,6 @@ static synthux::audrey::Application app;
 
 extern "C" int main(void)
 {
-    app.Init();
-    app.Loop();
+    app.init();
+    app.loop();
 }

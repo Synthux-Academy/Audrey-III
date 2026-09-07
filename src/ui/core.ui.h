@@ -44,10 +44,7 @@ public:
     void init(const float audio_cb_rate);
     void process_loop_rate();
     void process_audio_cb_rate();
-
-    void gate_in(const bool);
-
-    void calibrate(const bool recalibrate);
+    void tick();
 
 private:
     NOCOPY(CoreUI)
@@ -76,15 +73,19 @@ private:
     void _on_midi_note_on(const uint8_t note, const uint8_t velocity);
     void _on_midi_note_off(const uint8_t note);
     void _on_midi_cc(const uint8_t control_number, const float value);
-    void _on_midi_start();
-    void _on_midi_stop();
-    void _on_midi_clock();
 
     void _on_pad_touch(const uint16_t);
     void _on_pad_release(const uint16_t);
 
     void _trigger_note(const uint8_t);
     void _release_note(const uint8_t);
+
+    enum class GateSrc: uint8_t {
+        InternalClock,
+        GateIn,
+        MIDIClock
+    } _gate_src;
+    void _set_gate_src(const GateSrc);
 
     void _draw_leds();
     void _draw_loading_leds(const float t);

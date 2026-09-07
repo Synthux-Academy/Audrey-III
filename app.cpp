@@ -32,9 +32,9 @@ class AppImpl {
 
     ~AppImpl() = default;
 
-    void Init();
-    void Loop();
-    void tick(const bool);
+    void init();
+    void loop();
+    void tick();
     CoreUI& ui() { return _ui; }
 
     void ProcessAudio(AudioHandle::InputBuffer  in,
@@ -64,7 +64,7 @@ using namespace synthux::audrey;
 static AppImpl impl;
 
 void TickCallback(void* data) {
-	impl.tick(false);
+	impl.tick();
 };
 
 bool state = false;
@@ -91,7 +91,7 @@ static void AudioCallback(AudioHandle::InputBuffer  in,
     impl.ProcessAudio(in, out, size);
 };
 
-void AppImpl::Init() 
+void AppImpl::init() 
 {
     auto sample_rate = 48000;
     auto block_size = 128;
@@ -118,7 +118,7 @@ void AppImpl::Init()
     #endif
 }
 
-void AppImpl::Loop()
+void AppImpl::loop()
 {
     while(true) {
         // If boot button held for 3s, reset into bootloader mode for update
@@ -166,9 +166,8 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
     #endif
 }
 
-void AppImpl::tick(const bool external) {
-    _core.tick(external);
-    _ui.gate_in(_hw.GetGateInputState());
+void AppImpl::tick() {
+    _ui.tick();
 }
 
 #if DEBUG
@@ -211,12 +210,12 @@ void AppImpl::logDebugInfo()
 }
 #endif
 
-void Application::Init() 
+void Application::init() 
 {
-    impl.Init();
+    impl.init();
 }
 
-void Application::Loop() 
+void Application::loop() 
 {
-    impl.Loop();
+    impl.loop();
 }

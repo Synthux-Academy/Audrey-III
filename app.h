@@ -10,8 +10,8 @@ class Application {
     Application()  = default;
     ~Application() = default;
 
-    void Init();
-    void Loop();
+    void init();
+    void loop();
 
   private:
     NOCOPY(Application)

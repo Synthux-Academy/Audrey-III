@@ -9,12 +9,13 @@ _hw   { hw },
 _core { core }
 {}
 
-void CoreMIDI::process()
+bool CoreMIDI::process()
 {
+    auto has_clock = false;
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents()) {
         auto event = _hw.midi_uart.PopEvent();
-        _process_event(event);
+        has_clock = _process_event(event) || has_clock;
     }
 
     #ifndef DEBUG
@@ -31,16 +32,15 @@ void CoreMIDI::process()
     #ifndef DEBUG
     _hw.midi_usb.TransmitEnqueuedMessages();
     #endif
+
+    return has_clock;
 }
 
-void CoreMIDI::_process_event(daisy::MidiEvent& event)
+bool CoreMIDI::_process_event(daisy::MidiEvent& event)
 {
     switch(event.type)
     {
-        case MidiMessageType::SystemRealTime: {
-            _process_realtime(event);
-            break;
-        }
+        case MidiMessageType::SystemRealTime: return _process_realtime(event);
 
         case MidiMessageType::NoteOn: {
             auto e = event.AsNoteOn();
@@ -61,31 +61,14 @@ void CoreMIDI::_process_event(daisy::MidiEvent& event)
         }
 
         default: break;
-    }
+    };
+
+    return false;
 }
 
-void CoreMIDI::_process_realtime(daisy::MidiEvent& event)
+bool CoreMIDI::_process_realtime(daisy::MidiEvent& event)
 {
-    switch(event.srt_type)
-    {
-        case SystemRealTimeType::TimingClock: {
-            if (_on_clock) _on_clock();
-            break;
-        }
-
-        case SystemRealTimeType::Start:
-        case SystemRealTimeType::Continue: {
-            if (_on_start) _on_start();
-            break;
-        }
-
-        case SystemRealTimeType::Stop: {
-            if (_on_stop) _on_stop();
-            break;
-        }
-
-        default: break;
-    }
+    return event.srt_type == SystemRealTimeType::TimingClock;
 }
 
 void CoreMIDI::_process_note_on(daisy::NoteOnEvent& note_on)

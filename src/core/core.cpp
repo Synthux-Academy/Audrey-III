@@ -87,15 +87,21 @@ void Core::process(const float* const* in, float** out, size_t size)
     }
 };
 
-void Core::toggle_external_sync() 
-{ 
-    _clock.SetExternalClock(!_clock.ExternalClock());
-}
+
 void Core::tick(const bool external_tick) 
 { 
     _clock.Tick(external_tick);
     _clock.SetTempo(_tempo.bpm());
 }
+void Core::setup_clock(const uint8_t ppqn, const bool external)
+{
+    _clock.Stop();
+    _divider.reset();
+    _clock.SetExternalClock(external);
+    _clock.SetPPQNIn(ppqn);
+    _clock.Run();
+}
+
 void Core::_on_clock_tick(const bool external_tick)
 {
     // Stretch the pump decay so one duck spans a 1/4 note at the current tempo.
