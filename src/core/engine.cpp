@@ -122,7 +122,7 @@ void Engine::set_reverb_send_norm(const float norm)
 }
 void Engine::set_reverb_decay_norm(const float norm) 
 { 
-  auto time = fmap(norm, 0.2f, 1.0f);
+  auto time = fmap(norm, .2f, .95f);
   verb_->SetFeedback(time);
 }
 
