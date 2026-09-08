@@ -3,6 +3,7 @@
 #include "config.h"
 #include "expose.h"
 
+
 using namespace daisy;
 using namespace infrasonic;
 using namespace synthux::audrey;
@@ -92,14 +93,6 @@ void CoreUI::_process_ui_queue()
 // Placeholder handlers - not wired to internal logic yet //////
 void CoreUI::_on_midi_note_on(const uint8_t note, const uint8_t velocity)
 {
-    if (_is_tap_pushed) {
-        _drone_mode = !_drone_mode;
-        _core.all_notes_off();
-        _core.set_on(_drone_mode);
-        _core.set_diverse_timbre(_drone_mode);
-        return;
-    }
-
     _trigger_note(note);
 }
 
@@ -113,6 +106,11 @@ void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
 }
 
 // Button ....................................
+enum SwitchState: uint8_t {
+    middle,
+    up,
+    down
+};
 void CoreUI::_process_switches() 
 {
     // Tap button ............................
@@ -123,9 +121,18 @@ void CoreUI::_process_switches()
     _is_tap_pushed = is_pushed;
 
     // Tripple switch
-    // auto on_a = _hw.GetSwitchA();
-    // auto on_b = _hw.GetSwitchB();
-    
+    std::bitset<2> bits;
+    bits.set(0, _hw.GetSwitchA());
+    bits.set(1, _hw.GetSwitchB());
+    auto is_state = static_cast<SwitchState>(bits.to_ulong());
+    static SwitchState was_state;
+    if (is_state != was_state) {
+        _drone_mode = is_state == SwitchState::up;
+        _core.all_notes_off();
+        _core.set_on(_drone_mode);
+        _core.set_diverse_timbre(_drone_mode);
+    }
+    was_state = is_state;
 }
 
 static constexpr uint8_t kScale[] = { 48, 50, 52, 55, 57, 60, 62, 64, 67, 69 };
