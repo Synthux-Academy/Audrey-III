@@ -178,6 +178,7 @@ void CoreUI::_set_gate_src(const GateSrc src)
 void CoreUI::tick()
 {
     auto external = false;
+    auto has_midi_clock = _midi.process();
     switch (_gate_src) {
         case GateSrc::GateIn: {
             static auto was_high = false;
@@ -186,7 +187,7 @@ void CoreUI::tick()
             was_high = is_high;
         } break;
         case GateSrc::MIDIClock: {
-            external = _midi.process();
+            external = has_midi_clock;
         } break;
         default: break;
     }
