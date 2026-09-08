@@ -64,7 +64,7 @@ private:
     static constexpr int kEnvAColor     = 0x00ff00;
     static constexpr int kFollowerColor = 0x00e1ff;
 
-    static constexpr uint8_t kMaxFireClusters = 6;
+    static constexpr uint8_t kMaxFireClusters = 8;
 
     void _process_ui_queue();
     void _process_switches();

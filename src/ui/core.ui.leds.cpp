@@ -36,7 +36,8 @@ constexpr float kMaxTintAmount = 0.9f;
 
 // Cluster lifecycle timing (seconds).
 constexpr float kGrowTime        = 0.18f;
-constexpr float kShrinkTime      = 0.35f;
+constexpr float kShrinkTimeMin   = 0.15f;
+constexpr float kShrinkTimeMax   = 0.8f;
 constexpr float kHoldTimeMin     = 0.4f;
 constexpr float kHoldTimeMax     = 1.4f;
 constexpr float kSpawnRatePerSec = 2.5f;
@@ -50,8 +51,8 @@ constexpr float kFlickerDepthMax = 0.30f;
 
 // Reverb smear: base glow width in LED-steps, widened up to kMaxSmearWidth
 // extra steps as send level and room size (decay) increase.
-constexpr float kBaseWidth     = 1.0f;
-constexpr float kMaxSmearWidth = 3.0f;
+constexpr float kBaseWidth     = .1f;
+constexpr float kMaxSmearWidth = 5.0f;
 
 float CoreUI::_seconds_to_t(float seconds)
 {
@@ -68,9 +69,10 @@ void CoreUI::_draw_leds()
     const auto hpf_norm   = _values[H::CTRL_HIGH_PASS].value();
     const auto verb_send  = _values[H::CTRL_VERB_SEND].value();
     const auto verb_decay = _values[H::CTRL_VERB_DECAY].value();
+    const auto body       = _values[H::CTRL_BODY].value();
 
-    auto core_color = lerp3_color(kEmberWhite, kEmberOrange, kEmberRed, feedback);
-    auto edge_color  = lerp3_color(kEmberWhite, kEmberYellow, kEmberOrange, feedback);
+    auto core_color = lerp3_color(kEmberRed, kEmberOrange, kEmberWhite, feedback);
+    auto edge_color  = lerp3_color(kEmberOrange, kEmberYellow, kEmberWhite, feedback);
 
     // Squared so a lightly-engaged filter barely tints the fire colors at all -
     // only a filter that's substantially engaged pulls the cluster toward
@@ -92,8 +94,10 @@ void CoreUI::_draw_leds()
     // Reverb mix gates whether smearing happens at all; room size (decay)
     // scales how far the glow reaches once it does - together they decide
     // how much neighboring clusters merge into one another.
-    const auto smear = std::clamp(verb_send * (0.4f + 0.6f * verb_decay), 0.f, 1.f);
-    const auto width = kBaseWidth + smear * kMaxSmearWidth;
+    const auto decay = std::clamp(verb_send * (0.4f + 0.6f * verb_decay), 0.f, 1.f);
+    const auto max_width = 1 + std::clamp(body, 0.f, 1.f) * (kMaxSmearWidth - 1);
+    const auto width = kBaseWidth + max_width;
+    const auto shrink_time = kShrinkTimeMin + decay * (kShrinkTimeMax - kShrinkTimeMin);
 
     // More feedback keeps more clusters alight at once.
     const float desired_active = kMinActiveClusters +
@@ -134,8 +138,8 @@ void CoreUI::_draw_leds()
             }
         }
         else {
-            envelope = std::max(1.f - c.time / kShrinkTime, 0.f);
-            if (c.time >= kShrinkTime) {
+            envelope = std::max(1.f - c.time / shrink_time, 0.f);
+            if (c.time >= shrink_time) {
                 c.state      = 0;
                 c.brightness = 0.f;
                 continue;
