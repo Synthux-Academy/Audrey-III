@@ -53,7 +53,7 @@ void Engine::init(const float sample_rate)
 
 void Engine::set_gate_open(const bool on)
 {
-  _on_mult = on ? 1.f : 0.f;
+  on_mult_tg_ = on ? 1.f : 0.f;
 }
 
 void Engine::set_decay_norm(const float norm)
@@ -132,7 +132,7 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
 
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
 
-  const float on_mult = _on_smoother.process(_on_mult);
+  on_mult_ = _on_smoother.process(on_mult_tg_);
 
   // --- Process Samples ---
 
@@ -154,8 +154,8 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   }
 
   // Process through KS resonator
-  sampL = strings_[0].Process(srcL * on_mult);
-  sampR = strings_[1].Process(srcR * on_mult);
+  sampL = strings_[0].Process(srcL * on_mult_);
+  sampR = strings_[1].Process(srcR * on_mult_);
 
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);

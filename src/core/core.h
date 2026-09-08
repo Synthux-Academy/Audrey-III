@@ -60,6 +60,8 @@ public:
   void note_off(const uint8_t note);
   void all_notes_off();
 
+  float envelope() const;
+
 private:
   NOCOPY(Core)
 

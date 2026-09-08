@@ -232,6 +232,13 @@ void Core::all_notes_off()
     _driver.AllOff();
 }
 
+float Core::envelope() const
+{
+    auto max_envelope = 0.f;
+    for (auto& e: _engines) max_envelope = std::max(max_envelope, e.envelope());
+    return max_envelope;
+}
+
 infrasonic::FeedbackSynth::Engine& Core::_voice(const uint8_t index)
 {
     return _engines[index];

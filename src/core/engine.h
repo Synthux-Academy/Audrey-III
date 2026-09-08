@@ -40,6 +40,8 @@ class Engine {
         void set_reverb_send_norm(const float);
         void set_reverb_decay_norm(const float);
 
+        float envelope() const { return on_mult_; }
+
         void process(const float inL, const float inR, float &outL, float &outR);
         
     private:
@@ -67,11 +69,12 @@ class Engine {
 
         float lpf_norm_         = 1.f;
         float hpf_norm_         = 0.f;
+        float on_mult_tg_       = 0.f;
+        float on_mult_          = 0.f;
 
         // Target of the on/off gate; smoothed per-sample by _on_smoother with a
         // fast (~10ms) attack and a knob-controlled decay.
         static constexpr float kOnAttackTime = 0.010f;
-        float _on_mult          = 0.f;
         synthux::OnePoleSmoother _on_smoother;
 
         infrasonic::KarplusString strings_[2];

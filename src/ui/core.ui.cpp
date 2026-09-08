@@ -109,7 +109,8 @@ void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
 enum SwitchState: uint8_t {
     middle,
     up,
-    down
+    down,
+    undefined
 };
 void CoreUI::_process_switches() 
 {
@@ -125,7 +126,7 @@ void CoreUI::_process_switches()
     bits.set(0, _hw.GetSwitchA());
     bits.set(1, _hw.GetSwitchB());
     auto is_state = static_cast<SwitchState>(bits.to_ulong());
-    static SwitchState was_state;
+    static SwitchState was_state = SwitchState::undefined;
     if (is_state != was_state) {
         _drone_mode = is_state == SwitchState::up;
         _core.all_notes_off();

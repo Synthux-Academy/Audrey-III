@@ -71,6 +71,8 @@ void CoreUI::_draw_leds()
     const auto verb_decay = _values[H::CTRL_VERB_DECAY].value();
     const auto body       = _values[H::CTRL_BODY].value();
 
+    const auto level      = _drone_mode ? 1.f : _core.envelope();
+
     auto core_color = lerp3_color(kEmberRed, kEmberOrange, kEmberWhite, feedback);
     auto edge_color  = lerp3_color(kEmberOrange, kEmberYellow, kEmberWhite, feedback);
 
@@ -155,7 +157,7 @@ void CoreUI::_draw_leds()
         c.brightness = envelope * flicker_mult;
         c.size       = width;
 
-        _ring.add_glow(c.position, c.brightness, c.size, core_color, edge_color);
+        _ring.add_glow(c.position, c.brightness * level, c.size, core_color, edge_color);
     }
 
     _ring.apply(_hw);
