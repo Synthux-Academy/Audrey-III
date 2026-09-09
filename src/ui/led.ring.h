@@ -12,6 +12,7 @@ public:
     LEDRing();
     ~LEDRing() = default;
 
+    void set_color(const infrasonic::Color);
     void set_hex_color(const uint32_t);
     void set_brightness(const float);
     void fill_brightness(const float brightness);

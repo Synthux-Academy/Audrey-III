@@ -2,7 +2,6 @@
 #include "expose.h"
 #include <algorithm>
 #include <cmath>
-#include "expose.h"
 
 using namespace synthux::audrey;
 using namespace infrasonic;
@@ -31,6 +30,10 @@ _point_color        { Color(0xffffff) },
 _segment_brightness { 1.f }
 {}
 
+void LEDRing::set_color(const Color color)
+{
+    _segment_color = color;
+}
 void LEDRing::set_hex_color(const uint32_t hex)
 {
     _segment_color = Color(hex);
@@ -159,21 +162,25 @@ void LEDRing::add_glow(float norm_position, const float intensity, const float w
         const auto weight = std::clamp(1.f - 0.4f * dist / safe_width, 0.f, 1.f);
         if (weight <= 0.001f) continue;
 
-        const auto color   = edge_color + (core_color - edge_color) * weight;
-        const auto glow    = color * (weight * intensity);
         const auto wrapped = _wrap(idx);
 
-        // Lighten (per-channel max) rather than add: an overlapping cluster's
-        // weaker tail then brightens a neighbor without diluting its hue - a
-        // hot red center stays red instead of being muddied toward orange by
-        // a neighbor's edge bleeding into the same LED.
-        const auto& existing = _colors[wrapped];
-        _colors[wrapped] = infrasonic::Color(
-            std::max(existing.Red(),   glow.Red()),
-            std::max(existing.Green(), glow.Green()),
-            std::max(existing.Blue(),  glow.Blue())
-        );
-        _brights[wrapped] = _segment_brightness;
+        // How hard this glow asserts itself over the ring's resting light: 0 at
+        // a faded cluster's fringe, 1 at a hot cluster's core.
+        const auto amount = std::clamp(weight * intensity, 0.f, 1.f);
+
+        // Brightness rides from the ring's baseline glow (_segment_brightness,
+        // already filled across the whole ring by set_segment) up to full at
+        // the hot center - so a cluster fading out lands back exactly on the
+        // baseline instead of going dark. Hue tracks it from edge to core.
+        const auto bright = _segment_brightness + (1.f - _segment_brightness) * amount;
+
+        // Brightest contributor wins the LED outright rather than per-channel
+        // max blending: an overlapping cluster's weaker tail can't muddy a hot
+        // red center toward orange, and the winning glow's hue stays clean.
+        if (bright > _brights[wrapped]) {
+            _colors[wrapped]  = edge_color + (core_color - edge_color) * amount;
+            _brights[wrapped] = bright;
+        }
     }
 }
 

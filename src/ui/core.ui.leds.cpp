@@ -35,13 +35,18 @@ constexpr infrasonic::Color kGreenTint  { 0.16f, 0.78f, 0.27f };
 constexpr float kMaxTintAmount = 0.9f;
 
 // Cluster lifecycle timing (seconds).
-constexpr float kGrowTime        = 0.18f;
-constexpr float kShrinkTimeMin   = 0.15f;
-constexpr float kShrinkTimeMax   = 0.8f;
+constexpr float kGrowTime        = 0.35f;
+constexpr float kShrinkTimeMin   = 0.35f;
+constexpr float kShrinkTimeMax   = 1.f;
 constexpr float kHoldTimeMin     = 0.4f;
 constexpr float kHoldTimeMax     = 1.4f;
 constexpr float kSpawnRatePerSec = 2.5f;
 constexpr uint8_t kMinActiveClusters = 1;
+
+// The ring is never fully dark: it always holds a dim edge-colored glow at
+// this brightness. Clusters bloom up from it and settle back down onto it, so
+// their lowest brightness is this pale resting light rather than black.
+constexpr float kRingBaseGlow = 0.3f;
 
 // Fire "aliveness" flicker: brightness gently dips by a random 10-30% depth,
 // wandering on a ~1s time scale.
@@ -52,7 +57,7 @@ constexpr float kFlickerDepthMax = 0.30f;
 // Reverb smear: base glow width in LED-steps, widened up to kMaxSmearWidth
 // extra steps as send level and room size (decay) increase.
 constexpr float kBaseWidth     = .1f;
-constexpr float kMaxSmearWidth = 5.0f;
+constexpr float kMaxSmearWidth = 3.0f;
 
 float CoreUI::_seconds_to_t(float seconds)
 {
@@ -109,6 +114,9 @@ void CoreUI::_draw_leds()
     for (auto& c : _clusters) if (c.state != 0) active_count++;
 
     _ring.clear();
+    _ring.set_brightness(kRingBaseGlow);
+    _ring.set_color(edge_color);
+    _ring.set_segment(0.f, 0.998f);
 
     using namespace daisy;
     for (auto& c : _clusters) {
@@ -131,6 +139,9 @@ void CoreUI::_draw_leds()
 
         c.time += dt;
 
+        // Envelope runs the full 0..1: add_glow maps 0 onto the ring's resting
+        // glow (kRingBaseGlow) and 1 onto full brightness, so a cluster grows
+        // out of the pale light and shrinks back into it.
         float envelope;
         if (c.state == 1) {
             envelope = std::min(c.time / kGrowTime, 1.f);
