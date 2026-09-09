@@ -1,6 +1,7 @@
 #include "core.ui.h"
 #include "config.h"
 #include <algorithm>
+#include <cmath>
 #include "expose.h"
 
 using namespace infrasonic;
@@ -55,9 +56,10 @@ constexpr float kFlickerDepthMin = 0.10f;
 constexpr float kFlickerDepthMax = 0.30f;
 
 // Reverb smear: base glow width in LED-steps, widened up to kMaxSmearWidth
-// extra steps as send level and room size (decay) increase.
+// extra steps as body opens up - body is the dominant control over cluster
+// size, so its span is wide.
 constexpr float kBaseWidth     = .1f;
-constexpr float kMaxSmearWidth = 3.0f;
+constexpr float kMaxSmearWidth = 7.0f;
 
 float CoreUI::_seconds_to_t(float seconds)
 {
@@ -104,7 +106,19 @@ void CoreUI::_draw_leds()
     const auto decay = std::clamp(verb_send * (0.4f + 0.6f * verb_decay), 0.f, 1.f);
     const auto max_width = 1 + std::clamp(body, 0.f, 1.f) * (kMaxSmearWidth - 1);
     const auto width = kBaseWidth + max_width;
-    const auto shrink_time = kShrinkTimeMin + decay * (kShrinkTimeMax - kShrinkTimeMin);
+
+    // Feedback drives a "ripples" feel: turning it up breaks the fire into many
+    // small, fast pockets of light; turning it down leaves a few big, slow
+    // ones. The fade speed is pinned so feedback 1.0 grows/shrinks 3x faster
+    // than feedback 0.5 (and feedback 0.0 3x slower) - hence 3^(2*fb - 1),
+    // which is exactly 1 at the 0.5 midpoint.
+    const auto fb          = std::clamp(feedback, 0.f, 1.f);
+    const auto ripple_speed = std::pow(3.f, 2.f * fb - 1.f);
+    const auto ripple_size  = 1.f - 0.6f * fb;
+
+    const auto grow_time   = kGrowTime / ripple_speed;
+    const auto shrink_time = (kShrinkTimeMin + decay * (kShrinkTimeMax - kShrinkTimeMin))
+                             / ripple_speed;
 
     // More feedback keeps more clusters alight at once.
     const float desired_active = kMinActiveClusters +
@@ -123,8 +137,10 @@ void CoreUI::_draw_leds()
         if (c.state == 0) {
             // Idle slots randomly ignite - popping up anywhere on the ring,
             // more often the more headroom feedback leaves for new clusters.
+            // Spawn rate rides the same ripple speed so the faster cycles at
+            // high feedback keep refilling the ring instead of thinning out.
             if (active_count < desired_active &&
-                Random::GetFloat(0.f, 1.f) < dt * kSpawnRatePerSec) {
+                Random::GetFloat(0.f, 1.f) < dt * kSpawnRatePerSec * ripple_speed) {
                 c.position      = Random::GetFloat(0.f, 1.f);
                 c.state         = 1;
                 c.time          = 0.f;
@@ -144,8 +160,8 @@ void CoreUI::_draw_leds()
         // out of the pale light and shrinks back into it.
         float envelope;
         if (c.state == 1) {
-            envelope = std::min(c.time / kGrowTime, 1.f);
-            if (c.time > kGrowTime + c.hold_time) {
+            envelope = std::min(c.time / grow_time, 1.f);
+            if (c.time > grow_time + c.hold_time / ripple_speed) {
                 c.state = 2;
                 c.time  = 0.f;
             }
@@ -166,7 +182,7 @@ void CoreUI::_draw_leds()
         const auto flicker_mult = 1.f - c.flicker_depth * flicker01;
 
         c.brightness = envelope * flicker_mult;
-        c.size       = width;
+        c.size       = width * ripple_size;
 
         _ring.add_glow(c.position, c.brightness * level, c.size, core_color, edge_color);
     }
