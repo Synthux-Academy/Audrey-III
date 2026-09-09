@@ -80,10 +80,10 @@ void Core::process(const float* const* in, float** out, size_t size)
 
         // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
         // the attack, slowly restored over the decay.
-        const auto pump_gain = _duck.process();
+        pump_gain_ = _duck.process();
 
-        out[0][i] = SoftLimit(mix_l) * kMixGain * pump_gain * _out_level_norm;
-        out[1][i] = SoftLimit(mix_r) * kMixGain * pump_gain * _out_level_norm;
+        out[0][i] = SoftLimit(mix_l) * kMixGain * pump_gain_ * _out_level_norm;
+        out[1][i] = SoftLimit(mix_r) * kMixGain * pump_gain_ * _out_level_norm;
     }
 };
 
@@ -237,6 +237,11 @@ float Core::envelope() const
     auto max_envelope = 0.f;
     for (auto& e: _engines) max_envelope = std::max(max_envelope, e.envelope());
     return max_envelope;
+}
+
+float Core::pump_gain() const
+{
+    return pump_gain_;
 }
 
 infrasonic::FeedbackSynth::Engine& Core::_voice(const uint8_t index)

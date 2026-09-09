@@ -62,8 +62,8 @@ public:
     return false;
   }
 
-  uint8_t HasNotes() {
-    return _note_on_count > 0;
+  uint8_t NotesCount() const {
+    return _note_on_count;
   }
 
   void AllOff() {

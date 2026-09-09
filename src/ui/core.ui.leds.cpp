@@ -71,7 +71,7 @@ void CoreUI::_draw_leds()
     const auto verb_decay = _values[H::CTRL_VERB_DECAY].value();
     const auto body       = _values[H::CTRL_BODY].value();
 
-    const auto level      = _drone_mode ? 1.f : _core.envelope();
+    const auto level      = (_drone_mode ? 1.f : _core.envelope()) * _core.pump_gain();
 
     auto core_color = lerp3_color(kEmberRed, kEmberOrange, kEmberWhite, feedback);
     auto edge_color  = lerp3_color(kEmberOrange, kEmberYellow, kEmberWhite, feedback);

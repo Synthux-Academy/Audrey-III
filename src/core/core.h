@@ -61,6 +61,9 @@ public:
   void all_notes_off();
 
   float envelope() const;
+  float pump_gain() const;
+
+  uint8_t active_notes_count() const { return _driver.NotesCount(); }
 
 private:
   NOCOPY(Core)
@@ -109,6 +112,7 @@ private:
   float _body_norm;
   float _in_level;
   float _out_level_norm;
+  float pump_gain_;
 
   bool _diverse_timbre;
 };
