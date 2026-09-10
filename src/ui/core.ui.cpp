@@ -49,8 +49,6 @@ void CoreUI::init(const float audio_cb_rate) {
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
     _hw.SetOnPadRelease(std::bind(&CoreUI::_on_pad_release, this, _1));
 
-    _core.set_on(_drone_mode);
-
     _set_gate_src(GateSrc::InternalClock);
 };
 
@@ -129,9 +127,13 @@ void CoreUI::_process_switches()
     static SwitchState was_state = SwitchState::undefined;
     if (is_state != was_state) {
         _drone_mode = is_state == SwitchState::up;
-        _core.all_notes_off();
-        _core.set_on(_drone_mode);
+        _core.reset();
+        _core.set_droning(_drone_mode);
         _core.set_diverse_timbre(_drone_mode);
+        if (_drone_mode) {
+            _core.note_on(24); //C1
+            _core.note_off(24);
+        }
     }
     was_state = is_state;
 }
@@ -139,13 +141,6 @@ void CoreUI::_process_switches()
 static constexpr uint8_t kScale[] = { 48, 50, 52, 55, 57, 60, 62, 64, 67, 69 };
 void CoreUI::_on_pad_touch(const uint16_t pad)
 {
-    if (_is_tap_pushed) {
-        _drone_mode = !_drone_mode;
-        _core.all_notes_off();
-        _core.set_on(_drone_mode);
-        _core.set_diverse_timbre(_drone_mode);
-        return;
-    }
     _trigger_note(kScale[pad - 2]);
 }
 void CoreUI::_on_pad_release(const uint16_t pad)
@@ -154,24 +149,23 @@ void CoreUI::_on_pad_release(const uint16_t pad)
 }
 
 void CoreUI::_trigger_note(const uint8_t note)
-{
-    if (_drone_mode) {
-        using E = infrasonic::FeedbackSynth::Engine;
-        _core.set_pitch_key(std::clamp(note, E::kMinPitch, E::kMaxPitch));
-    }
-    else {
-        _core.note_on(note);
-        _hw.SetGateOut(true);
-    }
+{   
+    using E = infrasonic::FeedbackSynth::Engine;
+    auto clamped = std::clamp(note, E::kMinPitch, E::kMaxPitch);
+    _core.note_on(clamped);
+    _hw.SetGateOut(true);
 }
 void CoreUI::_release_note(const uint8_t note)
 {
-    if (!_drone_mode) {
-        _core.note_off(note);
-        _hw.SetGateOut(false);
-    }
+    using E = infrasonic::FeedbackSynth::Engine;
+    auto clamped = std::clamp(note, E::kMinPitch, E::kMaxPitch);
+     _core.note_off(clamped);
+    _hw.SetGateOut(false);
 }
-
+bool CoreUI::_is_the_drone_note() const
+{
+    return _drone_mode && _core.active_notes_count() == 0;
+}
 void CoreUI::_set_gate_src(const GateSrc src)
 {
     if (src == _gate_src) return;

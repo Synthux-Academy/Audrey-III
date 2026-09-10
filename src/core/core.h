@@ -26,13 +26,13 @@ public:
   
   void init(const float sample_rate, const float buffer_size);
   void process(const float* const* in, float** out, size_t size);
+  void reset();
 
   float tempo() { return _clock.Tempo(); }
   void tap() { _tempo.tap(); }
   void setup_clock(const uint8_t ppqn, const bool external);
   void tick(const bool external_tick);
 
-  void set_on(const bool);
   void set_decay_norm(const float norm);
 
   void set_pitch_key(const float);
@@ -64,6 +64,7 @@ public:
   float pump_gain() const;
 
   uint8_t active_notes_count() const { return _driver.NotesCount(); }
+  void set_droning(const bool on) { _driver.SetStashing(on); }
 
 private:
   NOCOPY(Core)

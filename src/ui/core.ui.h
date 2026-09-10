@@ -79,6 +79,7 @@ private:
 
     void _trigger_note(const uint8_t);
     void _release_note(const uint8_t);
+    bool _is_the_drone_note() const;
 
     enum class GateSrc: uint8_t {
         InternalClock,

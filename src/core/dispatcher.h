@@ -9,8 +9,9 @@ template<uint8_t max_vox_count>
 class Dispatcher {
 public:
   Dispatcher():
-    _note_on_count  { 0 },
-    _vox_count      { max_vox_count } {
+    _note_on_count   { 0 },
+    _vox_count       { max_vox_count },
+    _stashed_vox_idx { kNone } {
     for (uint8_t i = 0; i < _vox_count; i++) {
       _notes[i] = kNone;
       _queue[i] = i;
@@ -55,6 +56,12 @@ public:
     _vox_count = max_vox_count;
   }
 
+  void SetStashing(const bool on)
+  {
+    _is_stashing = on;
+    if (!on) _stashed_vox_idx = kNone;
+  }
+
   bool IsNoteOn(const uint8_t note) {
     for (auto i = 0; i < _vox_count; i++) {
       if (_notes[i] == note && _active[i]) return true;
@@ -70,6 +77,7 @@ public:
       for (auto i = 0; i < _vox_count; i++) {
           if (_active[i]) _release_note(_notes[i]);
       }
+      _stashed_vox_idx = kNone;
   }
 
   void SetOnNoteOn(std::function<void(uint8_t, uint8_t, bool)> on_note_on) {
@@ -95,12 +103,26 @@ private:
     
       vox.retrigger = false;
 
+      // If there's stashed coice, i.e. one which remains droning
+      // after the last note is off, take it.
+      if (_is_stashing && _stashed_vox_idx != kNone) {
+        for (i = 0; i < _vox_count; i++) {
+          if (_queue[i] == _stashed_vox_idx) {
+            queue_idx = i;
+            _stashed_vox_idx = kNone;
+            break;
+          }
+        }
+      }
+
       // If one of the voice plays (or played) this note
       // this voice going to be chosen.
-      for (i = 0; i < _vox_count; i++) {
-          if (_notes[_queue[i]] != note) continue;
-          queue_idx = i;
-          break;
+      if (queue_idx == kNone) {
+        for (i = 0; i < _vox_count; i++) {
+            if (_notes[_queue[i]] != note) continue;
+            queue_idx = i;
+            break;
+        }
       }
 
       // If it's different note, look for the free one.
@@ -145,7 +167,12 @@ private:
       if (_notes[i] == note && _active[i]) {
         _active[i] = false;
         _note_on_count --;
-        _on_note_off(i);
+        if (_is_stashing && _note_on_count == 0) {
+          _stashed_vox_idx = i;
+        }
+        else {
+          _on_note_off(i);
+        }
         break;
       }
     }
@@ -159,9 +186,11 @@ private:
   std::array<bool, max_vox_count> _active;
   std::array<uint8_t, max_vox_count> _notes;
   std::array<uint8_t, max_vox_count> _queue;
-
+  
+  
   uint8_t _note_on_count;
   uint8_t _vox_count;
-
+  uint8_t _stashed_vox_idx;
+  bool _is_stashing;
 };
 };

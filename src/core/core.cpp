@@ -87,6 +87,11 @@ void Core::process(const float* const* in, float** out, size_t size)
     }
 };
 
+void Core::reset()
+{
+    _driver.AllOff();
+    for (auto& e : _engines) e.set_gate_open(false);
+}
 
 void Core::tick(const bool external_tick) 
 { 
@@ -109,11 +114,6 @@ void Core::_on_clock_tick(const bool external_tick)
     _duck.set_time_sec(quarter_sec);
     if (_divider.tick()) _duck.trigger();
 };
-
-void Core::set_on(const bool on)
-{
-    for (auto& e : _engines) e.set_gate_open(on);
-}
 void Core::set_decay_norm(const float norm)
 {
     for (auto& e : _engines) e.set_decay_norm(norm);
