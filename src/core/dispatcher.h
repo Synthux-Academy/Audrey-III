@@ -1,7 +1,8 @@
 #pragma once
 #include <array>
 #include <functional>
-#include "../nocopy.h"
+
+#include "nocopy.h"
 
 namespace synthux {
 
@@ -19,7 +20,7 @@ public:
     }
   }
 
-  void NoteOn(uint8_t note) {
+  void note_on(uint8_t note) {
     if (_vox_count == 1) {
         _notes[0] = note;
         _queue[0] = 0;
@@ -38,53 +39,48 @@ public:
     _on_note_on(vox.index, note, vox.retrigger);
   }
 
-  void NoteOff(uint8_t note) {
+  void note_off(uint8_t note) {
     _release_note(note);
   }
 
-  bool IsMono() {
+  bool is_mono() {
     return _vox_count == 1;
   }
 
-  void SetMono() {
-    AllOff();
-    _vox_count = 1;
+  void set_mono(const bool mono) {
+    all_off();
+    _vox_count = mono ? 1 : max_vox_count;
   }
 
-  void SetPoly() {
-    AllOff();
-    _vox_count = max_vox_count;
-  }
-
-  void SetStashing(const bool on)
+  void set_stashing(const bool on)
   {
     _is_stashing = on;
     if (!on) _stashed_vox_idx = kNone;
   }
 
-  bool IsNoteOn(const uint8_t note) {
+  bool is_note_on(const uint8_t note) {
     for (auto i = 0; i < _vox_count; i++) {
       if (_notes[i] == note && _active[i]) return true;
     }
     return false;
   }
 
-  uint8_t NotesCount() const {
+  uint8_t note_count() const {
     return _note_on_count;
   }
 
-  void AllOff() {
+  void all_off() {
       for (auto i = 0; i < _vox_count; i++) {
           if (_active[i]) _release_note(_notes[i]);
       }
       _stashed_vox_idx = kNone;
   }
 
-  void SetOnNoteOn(std::function<void(uint8_t, uint8_t, bool)> on_note_on) {
+  void set_on_note_on(std::function<void(uint8_t, uint8_t, bool)> on_note_on) {
     _on_note_on = on_note_on;
   }
 
-  void SetOnNoteOff(std::function<void(uint8_t)> on_note_off) {
+  void set_on_note_off(std::function<void(uint8_t)> on_note_off) {
     _on_note_off = on_note_off;
   }
 

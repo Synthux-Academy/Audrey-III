@@ -63,8 +63,8 @@ public:
   float envelope() const;
   float pump_gain() const;
 
-  uint8_t active_notes_count() const { return _driver.NotesCount(); }
-  void set_droning(const bool on) { _driver.SetStashing(on); }
+  uint8_t active_notes_count() const { return _dispatcher.note_count(); }
+  void set_droning(const bool on) { _dispatcher.set_stashing(on); }
 
 private:
   NOCOPY(Core)
@@ -106,7 +106,7 @@ private:
   bleeptools::SynClock    _clock;
   Tempo                   _tempo;
   Divider                 _divider;
-  Dispatcher<kVoiceCount> _driver;
+  Dispatcher<kVoiceCount> _dispatcher;
   Duck                    _duck;
 
   float _fb_norm;

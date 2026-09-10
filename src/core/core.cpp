@@ -34,12 +34,12 @@ void Core::init(const float sample_rate, const float callback_buffer_size) {
     // Route the voice-stealing Driver onto the engines. Each voice index owns
     // one engine: a note-on sets that engine's pitch and gates it on, a
     // note-off (or a steal releasing the previous note) gates it off.
-    _driver.SetOnNoteOn([this](uint8_t vox, uint8_t note, bool /*steal*/) {
+    _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool /*steal*/) {
         auto& engine = _voice(vox);
         engine.set_pitch_key(static_cast<float>(note));
         engine.set_gate_open(true);
     });
-    _driver.SetOnNoteOff([this](uint8_t vox) {
+    _dispatcher.set_on_note_off([this](uint8_t vox) {
         _voice(vox).set_gate_open(false);
     });
 
@@ -89,7 +89,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 
 void Core::reset()
 {
-    _driver.AllOff();
+    _dispatcher.all_off();
     for (auto& e : _engines) e.set_gate_open(false);
 }
 
@@ -221,15 +221,15 @@ void Core::set_pump_amnt_norm(const float norm)
 
 void Core::note_on(const uint8_t note)
 {
-    _driver.NoteOn(note);
+    _dispatcher.note_on(note);
 }
 void Core::note_off(const uint8_t note)
 {
-    _driver.NoteOff(note);
+    _dispatcher.note_off(note);
 }
 void Core::all_notes_off()
 {
-    _driver.AllOff();
+    _dispatcher.all_off();
 }
 
 float Core::envelope() const
