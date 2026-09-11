@@ -61,6 +61,8 @@ public:
         return _value;
     }
 
+    bool is_smoothing() const { return _is_smoothing; }
+
     void reset(const float value = 0.0f) {
         _value = value;
         _is_smoothing = false;

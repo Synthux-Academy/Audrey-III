@@ -20,7 +20,7 @@ void Engine::init(const float sample_rate)
 
   // Fast attack so the gate opens instantly; decay starts at its minimum and
   // is stretched up to 1.5s via set_on_decay_norm.
-  _on_smoother.init(sample_rate, kOnAttackTime, 0.010f);
+  _fb_env.init(sample_rate);
 
   noise_.Init();
   noise_.SetAmp(dbfs2lin(-90.0f));
@@ -53,7 +53,7 @@ void Engine::init(const float sample_rate)
 
 void Engine::set_gate_open(const bool on)
 {
-  on_mult_tg_ = on ? 1.f : 0.f;
+  gate_ = on;
 }
 
 void Engine::set_decay_sec(const float sec)
@@ -64,7 +64,7 @@ void Engine::set_decay_sec(const float sec)
 void Engine::_apply_decay()
 {
   auto valid_decay = decay_sec_ / std::max(.25f, fb_norm_);
-  _on_smoother.set_decay_time(valid_decay);
+  _fb_env.set_release_sec(valid_decay);
 }
 
 void Engine::set_pitch_key(const float key)
@@ -139,7 +139,7 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
 
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
 
-  on_mult_ = _on_smoother.process(on_mult_tg_);
+  auto env = _fb_env.process(gate_);
 
   // --- Process Samples ---
 
@@ -161,8 +161,8 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   }
 
   // Process through KS resonator
-  sampL = strings_[0].Process(srcL * on_mult_);
-  sampR = strings_[1].Process(srcR * on_mult_);
+  sampL = strings_[0].Process(srcL * env);
+  sampR = strings_[1].Process(srcR * env);
 
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);
