@@ -80,8 +80,8 @@ private:
   static constexpr uint8_t kVoiceCount = 3;
 
   // -3dB pair mix coefficient (1/sqrt(2))
-  static constexpr float kMixGain      = 0.7072f;
-  static constexpr float kBodyShift    = 0.25f;
+  static constexpr float kMixGain       = 0.7072f;
+  static constexpr float kBodyShift     = 0.25f;
   static constexpr float kFeedbackShift = 0.0625f;
   static constexpr float kMaxFilterStereoShiftHz = 30.0f;
 

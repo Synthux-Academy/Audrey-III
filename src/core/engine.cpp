@@ -56,10 +56,15 @@ void Engine::set_gate_open(const bool on)
   on_mult_tg_ = on ? 1.f : 0.f;
 }
 
-void Engine::set_decay_norm(const float norm)
+void Engine::set_decay_sec(const float sec)
 {
-  auto time_s = fmap(norm, 0.010f, 1.5f, daisysp::Mapping::EXP);
-  _on_smoother.set_decay_time(time_s);
+  decay_sec_ = sec;
+  _apply_decay();
+}
+void Engine::_apply_decay()
+{
+  auto valid_decay = decay_sec_ / std::max(.25f, fb_norm_);
+  _on_smoother.set_decay_time(valid_decay);
 }
 
 void Engine::set_pitch_key(const float key)
@@ -87,7 +92,9 @@ void Engine::set_stereo_bias(const bool bias)
 void Engine::set_feedback_norm(const float norm)
 {
   float gain_db = fmap(norm, -60.0f, 12.0f);
-  fb_gain_ = dbfs2lin(gain_db); 
+  fb_gain_ = dbfs2lin(gain_db);
+  fb_norm_ = norm;
+  _apply_decay();
 }
 void Engine::set_body_norm(const float norm) 
 {

@@ -16,25 +16,25 @@ public:
     ~OnePoleSmoother() = default;
 
     // Symmetric smoothing: same time constant up and down.
-    void init(const float sample_rate, const float time_s = 0.001f) {
+    void init(const float sample_rate, const float time_s = 0.001f, const bool settle = true) {
         init(sample_rate, time_s, time_s);
     }
 
     // Asymmetric smoothing: independent rise (attack) and fall (decay) times.
-    void init(const float sample_rate, const float attack_s, const float decay_s) {
+    void init(const float sample_rate, const float attack_s, const float decay_s, const bool settle = true) {
         _sample_rate = sample_rate;
-        _attack_kof  = _time_to_kof(attack_s);
-        _decay_kof   = _time_to_kof(decay_s);
+        _attack_kof  = _time_to_kof(attack_s, settle);
+        _decay_kof   = _time_to_kof(decay_s, settle);
         _kof         = _rising ? _attack_kof : _decay_kof;
     }
 
-    void set_attack_time(const float attack_s) {
-        _attack_kof = _time_to_kof(attack_s);
+    void set_attack_time(const float attack_s, const bool settle = true) {
+        _attack_kof = _time_to_kof(attack_s, settle);
         if (_rising) _kof = _attack_kof;
     }
 
-    void set_decay_time(const float decay_s) {
-        _decay_kof = _time_to_kof(decay_s);
+    void set_decay_time(const float decay_s, const bool settle = true) {
+        _decay_kof = _time_to_kof(decay_s, settle);
         if (!_rising) _kof = _decay_kof;
     }
 
@@ -67,9 +67,12 @@ public:
     }
 
 private:
-    float _time_to_kof(const float time_s) const {
-        if (time_s <= 0.f || _sample_rate <= 0.f) return 1.f;
-        return 1.0f / (time_s * _sample_rate);
+    float _time_to_kof(const float time_s, const bool settle) const {
+        auto t = 1.f;
+        if (time_s > 0.f && _sample_rate > 0.f) {
+            t = 1.0f / (time_s * _sample_rate);
+        }
+        return settle ? t * 4.6f : t;
     }
 
     float _sample_rate = 0.f;
