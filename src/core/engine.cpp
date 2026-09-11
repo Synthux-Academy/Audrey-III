@@ -162,7 +162,7 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
 
   // Process through KS resonator
   sampL = strings_[0].Process(srcL * env);
-  sampR = strings_[1].Process(srcR * env);
+  sampR = strings_[1].Process(srcR * env); 
 
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);
