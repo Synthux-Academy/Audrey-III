@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include "expose.h"
+#include "fire.ring.sim.h"
 
 using namespace infrasonic;
 using namespace synthux::audrey;
@@ -65,9 +66,53 @@ float CoreUI::_seconds_to_t(float seconds)
     return seconds * (_t_frame / _t_step);
 }
 
+// Hardware preview of fire-ring.html (see NOTES.md), kept as an isolated,
+// toggleable alternate path so it never touches the cluster/glow effect
+// below. Driven by what's actually being heard rather than knob positions:
+// Core::output_level() sets how much fire there is and
+// Core::output_brightness() (overtone content) sets how hot and violent it
+// gets. HIGH_PASS/LOW_PASS additionally recolor it, same knobs the audio
+// engine uses. Flip this to false to go back to the effect below unmodified.
+constexpr bool kUseFireRingSim = true;
+
+// Core::output_level() is a linear amplitude, where most of the range sits
+// in the top few dB - mapping it directly makes a swell crawl and then snap.
+// Read in dB instead so the fire grows at the rate the swell is actually
+// heard to grow. Lower the floor to react to quieter tails, raise it to keep
+// the ring calmer until things are properly loud.
+constexpr float kLevelFloorDb = -48.f;
+constexpr float kLevelTopDb   = -3.f;
+
+// Scales Core::output_brightness() (the share of output energy above ~1kHz)
+// into the 0..1 harshness driver - how hot and violent the fire gets. A
+// clean string rarely exceeds ~0.3 of that ratio and heavy overdrive lands
+// well under 1.0, so this expands the useful part of the range. Kept modest
+// so it doesn't pin to 1.0 the moment any distortion appears - the fire only
+// turns violent where this and the volume above are high together.
+constexpr float kHarshnessGain = 1.5f;
+
 void CoreUI::_draw_leds()
 {
     using H = Hardware;
+
+    if (kUseFireRingSim) {
+        static FireRingSim fire_sim;
+        const auto level_db  = 20.f * std::log10(std::max(_core.output_level(), 1e-5f));
+        const auto level     = std::clamp((level_db - kLevelFloorDb) / (kLevelTopDb - kLevelFloorDb), 0.f, 1.f);
+        const auto harshness = std::clamp(_core.output_brightness() * kHarshnessGain, 0.f, 1.f);
+        const auto hpf       = _values[H::CTRL_HIGH_PASS].value();
+        // Inverted like the shipped effect's lpf_cut above: raising this pot
+        // raises the LPF's cutoff, which means *less* filtering, not more -
+        // so "how engaged the LPF is" runs opposite the raw pot.
+        const auto lpf       = 1.f - _values[H::CTRL_LOW_PASS].value();
+
+        fire_sim.update(_t_step, level, harshness);
+        _ring.clear();
+        fire_sim.render(_ring, hpf, lpf);
+        _ring.apply(_hw);
+        return;
+    }
+
     const auto dt = _t_step;
 
     const auto feedback   = _values[H::CTRL_FDBACK].value();

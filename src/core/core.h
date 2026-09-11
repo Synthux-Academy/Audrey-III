@@ -14,6 +14,7 @@
 #include "echo.h"
 #include "duck.h"
 #include "engine.h"
+#include "smooth.h"
 
 namespace synthux {
 namespace audrey {
@@ -65,6 +66,21 @@ public:
   void note_off(const uint8_t note);
   void all_notes_off();
 
+  // Envelope-followed peak of the engines' summed output, taken before the
+  // echo/pump/output-level stages - i.e. how hard the feedback+distortion
+  // loop is actually driving right now, independent of the FEEDBACK knob
+  // position or the OUTPUT level knob. For visualizations that should track
+  // audible buildup rather than a control's angle.
+  float output_level() const { return _output_level; }
+
+  // How harmonically rich the same signal is: the share of its energy sitting
+  // above kBrightSplitHz, which is above every fundamental this engine can
+  // produce. A cleanly decaying string reads low; overdrive folding in upper
+  // harmonics pushes it up. Roughly independent of how loud the signal is, so
+  // it separates "harsh" from "loud" - a quiet buzzing tail and a loud clean
+  // swell are distinguishable. Reads 0 below kBrightFloor (silence).
+  float output_brightness() const { return _output_brightness; }
+
   uint8_t active_notes_count() const { return _dispatcher.note_count(); }
   void set_droning(const bool on) { _dispatcher.set_stashing(on); }  
 
@@ -93,6 +109,22 @@ private:
   // Applied inversed: gain = 1 - _pump_amnt * env.
   static constexpr float kPumpAttackTime = 0.015f;
 
+  // Envelope follower feeding output_level(). The attack is deliberately
+  // slow: a feedback swell takes seconds to build, so tracking it rather
+  // than every pluck transient is what makes the visual growth read as a
+  // swell. The decay is slower still, so reverb tails carry.
+  static constexpr float kLevelAttackTime = 0.08f;
+  static constexpr float kLevelDecayTime  = 0.35f;
+
+  // Split point for output_brightness(). Engine::kMaxPitch (72) tops out
+  // around 523Hz, so everything above this is overtone content rather than
+  // anyone's fundamental. Its envelopes are slower than the level follower's
+  // - a ratio needs both sides settled to mean anything.
+  static constexpr float kBrightSplitHz    = 1000.f;
+  static constexpr float kBrightAttackTime = 0.02f;
+  static constexpr float kBrightDecayTime  = 0.30f;
+  static constexpr float kBrightFloor      = 0.004f;
+
   std::array<infrasonic::FeedbackSynth::Engine, kVoiceCount> _engines;
 
   // Stereo tape echo on the summed mix (end of the chain). Was previously a
@@ -119,6 +151,17 @@ private:
   float _pump_mult;
   float _max_pump_sec;
   float _pump_duration_norm;
+  float pump_gain_;
+  float _output_level;
+  OnePoleSmoother _level_follower;
+
+  float _output_brightness;
+  float _hf_split_state;
+  float _total_env;
+  float _hf_env;
+  float _hf_split_kof;
+  float _bright_attack_kof;
+  float _bright_decay_kof;
 
   bool _diverse_timbre;
   bool _swap_pump;

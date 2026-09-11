@@ -44,6 +44,12 @@ class Engine {
 
         float envelope() const { return _fb_env.out(); }
 
+        // Last mono sample taken straight after the overdrive, before the
+        // loop's LPF/HPF and reverb. Analysis of how distorted this voice is
+        // has to read from here: downstream of the filters, simply opening
+        // the HPF strips lows and looks identical to added harmonics.
+        float post_distortion() const { return post_distortion_; }
+
         void process(const float inL, const float inR, float &outL, float &outR);
         
     private:
@@ -73,6 +79,7 @@ class Engine {
 
         float lpf_norm_         = 1.f;
         float hpf_norm_         = 0.f;
+        float post_distortion_  = 0.f;
 
         float decay_sec_ = .5f;
         bool gate_;

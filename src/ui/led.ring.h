@@ -32,6 +32,12 @@ public:
     // additively so overlapping glows brighten/merge rather than replace one another.
     void add_glow(float norm_position, const float intensity, const float width, const infrasonic::Color& core_color, const infrasonic::Color& edge_color);
 
+    // Sets one physical LED directly by index (0..kCount-1, wrapped), bypassing
+    // the segment/point/glow blending above. For effects that compute every
+    // LED's final color themselves (e.g. a full custom animation) rather than
+    // composing it from the ring's segment/point/glow primitives.
+    void set_pixel(uint8_t idx, const infrasonic::Color& color, const float brightness = 1.f);
+
     void apply(Hardware&);
 
     void clear();

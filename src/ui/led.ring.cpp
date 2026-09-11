@@ -184,6 +184,11 @@ void LEDRing::add_glow(float norm_position, const float intensity, const float w
     }
 }
 
+void LEDRing::set_pixel(uint8_t idx, const infrasonic::Color& color, const float brightness)
+{
+    _set(static_cast<int8_t>(idx), color, brightness, false);
+}
+
 void set_led(synthux::Hardware& hw, const uint16_t ring, const uint16_t idx, const int color, const float brightness)
 {
     uint16_t ledidx = ring;

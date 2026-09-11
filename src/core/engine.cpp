@@ -175,6 +175,8 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   sampL = overdrive_[0].Process(sampL);
   sampR = overdrive_[1].Process(sampR);
 
+  post_distortion_ = 0.5f * (sampL + sampR);
+
 // Filter in feedback loop
   fb_lpf_.ProcessStereo(sampL, sampR);
   fb_hpf_.ProcessStereo(sampL, sampR);

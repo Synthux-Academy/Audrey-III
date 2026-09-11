@@ -1,5 +1,7 @@
 #include "core.h"
 
+#include <algorithm>
+#include <cmath>
 #include <functional>
 #include <daisysp.h>
 
@@ -9,12 +11,29 @@
 using namespace synthux::audrey;
 using namespace daisysp;
 
+namespace {
+    // Peak follower: rises at the attack rate, falls at the decay rate. Kept
+    // separate from OnePoleSmoother, whose snap-to-target deadzone is meant
+    // for control values and would let a quiet waveform drag the envelope
+    // down to the instantaneous sample.
+    inline float follow(float& env, const float x, const float attack_kof, const float decay_kof)
+    {
+        env += (x > env ? attack_kof : decay_kof) * (x - env);
+        return env;
+    }
+}
+
 Core::Core():
 _divider            { Divider(48, Every::_4th) },
 _in_level           { 1.f},
 _out_level_norm     { .5f },
 _max_pump_sec       { .5f },
 _pump_duration_norm { .5f },
+_output_level       { 0.f },
+_output_brightness  { 0.f },
+_hf_split_state     { 0.f },
+_total_env          { 0.f },
+_hf_env             { 0.f },
 _diverse_timbre     { true },
 _auto_pump          { true }
 {};
@@ -47,6 +66,11 @@ void Core::init(const float sample_rate) {
     });
 
     _duck.init(sample_rate);
+    _level_follower.init(sample_rate, kLevelAttackTime, kLevelDecayTime);
+
+    _hf_split_kof      = std::clamp(TWOPI_F * kBrightSplitHz / sample_rate, 0.f, 1.f);
+    _bright_attack_kof = 1.f / (kBrightAttackTime * sample_rate);
+    _bright_decay_kof  = 1.f / (kBrightDecayTime * sample_rate);
 
     _clock.Init(2000, 48);
 
@@ -66,13 +90,28 @@ void Core::process(const float* const* in, float** out, size_t size)
 
         float mix_l = 0.f;
         float mix_r = 0.f;
+        float post_distortion = 0.f;
         for (size_t e = 0; e < kVoiceCount; e++) {
             float el = 0.f, er = 0.f;
             _engines[e].process(inL, inR, el, er);
             // Voice 0 sits at unity; the secondary voices fold in via the gain.
             mix_l += el;
             mix_r += er;
+            post_distortion += _engines[e].post_distortion();
         }
+
+        // Metered pre-echo/pump/output-level, so it reflects the engines'
+        // own feedback+distortion buildup and not unrelated controls
+        // (OUTPUT level, echo send, the rhythmic pump duck).
+        const auto sample_peak = std::max(std::fabs(mix_l), std::fabs(mix_r));
+        _output_level = _level_follower.process(sample_peak);
+
+        // Brightness reads the pre-filter, post-overdrive signal instead of
+        // the mix: measured downstream, opening the HPF would strip lows out
+        // of the denominator and read as distortion that isn't there.
+        _hf_split_state += _hf_split_kof * (post_distortion - _hf_split_state);
+        follow(_total_env, std::fabs(post_distortion), _bright_attack_kof, _bright_decay_kof);
+        follow(_hf_env, std::fabs(post_distortion - _hf_split_state), _bright_attack_kof, _bright_decay_kof);
 
         _pump_mult = _duck.process();
         if (_swap_pump) {
@@ -109,6 +148,12 @@ void Core::process(const float* const* in, float** out, size_t size)
             out[1][i] = SoftLimit(mix_r) * mult;
         }
     }
+
+    // Once per block - the envelopes are far slower than a block, and this
+    // keeps the divide out of the per-sample path.
+    _output_brightness = _total_env > kBrightFloor
+                       ? std::clamp(_hf_env / _total_env, 0.f, 1.f)
+                       : 0.f;
 };
 
 void Core::reset()
