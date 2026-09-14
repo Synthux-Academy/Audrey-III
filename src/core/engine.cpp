@@ -91,7 +91,7 @@ void Engine::set_stereo_bias(const bool bias)
 }
 void Engine::set_feedback_norm(const float norm)
 {
-  float gain_db = fmap(norm, -30.0f, 12.0f);
+  float gain_db = fmap(norm, -28.0f, 12.0f);
   fb_gain_ = dbfs2lin(gain_db);
   fb_norm_ = norm;
   _apply_decay();
