@@ -38,23 +38,24 @@ public:
   void set_pitch_key(const float);
   void set_frequency_norm(const float norm);
   
-  void set_body_norm(const float norm);
-  void set_feedback_norm(const float norm);
+  void set_body_norm(const float);
+  void set_feedback_norm(const float);
+  void set_feedback_mod_norm(const float);
   void set_diverse_timbre(const bool);
   
-  void set_hpf_norm(const float norm);
-  void set_lpf_norm(const float norm);
+  void set_hpf_norm(const float);
+  void set_lpf_norm(const float);
   
-  void set_reverb_send_norm(const float norm);
-  void set_reverb_decay_norm(const float norm);
+  void set_reverb_send_norm(const float);
+  void set_reverb_decay_norm(const float);
   
-  void set_echo_fb_norm(const float norm);
-  void set_echo_send_norm(const float norm);
-  void set_echo_speed_norm(const float norm);
+  void set_echo_fb_norm(const float);
+  void set_echo_send_norm(const float);
+  void set_echo_speed_norm(const float);
   
-  void set_input_level_norm(const float norm);
-  void set_output_level_norm(const float norm);
-  void set_pump_amnt_norm(const float norm);
+  void set_input_level_norm(const float);
+  void set_output_level_norm(const float);
+  void set_pump_amnt_norm(const float);
 
   void note_on(const uint8_t note);
   void note_off(const uint8_t note);
@@ -109,6 +110,7 @@ private:
   Duck                    _duck;
 
   float _fb_norm;
+  float _fb_mod_norm;
   float _body_norm;
   float _in_level;
   float _out_level_norm;

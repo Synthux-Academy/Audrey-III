@@ -156,15 +156,21 @@ void Core::set_feedback_norm(const float norm)
     _fb_norm = norm;
     _apply_feedback();
 }
+void Core::set_feedback_mod_norm(const float norm)
+{
+    _fb_mod_norm = norm;
+    _apply_feedback();
+}
 void Core::_apply_feedback()
 {
+    auto fb = std::clamp(_fb_norm + _fb_mod_norm, 0.f, 1.f);
     if (_diverse_timbre) {
         // Each secondary voice pulls a further kFeedbackShift below the primary.
         for (size_t i = 0; i < kVoiceCount; i++)
-            _engines[i].set_feedback_norm(std::max(_fb_norm - kFeedbackShift * i, 0.f));
+            _engines[i].set_feedback_norm(std::max(fb - kFeedbackShift * i, 0.f));
     }
     else {
-        for (auto& e: _engines) e.set_feedback_norm(_fb_norm);
+        for (auto& e: _engines) e.set_feedback_norm(fb);
     }
     
 }

@@ -10,6 +10,10 @@ namespace audrey {
 
 class CoreMIDI {
 public:
+    enum FakeCC: uint8_t {
+        Aftertouch = 0xff
+    };
+
     CoreMIDI(Hardware&, Core&);
     ~CoreMIDI() = default;
 
@@ -30,10 +34,6 @@ public:
 
 private:
     bool _process_event(daisy::MidiEvent&);
-    bool _process_realtime(daisy::MidiEvent&);
-    void _process_note_on(daisy::NoteOnEvent&);
-    void _process_note_off(daisy::NoteOffEvent&);
-    void _process_cc(daisy::ControlChangeEvent&);
 
     std::function<void(const uint8_t note, const uint8_t velocity)> _on_note_on;
     std::function<void(const uint8_t note)> _on_note_off;

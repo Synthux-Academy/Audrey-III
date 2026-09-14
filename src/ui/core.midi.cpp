@@ -40,48 +40,28 @@ bool CoreMIDI::_process_event(daisy::MidiEvent& event)
 {
     switch(event.type)
     {
-        case MidiMessageType::SystemRealTime: return _process_realtime(event);
-
+        case MidiMessageType::SystemRealTime: {
+            return event.srt_type == SystemRealTimeType::TimingClock;
+        }
         case MidiMessageType::NoteOn: {
             auto e = event.AsNoteOn();
-            _process_note_on(e);
-            break;
-        }
-
+            if (_on_note_on) _on_note_on(e.note, e.velocity);
+        } break;
         case MidiMessageType::NoteOff: {
             auto e = event.AsNoteOff();
-            _process_note_off(e);
-            break;
-        }
-
+            if (_on_note_off) _on_note_off(e.note);
+        } break;
         case MidiMessageType::ControlChange: {
             auto e = event.AsControlChange();
-            _process_cc(e);
-            break;
-        }
+            if (_on_cc) _on_cc(e.control_number, std::clamp(e.value / 127.f, 0.f, 1.f));
+        } break;
+        case MidiMessageType::ChannelPressure: {
+            auto e = event.AsChannelPressure();
+            if (_on_cc) _on_cc(FakeCC::Aftertouch, std::clamp(e.pressure / 127.f, 0.f, 1.f));
+        } break;
 
         default: break;
     };
 
     return false;
-}
-
-bool CoreMIDI::_process_realtime(daisy::MidiEvent& event)
-{
-    return event.srt_type == SystemRealTimeType::TimingClock;
-}
-
-void CoreMIDI::_process_note_on(daisy::NoteOnEvent& note_on)
-{
-    if (_on_note_on) _on_note_on(note_on.note, note_on.velocity);
-}
-
-void CoreMIDI::_process_note_off(daisy::NoteOffEvent& note_off)
-{
-    if (_on_note_off) _on_note_off(note_off.note);
-}
-
-void CoreMIDI::_process_cc(daisy::ControlChangeEvent& event)
-{
-    if (_on_cc) _on_cc(event.control_number, std::clamp(event.value / 127.f, 0.f, 1.f));
 }

@@ -101,6 +101,12 @@ void CoreUI::_on_midi_note_off(const uint8_t note)
 
 void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
 {
+    switch (control_number) {
+        case CoreMIDI::Aftertouch: {
+            _core.set_feedback_mod_norm(value * value);
+        } break;
+        default: break;
+    }
 }
 
 // Button ....................................
