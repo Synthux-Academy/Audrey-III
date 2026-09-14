@@ -77,6 +77,7 @@ class Engine {
         bool gate_;
 
         synthux::audrey::FeedbackEnvelope _fb_env;
+        synthux::OnePoleSmoother smooth_freq_;
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;

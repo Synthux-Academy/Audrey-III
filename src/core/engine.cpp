@@ -10,6 +10,8 @@ using namespace daisysp;
 
 void Engine::init(const float sample_rate)
 {
+  smooth_freq_.init(sample_rate, .05f);
+
   verb_ = VerbPtr(SDRAM::allocate<synthux::ReverbSc>());
 
   fb_delayline_[0] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
@@ -82,8 +84,6 @@ void Engine::_apply_frequency()
 {
   auto nn = std::clamp(pitch_ + fmap(freq_norm_, -12.0f, 12.0f), 16.f, 72.f);
   base_freq_hz_ = mtof(nn);
-  strings_[0].SetFreq(base_freq_hz_);
-  strings_[1].SetFreq(base_freq_hz_);
 }
 void Engine::set_stereo_bias(const bool bias)
 {
@@ -132,12 +132,15 @@ void Engine::set_reverb_decay_norm(const float norm)
   auto time = fmap(norm, .2f, .95f);
   verb_->SetFeedback(time);
 }
-
 void Engine::process(const float inL, const float inR, float &outL, float &outR)
 {
   // --- Update audio-rate-smoothed control params ---
 
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
+
+  auto freq = smooth_freq_.process(base_freq_hz_);
+  strings_[0].SetFreq(freq);
+  strings_[1].SetFreq(freq);
 
   auto env = _fb_env.process(gate_);
 

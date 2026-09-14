@@ -24,7 +24,7 @@ public:
   Core();
   ~Core() {};
   
-  void init(const float sample_rate, const float buffer_size);
+  void init(const float sample_rate);
   void process(const float* const* in, float** out, size_t size);
   void reset();
 

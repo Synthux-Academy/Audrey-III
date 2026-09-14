@@ -16,7 +16,7 @@ _out_level_norm { .5f },
 _diverse_timbre { true }
 {};
 
-void Core::init(const float sample_rate, const float callback_buffer_size) {
+void Core::init(const float sample_rate) {
     for (size_t i = 0; i < kVoiceCount; i++) {
         _engines[i].init(sample_rate);
         _engines[i].set_stereo_bias(i % 2);
