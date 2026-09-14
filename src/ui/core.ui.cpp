@@ -1,8 +1,6 @@
 #include "core.ui.h"
 #include "Utility/dsp.h"
 #include "config.h"
-#include "expose.h"
-
 
 using namespace daisy;
 using namespace infrasonic;
@@ -144,14 +142,16 @@ void CoreUI::_process_switches()
     was_state = is_state;
 }
 
-static constexpr uint8_t kScale[] = { 48, 50, 52, 55, 57, 60, 62, 64, 67, 69 };
+static constexpr uint8_t kScale[] = { 24, 37, 54, 63, 70 };
 void CoreUI::_on_pad_touch(const uint16_t pad)
 {
-    _trigger_note(kScale[pad - 2]);
+    auto offset_pad = 10 - pad;
+    if (offset_pad % 2 == 0) _trigger_note(kScale[offset_pad / 2]);
 }
 void CoreUI::_on_pad_release(const uint16_t pad)
 {
-    _release_note(kScale[pad - 2]);
+    auto offset_pad = 10 - pad;
+    if (offset_pad % 2 == 0) _release_note(kScale[offset_pad / 2]);
 }
 
 void CoreUI::_trigger_note(const uint8_t note)
