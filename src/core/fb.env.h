@@ -26,7 +26,10 @@ public:
                 if (gate) _state = State::attack;
             } break;
             case State::attack: {
-                if (!gate) _state = State::release;
+                if (!gate) {
+                    _state = State::release;
+                    _release_iterator = 0;
+                }
                 else {
                     out_tg = 1.f;
                     if (!_smooth.is_smoothing()) _state = State::hold;
@@ -40,12 +43,17 @@ public:
                 out_tg = 1.f;
             } break;
             case State::release: {
+                if (gate) {
+                    _state = State::attack;
+                }
                 auto x = _release_iterator * _release_kof;
-                if (x < kReleaseSettleThres) {
+                if (x <= kReleaseSettleThres) {
                     _release_iterator ++;
                     // auto xe = x * x * x;
                     out_tg = (1.f - x) / (4.f * x + 1);
-                    if (out_tg < .001f) _state = State::idle;
+                }
+                else {
+                    _state = State::idle;
                 }
             } break;
         }
