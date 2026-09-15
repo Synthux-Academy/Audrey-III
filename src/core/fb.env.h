@@ -49,7 +49,6 @@ public:
                 auto x = _release_iterator * _release_kof;
                 if (x <= kReleaseSettleThres) {
                     _release_iterator ++;
-                    // auto xe = x * x * x;
                     out_tg = (1.f - x) / (4.f * x + 1);
                 }
                 else {

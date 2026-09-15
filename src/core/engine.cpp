@@ -181,7 +181,6 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   sampL -= (sampL - verbL) * verb_mix_;
   sampR -= (sampR - verbR) * verb_mix_;
 
-
   // ---> Resonator feedback
 
   // Write back into delay with attenuation

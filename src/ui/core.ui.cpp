@@ -146,7 +146,12 @@ static constexpr uint8_t kScale[] = { 24, 37, 54, 63, 70 };
 void CoreUI::_on_pad_touch(const uint16_t pad)
 {
     auto offset_pad = 10 - pad;
-    if (offset_pad % 2 == 0) _trigger_note(kScale[offset_pad / 2]);
+    if (offset_pad == 8 && _is_tap_pushed) {
+        _core.swap_pump();
+    }
+    else if (offset_pad % 2 == 0) {
+        _trigger_note(kScale[offset_pad / 2]);
+    }
 }
 void CoreUI::_on_pad_release(const uint16_t pad)
 {

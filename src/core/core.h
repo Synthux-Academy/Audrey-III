@@ -67,6 +67,8 @@ public:
   uint8_t active_notes_count() const { return _dispatcher.note_count(); }
   void set_droning(const bool on) { _dispatcher.set_stashing(on); }
 
+  void swap_pump() { _swap_pump = !_swap_pump; };
+
 private:
   NOCOPY(Core)
 
@@ -117,6 +119,7 @@ private:
   float pump_gain_;
 
   bool _diverse_timbre;
+  bool _swap_pump;
 };
 };
 };
