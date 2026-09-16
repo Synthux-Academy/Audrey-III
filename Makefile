@@ -1,6 +1,6 @@
 # Config Options
 # Enabling debug going to disable USB MIDI
-# DEBUG=1
+DEBUG=1
 
 ifeq ($(DEBUG), 1)
 C_DEFS += -DINFS_LOG=1
