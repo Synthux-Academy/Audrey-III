@@ -69,7 +69,6 @@ private:
     void _process_ui_queue();
     void _process_switches();
 
-    // MIDI placeholder handlers - not wired to internal logic yet
     void _on_midi_note_on(const uint8_t note, const uint8_t velocity);
     void _on_midi_note_off(const uint8_t note);
     void _on_midi_cc(const uint8_t control_number, const float value);
@@ -81,12 +80,7 @@ private:
     void _release_note(const uint8_t);
     bool _is_the_drone_note() const;
 
-    enum class GateSrc: uint8_t {
-        InternalClock,
-        GateIn,
-        MIDIClock
-    } _gate_src;
-    void _set_gate_src(const GateSrc);
+    
 
     void _draw_leds();
     void _draw_loading_leds(const float t);
@@ -97,10 +91,10 @@ private:
     void _draw_value_to_ring(MValue& param, uint16_t ctrl);
     void _draw_mvalue(MValue& m_value, int color, float additional_val = 0.0f);
 
-    Hardware& _hw;
-    Core& _core;
-    CoreMIDI _midi;
-    Settings& _settings;
+    Hardware&   _hw;
+    Core&       _core;
+    CoreMIDI    _midi;
+    Settings&   _settings;
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
@@ -108,12 +102,15 @@ private:
     std::array<SmoothValue, Hardware::CTRL_LAST> _values;
 
     LEDRing _ring;
-    std::array<Cluster, kMaxFireClusters> _clusters;
-
+    daisy::StopwatchTimer _led_timer;
+    std::array<Cluster, kMaxFireClusters> _led_clusters;
     const float _t_frame = 0.0005f;
     const float _t_step = 0.002f;
 
-    daisy::StopwatchTimer _led_timer;
+    enum class GateSrc: uint8_t {
+        Clock,
+        Input
+    } _gate_src;
 
     bool _leds_loaded;
     bool _drone_mode;

@@ -10,8 +10,9 @@ namespace audrey {
 
 class CoreMIDI {
 public:
-    enum FakeCC: uint8_t {
-        Aftertouch = 0xff
+    enum CC: uint8_t {
+        FakeAftertouch  = 0xff,
+        Pump            = 3
     };
 
     CoreMIDI(Hardware&, Core&);

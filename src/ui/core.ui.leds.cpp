@@ -125,7 +125,7 @@ void CoreUI::_draw_leds()
         feedback * (kMaxFireClusters - kMinActiveClusters);
 
     uint8_t active_count = 0;
-    for (auto& c : _clusters) if (c.state != 0) active_count++;
+    for (auto& c : _led_clusters) if (c.state != 0) active_count++;
 
     _ring.clear();
     _ring.set_brightness(kRingBaseGlow);
@@ -133,7 +133,7 @@ void CoreUI::_draw_leds()
     _ring.set_segment(0.f, 0.998f);
 
     using namespace daisy;
-    for (auto& c : _clusters) {
+    for (auto& c : _led_clusters) {
         if (c.state == 0) {
             // Idle slots randomly ignite - popping up anywhere on the ring,
             // more often the more headroom feedback leaves for new clusters.

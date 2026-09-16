@@ -28,10 +28,8 @@ public:
   void process(const float* const* in, float** out, size_t size);
   void reset();
 
-  float tempo() { return _clock.Tempo(); }
   void tap() { _tempo.tap(); }
-  void setup_clock(const uint8_t ppqn, const bool external);
-  void tick(const bool external_tick);
+  void tick();
 
   void set_decay_norm(const float norm);
 
@@ -56,18 +54,17 @@ public:
   void set_input_level_norm(const float);
   void set_output_level_norm(const float);
   void set_pump_amnt_norm(const float);
+  float pump_gain() const;
+  float envelope() const;
+  void swap_pump() { _swap_pump = !_swap_pump; };
+  void pump();
 
   void note_on(const uint8_t note);
   void note_off(const uint8_t note);
   void all_notes_off();
 
-  float envelope() const;
-  float pump_gain() const;
-
   uint8_t active_notes_count() const { return _dispatcher.note_count(); }
-  void set_droning(const bool on) { _dispatcher.set_stashing(on); }
-
-  void swap_pump() { _swap_pump = !_swap_pump; };
+  void set_droning(const bool on) { _dispatcher.set_stashing(on); }  
 
 private:
   NOCOPY(Core)

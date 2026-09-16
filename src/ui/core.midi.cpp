@@ -57,7 +57,7 @@ bool CoreMIDI::_process_event(daisy::MidiEvent& event)
         } break;
         case MidiMessageType::ChannelPressure: {
             auto e = event.AsChannelPressure();
-            if (_on_cc) _on_cc(FakeCC::Aftertouch, std::clamp(e.pressure / 127.f, 0.f, 1.f));
+            if (_on_cc) _on_cc(CC::FakeAftertouch, std::clamp(e.pressure / 127.f, 0.f, 1.f));
         } break;
 
         default: break;

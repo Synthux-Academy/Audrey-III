@@ -115,18 +115,15 @@ void Core::reset()
     for (auto& e : _engines) e.set_gate_open(false);
 }
 
-void Core::tick(const bool external_tick) 
-{ 
-    _clock.Tick(external_tick);
-    _clock.SetTempo(_tempo.bpm());
-}
-void Core::setup_clock(const uint8_t ppqn, const bool external)
+void Core::pump()
 {
-    _clock.Stop();
-    _divider.reset();
-    _clock.SetExternalClock(external);
-    _clock.SetPPQNIn(ppqn);
-    _clock.Run();
+    _duck.trigger();
+}
+
+void Core::tick() 
+{ 
+    _clock.Tick(false);
+    _clock.SetTempo(_tempo.bpm());
 }
 
 void Core::_on_clock_tick(const bool external_tick)
@@ -134,7 +131,7 @@ void Core::_on_clock_tick(const bool external_tick)
     // Stretch the pump decay so one duck spans a 1/4 note at the current tempo.
     const float quarter_sec = 60.0f / _clock.Tempo();
     _duck.set_time_sec(quarter_sec);
-    if (_divider.tick()) _duck.trigger();
+    if (_divider.tick()) pump();
 };
 void Core::set_decay_norm(const float norm)
 {

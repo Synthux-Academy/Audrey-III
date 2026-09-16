@@ -7,13 +7,14 @@ using namespace infrasonic;
 using namespace synthux::audrey;
 
 CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
-_hw            { hw },
-_core          { core },
-_midi          { hw, core },
-_settings      { settings },
-_clusters      { },
-_leds_loaded   { false },
-_drone_mode    { true }
+_hw             { hw },
+_core           { core },
+_midi           { hw, core },
+_settings       { settings },
+_led_clusters   { },
+_gate_src       { GateSrc::Clock },
+_leds_loaded    { false },
+_drone_mode     { true }
 {};
 
 void CoreUI::init(const float audio_cb_rate) {
@@ -46,8 +47,6 @@ void CoreUI::init(const float audio_cb_rate) {
 
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
     _hw.SetOnPadRelease(std::bind(&CoreUI::_on_pad_release, this, _1));
-
-    _set_gate_src(GateSrc::InternalClock);
 };
 
 void CoreUI::process_loop_rate() 
@@ -100,8 +99,11 @@ void CoreUI::_on_midi_note_off(const uint8_t note)
 void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
 {
     switch (control_number) {
-        case CoreMIDI::Aftertouch: {
+        case CoreMIDI::FakeAftertouch: {
             _core.set_feedback_mod_norm(value * value);
+        } break;
+        case CoreMIDI::Pump: {
+            _core.pump();
         } break;
         default: break;
     }
@@ -177,32 +179,15 @@ bool CoreUI::_is_the_drone_note() const
 {
     return _drone_mode && _core.active_notes_count() == 0;
 }
-void CoreUI::_set_gate_src(const GateSrc src)
-{
-    if (src == _gate_src) return;
-    _gate_src = src;
-
-    switch (src) {
-        case GateSrc::InternalClock: _core.setup_clock(4, false); break;
-        case GateSrc::GateIn: _core.setup_clock(1, true); break;
-        case GateSrc::MIDIClock: _core.setup_clock(24, true);
-    }
-}
 void CoreUI::tick()
 {
-    auto external = false;
-    auto has_midi_clock = _midi.process();
-    switch (_gate_src) {
-        case GateSrc::GateIn: {
-            static auto was_high = false;
-            auto is_high = _hw.GetGateInputState();
-            external = is_high && !was_high;
-            was_high = is_high;
-        } break;
-        case GateSrc::MIDIClock: {
-            external = has_midi_clock;
-        } break;
-        default: break;
+    if (_gate_src == GateSrc::Input) {
+        static auto was_high = false;
+        auto is_high = _hw.GetGateInputState();
+        if (is_high && !was_high) {
+            _core.pump();
+        }
+        was_high = is_high;
     }
-    _core.tick(external);
+    _core.tick();
 }
