@@ -1,5 +1,4 @@
 #include "core.ui.h"
-#include "config.h"
 #include <algorithm>
 #include <cmath>
 #include "expose.h"

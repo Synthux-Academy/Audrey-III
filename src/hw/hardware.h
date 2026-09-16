@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "infrasonic.utils.h"
 #include "daisy_seed.h"
 #include "sr_165.h"

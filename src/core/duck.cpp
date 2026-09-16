@@ -3,6 +3,7 @@
 
 #include "duck.h"
 #include <math.h>
+#include "infrasonic.utils.h"
 
 using namespace synthux::audrey;
 
@@ -27,7 +28,8 @@ inline float unitclamp(const float val)
 
 void Duck::set_amnt_norm(const float norm)
 {
-    _amnt_norm = unitclamp(norm * norm);
+    auto db = infrasonic::map(norm, 0.02f, .998f, -60.f, 0.f);
+    _amnt_norm = infrasonic::dbfs2lin(db);
 }
 
 void Duck::set_time_sec(const float sec)

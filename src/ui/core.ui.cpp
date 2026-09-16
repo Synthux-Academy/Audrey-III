@@ -1,6 +1,5 @@
 #include "core.ui.h"
 #include "Utility/dsp.h"
-#include "config.h"
 
 using namespace daisy;
 using namespace infrasonic;
@@ -46,6 +45,9 @@ void CoreUI::init(const float audio_cb_rate) {
 
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
     _hw.SetOnPadRelease(std::bind(&CoreUI::_on_pad_release, this, _1));
+
+    _pump_amnt.set(0.f);
+    _pump_size.set(.5f);
 };
 
 void CoreUI::process_loop_rate() 
@@ -55,6 +57,9 @@ void CoreUI::process_loop_rate()
     _pot_monitor.Process();;
     _process_ui_queue();
     _process_switches();
+
+    if (_pump_amnt.apply()) _core.set_pump_amnt_norm(_pump_amnt.value());
+    if (_pump_size.apply()) _core.set_pump_duration_norm(_pump_size.value());
 
     if(_led_timer.HasPassedMs(2))
     {
@@ -78,7 +83,13 @@ void CoreUI::_process_ui_queue()
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
             auto id = event.asPotMoved.id;
-            _values[id].set(val);
+            if (id == Hardware::CTRL_PUMP) {
+                _pump_amnt.process(val, !_is_tap_pushed);
+                _pump_size.process(val, _is_tap_pushed);
+            }
+            else {
+                _values[id].set(val);
+            }
         }
     }
 }

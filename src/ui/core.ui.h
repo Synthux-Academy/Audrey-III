@@ -96,6 +96,9 @@ private:
     CoreMIDI    _midi;
     Settings&   _settings;
 
+    synthux::MValue _pump_amnt;
+    synthux::MValue _pump_size;
+
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
 

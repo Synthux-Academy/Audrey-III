@@ -10,7 +10,7 @@ using namespace synthux::audrey;
 using namespace daisysp;
 
 Core::Core():
-_divider        { Divider(kPPQN, Every::_4th) },
+_divider        { Divider(48, Every::_4th) },
 _in_level       { 1.f},
 _out_level_norm { .5f },
 _diverse_timbre { true },
@@ -46,7 +46,7 @@ void Core::init(const float sample_rate) {
 
     _duck.init(sample_rate);
 
-    _clock.Init(2000, kPPQN);
+    _clock.Init(2000, 48);
 
     using namespace std::placeholders;
     auto on_clock = std::bind(&Core::_on_clock_tick, this, _1);
@@ -129,9 +129,6 @@ void Core::tick()
 
 void Core::_on_clock_tick(const bool external_tick)
 {
-    // Stretch the pump decay so one duck spans a 1/4 note at the current tempo.
-    const float quarter_sec = 60.0f / _clock.Tempo();
-    _duck.set_time_sec(quarter_sec);
     if (_divider.tick() && _auto_pump) pump();
 };
 void Core::set_decay_norm(const float norm)
@@ -244,6 +241,10 @@ void Core::set_output_level_norm(const float norm)
 void Core::set_pump_amnt_norm(const float norm)
 {
     _duck.set_amnt_norm(norm);
+}
+void Core::set_pump_duration_norm(const float norm)
+{
+    _duck.set_time_sec(infrasonic::map(norm, .02f, .98f, .1f, 5.f));
 }
 void Core::toggle_auto_pump()
 {

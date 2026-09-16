@@ -7,7 +7,6 @@
 #include <random>
 
 #include "nocopy.h"
-#include "config.h"
 #include "synclock.h"
 #include "tempo.h"
 #include "divider.h"
@@ -55,6 +54,7 @@ public:
   void set_output_level_norm(const float);
   
   void set_pump_amnt_norm(const float);
+  void set_pump_duration_norm(const float);
   void toggle_auto_pump();
   float pump_gain() const;
   float envelope() const;
