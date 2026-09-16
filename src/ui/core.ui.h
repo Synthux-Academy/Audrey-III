@@ -49,6 +49,8 @@ public:
 private:
     NOCOPY(CoreUI)
 
+    static constexpr uint8_t kScale[] = { 24, 37, 54, 63, 70 };
+
     static constexpr std::array<float, 7> kSpeedSteps = { 
         .125f,          // -24
         .25f,           // -12
@@ -80,8 +82,6 @@ private:
     void _release_note(const uint8_t);
     bool _is_the_drone_note() const;
 
-    
-
     void _draw_leds();
     void _draw_loading_leds(const float t);
     void _draw_pitch_ring( const uint32_t color, float t);
@@ -106,11 +106,6 @@ private:
     std::array<Cluster, kMaxFireClusters> _led_clusters;
     const float _t_frame = 0.0005f;
     const float _t_step = 0.002f;
-
-    enum class GateSrc: uint8_t {
-        Clock,
-        Input
-    } _gate_src;
 
     bool _leds_loaded;
     bool _drone_mode;

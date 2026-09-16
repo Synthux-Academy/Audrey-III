@@ -12,7 +12,6 @@ _core           { core },
 _midi           { hw, core },
 _settings       { settings },
 _led_clusters   { },
-_gate_src       { GateSrc::Clock },
 _leds_loaded    { false },
 _drone_mode     { true }
 {};
@@ -137,19 +136,21 @@ void CoreUI::_process_switches()
         _core.set_droning(_drone_mode);
         _core.set_diverse_timbre(_drone_mode);
         if (_drone_mode) {
-            _core.note_on(24); //C1
-            _core.note_off(24);
+            _core.note_on(kScale[0]);
+            _core.note_off(kScale[0]);
         }
     }
     was_state = is_state;
 }
 
-static constexpr uint8_t kScale[] = { 24, 37, 54, 63, 70 };
 void CoreUI::_on_pad_touch(const uint16_t pad)
 {
     auto offset_pad = 10 - pad;
     if (offset_pad == 8 && _is_tap_pushed) {
         _core.swap_pump();
+    }
+    else if (offset_pad == 0 && _is_tap_pushed) {
+        _core.toggle_auto_pump();
     }
     else if (offset_pad % 2 == 0) {
         _trigger_note(kScale[offset_pad / 2]);
@@ -181,13 +182,11 @@ bool CoreUI::_is_the_drone_note() const
 }
 void CoreUI::tick()
 {
-    if (_gate_src == GateSrc::Input) {
-        static auto was_high = false;
-        auto is_high = _hw.GetGateInputState();
-        if (is_high && !was_high) {
-            _core.pump();
-        }
-        was_high = is_high;
+    static auto was_high = false;
+    auto is_high = _hw.GetGateInputState();
+    if (is_high && !was_high) {
+        _core.pump();
     }
+    was_high = is_high;
     _core.tick();
 }

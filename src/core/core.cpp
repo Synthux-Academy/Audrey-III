@@ -13,7 +13,8 @@ Core::Core():
 _divider        { Divider(kPPQN, Every::_4th) },
 _in_level       { 1.f},
 _out_level_norm { .5f },
-_diverse_timbre { true }
+_diverse_timbre { true },
+_auto_pump      { true }
 {};
 
 void Core::init(const float sample_rate) {
@@ -131,7 +132,7 @@ void Core::_on_clock_tick(const bool external_tick)
     // Stretch the pump decay so one duck spans a 1/4 note at the current tempo.
     const float quarter_sec = 60.0f / _clock.Tempo();
     _duck.set_time_sec(quarter_sec);
-    if (_divider.tick()) pump();
+    if (_divider.tick() && _auto_pump) pump();
 };
 void Core::set_decay_norm(const float norm)
 {
@@ -243,6 +244,10 @@ void Core::set_output_level_norm(const float norm)
 void Core::set_pump_amnt_norm(const float norm)
 {
     _duck.set_amnt_norm(norm);
+}
+void Core::toggle_auto_pump()
+{
+    _auto_pump = !_auto_pump;
 }
 
 void Core::note_on(const uint8_t note)

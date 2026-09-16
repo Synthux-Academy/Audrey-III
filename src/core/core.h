@@ -53,7 +53,9 @@ public:
   
   void set_input_level_norm(const float);
   void set_output_level_norm(const float);
+  
   void set_pump_amnt_norm(const float);
+  void toggle_auto_pump();
   float pump_gain() const;
   float envelope() const;
   void swap_pump() { _swap_pump = !_swap_pump; };
@@ -117,6 +119,7 @@ private:
 
   bool _diverse_timbre;
   bool _swap_pump;
+  bool _auto_pump;
 };
 };
 };
