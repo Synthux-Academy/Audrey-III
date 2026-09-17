@@ -8,6 +8,7 @@
 #include "nocopy.h"
 #include "smooth.h"
 #include "fb.env.h"
+#include "xfade.h"
 
 #ifdef __arm__
 #include <dev/sdram.h>
@@ -78,6 +79,8 @@ class Engine {
 
         synthux::audrey::FeedbackEnvelope _fb_env;
         synthux::OnePoleSmoother smooth_freq_;
+
+        synthux::XFade _bus_mix;
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;

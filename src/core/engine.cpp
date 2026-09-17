@@ -94,6 +94,7 @@ void Engine::set_feedback_norm(const float norm)
   float gain_db = fmap(norm, -28.0f, 12.0f);
   fb_gain_ = dbfs2lin(gain_db);
   fb_norm_ = norm;
+  _bus_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
   _apply_decay();
 }
 void Engine::set_body_norm(const float norm) 
@@ -164,8 +165,10 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   }
 
   // Process through KS resonator
-  sampL = strings_[0].Process(srcL * env);
-  sampR = strings_[1].Process(srcR * env); 
+  auto resoL = strings_[0].Process(srcL * env);
+  auto resoR = strings_[1].Process(srcR * env); 
+
+  _bus_mix.Process(inL, inR, resoL, resoR, sampL, sampR);
 
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);
