@@ -10,7 +10,7 @@ Duck::Duck():
 _state      { State::Idle },
 _target_out { 1.f },
 _out        { 1.f },
-_amnt_norm  { 1.f },
+_amnt_norm  { 0.f },
 _iterator   { 0 }
 {}
 

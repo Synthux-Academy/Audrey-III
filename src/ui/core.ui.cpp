@@ -31,7 +31,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _values[H::CTRL_DLY_SEND].init(sr, std::bind(&Core::set_echo_send_norm, &_core, _1));
     _values[H::CTRL_DLY_SPEED].init(sr, std::bind(&Core::set_echo_speed_norm, &_core, _1), .1f);
     _values[H::CTRL_FADER].init(sr, std::bind(&Core::set_decay_norm, &_core, _1));
-    _values[H::CTRL_PUMP].init(sr, std::bind(&Core::set_pump_amnt_norm, &_core, _1));
+    // _values[H::CTRL_PUMP].init(sr, std::bind(&Core::set_pump_amnt_norm, &_core, _1));
     _values[H::CTRL_INPUT].init(sr, std::bind(&Core::set_input_level_norm, &_core, _1));
     _values[H::CTRL_OUTPUT].init(sr, std::bind(&Core::set_output_level_norm, &_core, _1));
 
@@ -54,12 +54,12 @@ void CoreUI::process_loop_rate()
 {
     _hw.ProcessDigitalControls();
     _hw.ProcessPads();
-    _pot_monitor.Process();;
+    _pot_monitor.Process();
     _process_ui_queue();
     _process_switches();
 
-    // if (_pump_amnt.apply()) _core.set_pump_amnt_norm(_pump_amnt.value());
-    // if (_pump_size.apply()) _core.set_pump_duration_norm(_pump_size.value());
+    if (_pump_amnt.apply()) _core.set_pump_amnt_norm(_pump_amnt.value());
+    if (_pump_size.apply()) _core.set_pump_duration_norm(_pump_size.value());
 
     if(_led_timer.HasPassedMs(2))
     {
@@ -83,14 +83,13 @@ void CoreUI::_process_ui_queue()
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
             auto id = event.asPotMoved.id;
-            // if (id == Hardware::CTRL_PUMP) {
-            //     _pump_amnt.process(val, !_is_tap_pushed);
-            //     _pump_size.process(val, _is_tap_pushed);
-            // }
-            // else {
-            //     _values[id].set(val);
-            // }
-            _values[id].set(val);
+            if (id == Hardware::CTRL_PUMP) {
+                _pump_amnt.process(val, !_is_tap_pushed);
+                _pump_size.process(val, _is_tap_pushed);
+            }
+            else {
+                _values[id].set(val);
+            }
         }
     }
 }

@@ -19,7 +19,6 @@ bool is_tracking() const { return _is_tracking; }
 float in_value() const { return _in_value; }
 
 bool apply() const { return _apply; }
-void set_apply() { _apply = true; }
 
 float value() { 
   _apply = false;
