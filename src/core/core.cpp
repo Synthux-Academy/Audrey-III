@@ -85,9 +85,10 @@ void Core::process(const float* const* in, float** out, size_t size)
             const float echo_r = _echo_delay[1]->Process(mix_r * _echo_send);
             mix_l = 0.5f * (mix_l + echo_l);
             mix_r = 0.5f * (mix_r + echo_r);
+            auto mult = kMixGain * _out_level_norm;
 
-            out[0][i] = SoftLimit(mix_l) * kMixGain * _out_level_norm;
-            out[1][i] = SoftLimit(mix_r) * kMixGain * _out_level_norm;
+            out[0][i] = SoftLimit(mix_l) * mult;
+            out[1][i] = SoftLimit(mix_r) * mult;
         }
         else {
             // ---> Echo delay on the mixed signal (end of the chain).
@@ -100,13 +101,11 @@ void Core::process(const float* const* in, float** out, size_t size)
             // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
             // the attack, slowly restored over the decay.
             pump_gain_ = _duck.process();
+            auto mult = kMixGain * pump_gain_ * _out_level_norm;
 
-            out[0][i] = SoftLimit(mix_l) * kMixGain * pump_gain_ * _out_level_norm;
-            out[1][i] = SoftLimit(mix_r) * kMixGain * pump_gain_ * _out_level_norm;
+            out[0][i] = SoftLimit(mix_l) * mult;
+            out[1][i] = SoftLimit(mix_r) * mult;
         }
-
-        
-        
     }
 };
 

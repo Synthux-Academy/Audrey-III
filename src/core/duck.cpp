@@ -2,7 +2,6 @@
 
 
 #include "duck.h"
-#include <math.h>
 #include "infrasonic.utils.h"
 
 using namespace synthux::audrey;
@@ -18,7 +17,8 @@ _iterator   { 0 }
 void Duck::init(const float sample_rate)
 {
     _sample_rate = sample_rate;
-    _smooth_kof = 1.f / (sample_rate * .003f); //3ms to prevent click
+    _smooth_kof = 4.6f / (sample_rate * .003f); //3ms to prevent click
+    set_time_sec(.5f);
 }
 
 inline float unitclamp(const float val)
@@ -28,7 +28,8 @@ inline float unitclamp(const float val)
 
 void Duck::set_amnt_norm(const float norm)
 {
-    auto db = infrasonic::map(norm, .01f, .998f, -60.f, 0.f);
+    auto log_norm = infrasonic::unitclamp(1 + daisysp::fastlog10f(norm) * .5f);
+    auto db = infrasonic::map(log_norm, .005f, .998f, -30.f, 0.f);
     _amnt_norm = unitclamp(infrasonic::dbfs2lin(db));
 }
 
@@ -87,6 +88,6 @@ float Duck::process()
     }
     
     _out += _smooth_kof * (_target_out - _out);
-    
+
     return unitclamp(1.f - (1.f - _out) * _amnt_norm);
 };
