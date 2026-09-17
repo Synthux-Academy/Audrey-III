@@ -48,10 +48,16 @@ void CoreUI::init(const float audio_cb_rate) {
 
     _pump_amnt.set(0.f);
     _pump_size.set(.5f);
+    _val_init_timer.Init();
 };
 
 void CoreUI::process_loop_rate() 
 {
+    if (!_val_init && _val_init_timer.HasPassedMs(100)) {
+        _pump_amnt.set(_hw.GetAnalogControlValue(Hardware::CTRL_PUMP));
+        _val_init = true;
+    }
+
     _hw.ProcessDigitalControls();
     _hw.ProcessPads();
     _pot_monitor.Process();

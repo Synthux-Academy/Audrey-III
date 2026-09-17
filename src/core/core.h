@@ -75,6 +75,7 @@ private:
 
   void _apply_feedback();
   void _apply_body();
+  void _apply_pump_duration();
 
   // Maps a Driver voice index onto the matching engine.
   infrasonic::FeedbackSynth::Engine& _voice(const uint8_t index);
@@ -115,7 +116,9 @@ private:
   float _body_norm;
   float _in_level;
   float _out_level_norm;
-  float pump_gain_;
+  float _pump_mult;
+  float _max_pump_sec;
+  float _pump_duration_norm;
 
   bool _diverse_timbre;
   bool _swap_pump;

@@ -98,6 +98,7 @@ private:
 
     synthux::MValue _pump_amnt;
     synthux::MValue _pump_size;
+    daisy::StopwatchTimer _val_init_timer;
 
     daisy::UiEventQueue _ui_queue;
     daisy::PotMonitor<Hardware, Hardware::kNumAnalogControls> _pot_monitor;
@@ -113,6 +114,7 @@ private:
     bool _leds_loaded;
     bool _drone_mode;
     bool _is_tap_pushed;
+    bool _val_init;
 };
 
 };

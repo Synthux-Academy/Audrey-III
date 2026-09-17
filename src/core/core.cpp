@@ -10,11 +10,13 @@ using namespace synthux::audrey;
 using namespace daisysp;
 
 Core::Core():
-_divider        { Divider(48, Every::_4th) },
-_in_level       { 1.f},
-_out_level_norm { .5f },
-_diverse_timbre { true },
-_auto_pump      { true }
+_divider            { Divider(48, Every::_4th) },
+_in_level           { 1.f},
+_out_level_norm     { .5f },
+_max_pump_sec       { .5f },
+_pump_duration_norm { .5f },
+_diverse_timbre     { true },
+_auto_pump          { true }
 {};
 
 void Core::init(const float sample_rate) {
@@ -72,12 +74,13 @@ void Core::process(const float* const* in, float** out, size_t size)
             mix_r += er;
         }
 
+        _pump_mult = _duck.process();
         if (_swap_pump) {
             // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
             // the attack, slowly restored over the decay.
-            pump_gain_ = _duck.process();
-            mix_l *= pump_gain_;
-            mix_r *= pump_gain_;
+            
+            mix_l *= _pump_mult;
+            mix_r *= _pump_mult;
 
             // ---> Echo delay on the mixed signal (end of the chain).
             // EchoDelay is full-wet; blend it 50/50 with the dry mix.
@@ -100,8 +103,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 
             // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
             // the attack, slowly restored over the decay.
-            pump_gain_ = _duck.process();
-            auto mult = kMixGain * pump_gain_ * _out_level_norm;
+            auto mult = kMixGain * _pump_mult * _out_level_norm;
 
             out[0][i] = SoftLimit(mix_l) * mult;
             out[1][i] = SoftLimit(mix_r) * mult;
@@ -128,7 +130,13 @@ void Core::tick()
 
 void Core::_on_clock_tick(const bool external_tick)
 {
-    if (_divider.tick() && _auto_pump) pump();
+    const float quarter_sec = 60.0f / _clock.Tempo();
+    _max_pump_sec = quarter_sec;
+
+    if (_divider.tick() && _auto_pump) {
+        _apply_pump_duration();
+        pump();
+    }
 };
 void Core::set_decay_norm(const float norm)
 {
@@ -243,11 +251,19 @@ void Core::set_pump_amnt_norm(const float norm)
 }
 void Core::set_pump_duration_norm(const float norm)
 {
-    _duck.set_time_sec(infrasonic::map(norm, .02f, .98f, .1f, 5.f));
+    _pump_duration_norm = norm;
+    _apply_pump_duration();
+}
+void Core::_apply_pump_duration()
+{
+    auto sec = infrasonic::map(_pump_duration_norm, .02f, .98f, .1f, 5.f);
+    if (_auto_pump && sec > _max_pump_sec) sec = _max_pump_sec;
+    _duck.set_time_sec(sec);
 }
 void Core::toggle_auto_pump()
 {
     _auto_pump = !_auto_pump;
+    _apply_pump_duration();
 }
 
 void Core::note_on(const uint8_t note)
@@ -272,7 +288,7 @@ float Core::envelope() const
 
 float Core::pump_gain() const
 {
-    return pump_gain_;
+    return _pump_mult;
 }
 
 infrasonic::FeedbackSynth::Engine& Core::_voice(const uint8_t index)
