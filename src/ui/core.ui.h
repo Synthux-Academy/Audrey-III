@@ -50,6 +50,10 @@ private:
     NOCOPY(CoreUI)
 
     static constexpr uint8_t kScale[] = { 24, 37, 54, 63, 70 };
+    static constexpr int8_t kNoNote = -1;
+
+    // Pad max delta per sensitivity level, set with Tap + note pad (low → high)
+    static constexpr std::array<float, 3> kPadSensitivity = { 500.f, 375.f, 50.f };
 
     static constexpr std::array<float, 7> kSpeedSteps = { 
         .125f,          // -24
@@ -77,6 +81,8 @@ private:
 
     void _on_pad_touch(const uint16_t);
     void _on_pad_release(const uint16_t);
+    void _process_pads_pressure();
+    int8_t _pad_note_index(const uint16_t) const;
 
     void _trigger_note(const uint8_t);
     void _release_note(const uint8_t);
@@ -115,6 +121,7 @@ private:
     bool _drone_mode;
     bool _is_tap_pushed;
     bool _val_init;
+    float _pads_pressure;
 };
 
 };

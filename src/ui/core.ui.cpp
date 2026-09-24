@@ -12,7 +12,8 @@ _midi           { hw, core },
 _settings       { settings },
 _led_clusters   { },
 _leds_loaded    { false },
-_drone_mode     { true }
+_drone_mode     { true },
+_pads_pressure  { 0.f }
 {};
 
 void CoreUI::init(const float audio_cb_rate) {
@@ -60,6 +61,7 @@ void CoreUI::process_loop_rate()
 
     _hw.ProcessDigitalControls();
     _hw.ProcessPads();
+    _process_pads_pressure();
     _pot_monitor.Process();
     _process_ui_queue();
     _process_switches();
@@ -160,23 +162,51 @@ void CoreUI::_process_switches()
     was_state = is_state;
 }
 
+int8_t CoreUI::_pad_note_index(const uint16_t pad) const
+{
+    auto offset_pad = 10 - static_cast<int>(pad);
+    if (offset_pad < 0 || offset_pad % 2 != 0) return kNoNote;
+    auto index = offset_pad / 2;
+    return index < static_cast<int>(std::size(kScale)) ? index : kNoNote;
+}
+
 void CoreUI::_on_pad_touch(const uint16_t pad)
 {
-    auto offset_pad = 10 - pad;
-    if (offset_pad == 8 && _is_tap_pushed) {
-        _core.swap_pump();
+    auto index = _pad_note_index(pad);
+    if (index == kNoNote) return;
+
+    if (_is_tap_pushed) {
+        if (index == 0) {
+            _core.toggle_auto_pump();
+        }
+        else if (index == 4) {
+            _core.swap_pump();
+        }
+        else {
+            // Tap + pads 2..4 → low / mid / high pressure sensitivity
+            _hw.SetPadsMaxDelta(kPadSensitivity[index - 1]);
+        }
+        return;
     }
-    else if (offset_pad == 0 && _is_tap_pushed) {
-        _core.toggle_auto_pump();
-    }
-    else if (offset_pad % 2 == 0) {
-        _trigger_note(kScale[offset_pad / 2]);
-    }
+    _trigger_note(kScale[index]);
 }
 void CoreUI::_on_pad_release(const uint16_t pad)
 {
-    auto offset_pad = 10 - pad;
-    if (offset_pad % 2 == 0) _release_note(kScale[offset_pad / 2]);
+    auto index = _pad_note_index(pad);
+    if (index != kNoNote) _release_note(kScale[index]);
+}
+
+// Pressure → feedback, like MIDI aftertouch
+void CoreUI::_process_pads_pressure()
+{
+    auto pressure = 0.f;
+    for (uint16_t pad = 0; pad < Hardware::kNumPads; pad++) {
+        if (_pad_note_index(pad) != kNoNote) pressure = std::max(pressure, _hw.GetPadPressure(pad));
+    }
+    // Only push changes, so an idle pad doesn't override MIDI aftertouch
+    if (pressure == _pads_pressure) return;
+    _pads_pressure = pressure;
+    _core.set_feedback_mod_norm(pressure);
 }
 
 void CoreUI::_trigger_note(const uint8_t note)

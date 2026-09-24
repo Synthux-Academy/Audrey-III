@@ -1,4 +1,6 @@
 #include "hardware.h"
+#include <algorithm>
+#include <cmath>
 
 using namespace daisy;
 using namespace synthux;
@@ -69,14 +71,7 @@ void Hardware::Init(float sr, size_t blocksize)
 
     // --- MPR121 (I2C) ---
 
-    // Default device address is fine
-    Mpr121I2C::Config mpr_cfg;
-    mpr_cfg.transport_config.periph = I2CHandle::Config::Peripheral::I2C_1;
-    mpr_cfg.transport_config.mode   = I2CHandle::Config::Mode::I2C_MASTER;
-    mpr_cfg.transport_config.scl    = kI2CSclPin;
-    mpr_cfg.transport_config.sda    = kI2CSdaPin;
-    mpr_cfg.transport_config.speed  = I2CHandle::Config::Speed::I2C_400KHZ;
-    mpr121_.Init(mpr_cfg);
+    _InitPads();
 
     // --- Init ADCs ---
     // (normally I'd write loopable config structs for this but
@@ -213,25 +208,215 @@ bool Hardware::GetGateInputState()
     return !gate_in_.Read();
 }
 
+// Pads (MPR121) ///////////////////////////////////////////////
+
+void Hardware::_Mpr121Write(uint8_t reg, uint8_t val)
+{
+    uint8_t buf[2] = { reg, val };
+    _pads_i2c.TransmitBlocking(kMpr121Addr, buf, 2, 10);
+}
+
+bool Hardware::_Mpr121ReadBurst(uint8_t start_reg, uint8_t* buffer, uint16_t size)
+{
+    if (_pads_i2c.TransmitBlocking(kMpr121Addr, &start_reg, 1, 10) != I2CHandle::Result::OK) {
+        return false;
+    }
+    return _pads_i2c.ReceiveBlocking(kMpr121Addr, buffer, size, 10) == I2CHandle::Result::OK;
+}
+
+void Hardware::_InitPads()
+{
+    _pad_max_delta.fill(kDefaultPadMaxDelta);
+
+    I2CHandle::Config i2c_cfg;
+    i2c_cfg.periph         = I2CHandle::Config::Peripheral::I2C_1;
+    i2c_cfg.mode           = I2CHandle::Config::Mode::I2C_MASTER;
+    i2c_cfg.speed          = I2CHandle::Config::Speed::I2C_400KHZ;
+    i2c_cfg.pin_config.scl = kI2CSclPin;
+    i2c_cfg.pin_config.sda = kI2CSdaPin;
+    _pads_i2c.Init(i2c_cfg);
+
+    // Soft reset
+    _Mpr121Write(0x80, 0x63);
+    System::Delay(5);
+
+    // Stop mode to configure registers
+    _Mpr121Write(0x5E, 0x00);
+
+    // Touch and Release thresholds for all 12 electrodes
+    for (uint8_t i = 0; i < kNumPads; i++) {
+        _Mpr121Write(0x41 + i * 2, 6); // ELEx Touch threshold
+        _Mpr121Write(0x42 + i * 2, 3); // ELEx Release threshold
+    }
+
+    // Baseline Filter Configuration (NXP AN3891)
+    // Rising baseline filter (quick recovery when finger releases)
+    _Mpr121Write(0x2B, 0x01); // MHDR
+    _Mpr121Write(0x2C, 0x01); // NHDR
+    _Mpr121Write(0x2D, 0x0E); // NCLR
+    _Mpr121Write(0x2E, 0x00); // FDLR
+
+    // Falling baseline filter (slow adaptation prevents finger press from being absorbed)
+    _Mpr121Write(0x2F, 0x01); // MHDF
+    _Mpr121Write(0x30, 0x01); // NHDF
+    _Mpr121Write(0x31, 0x10); // NCLF (16 consecutive samples)
+    _Mpr121Write(0x32, 0x04); // FDLF
+
+    // Touched baseline filter
+    _Mpr121Write(0x33, 0x00); // NHDT
+    _Mpr121Write(0x34, 0x00); // NCLT
+    _Mpr121Write(0x35, 0x00); // FDLT
+
+    // Debounce: 1 consecutive matching sample to confirm touch & release
+    _Mpr121Write(0x5B, 0x11);
+
+    // Analog Front-End (AFE) Configuration (NXP AN3889 / AN3890)
+    // CONFIG1 (0x5C): FFI = 11 (34 filter iterations for maximum noise rejection), CDC = 16uA seed
+    _Mpr121Write(0x5C, 0xD0);
+
+    // CONFIG2 (0x5D): CDT = 1uS (0b010 in bits 7:5), SFI = 10 (10 samples in bits 4:3), ESI = 2ms (0b001 in bits 2:0)
+    _Mpr121Write(0x5D, 0x51);
+
+    // Auto-Configuration Registers (NXP AN3889)
+    _Mpr121Write(0x7D, 200); // USL: Upper search limit
+    _Mpr121Write(0x7E, 130); // LSL: Lower search limit
+    _Mpr121Write(0x7F, 180); // TL: Target level
+
+    _Mpr121Write(0x7B, 0xCB); // Auto-configuration control 0
+    _Mpr121Write(0x7C, 0x00); // Auto-configuration control 1
+
+    // Run mode: 12 electrodes enabled, baseline tracking active
+    _Mpr121Write(0x5E, 0x8C);
+    System::Delay(80);
+
+    // Warm up baseline tracking so capacitance settles before handling touches
+    for (int i = 0; i < 40; i++) {
+        _ScanPads();
+        System::Delay(3);
+    }
+}
+
+void Hardware::RecalibratePads()
+{
+    _Mpr121Write(0x5E, 0x00);
+    System::Delay(5);
+    _Mpr121Write(0x5E, 0x8C);
+    System::Delay(80);
+    _pad_state = 0;
+    _pad_pressure.fill(0.0f);
+    _pad_velocity.fill(0.0f);
+    _pad_debounce_cnt.fill(0);
+    _pad_strike_window.fill(0);
+    _pad_strike_peak_delta.fill(0);
+    _pad_release_lockout.fill(0);
+}
+
 void Hardware::ProcessPads()
 {
-    if (!_on_pad_touch || !_on_pad_release) return;
+    // Strike window, debounce and smoothing are tuned in scans, keep scan rate steady
+    auto now = System::GetNow();
+    if (now - _pads_last_scan < kPadScanIntervalMs) return;
+    _pads_last_scan = now;
+    _ScanPads();
+}
 
-    uint16_t pad;
-    bool is_touched;
-    bool was_touched;
-    auto state = mpr121_.Touched();
-    for (uint16_t i = 0; i < 12; i++) {
-        pad = 1 << i;
-        is_touched = state & pad;
-        was_touched = mpr121_state_ & pad;
+float Hardware::_PadStrikeVelocity(uint16_t pad) const
+{
+    auto effective_max = std::max(_pad_max_delta[pad] - 5.0f, 30.0f);
+    auto norm = infrasonic::unitclamp(static_cast<float>(_pad_strike_peak_delta[pad] - 5) / effective_max);
+    auto vel = 0.35f * norm + 0.65f * sqrtf(norm);
+    return std::clamp(vel, 0.03f, 1.0f);
+}
 
-        if (is_touched && !was_touched) {
-            _on_pad_touch(i);
+void Hardware::_ScanPads()
+{
+    uint8_t raw[42];
+    if (!_Mpr121ReadBurst(0x00, raw, 42)) return;
+
+    uint16_t raw_state = (static_cast<uint16_t>(raw[1] & 0x0F) << 8) | raw[0];
+
+    for (uint16_t i = 0; i < kNumPads; i++) {
+        uint16_t mask = 1 << i;
+        bool raw_touched = (raw_state & mask) != 0;
+        bool was_touched = (_pad_state & mask) != 0;
+        bool state_changed = false;
+
+        uint16_t filt = (static_cast<uint16_t>(raw[4 + i * 2 + 1] & 0x03) << 8) | raw[4 + i * 2];
+        uint16_t base = static_cast<uint16_t>(raw[0x1E + i]) << 2;
+
+        int32_t delta = std::max(static_cast<int32_t>(base) - static_cast<int32_t>(filt), int32_t { 0 });
+
+        // Anti-stuck guard: if measured delta has fallen below release threshold (< 3),
+        // enforce raw_touched = false regardless of transient hardware register lag.
+        if (delta < 3) raw_touched = false;
+
+        if (_pad_release_lockout[i] > 0) _pad_release_lockout[i]--;
+
+        if (raw_touched != was_touched) {
+            if (raw_touched) {
+                if (_pad_release_lockout[i] == 0) {
+                    _pad_state |= mask;
+                    state_changed = true;
+                    _pad_debounce_cnt[i] = 0;
+                    _pad_strike_window[i] = 4;
+                    _pad_strike_peak_delta[i] = delta;
+                }
+            }
+            else if (++_pad_debounce_cnt[i] >= 2) {
+                _pad_debounce_cnt[i] = 0;
+                _pad_state &= ~mask;
+                state_changed = true;
+            }
         }
-        else if (was_touched && !is_touched) {
-            _on_pad_release(i);
+        else {
+            _pad_debounce_cnt[i] = 0;
+        }
+
+        if (_pad_state & mask) {
+            float target_p = 0.0f;
+            if (delta >= 6) {
+                auto effective_max = std::max(_pad_max_delta[i] - 5.0f, 30.0f);
+                auto norm = infrasonic::unitclamp(static_cast<float>(delta - 5) / effective_max);
+                target_p = norm * norm;
+            }
+
+            if (_pad_strike_window[i] > 0) {
+                // Track the strike peak for a few scans to measure velocity,
+                // touch is reported once the peak has passed or the window closes
+                _pad_strike_peak_delta[i] = std::max(_pad_strike_peak_delta[i], delta);
+                _pad_pressure[i] = target_p;
+                _pad_strike_window[i]--;
+
+                bool peak_passed = _pad_strike_peak_delta[i] > 30 && delta < _pad_strike_peak_delta[i] - 12;
+                if (_pad_strike_window[i] == 0 || peak_passed) {
+                    _pad_strike_window[i] = 0;
+                    _pad_velocity[i] = _PadStrikeVelocity(i);
+                    if (_on_pad_touch) _on_pad_touch(i);
+                }
+            }
+            else {
+                _pad_pressure[i] += (target_p - _pad_pressure[i]) * 0.40f;
+            }
+        }
+        else {
+            // Quick tap released before strike window closed - still report it
+            if (_pad_strike_window[i] > 0) {
+                _pad_strike_window[i] = 0;
+                if (_pad_strike_peak_delta[i] >= 6 && _pad_release_lockout[i] == 0) {
+                    _pad_velocity[i] = _PadStrikeVelocity(i);
+                    _pad_pressure[i] = 0.0f;
+                    if (_on_pad_touch) _on_pad_touch(i);
+                }
+            }
+
+            _pad_pressure[i] += (0.0f - _pad_pressure[i]) * 0.40f;
+            if (_pad_pressure[i] < 0.01f) _pad_pressure[i] = 0.0f;
+
+            if (state_changed && !raw_touched) {
+                _pad_pressure[i] = 0.0f;
+                _pad_release_lockout[i] = 3;
+                if (_on_pad_release) _on_pad_release(i);
+            }
         }
     }
-    mpr121_state_ = state;
 }
