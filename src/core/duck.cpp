@@ -29,7 +29,7 @@ inline float unitclamp(const float val)
 void Duck::set_amnt_norm(const float norm)
 {
     auto log_norm = infrasonic::unitclamp(1 + daisysp::fastlog10f(norm) * .5f);
-    auto db = infrasonic::map(log_norm, .005f, .998f, -30.f, 0.f);
+    auto db = infrasonic::map(log_norm, .005f, .998f, -40.f, 0.f);
     _amnt_norm = unitclamp(infrasonic::dbfs2lin(db));
 }
 

@@ -158,7 +158,8 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
     srcL = fb_delayline_[0]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
           noise_samp + inL;
     srcR = fb_delayline_[1]->Read(fb_delay_samp_) + noise_samp + inR;
-  } else {
+  } 
+  else {
     srcL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + inL;
     srcR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
           noise_samp + inR;
