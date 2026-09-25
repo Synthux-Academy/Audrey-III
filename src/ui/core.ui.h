@@ -53,7 +53,7 @@ private:
     static constexpr int8_t kNoNote = -1;
 
     // Pad max delta per sensitivity level, set with Tap + note pad (low → high)
-    static constexpr std::array<float, 3> kPadSensitivity = { 500.f, 375.f, 50.f };
+    static constexpr std::array<float, 3> kPadSensitivity = { 600.f, 400.f, 10.f };
 
     static constexpr std::array<float, 7> kSpeedSteps = { 
         .125f,          // -24
