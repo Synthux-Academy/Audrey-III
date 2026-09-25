@@ -126,7 +126,7 @@ void Engine::_apply_hpf()
 }
 void Engine::set_reverb_send_norm(const float norm)
 {
-  verb_mix_ = fclamp(norm, 0.f, .5f);
+  verb_mix_ = fclamp(norm, 0.f, .3f);
 }
 void Engine::set_reverb_decay_norm(const float norm) 
 { 
