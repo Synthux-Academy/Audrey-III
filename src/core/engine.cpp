@@ -74,15 +74,15 @@ void Engine::set_pitch_key(const float key)
   pitch_ = key;
   _apply_frequency();
 }
-void Engine::set_frequency_norm(const float norm)
+void Engine::set_tune_norm(const float norm)
 {
-  freq_norm_ = norm;
+  tune_norm_ = norm;
   _apply_frequency();
 }
 
 void Engine::_apply_frequency()
 {
-  auto nn = std::clamp(pitch_ + fmap(freq_norm_, -12.0f, 12.0f), 16.f, 72.f);
+  auto nn = std::clamp(pitch_ + fmap(tune_norm_, -12.0f, 12.0f), 16.f, 72.f);
   base_freq_hz_ = mtof(nn);
 }
 void Engine::set_stereo_bias(const bool bias)

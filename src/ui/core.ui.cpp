@@ -21,7 +21,7 @@ void CoreUI::init(const float audio_cb_rate) {
     using namespace std::placeholders;
     using H = Hardware;
     auto sr = audio_cb_rate;
-    _values[H::CTRL_FREQ].init(sr, std::bind(&Core::set_frequency_norm, &_core, _1), .2f);
+    _values[H::CTRL_FREQ].init(sr, std::bind(&Core::set_tune_norm, &_core, _1), .2f);
     _values[H::CTRL_BODY].init(sr, std::bind(&Core::set_body_norm, &_core, _1), 1.f);
     _values[H::CTRL_HIGH_PASS].init(sr, std::bind(&Core::set_hpf_norm, &_core, _1));
     _values[H::CTRL_LOW_PASS].init(sr, std::bind(&Core::set_lpf_norm, &_core, _1));
@@ -32,7 +32,6 @@ void CoreUI::init(const float audio_cb_rate) {
     _values[H::CTRL_DLY_SEND].init(sr, std::bind(&Core::set_echo_send_norm, &_core, _1));
     _values[H::CTRL_DLY_SPEED].init(sr, std::bind(&Core::set_echo_speed_norm, &_core, _1), .1f);
     _values[H::CTRL_FADER].init(sr, std::bind(&Core::set_decay_norm, &_core, _1));
-    // _values[H::CTRL_PUMP].init(sr, std::bind(&Core::set_pump_amnt_norm, &_core, _1));
     _values[H::CTRL_INPUT].init(sr, std::bind(&Core::set_input_level_norm, &_core, _1));
     _values[H::CTRL_OUTPUT].init(sr, std::bind(&Core::set_output_level_norm, &_core, _1));
 

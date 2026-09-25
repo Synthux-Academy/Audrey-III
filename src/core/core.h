@@ -30,10 +30,10 @@ public:
   void tap() { _tempo.tap(); }
   void tick();
 
-  void set_decay_norm(const float norm);
+  void set_decay_norm(const float);
 
   void set_pitch_key(const float);
-  void set_frequency_norm(const float norm);
+  void set_tune_norm(const float);
   
   void set_body_norm(const float);
   void set_feedback_norm(const float);

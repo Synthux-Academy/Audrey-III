@@ -148,9 +148,9 @@ void Core::set_pitch_key(const float key)
 {
     for (auto& engine : _engines) engine.set_pitch_key(key);
 }
-void Core::set_frequency_norm(const float norm)
+void Core::set_tune_norm(const float norm)
 {
-    for (auto& engine : _engines) engine.set_frequency_norm(norm);
+    for (auto& engine : _engines) engine.set_tune_norm(norm);
 }
 
 static float wrap01(const float v)

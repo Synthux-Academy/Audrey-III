@@ -31,7 +31,7 @@ class Engine {
         void set_decay_sec(const float);
 
         void set_pitch_key(const float);
-        void set_frequency_norm(const float);
+        void set_tune_norm(const float);
         void set_feedback_norm(const float);
         void set_body_norm(const float norm);
         void set_stereo_bias(const bool bias);
@@ -65,7 +65,7 @@ class Engine {
         float fb_delay_samp_target_ = 64.f;
         float fb_norm_;
 
-        float freq_norm_;
+        float tune_norm_;
         float pitch_;
         float base_freq_hz_     = 0.f;
 
