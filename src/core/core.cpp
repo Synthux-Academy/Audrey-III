@@ -38,9 +38,9 @@ _diverse_timbre     { true },
 _auto_pump          { true }
 {};
 
-void Core::init(const float sample_rate) {
+void Core::init(const float sample_rate, const float callback_rate) {
     for (size_t i = 0; i < kVoiceCount; i++) {
-        _engines[i].init(sample_rate);
+        _engines[i].init(sample_rate, callback_rate);
         _engines[i].set_stereo_bias(i % 2);
     }
 
@@ -83,6 +83,8 @@ void Core::init(const float sample_rate) {
 void Core::process(const float* const* in, float** out, size_t size)
 {
     float inL, inR;
+
+    for (auto& e : _engines) e.apply_params();
 
     for (size_t i = 0; i < size; i++) {
         inL = in[0][i] * _in_level;

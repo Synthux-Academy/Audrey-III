@@ -25,7 +25,7 @@ class Engine {
         Engine() = default;
         ~Engine() = default;
 
-        void init(const float sample_rate);
+        void init(const float sample_rate, const float callback_rate);
 
         void set_gate_open(const bool);
         void set_decay_sec(const float);
@@ -50,6 +50,9 @@ class Engine {
         // the HPF strips lows and looks identical to added harmonics.
         float post_distortion() const { return post_distortion_; }
 
+        // Advances the smoothed control params. Call once per audio callback.
+        void apply_params();
+
         void process(const float inL, const float inR, float &outL, float &outR);
         
     private:
@@ -61,9 +64,11 @@ class Engine {
 
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
+        static constexpr float kParamSmoothSec = .02f;
 
         float sample_rate_;
         float fb_gain_      = 0.f;
+        float fb_gain_tg_   = 0.f;
         float verb_mix_     = 0.f;
 
         float fb_delay_smooth_coef_;
@@ -82,12 +87,15 @@ class Engine {
         float post_distortion_  = 0.f;
 
         float decay_sec_ = .5f;
+        float decay_     = .5f;
         bool gate_;
 
         synthux::audrey::FeedbackEnvelope _fb_env;
         synthux::OnePoleSmoother smooth_freq_;
+        synthux::OnePoleSmoother smooth_fb_gain_;
+        synthux::OnePoleSmoother smooth_decay_;
 
-        synthux::XFade _bus_mix;
+        synthux::XFade _in_mix;
 
         infrasonic::KarplusString strings_[2];
         daisysp::WhiteNoise noise_;

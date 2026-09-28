@@ -96,7 +96,8 @@ void AppImpl::init()
     auto sample_rate = 48000;
     auto block_size = 128;
     _hw.Init(sample_rate, block_size);
-    _core.init(sample_rate);
+    auto callback_rate = static_cast<float>(sample_rate) / block_size;
+    _core.init(sample_rate, callback_rate);
     _ui.init(sample_rate / block_size);
 
     #if DEBUG

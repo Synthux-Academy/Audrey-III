@@ -8,9 +8,12 @@ using namespace infrasonic;
 using namespace infrasonic::FeedbackSynth;
 using namespace daisysp;
 
-void Engine::init(const float sample_rate)
+void Engine::init(const float sample_rate, const float callback_rate)
 {
-  smooth_freq_.init(sample_rate, .05f);
+  smooth_freq_.init(callback_rate, .05f);
+  smooth_fb_gain_.init(callback_rate, kParamSmoothSec);
+  smooth_decay_.init(callback_rate, kParamSmoothSec);
+  smooth_decay_.reset(decay_);
 
   verb_ = VerbPtr(SDRAM::allocate<synthux::ReverbSc>());
 
@@ -18,7 +21,7 @@ void Engine::init(const float sample_rate)
   fb_delayline_[1] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
 
   sample_rate_ = sample_rate;
-  fb_delay_smooth_coef_ = onepole_coef(0.2f, sample_rate);
+  fb_delay_smooth_coef_ = onepole_coef(0.2f, callback_rate);
 
   // Fast attack so the gate opens instantly; decay starts at its minimum and
   // is stretched up to 1.5s via set_on_decay_norm.
@@ -65,8 +68,7 @@ void Engine::set_decay_sec(const float sec)
 }
 void Engine::_apply_decay()
 {
-  auto valid_decay = decay_sec_ / std::max(.25f, fb_norm_);
-  _fb_env.set_release_sec(valid_decay);
+  decay_ = decay_sec_ / std::max(.25f, fb_norm_);
 }
 
 void Engine::set_pitch_key(const float key)
@@ -92,9 +94,9 @@ void Engine::set_stereo_bias(const bool bias)
 void Engine::set_feedback_norm(const float norm)
 {
   float gain_db = fmap(norm, -28.0f, 12.0f);
-  fb_gain_ = dbfs2lin(gain_db);
+  fb_gain_tg_ = dbfs2lin(gain_db);
   fb_norm_ = norm;
-  _bus_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
+  _in_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
   _apply_decay();
 }
 void Engine::set_body_norm(const float norm) 
@@ -133,16 +135,19 @@ void Engine::set_reverb_decay_norm(const float norm)
   auto time = fmap(norm, .01f, 1.f);
   verb_->SetFeedback(time);
 }
-void Engine::process(const float inL, const float inR, float &outL, float &outR)
+void Engine::apply_params()
 {
-  // --- Update audio-rate-smoothed control params ---
-
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
 
   auto freq = smooth_freq_.process(base_freq_hz_);
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
 
+  fb_gain_ = smooth_fb_gain_.process(fb_gain_tg_);
+  _fb_env.set_release_sec(smooth_decay_.process(decay_));
+}
+void Engine::process(const float inL, const float inR, float &outL, float &outR)
+{
   auto env = _fb_env.process(gate_);
 
   // --- Process Samples ---
@@ -169,7 +174,7 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   auto resoL = strings_[0].Process(srcL * env);
   auto resoR = strings_[1].Process(srcR * env); 
 
-  _bus_mix.Process(inL, inR, resoL, resoR, sampL, sampR);
+  _in_mix.Process(inL, inR, resoL, resoR, sampL, sampR);
 
   // Distort + Clip
   sampL = overdrive_[0].Process(sampL);
