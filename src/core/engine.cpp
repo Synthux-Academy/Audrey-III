@@ -128,11 +128,13 @@ void Engine::_apply_hpf()
 }
 void Engine::set_reverb_send_norm(const float norm)
 {
-  verb_mix_ = fclamp(norm, 0.f, .75f);
+  verb_mix_ = fclamp(norm, 0.f, .82f);
+  FP3(verb_mix_)
 }
 void Engine::set_reverb_decay_norm(const float norm) 
 { 
-  auto time = fmap(norm, .01f, .75f);
+  auto time = fmap(norm, .01f, .87f);
+  FP4(time)
   verb_->SetFeedback(time);
 }
 void Engine::apply_params()
