@@ -10,7 +10,7 @@ using namespace daisysp;
 
 void Engine::init(const float sample_rate, const float callback_rate)
 {
-  smooth_freq_.init(callback_rate, .05f);
+  smooth_freq_.init(callback_rate, kParamSmoothSec);
   smooth_fb_gain_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
