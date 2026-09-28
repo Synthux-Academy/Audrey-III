@@ -185,7 +185,7 @@ void Core::_on_clock_tick(const bool external_tick)
 };
 void Core::set_decay_norm(const float norm)
 {
-    auto sec = fmap(norm, 0.01f, 10.f, daisysp::Mapping::EXP);
+    auto sec = fmap(norm, 0.01f, 20.f);
     for (auto& e : _engines) e.set_decay_sec(sec);
 }
 
