@@ -7,6 +7,16 @@ using namespace synthux;
 
 namespace synthux {
 static constexpr Pin kLEDDataPin = seed::D17;
+static constexpr Pin kLEDEnablePin = seed::D7; // U7 load switch, R125 keeps VLED off until set
+
+// USB-C CC lines, to see how much current the source offers
+static constexpr Pin kUsbCc1Pin = seed::A9;
+static constexpr Pin kUsbCc2Pin = seed::A11;
+
+// LEDs run from USB 5 V: 20% (~0.14 A) on a default USB port,
+// 80% (~0.5 A) when the source offers 1.5 A or more. Never above 80%.
+static constexpr float kLedLimitUsbPort = 0.2f;
+static constexpr float kLedLimitCharger = 0.8f;
 
 static constexpr Pin kI2CSdaPin = seed::D12;
 static constexpr Pin kI2CSclPin = seed::D11;
@@ -31,7 +41,17 @@ static constexpr Pin kClockOutputPin = seed::D15;
 static constexpr Pin kMidiUartRxPin = seed::D14;
 static constexpr Pin kMidiUartTxPin = seed::D13;
 
-static constexpr size_t kNumAdcChannels = 8; // 7 POTs + 1 Mux
+static constexpr size_t kNumAdcChannels = 10; // 7 POTs + 1 Mux + 2 USB CC
+static constexpr size_t kAdcCc1         = 8;
+static constexpr size_t kAdcCc2         = 9;
+
+// MPR121 registers
+static constexpr uint8_t kMprRegConfig2  = 0x5D;
+static constexpr uint8_t kMprRegEcr      = 0x5E;
+// CONFIG2 right after a soft reset
+static constexpr uint8_t kMprConfig2Reset = 0x24;
+// ECR run mode: baseline tracking active, ELE0-7 (the 8 plates) only
+static constexpr uint8_t kMprEcrRun = 0x80 | Hardware::kNumPads;
 
 } // namespace synthux
 
@@ -54,7 +74,10 @@ void Hardware::Init(float sr, size_t blocksize)
     led_cfg.tim_periph  = TimerHandle::Config::Peripheral::TIM_3;
     led_cfg.tim_channel = infrasonic::Ws2812::Config::CH4;
     leds.Init(led_cfg);
-    // leds.SetBrightnessLimit(0.7f);
+    leds.SetBrightnessLimit(kLedLimitUsbPort); // raised in StartAdcs() if the source allows
+
+    led_enable_.Init(kLEDEnablePin, GPIO::Mode::OUTPUT);
+    led_enable_.Write(true);
 
     // --- GPIO - clk in/out ---
 
@@ -93,6 +116,8 @@ void Hardware::Init(float sr, size_t blocksize)
     adc_cfg[5].InitSingle(kPot5Pin, kAdcSpeed);
     adc_cfg[6].InitSingle(kPot6Pin, kAdcSpeed);
     adc_cfg[7].InitSingle(kPot7Pin, kAdcSpeed);
+    adc_cfg[kAdcCc1].InitSingle(kUsbCc1Pin, kAdcSpeed);
+    adc_cfg[kAdcCc2].InitSingle(kUsbCc2Pin, kAdcSpeed);
 
     seed.adc.Init(adc_cfg, kNumAdcChannels, kAdcOvs);
 
@@ -165,6 +190,23 @@ void Hardware::Init(float sr, size_t blocksize)
 void Hardware::StartAdcs()
 {
     seed.adc.Start();
+    SetLedLimitFromUsb();
+}
+
+void Hardware::SetLedLimitFromUsb()
+{
+    // Average a few readings; the CC lines are DC
+    float cc1 = 0.f, cc2 = 0.f;
+    for(int i = 0; i < 20; i++)
+    {
+        System::Delay(1);
+        cc1 += seed.adc.GetFloat(kAdcCc1);
+        cc2 += seed.adc.GetFloat(kAdcCc2);
+    }
+    // USB Type-C sink voltage on CC (5.1k Rd): default USB 0.25-0.61 V,
+    // 1.5 A 0.70-1.16 V, 3 A 1.31-2.04 V. Only one CC line is driven.
+    const float v = std::max(cc1, cc2) * 3.3f / 20.f;
+    leds.SetBrightnessLimit(v >= 0.66f ? kLedLimitCharger : kLedLimitUsbPort);
 }
 
 void Hardware::ProcessAnalogControls()
@@ -210,98 +252,115 @@ bool Hardware::GetGateInputState()
 
 // Pads (MPR121) ///////////////////////////////////////////////
 
-void Hardware::_Mpr121Write(uint8_t reg, uint8_t val)
+bool Hardware::_Mpr121Write(uint8_t reg, uint8_t val)
 {
     uint8_t buf[2] = { reg, val };
-    _pads_i2c.TransmitBlocking(kMpr121Addr, buf, 2, 10);
+    return _pads_i2c.TransmitBlocking(kMpr121Addr, buf, 2, 10) == I2CHandle::Result::OK;
 }
 
+// Repeated start (register address, then read, no STOP in between). With a
+// STOP in between, the MPR121 doesn't return the register that was asked for.
 bool Hardware::_Mpr121ReadBurst(uint8_t start_reg, uint8_t* buffer, uint16_t size)
 {
-    if (_pads_i2c.TransmitBlocking(kMpr121Addr, &start_reg, 1, 10) != I2CHandle::Result::OK) {
-        return false;
-    }
-    return _pads_i2c.ReceiveBlocking(kMpr121Addr, buffer, size, 10) == I2CHandle::Result::OK;
+    return _pads_i2c.ReadDataAtAddress(kMpr121Addr, start_reg, 1, buffer, size, 10)
+           == I2CHandle::Result::OK;
 }
 
 void Hardware::_InitPads()
 {
     _pad_max_delta.fill(kDefaultPadMaxDelta);
 
+    // No logging here: the log starts after Init.
+    // Runs without pads if the faceplate doesn't answer; ProcessPads() retries.
+    _pads_running    = _SetupPads();
+    _pads_ready_at   = System::GetNow() + kPadSettleMs;
+    _pads_last_check = System::GetNow();
+}
+
+bool Hardware::_SetupPads()
+{
     I2CHandle::Config i2c_cfg;
     i2c_cfg.periph         = I2CHandle::Config::Peripheral::I2C_1;
     i2c_cfg.mode           = I2CHandle::Config::Mode::I2C_MASTER;
     i2c_cfg.speed          = I2CHandle::Config::Speed::I2C_400KHZ;
     i2c_cfg.pin_config.scl = kI2CSclPin;
     i2c_cfg.pin_config.sda = kI2CSdaPin;
-    _pads_i2c.Init(i2c_cfg);
+    if (_pads_i2c.Init(i2c_cfg) != I2CHandle::Result::OK) return false;
 
-    // Soft reset
-    _Mpr121Write(0x80, 0x63);
+    // Soft reset. Fails fast when the faceplate isn't plugged in (no ACK).
+    if (!_Mpr121Write(0x80, 0x63)) return false;
     System::Delay(5);
 
     // Stop mode to configure registers
-    _Mpr121Write(0x5E, 0x00);
+    uint8_t config2 = 0;
+    bool ok = _Mpr121Write(kMprRegEcr, 0x00)
+              && _Mpr121ReadBurst(kMprRegConfig2, &config2, 1)
+              && config2 == kMprConfig2Reset;
 
     // Touch and Release thresholds for all 12 electrodes
-    for (uint8_t i = 0; i < kNumPads; i++) {
-        _Mpr121Write(0x41 + i * 2, 6); // ELEx Touch threshold
-        _Mpr121Write(0x42 + i * 2, 3); // ELEx Release threshold
+    for (uint8_t i = 0; ok && i < 12; i++) {
+        ok = _Mpr121Write(0x41 + i * 2, kPadTouchThreshold)      // ELEx Touch threshold
+             && _Mpr121Write(0x42 + i * 2, kPadReleaseThreshold); // ELEx Release threshold
     }
 
     // Baseline Filter Configuration (NXP AN3891)
     // Rising baseline filter (quick recovery when finger releases)
-    _Mpr121Write(0x2B, 0x01); // MHDR
-    _Mpr121Write(0x2C, 0x01); // NHDR
-    _Mpr121Write(0x2D, 0x0E); // NCLR
-    _Mpr121Write(0x2E, 0x00); // FDLR
+    ok = ok && _Mpr121Write(0x2B, 0x01); // MHDR
+    ok = ok && _Mpr121Write(0x2C, 0x01); // NHDR
+    ok = ok && _Mpr121Write(0x2D, 0x0E); // NCLR
+    ok = ok && _Mpr121Write(0x2E, 0x00); // FDLR
 
     // Falling baseline filter (slow adaptation prevents finger press from being absorbed)
-    _Mpr121Write(0x2F, 0x01); // MHDF
-    _Mpr121Write(0x30, 0x01); // NHDF
-    _Mpr121Write(0x31, 0x10); // NCLF (16 consecutive samples)
-    _Mpr121Write(0x32, 0x04); // FDLF
+    ok = ok && _Mpr121Write(0x2F, 0x01); // MHDF
+    ok = ok && _Mpr121Write(0x30, 0x01); // NHDF
+    ok = ok && _Mpr121Write(0x31, 0x10); // NCLF (16 consecutive samples)
+    ok = ok && _Mpr121Write(0x32, 0x04); // FDLF
 
     // Touched baseline filter
-    _Mpr121Write(0x33, 0x00); // NHDT
-    _Mpr121Write(0x34, 0x00); // NCLT
-    _Mpr121Write(0x35, 0x00); // FDLT
+    ok = ok && _Mpr121Write(0x33, 0x00); // NHDT
+    ok = ok && _Mpr121Write(0x34, 0x00); // NCLT
+    ok = ok && _Mpr121Write(0x35, 0x00); // FDLT
 
     // Debounce: 1 consecutive matching sample to confirm touch & release
-    _Mpr121Write(0x5B, 0x11);
+    ok = ok && _Mpr121Write(0x5B, 0x11);
 
     // Analog Front-End (AFE) Configuration (NXP AN3889 / AN3890)
     // CONFIG1 (0x5C): FFI = 11 (34 filter iterations for maximum noise rejection), CDC = 16uA seed
-    _Mpr121Write(0x5C, 0xD0);
+    ok = ok && _Mpr121Write(0x5C, 0xD0);
 
     // CONFIG2 (0x5D): CDT = 1uS (0b010 in bits 7:5), SFI = 10 (10 samples in bits 4:3), ESI = 2ms (0b001 in bits 2:0)
-    _Mpr121Write(0x5D, 0x51);
+    ok = ok && _Mpr121Write(kMprRegConfig2, 0x51);
 
     // Auto-Configuration Registers (NXP AN3889)
-    _Mpr121Write(0x7D, 200); // USL: Upper search limit
-    _Mpr121Write(0x7E, 130); // LSL: Lower search limit
-    _Mpr121Write(0x7F, 180); // TL: Target level
+    ok = ok && _Mpr121Write(0x7D, 200); // USL: Upper search limit
+    ok = ok && _Mpr121Write(0x7E, 130); // LSL: Lower search limit
+    ok = ok && _Mpr121Write(0x7F, 180); // TL: Target level
 
-    _Mpr121Write(0x7B, 0xCB); // Auto-configuration control 0
-    _Mpr121Write(0x7C, 0x00); // Auto-configuration control 1
+    ok = ok && _Mpr121Write(0x7B, 0xCB); // Auto-configuration control 0
+    ok = ok && _Mpr121Write(0x7C, 0x00); // Auto-configuration control 1
 
-    // Run mode: 12 electrodes enabled, baseline tracking active
-    _Mpr121Write(0x5E, 0x8C);
-    System::Delay(80);
-
-    // Warm up baseline tracking so capacitance settles before handling touches
-    for (int i = 0; i < 40; i++) {
-        _ScanPads();
-        System::Delay(3);
-    }
+    // Run mode: the 8 plates, baseline tracking active. Read it back to be sure.
+    uint8_t ecr = 0;
+    return ok && _Mpr121Write(kMprRegEcr, kMprEcrRun)
+           && _Mpr121ReadBurst(kMprRegEcr, &ecr, 1) && ecr == kMprEcrRun;
 }
 
 void Hardware::RecalibratePads()
 {
-    _Mpr121Write(0x5E, 0x00);
+    _Mpr121Write(kMprRegEcr, 0x00);
     System::Delay(5);
-    _Mpr121Write(0x5E, 0x8C);
+    _Mpr121Write(kMprRegEcr, kMprEcrRun);
     System::Delay(80);
+    _ReleasePads();
+}
+
+// Releases every pad whose touch was reported, so no note hangs, and clears the scan state
+void Hardware::_ReleasePads()
+{
+    for (uint16_t i = 0; i < kNumPads; i++) {
+        bool reported = (_pad_state & (1 << i)) && _pad_strike_window[i] == 0;
+        if (reported && _on_pad_release) _on_pad_release(i);
+    }
     _pad_state = 0;
     _pad_pressure.fill(0.0f);
     _pad_velocity.fill(0.0f);
@@ -311,13 +370,41 @@ void Hardware::RecalibratePads()
     _pad_release_lockout.fill(0);
 }
 
+void Hardware::_CheckPads()
+{
+    using infrasonic::Log;
+    if (_pads_running) {
+        // A reset (static shock, brown-out) clears ECR and stops sensing
+        uint8_t ecr = 0;
+        if (_Mpr121ReadBurst(kMprRegEcr, &ecr, 1) && (ecr & 0x0F) == kNumPads) return;
+        _pads_resets++;
+        Log::PrintLine("Pads: the MPR121 reset itself (%lu so far), setting it up again", _pads_resets);
+    }
+    _ReleasePads();
+    auto was_running = _pads_running;
+    _pads_running    = _SetupPads();
+    _pads_ready_at   = System::GetNow() + kPadSettleMs;
+    if (_pads_running && !was_running) {
+        Log::PrintLine("Pads: MPR121 running");
+    }
+    else if (!_pads_running && was_running) {
+        Log::PrintLine("Pads: MPR121 not answering, retrying every second");
+    }
+}
+
 void Hardware::ProcessPads()
 {
     // Strike window, debounce and smoothing are tuned in scans, keep scan rate steady
     auto now = System::GetNow();
     if (now - _pads_last_scan < kPadScanIntervalMs) return;
     _pads_last_scan = now;
-    _ScanPads();
+
+    if (now - _pads_last_check >= kPadCheckIntervalMs) {
+        _pads_last_check = now;
+        _CheckPads();
+    }
+    // Let the baselines settle after a (re)start before handling touches
+    if (_pads_running && static_cast<int32_t>(now - _pads_ready_at) >= 0) _ScanPads();
 }
 
 float Hardware::_PadStrikeVelocity(uint16_t pad) const

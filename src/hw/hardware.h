@@ -12,10 +12,15 @@ namespace synthux {
 class Hardware {
   public:
     // LED indexes in order of chain
+    static constexpr uint16_t kNumBoardLeds   = 8;
     static constexpr uint16_t kNumLedsPerRing = 32;
 
     enum LedId : uint16_t
     {
+        // 8 LEDs on the main board, chain order D5, D8, D9, D10, D11, D13, D14, D16
+        LED_BOARD,
+        LED_BOARD_LAST = LED_BOARD + kNumBoardLeds - 1,
+
         // Reserved 32 LEDs starting at top of ring,
         // clockwise order - add desired offset (0 - 31)
         LED_RING_A,
@@ -51,7 +56,8 @@ class Hardware {
 
     static constexpr uint8_t kNumAnalogControls = CTRL_LAST;
 
-    static constexpr uint16_t kNumPads = 12;
+    // Audrey IV faceplate: plate N = electrode ELE(N-1); ELE8-11 aren't connected
+    static constexpr uint16_t kNumPads = 8;
     // Delta (baseline - filtered) that maps to full pressure/velocity.
     // Lower value = more sensitive pads.
     static constexpr float kDefaultPadMaxDelta = 375.0f;
@@ -86,7 +92,9 @@ class Hardware {
 
     bool GetSwPushState();
 
-    // Blocking I2C read, internally rate limited to kPadScanIntervalMs
+    // Blocking I2C read, internally rate limited to kPadScanIntervalMs.
+    // About once a second also checks the MPR121 and sets it up again after a
+    // reset (e.g. a static shock), or retries when the faceplate didn't answer.
     void ProcessPads();
     void RecalibratePads();
     void SetOnPadTouch(std::function<void(uint16_t)> on_touch) { _on_pad_touch = on_touch; };
@@ -132,14 +140,31 @@ class Hardware {
   private:
     static constexpr uint8_t kMpr121Addr = 0x5A;
     static constexpr uint32_t kPadScanIntervalMs = 4;
+    static constexpr uint32_t kPadCheckIntervalMs = 1000;
+    // Time for the baselines to settle after a (re)start before touches count
+    static constexpr uint32_t kPadSettleMs = 200;
+
+    // Touch / release thresholds, the same on every electrode. Tune from the
+    // plate test numbers (bring-up: idle max 0, touched max 96-155).
+    static constexpr uint8_t kPadTouchThreshold   = 12;
+    static constexpr uint8_t kPadReleaseThreshold = 6;
 
     void _InitPads();
+    bool _SetupPads();
+    void _CheckPads();
+    void _ReleasePads();
     void _ScanPads();
-    void _Mpr121Write(uint8_t reg, uint8_t val);
+    bool _Mpr121Write(uint8_t reg, uint8_t val);
     bool _Mpr121ReadBurst(uint8_t start_reg, uint8_t* buffer, uint16_t size);
     float _PadStrikeVelocity(uint16_t pad) const;
 
+    void SetLedLimitFromUsb();
+
     daisy::I2CHandle _pads_i2c;
+    bool _pads_running = false;
+    uint32_t _pads_ready_at = 0;
+    uint32_t _pads_last_check = 0;
+    uint32_t _pads_resets = 0;
     uint32_t _pads_last_scan = 0;
     uint16_t _pad_state = 0;
     std::array<float, kNumPads> _pad_max_delta {};
@@ -162,6 +187,7 @@ class Hardware {
 
     daisy::GPIO gate_in_;
     daisy::GPIO gate_out_;
+    daisy::GPIO led_enable_;
 
     Hardware(const Hardware& a)            = delete;
     Hardware& operator=(const Hardware& a) = delete;
