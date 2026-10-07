@@ -64,7 +64,7 @@ project folder.
 |---|---|---|---|
 | RV1 | mux X4 | `CTRL_FREQ` | tune |
 | RV2 | A5 (D20) | `CTRL_PUMP` | pump (with Tap held: pump length) |
-| RV6 | mux X2 | `CTRL_VERB_SEND` | reverb |
+| RV6 | mux X2 | `CTRL_VERB_SEND` | reverb (with Tap held: reverb decay) |
 | RV7 | mux X1 | `CTRL_FDBACK` | feedback amount |
 | RV9 | mux X5 | `CTRL_BODY` | body |
 | RV11 | mux X6 | `CTRL_HIGH_PASS` | HPF |
@@ -74,9 +74,11 @@ project folder.
 | RV16 | A3 (D18) | `CTRL_DLY_SEND` | delay send |
 | RV18 | A4 (D19) | `CTRL_DLY_SPEED` | delay speed |
 | RV19 | A6 (D21) | `CTRL_DLY_REPS` | delay repeats |
-| RV20 (fader) | A7 (D22) | `CTRL_FADER` | envelope decay |
+| RV20 (fader) | A7 (D22) | `CTRL_FADER` | note decay after release, 0.01–3 s |
 
 There is no reverb decay knob, so `CTRL_VERB_DECAY` is gone (see [Changes](#changes-against-dev)).
+Reverb decay and pump length share their knob with Tap: each value picks up once the knob passes
+it, so nothing jumps when Tap is pressed or let go.
 
 **Touch.** An MPR121 sits on the faceplate at 0x5A, on I2C1 (SCL D11, SDA D12, 400 kHz), connected
 through J4.
@@ -96,7 +98,12 @@ through J4.
 **Plates.**
 - **Plates 6 → 1 (left to right)** play the scale low to high: MIDI 24, 37, 46, 54, 63, 70. The
   6th note, 46 (A#), was added in the scale's widest gap.
-- **Pressure** on a note plate modulates the feedback, as on `dev`.
+- **Pressure** on a note plate modulates the feedback, as on `dev`. With the feedback knob below
+  about 9 o'clock it swells gently instead: the feedback rises over about 1.5 s, only to 0.75 (a
+  little past 0.7, where the loop sustains itself), and falls over 0.5 s.
+- **The fader** sets how long a note takes to die out after its plate is let go, 0.01–3 s. The
+  drone note is never let go, so the fader only shapes notes played with drone off (or a note
+  released while another plate is still held).
 - **Plate 7 / plate 8** shift the octave down / up, ±2 octaves. A note outside the synth's range
   (MIDI 16–72) folds back an octave at a time, so every plate still sounds. At ±2 some plates fold
   onto the same pitch. A release always ends the note its own touch started, even if the octave
@@ -121,9 +128,10 @@ keeps sounding (the dispatcher "stashes" its voice), so its plate LED stays lit 
 sounds. Turning drone on with Tap starts no note: the next note played and released becomes the
 drone. Turning it off stops the sound.
 
+**Reverb decay** is the reverb's feedback, 0.5–0.92 over the reverb knob's travel while Tap is
+held. It starts at 0.87 at power-up, the old decay knob's maximum.
+
 **Fixed settings.**
-- **Reverb decay** is fixed at the old knob's maximum: `kReverbDecayNorm = 1`, which is reverb
-  feedback 0.87 (`Engine::set_reverb_decay_norm` maps 0.01–0.87).
 - **Input noise gate** on the input, before the input gain. It opens above −54 dBFS and closes 100 ms
   after the signal falls below −60 dBFS, with 2 ms / 80 ms fades. With nothing plugged in, the input
   feed knob doesn't bring up hiss. The bring-up measured the input noise floor at about −81 dBFS RMS.
@@ -165,6 +173,8 @@ drone. Turning it off stops the sound.
 | f88f2d2 | Heartbeat LED and the 2-beat startup before `StartAudio()`. Adds `Core::feedback_norm()` and the sensitivity colour under plate 5. |
 | af11109 | Plate LEDs follow the voice's output (`Core::note_level()`), softer heartbeat, pad event log. |
 | 0f2d022 | Knob map (RV6 reverb, RV12 input feed), `CTRL_VERB_DECAY` removed and reverb decay fixed, input noise gate, calmer heartbeat (30% resting glow, depth follows feedback). |
+| 0ead2ab | Plates touched while Tap is held only do their Tap function (no note, no pressure). Drone on with Tap starts no note. Drone state under plate 2 while Tap is held. |
+| 410b243 | Fader 0.01–3 s without the feedback stretch. Gentle pressure swell below 9 o'clock feedback. Tap + reverb knob sets the reverb feedback (0.5–0.92). Knob start values taken after the audio starts. `MValue` null-pointer fix. |
 
 ## Findings and gotchas
 
@@ -186,13 +196,19 @@ drone. Turning it off stops the sound.
   share pins with RV15 (A8 / PA4) and RV20 (A7 / PA5). It stays harmless because the outputs only
   start on the first `seed.dac.WriteValue()`. **Never call `WriteValue()` on this board**, or those
   two knobs will read wrong.
-- **The fader's decay is linear** (`Core::set_decay_norm`: 0.01–20 s), so short decays sit in the
-  bottom few millimetres of travel. The engine also stretches the release by up to 4× at low
-  feedback (`decay_sec / max(0.25, fb_norm)`).
+- **The fader on `dev` seemed dead.** It was linear over 0.01–20 s and stretched up to 4× at low
+  feedback, so nearly all its travel meant "many seconds". And in drone mode (on at power-up) the
+  last released note is stashed, not released, so there is no release for the fader to shape.
+  `main` had no note envelope at all; it came in on `dev` (d8cedb3).
+- **Knob start values need the audio running.** The knobs are read in the audio callback, and the
+  startup heartbeat runs before `StartAudio()`. Values read at startup (pump amount, reverb send)
+  are taken 100 ms after the heartbeat ends, or they read 0 and the pickup never catches.
+- **`MValue::process` wrote through its optional `id` pointer** even when none was passed (null).
+  On the H7, address 0 is ITCM RAM, so it didn't crash. It's guarded now.
 - **Touch log (7 Oct, about 100 touches).** Deltas at a reported touch ran 6–440. Idle electrodes
   read 0. No non-adjacent electrode ever reacted. The only multi-plate events were a hand covering
   neighbouring plates.
-- **Debug print noise.** The engine prints `P3` (reverb mix) and `P4` (reverb decay) through
+- **Debug print noise.** The engine prints `P3` (reverb mix) and `P4` (reverb feedback) through
   `FP3`/`FP4` whenever they're set. That's `dev`'s debug output.
 
 ## Tuning constants
@@ -206,7 +222,9 @@ drone. Turning it off stops the sound.
 | Scale | `src/ui/core.ui.h` `kScale` | 24, 37, 46, 54, 63, 70 |
 | Octave range | `src/ui/core.ui.h` `kMaxOctaveShift` | 2 |
 | Drone at power-up | `src/ui/core.ui.h` `kDroneAtStart` | true |
-| Reverb decay | `src/ui/core.ui.h` `kReverbDecayNorm` | 1.0 (feedback 0.87) |
+| Reverb decay (feedback) | `src/ui/core.ui.h` `kReverbFeedbackMin`, `kReverbFeedbackMax`, `kReverbFeedbackStart` | 0.5–0.92, 0.87 at power-up |
+| Fader decay | `src/core/core.h` `kMaxDecaySec` | 0.01–3 s, linear |
+| Gentle pressure swell | `src/ui/core.ui.h` `kGentleFeedbackBelow`, `kGentlePeakFeedback`, `kGentleRiseSec`, `kGentleFallSec` | below 0.17 (about 9 o'clock), peak 0.75, 1.5 s / 0.5 s |
 | Plate LED colour, dark level | `src/ui/core.ui.h` `kPadLedColor`, `kPadLedFloorDb` | white, −40 dB |
 | Level mapping (ring and plates) | `src/ui/core.ui.leds.cpp` `kLevelFloorDb`, `kLevelTopDb` | −48 / −3 dB |
 | Octave / sensitivity colours | `src/ui/core.ui.h` `kOctaveColors`, `kSensitivityColors`, `kStatusLedBrightness` | see file; 0.5 |
@@ -233,7 +251,8 @@ input gate, and the brighter, calmer heartbeat.
 - the other four faceplates
 
 **Decisions open for Roey:**
-- the fader curve (linear or logarithmic)
+- the fader curve (linear 0.01–3 s now, or logarithmic)
+- how slow and how strong the gentle swell should be
 - touch thresholds and the pressure scale for this faceplate
 - the colours and the heartbeat's speed range
 - whether holding Tap should also show the auto-pump state under plate 4
