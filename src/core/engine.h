@@ -60,6 +60,7 @@ class Engine {
         void _apply_frequency();
         void _apply_lpf();
         void _apply_hpf();
+        void _apply_decay();
 
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
@@ -85,6 +86,7 @@ class Engine {
         float hpf_norm_         = 0.f;
         float post_distortion_  = 0.f;
 
+        float decay_sec_ = .5f;
         float decay_     = .5f;
         bool gate_;
 

@@ -63,7 +63,12 @@ void Engine::set_gate_open(const bool on)
 
 void Engine::set_decay_sec(const float sec)
 {
-  decay_ = sec;
+  decay_sec_ = sec;
+  _apply_decay();
+}
+void Engine::_apply_decay()
+{
+  decay_ = decay_sec_ / std::max(.25f, fb_norm_);
 }
 
 void Engine::set_pitch_key(const float key)
@@ -92,6 +97,7 @@ void Engine::set_feedback_norm(const float norm)
   fb_gain_tg_ = dbfs2lin(gain_db);
   fb_norm_ = norm;
   _in_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
+  _apply_decay();
 }
 void Engine::set_body_norm(const float norm) 
 {
