@@ -24,7 +24,10 @@ BOOT_BIN = bootloader.bin
 
 # Bare-metal firmware has no OS loader enforcing W^X on ELF program
 # headers, so the RWX LOAD segment warning (binutils >= 2.39) is cosmetic.
+# Older linkers (e.g. the Daisy toolchain's 2.36) don't know the option.
+ifneq ($(shell arm-none-eabi-ld --help 2>/dev/null | grep -c no-warn-rwx-segments),0)
 LDFLAGS += -Wl,--no-warn-rwx-segments
+endif
 
 C_INCLUDES = -Isrc/ -Ilib/
 C_USR_FLAGS = -ffast-math -funroll-loops
