@@ -21,6 +21,8 @@ class Engine {
     public:
         static constexpr uint8_t kMinPitch = 16;
         static constexpr uint8_t kMaxPitch = 72;
+        // Longest note release (fader at the top), also the cap on the low-feedback stretch
+        static constexpr float kMaxDecaySec = 6.f;
 
         Engine() = default;
         ~Engine() = default;

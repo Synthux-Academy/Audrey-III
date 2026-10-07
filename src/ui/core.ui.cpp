@@ -244,14 +244,15 @@ void CoreUI::_process_pads_pressure()
     _pads_pressure_in = pressure;
 }
 
-// At callback rate. With the feedback knob low the pressure swells gently instead:
-// slowly, and only a little past where the loop starts to sustain.
+// At callback rate. Pressure adds at most kPressureFeedbackDepth to the feedback knob,
+// slowly when the knob is low.
 void CoreUI::_apply_pads_pressure()
 {
-    auto pressure = _pads_pressure_in;
     const auto knob = _values[Hardware::CTRL_FDBACK].value();
+    // The core takes the mod as a share of the way from the knob to full feedback
+    const auto target = _pads_pressure_in * kPressureFeedbackDepth / std::max(1.f - knob, kPressureFeedbackDepth);
+    auto pressure = target;
     if (knob < kGentleFeedbackBelow) {
-        const auto target = pressure * (kGentlePeakFeedback - knob) / (1.f - knob);
         const auto kof = target > _pads_pressure ? _gentle_rise_kof : _gentle_fall_kof;
         pressure = _pads_pressure + (target - _pads_pressure) * kof;
         if (std::abs(target - pressure) < 1e-4f) pressure = target;

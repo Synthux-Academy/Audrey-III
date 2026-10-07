@@ -74,7 +74,7 @@ project folder.
 | RV16 | A3 (D18) | `CTRL_DLY_SEND` | delay send |
 | RV18 | A4 (D19) | `CTRL_DLY_SPEED` | delay speed |
 | RV19 | A6 (D21) | `CTRL_DLY_REPS` | delay repeats |
-| RV20 (fader) | A7 (D22) | `CTRL_FADER` | note decay after release, 0.01–20 s |
+| RV20 (fader) | A7 (D22) | `CTRL_FADER` | note decay after release, 0.01–6 s |
 
 There is no reverb decay knob, so `CTRL_VERB_DECAY` is gone (see [Changes](#changes-against-dev)).
 Reverb decay and pump length share their knob with Tap: each value picks up once the knob passes
@@ -98,11 +98,11 @@ through J4.
 **Plates.**
 - **Plates 6 → 1 (left to right)** play the scale low to high: MIDI 24, 37, 46, 54, 63, 70. The
   6th note, 46 (A#), was added in the scale's widest gap.
-- **Pressure** on a note plate modulates the feedback, as on `dev`. With the feedback knob below
-  about 9 o'clock it swells gently instead: the feedback rises over about 1.5 s, only to 0.75 (a
-  little past 0.7, where the loop sustains itself), and falls over 0.5 s.
-- **The fader** sets how long a note takes to die out after its plate is let go: 0.01–20 s,
-  linear, as on `dev`. Below 0.25 feedback the time is stretched, up to 4× at zero. The
+- **Pressure** on a note plate adds up to 0.3 to the feedback knob's value (`dev` pushed it all the
+  way to full). With the knob below about 9 o'clock it rises over about 1.5 s and falls over 0.5 s,
+  for a swell; above, it follows the pressure at once. MIDI aftertouch still goes up to full.
+- **The fader** sets how long a note takes to die out after its plate is let go: 0.01–6 s,
+  linear. Below 0.25 feedback the time is stretched, up to 4× at zero, but never past 6 s. The
   drone note is never let go, so the fader only shapes notes played with drone off (or a note
   released while another plate is still held).
 - **Plate 7 / plate 8** shift the octave down / up, ±2 octaves. A note outside the synth's range
@@ -229,8 +229,8 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | Octave range | `src/ui/core.ui.h` `kMaxOctaveShift` | 2 |
 | Drone at power-up | `src/ui/core.ui.h` `kDroneAtStart` | true |
 | Reverb decay (feedback) | `src/ui/core.ui.h` `kReverbFeedbackMin`, `kReverbFeedbackMax`, `kReverbFeedbackStart` | 0.5–0.9, 0.87 at power-up |
-| Fader decay | `src/core/core.h` `kMaxDecaySec`; stretch in `Engine::_apply_decay` | 0.01–20 s, linear; up to 4× below 0.25 feedback |
-| Gentle pressure swell | `src/ui/core.ui.h` `kGentleFeedbackBelow`, `kGentlePeakFeedback`, `kGentleRiseSec`, `kGentleFallSec` | below 0.17 (about 9 o'clock), peak 0.75, 1.5 s / 0.5 s |
+| Fader decay | `src/core/engine.h` `kMaxDecaySec`; stretch in `Engine::_apply_decay` | 0.01–6 s, linear; up to 4× below 0.25 feedback, capped at 6 s |
+| Pressure → feedback | `src/ui/core.ui.h` `kPressureFeedbackDepth`, `kGentleFeedbackBelow`, `kGentleRiseSec`, `kGentleFallSec` | +0.3 at most; slow below 0.17 (about 9 o'clock), 1.5 s / 0.5 s |
 | Plate LED colour, dark level | `src/ui/core.ui.h` `kPadLedColor`, `kPadLedFloorDb` | white, −40 dB |
 | Level mapping (ring and plates) | `src/ui/core.ui.leds.cpp` `kLevelFloorDb`, `kLevelTopDb` | −48 / −3 dB |
 | Octave / sensitivity colours | `src/ui/core.ui.h` `kOctaveColors`, `kSensitivityColors`, `kStatusLedBrightness` | see file; 0.5 |
@@ -257,7 +257,7 @@ input gate, and the brighter, calmer heartbeat.
 - the other four faceplates
 
 **Decisions open for Roey:**
-- the fader curve (linear 0.01–20 s as on `dev`, or logarithmic)
+- the fader curve (linear 0.01–6 s now, or logarithmic)
 - how slow and how strong the gentle swell should be
 - touch thresholds and the pressure scale for this faceplate
 - the colours and the heartbeat's speed range

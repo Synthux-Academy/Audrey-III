@@ -74,7 +74,7 @@ void Engine::set_decay_sec(const float sec)
 }
 void Engine::_apply_decay()
 {
-  decay_ = decay_sec_ / std::max(.25f, fb_norm_);
+  decay_ = std::min(decay_sec_ / std::max(.25f, fb_norm_), kMaxDecaySec);
 }
 
 void Engine::set_pitch_key(const float key)

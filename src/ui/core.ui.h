@@ -77,11 +77,11 @@ private:
     static constexpr float kReverbFeedbackMax   = 0.9f;
     static constexpr float kReverbFeedbackStart = 0.87f;
 
-    // Feedback knob below about 9 o'clock: plate pressure swells the feedback slowly,
-    // up to kGentlePeakFeedback (a little past where the loop sustains itself, 0.7).
-    // Above it, pressure acts at once.
+    // Plate pressure adds at most this much to the feedback knob (share of its range).
+    // With the knob below about 9 o'clock it rises and falls slowly, for a swell;
+    // above it, it acts at once.
+    static constexpr float kPressureFeedbackDepth = 0.3f;
     static constexpr float kGentleFeedbackBelow = 0.17f;
-    static constexpr float kGentlePeakFeedback  = 0.75f;
     static constexpr float kGentleRiseSec       = 1.5f;
     static constexpr float kGentleFallSec       = 0.5f;
 

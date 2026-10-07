@@ -208,7 +208,8 @@ void Core::_on_clock_tick(const bool external_tick)
 };
 void Core::set_decay_norm(const float norm)
 {
-    auto sec = fmap(norm, 0.01f, kMaxDecaySec);
+    // How long a note takes to die out after its plate is let go
+    auto sec = fmap(norm, 0.01f, infrasonic::FeedbackSynth::Engine::kMaxDecaySec);
     for (auto& e : _engines) e.set_decay_sec(sec);
 }
 

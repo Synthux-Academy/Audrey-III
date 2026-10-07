@@ -107,9 +107,6 @@ private:
   static constexpr uint8_t kVoiceCount = 3;
 
   static constexpr float kMixGain       = 0.5f; // -6dB
-  // Fader: how long a note takes to die out after its plate is let go, at the top
-  // (the engine stretches it up to 4x at low feedback)
-  static constexpr float kMaxDecaySec   = 20.f;
   static constexpr float kBodyShift     = 0.25f;
   static constexpr float kFeedbackShift = 0.0625f;
   static constexpr float kMaxFilterStereoShiftHz = 30.0f;
