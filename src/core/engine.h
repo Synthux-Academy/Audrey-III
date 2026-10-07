@@ -33,6 +33,8 @@ class Engine {
         // Close the gate with a short release, whatever the decay, until the next note
         void release_quickly();
         void set_decay_sec(const float);
+        // How long a released note takes to fade: the fader time, stretched at low feedback
+        float release_sec() const { return decay_; }
 
         void set_pitch_key(const float);
         void set_tune_norm(const float);

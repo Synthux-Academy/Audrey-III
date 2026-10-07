@@ -99,8 +99,8 @@ through J4.
 - **Plates 6 → 1 (left to right)** play the scale low to high: MIDI 24, 37, 46, 54, 63, 70. The
   6th note, 46 (A#), was added in the scale's widest gap.
 - **Pressure** on a note plate adds up to 0.3 to the feedback knob's value (`dev` pushed it all the
-  way to full). With the knob below about 9 o'clock it rises over about 1.5 s and falls over 0.5 s,
-  for a swell; above, it follows the pressure at once. MIDI aftertouch still goes up to full.
+  way to full). With the knob below about 9 o'clock it rises over about 1.5 s and, on let-go, falls
+  over the note's fade time (fader up: about 6 s; never under 0.5 s), for a swell; above, it follows the pressure at once. MIDI aftertouch still goes up to full.
 - **The fader** sets how long a note takes to die out after its plate is let go: 0.01–6 s,
   linear. Below 0.25 feedback the time is stretched, up to 4× at zero, but never past 6 s. The
   drone note is never let go, so the fader only shapes notes played with drone off (or a note
@@ -182,6 +182,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | 70cd634 | Fader back to `dev`'s mapping (0.01–20 s, up to 4× at low feedback). Reverb decay range 0.5–0.9. |
 | a3350cd | Drone off releases every voice over 0.3 s instead of the fader's decay. |
 | 6e5e49d | Fader 0.01–6 s, low-feedback stretch capped at 6 s. Plate pressure adds at most 0.3 feedback. |
+| (next) | Below 9 o'clock feedback, the pressure swell falls back over the fader's fade time on let-go (was 0.5 s). |
 
 ## Findings and gotchas
 
@@ -231,7 +232,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | Drone at power-up | `src/ui/core.ui.h` `kDroneAtStart` | true |
 | Reverb decay (feedback) | `src/ui/core.ui.h` `kReverbFeedbackMin`, `kReverbFeedbackMax`, `kReverbFeedbackStart` | 0.5–0.9, 0.87 at power-up |
 | Fader decay | `src/core/engine.h` `kMaxDecaySec`; stretch in `Engine::_apply_decay` | 0.01–6 s, linear; up to 4× below 0.25 feedback, capped at 6 s |
-| Pressure → feedback | `src/ui/core.ui.h` `kPressureFeedbackDepth`, `kGentleFeedbackBelow`, `kGentleRiseSec`, `kGentleFallSec` | +0.3 at most; slow below 0.17 (about 9 o'clock), 1.5 s / 0.5 s |
+| Pressure → feedback | `src/ui/core.ui.h` `kPressureFeedbackDepth`, `kGentleFeedbackBelow`, `kGentleRiseSec`, `kGentleFallSec` | +0.3 at most; slow below 0.17 (about 9 o'clock): 1.5 s rise, fall = note fade time (min 0.5 s) |
 | Plate LED colour, dark level | `src/ui/core.ui.h` `kPadLedColor`, `kPadLedFloorDb` | white, −40 dB |
 | Level mapping (ring and plates) | `src/ui/core.ui.leds.cpp` `kLevelFloorDb`, `kLevelTopDb` | −48 / −3 dB |
 | Octave / sensitivity colours | `src/ui/core.ui.h` `kOctaveColors`, `kSensitivityColors`, `kStatusLedBrightness` | see file; 0.5 |

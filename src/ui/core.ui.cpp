@@ -51,7 +51,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _verb_send.set(0.f, false);
     _verb_decay.set((kReverbFeedbackStart - kReverbFeedbackMin) / (kReverbFeedbackMax - kReverbFeedbackMin));
     _gentle_rise_kof = 1.f / (kGentleRiseSec * sr);
-    _gentle_fall_kof = 1.f / (kGentleFallSec * sr);
+    _audio_cb_rate = sr;
     _val_init_timer.Init();
 };
 
@@ -253,7 +253,10 @@ void CoreUI::_apply_pads_pressure()
     const auto target = _pads_pressure_in * kPressureFeedbackDepth / std::max(1.f - knob, kPressureFeedbackDepth);
     auto pressure = target;
     if (knob < kGentleFeedbackBelow) {
-        const auto kof = target > _pads_pressure ? _gentle_rise_kof : _gentle_fall_kof;
+        // Let go: fade like the note does, as if the knob were turned down slowly
+        const auto kof = target > _pads_pressure
+            ? _gentle_rise_kof
+            : 1.f / (std::max(_core.release_sec(), kGentleFallSec) * _audio_cb_rate);
         pressure = _pads_pressure + (target - _pads_pressure) * kof;
         if (std::abs(target - pressure) < 1e-4f) pressure = target;
     }

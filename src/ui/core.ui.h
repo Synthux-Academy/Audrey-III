@@ -78,7 +78,8 @@ private:
     static constexpr float kReverbFeedbackStart = 0.87f;
 
     // Plate pressure adds at most this much to the feedback knob (share of its range).
-    // With the knob below about 9 o'clock it rises and falls slowly, for a swell;
+    // With the knob below about 9 o'clock it rises slowly, for a swell, and on let-go
+    // falls over the note's fade time (fader), never quicker than kGentleFallSec;
     // above it, it acts at once.
     static constexpr float kPressureFeedbackDepth = 0.3f;
     static constexpr float kGentleFeedbackBelow = 0.17f;
@@ -200,7 +201,7 @@ private:
     float _pads_pressure;          // pushed to the core as feedback mod
     float _pads_pressure_in = 0.f; // strongest note-plate pressure, before the gentle swell
     float _gentle_rise_kof;
-    float _gentle_fall_kof;
+    float _audio_cb_rate;
     int8_t _octave = 0;
     float _heart_phase = 0.f; // 0..1 within the current beat
     uint8_t _pad_sensitivity = 1; // index in kPadSensitivity; the default delta is about mid

@@ -33,6 +33,8 @@ public:
   void tick();
 
   void set_decay_norm(const float);
+  // How long a released note takes to fade, in seconds (fader and feedback)
+  float release_sec() const { return _engines[0].release_sec(); }
 
   void set_pitch_key(const float);
   void set_tune_norm(const float);
