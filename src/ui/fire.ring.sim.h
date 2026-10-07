@@ -40,6 +40,9 @@ public:
     //   hpf - pushes the whole fire toward pink/purple, red included.
     void render(LEDRing& ring, float hpf, float lpf) const;
 
+    // The ring's overall colour: the average of what render() draws with the same inputs
+    infrasonic::Color mean_color(float hpf, float lpf) const;
+
 private:
     static constexpr uint8_t kNumLeds     = 32;
     // Ceiling on simultaneous clusters. With max-combining (see update()), a
@@ -75,6 +78,8 @@ private:
 
     static Params _params_for(float level, float violence);
     static infrasonic::Color _palette_color(float heat);
+    // One LED's colour for its heat, after the filter treatment (see render())
+    infrasonic::Color _led_color(uint8_t i, float hpf, float lpf) const;
     void _spawn_cluster(const Params& p);
 
     std::array<Cluster, kMaxClusters> _clusters;

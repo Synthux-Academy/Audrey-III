@@ -190,6 +190,23 @@ void FireRingSim::update(float dt_s, float level, float harshness)
 
 void FireRingSim::render(LEDRing& ring, float hpf, float lpf) const
 {
+    for (uint8_t i = 0; i < kNumLeds; i++) ring.set_pixel(i, _led_color(i, hpf, lpf), 1.f);
+}
+
+infrasonic::Color FireRingSim::mean_color(float hpf, float lpf) const
+{
+    auto r = 0.f, g = 0.f, b = 0.f;
+    for (uint8_t i = 0; i < kNumLeds; i++) {
+        const auto color = _led_color(i, hpf, lpf);
+        r += color.Red();
+        g += color.Green();
+        b += color.Blue();
+    }
+    return Color(r / kNumLeds, g / kNumLeds, b / kNumLeds);
+}
+
+infrasonic::Color FireRingSim::_led_color(uint8_t i, float hpf, float lpf) const
+{
     hpf = std::clamp(hpf, 0.f, 1.f);
     lpf = std::clamp(lpf, 0.f, 1.f);
 
@@ -197,24 +214,21 @@ void FireRingSim::render(LEDRing& ring, float hpf, float lpf) const
     const auto tint_amt   = hpf * kMaxHpfTint;
     const auto tint_luma  = luma(kTintHpf.Red(), kTintHpf.Green(), kTintHpf.Blue());
 
-    for (uint8_t i = 0; i < kNumLeds; i++) {
-        auto color = _palette_color(_heat[i] * heat_scale);
+    auto color = _palette_color(_heat[i] * heat_scale);
 
-        if (tint_amt > 0.001f) {
-            // Match the tint to this LED's own brightness before blending,
-            // so HPF only rotates hue. Blending toward the raw tint color
-            // would light up the dim end of the fire as a side effect.
-            const auto scale = luma(color.Red(), color.Green(), color.Blue()) / tint_luma;
-            // Blend in raw float space, not through Color's arithmetic
-            // operators - those clamp each intermediate result to a valid
-            // color, which would floor a downward channel delta to zero
-            // before it's applied instead of lerping smoothly toward it.
-            const auto r = color.Red()   + (kTintHpf.Red()   * scale - color.Red())   * tint_amt;
-            const auto g = color.Green() + (kTintHpf.Green() * scale - color.Green()) * tint_amt;
-            const auto b = color.Blue()  + (kTintHpf.Blue()  * scale - color.Blue())  * tint_amt;
-            color = Color(r, g, b);
-        }
-
-        ring.set_pixel(i, color, 1.f);
+    if (tint_amt > 0.001f) {
+        // Match the tint to this LED's own brightness before blending,
+        // so HPF only rotates hue. Blending toward the raw tint color
+        // would light up the dim end of the fire as a side effect.
+        const auto scale = luma(color.Red(), color.Green(), color.Blue()) / tint_luma;
+        // Blend in raw float space, not through Color's arithmetic
+        // operators - those clamp each intermediate result to a valid
+        // color, which would floor a downward channel delta to zero
+        // before it's applied instead of lerping smoothly toward it.
+        const auto r = color.Red()   + (kTintHpf.Red()   * scale - color.Red())   * tint_amt;
+        const auto g = color.Green() + (kTintHpf.Green() * scale - color.Green()) * tint_amt;
+        const auto b = color.Blue()  + (kTintHpf.Blue()  * scale - color.Blue())  * tint_amt;
+        color = Color(r, g, b);
     }
+    return color;
 }

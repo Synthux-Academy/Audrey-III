@@ -92,7 +92,11 @@ private:
     // Board LEDs: one under each note plate (plates 1-6), one between plates 7 and 8
     static constexpr std::array<uint16_t, kNumNotePads> kPadLed = { 0, 1, 3, 4, 5, 6 };
     static constexpr uint16_t kOctaveLed = 7;
-    static constexpr uint32_t kPadLedColor = 0xffffff;
+    // Plate LEDs take the ring's overall fire colour. They always glow at least
+    // kPadGlowMin, growing to kPadGlowMax with the feedback in use (knob plus pressure);
+    // a played note lights its plate up fully and fades with it.
+    static constexpr float kPadGlowMin = 0.15f;
+    static constexpr float kPadGlowMax = 0.6f;
     // Envelope level (dB) at which a plate LED reaches dark
     static constexpr float kPadLedFloorDb = -40.f;
     // Octave -2 .. +2: red, orange, white, yellow, green
@@ -161,7 +165,7 @@ private:
     bool _is_the_drone_note() const;
 
     void _draw_leds();
-    void _draw_board_leds();
+    void _draw_board_leds(const infrasonic::Color& ring_color);
     float _heartbeat_brightness(const float phase, const float depth) const;
     void _draw_loading_leds(const float t);
     void _draw_pitch_ring( const uint32_t color, float t);

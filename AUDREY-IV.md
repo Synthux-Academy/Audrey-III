@@ -143,12 +143,14 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 **LEDs.**
 - **Ring:** the audio-reactive fire ring from `dev` (`FireRingSim`, `kUseFireRingSim = true`),
   unchanged. It now starts at chain index 8.
-- **Plate LEDs (white):** each follows the voice that plays its note. The brightness is the lower of
-  two readings, both in dB:
+- **Plate LEDs (ring colour):** all six take the ring's overall colour (the average of its 32 LEDs,
+  filter tints included), at full strength. They always glow, from 0.15 at no feedback to 0.6 at full
+  feedback (knob plus pressure). On top of that, each follows the voice that plays its note. The
+  note brightness is the lower of two readings, both in dB:
   - the voice's output level (a per-voice peak follower, mapped −48 to −3 dB like the fire ring)
   - its envelope (dark at −40 dB)
 
-  So the LED fades with the sound and ends dark.
+  So the LED fades with the sound back down to the glow.
 - **Octave LED (D16):** red −2, orange −1, white 0, yellow +1, green +2.
 - **Heartbeat (D9, behind the logo):** a soft lub-dub: two sin² swells over a resting glow that
   never goes off.
@@ -183,6 +185,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | a3350cd | Drone off releases every voice over 0.3 s instead of the fader's decay. |
 | 6e5e49d | Fader 0.01–6 s, low-feedback stretch capped at 6 s. Plate pressure adds at most 0.3 feedback. |
 | 947e441 | Below 9 o'clock feedback, the pressure swell falls back over the fader's fade time on let-go (was 0.5 s). |
+| (next) | Plate LEDs take the ring's overall colour and keep a glow that grows with feedback. |
 
 ## Findings and gotchas
 
@@ -233,7 +236,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | Reverb decay (feedback) | `src/ui/core.ui.h` `kReverbFeedbackMin`, `kReverbFeedbackMax`, `kReverbFeedbackStart` | 0.5–0.9, 0.87 at power-up |
 | Fader decay | `src/core/engine.h` `kMaxDecaySec`; stretch in `Engine::_apply_decay` | 0.01–6 s, linear; up to 4× below 0.25 feedback, capped at 6 s |
 | Pressure → feedback | `src/ui/core.ui.h` `kPressureFeedbackDepth`, `kGentleFeedbackBelow`, `kGentleRiseSec`, `kGentleFallSec` | +0.3 at most; slow below 0.17 (about 9 o'clock): 1.5 s rise, fall = note fade time (min 0.5 s) |
-| Plate LED colour, dark level | `src/ui/core.ui.h` `kPadLedColor`, `kPadLedFloorDb` | white, −40 dB |
+| Plate LED glow, note dark level | `src/ui/core.ui.h` `kPadGlowMin`, `kPadGlowMax`, `kPadLedFloorDb` | 0.15 → 0.6 with feedback, −40 dB |
 | Level mapping (ring and plates) | `src/ui/core.ui.leds.cpp` `kLevelFloorDb`, `kLevelTopDb` | −48 / −3 dB |
 | Octave / sensitivity colours | `src/ui/core.ui.h` `kOctaveColors`, `kSensitivityColors`, `kStatusLedBrightness` | see file; 0.5 |
 | Heartbeat | `src/ui/core.ui.h` `kHeart*`, `kStartup*` | red, 50–160 BPM, glow 0.3, peak 0.6, idle depth 0.15; startup 2 beats at 60 BPM |

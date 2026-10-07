@@ -91,15 +91,25 @@ constexpr float kLevelTopDb   = -3.f;
 // turns violent where this and the volume above are high together.
 constexpr float kHarshnessGain = 1.5f;
 
-// Each note plate's LED follows the envelope of the note it played, so it fades
-// with the decay set on the fader. The LED between plates 7 and 8 shows the octave,
+// Each note plate's LED glows in the ring's colour, brighter with more feedback, and
+// lights up with the note it played, fading with the decay set on the fader. The LED between plates 7 and 8 shows the octave,
 // the one behind the logo beats like a heart.
-void CoreUI::_draw_board_leds()
+void CoreUI::_draw_board_leds(const Color& ring_color)
 {
     using H = Hardware;
+    // Feedback in use (knob plus pad pressure)
+    const auto feedback = _core.feedback_norm();
+
+    // The plates carry on the ring's fire: its hue at full strength (the LED brightness
+    // does the dimming), over a glow that never goes out and grows with the feedback
+    const auto peak = std::max({ ring_color.Red(), ring_color.Green(), ring_color.Blue(), 1e-3f });
+    const auto pad_color = Color(ring_color.Red() / peak, ring_color.Green() / peak, ring_color.Blue() / peak).Hex();
+    const auto glow_min = std::max(kPadGlowMin, _hw.GetLedVisibleFloor());
+    const auto glow = glow_min + (std::max(kPadGlowMax, glow_min) - glow_min) * feedback;
+
     for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
         const auto note = _pad_notes[pad];
-        auto level = 0.f;
+        auto level = glow;
         if (note != kNoPadNote) {
             // The envelope only shapes the excitation into the strings, so the sound can
             // die out long before it ends. Read both the envelope and the voice's output
@@ -109,9 +119,9 @@ void CoreUI::_draw_board_leds()
             const auto level_db = 20.f * std::log10(std::max(_core.note_level(note), 1e-5f));
             const auto by_env   = 1.f - env_db / kPadLedFloorDb;
             const auto by_level = (level_db - kLevelFloorDb) / (kLevelTopDb - kLevelFloorDb);
-            level = std::clamp(std::min(by_env, by_level), 0.f, 1.f);
+            level = std::max(glow, std::clamp(std::min(by_env, by_level), 0.f, 1.f));
         }
-        _hw.leds.Set(H::LED_BOARD + kPadLed[pad], kPadLedColor, level);
+        _hw.leds.Set(H::LED_BOARD + kPadLed[pad], pad_color, level);
     }
     if (_is_tap_pushed) {
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadDrone], kDroneLedColor,
@@ -121,9 +131,7 @@ void CoreUI::_draw_board_leds()
     }
     _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kStatusLedBrightness);
 
-    // Feedback in use (knob plus pad pressure) sets the heart rate and how deep it beats:
-    // at rest it barely moves
-    const auto feedback = _core.feedback_norm();
+    // Feedback sets the heart rate and how deep it beats: at rest it barely moves
     const auto bpm      = kHeartBpmMin + (kHeartBpmMax - kHeartBpmMin) * feedback;
     const auto depth    = kHeartIdleDepth + (1.f - kHeartIdleDepth) * feedback;
     _heart_phase += _t_step * bpm / 60.f;
@@ -173,8 +181,6 @@ void CoreUI::_draw_leds()
 {
     using H = Hardware;
 
-    _draw_board_leds();
-
     if (kUseFireRingSim) {
         static FireRingSim fire_sim;
         const auto level_db  = 20.f * std::log10(std::max(_core.output_level(), 1e-5f));
@@ -190,6 +196,7 @@ void CoreUI::_draw_leds()
         _ring.clear();
         fire_sim.render(_ring, hpf, lpf);
         _ring.apply(_hw);
+        _draw_board_leds(fire_sim.mean_color(hpf, lpf));
         return;
     }
 
@@ -313,6 +320,7 @@ void CoreUI::_draw_leds()
     }
 
     _ring.apply(_hw);
+    _draw_board_leds(edge_color);
 }
 void CoreUI::_draw_loading_leds(const float t)
 {
