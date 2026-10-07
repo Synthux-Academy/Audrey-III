@@ -43,6 +43,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _midi.set_on_note_off(std::bind(&CoreUI::_on_midi_note_off, this, _1));
     _midi.set_on_cc(std::bind(&CoreUI::_on_midi_cc, this, _1, _2));
 
+    _pad_notes.fill(kNoPadNote);
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
     _hw.SetOnPadRelease(std::bind(&CoreUI::_on_pad_release, this, _1));
 
@@ -55,6 +56,7 @@ void CoreUI::process_loop_rate()
 {
     if (!_val_init && _val_init_timer.HasPassedMs(100)) {
         _pump_amnt.set(_hw.GetAnalogControlValue(Hardware::CTRL_PUMP));
+        _set_drone_mode(kDroneAtStart);
         _val_init = true;
     }
 
@@ -127,13 +129,7 @@ void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
 }
 
 // Button ....................................
-enum SwitchState: uint8_t {
-    middle,
-    up,
-    down,
-    undefined
-};
-void CoreUI::_process_switches() 
+void CoreUI::_process_switches()
 {
     // Tap button ............................
     auto is_pushed = _hw.GetSwPushState();
@@ -141,58 +137,78 @@ void CoreUI::_process_switches()
         _core.tap();
     }
     _is_tap_pushed = is_pushed;
-
-    // Tripple switch
-    std::bitset<2> bits;
-    bits.set(0, _hw.GetSwitchA());
-    bits.set(1, _hw.GetSwitchB());
-    auto is_state = static_cast<SwitchState>(bits.to_ulong());
-    static SwitchState was_state = SwitchState::undefined;
-    if (is_state != was_state) {
-        _drone_mode = is_state == SwitchState::up;
-        _core.reset();
-        _core.set_droning(_drone_mode);
-        _core.set_diverse_timbre(_drone_mode);
-        if (_drone_mode) {
-            _core.note_on(kScale[0]);
-            _core.note_off(kScale[0]);
-        }
-    }
-    was_state = is_state;
 }
 
+// Drone mode is toggled with Tap + plate 2 (Audrey IV has no drone switch)
+void CoreUI::_set_drone_mode(const bool on)
+{
+    _drone_mode = on;
+    _core.reset();
+    _core.set_droning(_drone_mode);
+    _core.set_diverse_timbre(_drone_mode);
+    if (_drone_mode) {
+        auto note = _octave_note(kScale[0]);
+        _core.note_on(note);
+        _core.note_off(note);
+    }
+}
+
+// Window plates 1-6 (right to left) play the scale low to high from left to right
 int8_t CoreUI::_pad_note_index(const uint16_t pad) const
 {
-    auto offset_pad = 10 - static_cast<int>(pad);
-    if (offset_pad < 0 || offset_pad % 2 != 0) return kNoNote;
-    auto index = offset_pad / 2;
-    return index < static_cast<int>(std::size(kScale)) ? index : kNoNote;
+    if (pad >= kNumNotePads) return kNoNote;
+    return static_cast<int8_t>(kNumNotePads - 1 - pad);
+}
+
+// Shifted by the octave setting. A note the synth can't play folds back
+// an octave at a time, so every plate still sounds.
+uint8_t CoreUI::_octave_note(const uint8_t note) const
+{
+    using E = infrasonic::FeedbackSynth::Engine;
+    int shifted = note + 12 * _octave;
+    while (shifted > E::kMaxPitch) shifted -= 12;
+    while (shifted < E::kMinPitch) shifted += 12;
+    return static_cast<uint8_t>(shifted);
 }
 
 void CoreUI::_on_pad_touch(const uint16_t pad)
 {
-    auto index = _pad_note_index(pad);
-    if (index == kNoNote) return;
-
     if (_is_tap_pushed) {
-        if (index == 0) {
-            _core.toggle_auto_pump();
-        }
-        else if (index == 4) {
-            _core.swap_pump();
-        }
-        else {
-            // Tap + pads 2..4 → low / mid / high pressure sensitivity
-            _hw.SetPadsMaxDelta(kPadSensitivity[index - 1]);
+        switch (pad) {
+            case kTapPadDrone:
+                _set_drone_mode(!_drone_mode);
+                break;
+            case kTapPadAutoPump:
+                _core.toggle_auto_pump();
+                break;
+            case kTapPadSensitivity:
+                _pad_sensitivity = (_pad_sensitivity + 1) % kPadSensitivity.size();
+                _hw.SetPadsMaxDelta(kPadSensitivity[_pad_sensitivity]);
+                break;
+            default: break;
         }
         return;
     }
-    _trigger_note(kScale[index]);
+
+    if (pad == kPadOctaveDown || pad == kPadOctaveUp) {
+        auto step = pad == kPadOctaveUp ? 1 : -1;
+        _octave = std::clamp<int8_t>(_octave + step, -kMaxOctaveShift, kMaxOctaveShift);
+        return;
+    }
+
+    auto index = _pad_note_index(pad);
+    if (index == kNoNote) return;
+    // Remember the note: the release must match it even if the octave changed meanwhile
+    _pad_notes[pad] = _octave_note(kScale[index]);
+    _pads_holding |= 1 << pad;
+    _trigger_note(_pad_notes[pad]);
 }
 void CoreUI::_on_pad_release(const uint16_t pad)
 {
-    auto index = _pad_note_index(pad);
-    if (index != kNoNote) _release_note(kScale[index]);
+    // Only touches that played a note release one (not Tap combos or octave plates)
+    if (!(_pads_holding & (1 << pad))) return;
+    _pads_holding &= ~(1 << pad);
+    _release_note(_pad_notes[pad]);
 }
 
 // Pressure → feedback, like MIDI aftertouch

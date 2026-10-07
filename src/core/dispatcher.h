@@ -68,6 +68,10 @@ public:
   uint8_t note_count() const {
     return _note_on_count;
   }
+  // Last note given to a voice; kept after the release until the voice is reused
+  uint8_t note(uint8_t vox) const {
+    return _notes[vox];
+  }
 
   void all_off() {
       for (auto i = 0; i < _vox_count; i++) {

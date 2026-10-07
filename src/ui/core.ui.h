@@ -49,11 +49,38 @@ public:
 private:
     NOCOPY(CoreUI)
 
-    static constexpr uint8_t kScale[] = { 24, 37, 54, 63, 70 };
+    // Low to high, played left to right on the window plates. 46 fills the
+    // widest gap (37 → 54) with a pitch class already in the scale (A#).
+    static constexpr uint8_t kScale[] = { 24, 37, 46, 54, 63, 70 };
     static constexpr int8_t kNoNote = -1;
+    static constexpr uint8_t kNoPadNote = 0xFF;
 
-    // Pad max delta per sensitivity level, set with Tap + note pad (low → high)
+    // Audrey IV faceplate: plate N = pad N-1. Plates 1-6 sit under the LED
+    // windows, right to left; plate 7 is lower left, plate 8 upper left.
+    static constexpr uint16_t kNumNotePads   = 6;
+    static constexpr uint16_t kPadOctaveDown = 6; // plate 7
+    static constexpr uint16_t kPadOctaveUp   = 7; // plate 8
+    static constexpr int8_t kMaxOctaveShift  = 2;
+
+    // Tap (SW2) held + plate
+    static constexpr uint16_t kTapPadDrone       = 1; // plate 2: drone mode on/off
+    static constexpr uint16_t kTapPadAutoPump    = 3; // plate 4: auto pump on/off
+    static constexpr uint16_t kTapPadSensitivity = 4; // plate 5: next pad sensitivity
+
+    static constexpr bool kDroneAtStart = true;
+
+    // Pad max delta per sensitivity level (low → high), cycled with Tap + plate 5
     static constexpr std::array<float, 3> kPadSensitivity = { 600.f, 400.f, 10.f };
+
+    // Board LEDs: one under each note plate (plates 1-6), one between plates 7 and 8
+    static constexpr std::array<uint16_t, kNumNotePads> kPadLed = { 0, 1, 3, 4, 5, 6 };
+    static constexpr uint16_t kOctaveLed = 7;
+    static constexpr uint32_t kPadLedColor = 0xffffff;
+    // Octave -2 .. +2: red, orange, white, yellow, green
+    static constexpr std::array<uint32_t, 2 * kMaxOctaveShift + 1> kOctaveColors = {
+        0xff0000, 0xff5000, 0xffffff, 0xffc000, 0x00ff00
+    };
+    static constexpr float kOctaveLedBrightness = 0.5f;
 
     static constexpr std::array<float, 7> kSpeedSteps = { 
         .125f,          // -24
@@ -83,12 +110,15 @@ private:
     void _on_pad_release(const uint16_t);
     void _process_pads_pressure();
     int8_t _pad_note_index(const uint16_t) const;
+    uint8_t _octave_note(const uint8_t) const;
+    void _set_drone_mode(const bool);
 
     void _trigger_note(const uint8_t);
     void _release_note(const uint8_t);
     bool _is_the_drone_note() const;
 
     void _draw_leds();
+    void _draw_board_leds();
     void _draw_loading_leds(const float t);
     void _draw_pitch_ring( const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
@@ -122,6 +152,11 @@ private:
     bool _is_tap_pushed;
     bool _val_init;
     float _pads_pressure;
+    int8_t _octave = 0;
+    uint8_t _pad_sensitivity = 1; // index in kPadSensitivity; the default delta is about mid
+    // Note each note plate last played, kept after release so its LED follows the decay
+    std::array<uint8_t, kNumNotePads> _pad_notes;
+    uint16_t _pads_holding = 0; // note plates whose touch played a note, until released
 };
 
 };

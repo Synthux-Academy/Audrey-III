@@ -91,9 +91,24 @@ constexpr float kLevelTopDb   = -3.f;
 // turns violent where this and the volume above are high together.
 constexpr float kHarshnessGain = 1.5f;
 
+// Each note plate's LED follows the envelope of the note it played, so it fades
+// with the decay set on the fader. The LED between plates 7 and 8 shows the octave.
+void CoreUI::_draw_board_leds()
+{
+    using H = Hardware;
+    for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
+        const auto note  = _pad_notes[pad];
+        const auto level = note == kNoPadNote ? 0.f : unitclamp(_core.note_envelope(note));
+        _hw.leds.Set(H::LED_BOARD + kPadLed[pad], kPadLedColor, level);
+    }
+    _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kOctaveLedBrightness);
+}
+
 void CoreUI::_draw_leds()
 {
     using H = Hardware;
+
+    _draw_board_leds();
 
     if (kUseFireRingSim) {
         static FireRingSim fire_sim;

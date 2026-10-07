@@ -333,6 +333,15 @@ float Core::envelope() const
     return max_envelope;
 }
 
+float Core::note_envelope(const uint8_t note) const
+{
+    auto max_envelope = 0.f;
+    for (uint8_t i = 0; i < kVoiceCount; i++) {
+        if (_dispatcher.note(i) == note) max_envelope = std::max(max_envelope, _engines[i].envelope());
+    }
+    return max_envelope;
+}
+
 float Core::pump_gain() const
 {
     return _pump_mult;

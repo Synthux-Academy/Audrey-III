@@ -59,6 +59,8 @@ public:
   void toggle_auto_pump();
   float pump_gain() const;
   float envelope() const;
+  // Envelope of the voice(s) that last played this note, 0 if none
+  float note_envelope(const uint8_t note) const;
   void swap_pump() { _swap_pump = !_swap_pump; };
   void pump();
 
