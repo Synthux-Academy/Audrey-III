@@ -181,6 +181,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | 410b243 | Fader 0.01–3 s without the feedback stretch (put back to `dev`'s mapping in the next commit). Gentle pressure swell below 9 o'clock feedback. Tap + reverb knob sets the reverb feedback (0.5–0.92). Knob start values taken after the audio starts. `MValue` null-pointer fix. |
 | 70cd634 | Fader back to `dev`'s mapping (0.01–20 s, up to 4× at low feedback). Reverb decay range 0.5–0.9. |
 | a3350cd | Drone off releases every voice over 0.3 s instead of the fader's decay. |
+| 6e5e49d | Fader 0.01–6 s, low-feedback stretch capped at 6 s. Plate pressure adds at most 0.3 feedback. |
 
 ## Findings and gotchas
 
