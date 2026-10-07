@@ -1,0 +1,244 @@
+# Audrey firmware on the Audrey IV board
+
+Branch `audrey-iv-dev`: `dev` (d072fb4, 28 Sep 2026) plus the commits listed in
+[Changes against dev](#changes-against-dev). Written 7 Oct 2026, after running it on the first
+Audrey IV prototype (main board JLC order Y120 with the touch faceplate). Not pushed.
+
+Contents: [Build and flash](#build-and-flash) · [Hardware map](#hardware-map) ·
+[How the instrument behaves](#how-the-instrument-behaves) · [Changes against dev](#changes-against-dev) ·
+[Findings and gotchas](#findings-and-gotchas) · [Tuning constants](#tuning-constants) ·
+[Status and open items](#status-and-open-items)
+
+## Build and flash
+
+**Submodules.** `lib/libDaisy` is the Infrasonic fork pinned by `dev` (dcd20e1). `lib/DaisySP` needs
+its own `DaisySP-LGPL` submodule, because the Makefile sets `USE_DAISYSP_LGPL = 1`.
+
+```sh
+git submodule update --init lib/libDaisy lib/DaisySP
+git -C lib/libDaisy submodule update --init --depth 1 \
+    Drivers/CMSIS-DSP Drivers/CMSIS-Device/ST/STM32H7xx Drivers/CMSIS_5 \
+    Drivers/STM32H7xx_HAL_Driver Middlewares/ST/STM32_USB_Device_Library   # googletest not needed
+git -C lib/DaisySP submodule update --init --depth 1 DaisySP-LGPL
+make -C lib/libDaisy && make -C lib/DaisySP && make
+```
+
+**Toolchain.** Built with the Daisy Toolchain 0.1.3 (GCC 10.3, binutils 2.36). The Makefile now
+passes `--no-warn-rwx-segments` only to linkers that know it (binutils 2.39 and later).
+
+**Flash.** The app is `BOOT_SRAM` (Daisy bootloader, app at 0x90040000). The Daisy already has the
+bootloader; don't reflash it.
+
+1. Hold **SW1** (BOOT, top edge) for 3 s. The board shows up as DFU device `0483:df11`.
+2. `make program-dfu`
+
+**Serial log.** `DEBUG=1` (the Makefile default) logs over the board's USB-C (J3, the Daisy's
+external USB) at 115200 baud. A `DEBUG` build has no USB MIDI. Lines printed in the first second
+after boot are lost, because no host is attached yet. Don't log from `Hardware::Init()`: the log
+starts later, in `AppImpl::init()`.
+
+**Power.** On this prototype SW3 is reversed: lever down = on.
+
+## Hardware map
+
+Only what the firmware uses; the full bring-up record is `BOARD-REVIEW-2026-09.md` in the board
+project folder.
+
+**LEDs.** Data on D17 (TIM3 CH4), 40 LEDs in one chain:
+
+| Index | Ref | Where | Firmware use |
+|---|---|---|---|
+| 0, 1 | D5, D8 | under plates 1, 2 | plate LEDs |
+| 2 | D9 | behind the logo, centre of the board | heartbeat |
+| 3–6 | D10, D11, D13, D14 | under plates 3–6 | plate LEDs |
+| 7 | D16 | slot between plates 7 and 8 | octave |
+| 8–39 | ring | the 32-LED ring | fire ring |
+
+- `LED_EN` on **D7** switches the U7 load switch that feeds the LEDs (VLED, from USB 5 V). R125
+  holds it off, so without driving D7 high every LED stays dark.
+- USB-C **CC1 on A9 (D24)** and **CC2 on A11 (D28)** are read at boot to set the brightness cap.
+
+**Knobs.** Mux on A10 (D25), address D8/D9/D10. Mux X0 and X7 are tied to GND.
+
+| Knob | ADC source | Control | Function |
+|---|---|---|---|
+| RV1 | mux X4 | `CTRL_FREQ` | tune |
+| RV2 | A5 (D20) | `CTRL_PUMP` | pump (with Tap held: pump length) |
+| RV6 | mux X2 | `CTRL_VERB_SEND` | reverb |
+| RV7 | mux X1 | `CTRL_FDBACK` | feedback amount |
+| RV9 | mux X5 | `CTRL_BODY` | body |
+| RV11 | mux X6 | `CTRL_HIGH_PASS` | HPF |
+| RV12 | mux X3 | `CTRL_INPUT` | input feed |
+| RV14 | A12 (D31) | `CTRL_LOW_PASS` | LPF |
+| RV15 | A8 (D23) | `CTRL_OUTPUT` | output volume |
+| RV16 | A3 (D18) | `CTRL_DLY_SEND` | delay send |
+| RV18 | A4 (D19) | `CTRL_DLY_SPEED` | delay speed |
+| RV19 | A6 (D21) | `CTRL_DLY_REPS` | delay repeats |
+| RV20 (fader) | A7 (D22) | `CTRL_FADER` | envelope decay |
+
+There is no reverb decay knob, so `CTRL_VERB_DECAY` is gone (see [Changes](#changes-against-dev)).
+
+**Touch.** An MPR121 sits on the faceplate at 0x5A, on I2C1 (SCL D11, SDA D12, 400 kHz), connected
+through J4.
+- **Plate N = electrode ELE(N-1).** Plates 1–6 sit under the LED windows, right to left. Plate 7 is
+  lower left, plate 8 upper left. ELE8–11 aren't connected.
+- Checked against both KiCad projects: MPR121 pin → 100 Ω → plate pad → LED above it.
+
+**Buttons and jacks.**
+- **SW1 (D2):** BOOT; held 3 s it restarts into the bootloader.
+- **SW2 (D32):** Tap.
+- **D26/D27:** not connected on Audrey IV. On `dev` they were the drone switch, so that code is gone.
+- **Unchanged from `dev`:** MIDI on USART1 (TX D13, RX D14), sync out D15, sync in D3 (low = pulse),
+  and the codec settings.
+
+## How the instrument behaves
+
+**Plates.**
+- **Plates 6 → 1 (left to right)** play the scale low to high: MIDI 24, 37, 46, 54, 63, 70. The
+  6th note, 46 (A#), was added in the scale's widest gap.
+- **Pressure** on a note plate modulates the feedback, as on `dev`.
+- **Plate 7 / plate 8** shift the octave down / up, ±2 octaves. A note outside the synth's range
+  (MIDI 16–72) folds back an octave at a time, so every plate still sounds. At ±2 some plates fold
+  onto the same pitch. A release always ends the note its own touch started, even if the octave
+  changed in between.
+
+**Tap (SW2) held + plate:**
+
+| Plate | Action |
+|---|---|
+| 2 (ELE1) | drone mode on/off |
+| 4 (ELE3) | auto pump on/off |
+| 5 (ELE4) | next pad sensitivity: low → mid → high (max delta 600 / 400 / 10) |
+
+- While Tap is held, plate 5's LED shows the sensitivity: red low, yellow mid, green high.
+- Swap pump has no combo for now (`Core::swap_pump()` is still there).
+
+**Drone** is on at power-up. In drone mode the last released note keeps sounding (the dispatcher
+"stashes" its voice), so its plate LED stays lit for as long as it sounds.
+
+**Fixed settings.**
+- **Reverb decay** is fixed at the old knob's maximum: `kReverbDecayNorm = 1`, which is reverb
+  feedback 0.87 (`Engine::set_reverb_decay_norm` maps 0.01–0.87).
+- **Input noise gate** on the input, before the input gain. It opens above −54 dBFS and closes 100 ms
+  after the signal falls below −60 dBFS, with 2 ms / 80 ms fades. With nothing plugged in, the input
+  feed knob doesn't bring up hiss. The bring-up measured the input noise floor at about −81 dBFS RMS.
+
+**LEDs.**
+- **Ring:** the audio-reactive fire ring from `dev` (`FireRingSim`, `kUseFireRingSim = true`),
+  unchanged. It now starts at chain index 8.
+- **Plate LEDs (white):** each follows the voice that plays its note. The brightness is the lower of
+  two readings, both in dB:
+  - the voice's output level (a per-voice peak follower, mapped −48 to −3 dB like the fire ring)
+  - its envelope (dark at −40 dB)
+
+  So the LED fades with the sound and ends dark.
+- **Octave LED (D16):** red −2, orange −1, white 0, yellow +1, green +2.
+- **Heartbeat (D9, behind the logo):** a soft lub-dub: two sin² swells over a resting glow that
+  never goes off.
+  - The feedback in use (knob plus pad pressure / aftertouch) sets the rate, 50 to 160 BPM, and the
+    swell depth, from 15% of the full swell at zero feedback to all of it at full feedback.
+  - At power-up it beats twice at 60 BPM, at full depth, before the audio starts.
+- **Brightness cap:** 80% when the USB source offers 1.5 A or more (about 0.5 A for 40 white LEDs),
+  else 20% (about 0.14 A). It's read once at boot. At 80% with all 40 LEDs on, the bring-up measured
+  no audible LED noise: the loop noise floor was −81 dBFS with the LEDs on or off.
+
+**Touch robustness.**
+- **Recovery:** about once a second the firmware reads ECR. After a chip reset (static shock,
+  brown-out), it releases the held pads, so no note hangs, sets the chip up again and logs it.
+- **No faceplate:** if the faceplate doesn't answer at boot, the instrument runs without touch and
+  retries every second.
+- **Settling:** after a (re)start, touches count only after 200 ms, without blocking the main loop.
+- **Logging:** every reported touch and release goes to the log with all 8 electrode deltas.
+
+## Changes against dev
+
+| Commit | What and why |
+|---|---|
+| e489acf | Makefile: `--no-warn-rwx-segments` only when the linker supports it. `dev` didn't link with the Daisy toolchain. |
+| 8783ef0 | Hardware: LED_EN, 40 LEDs with the ring at index 8, USB-dependent brightness cap. MPR121 read with a repeated start, 8 electrodes (ECR 0x88), thresholds 12/6, every setup step checked, reset recovery and retry, non-blocking settle. |
+| 6825d48 | Plates: 6-note scale left to right, octave plates with fold-back, plate LEDs, Tap combos (drone / auto pump / sensitivity), drone on at power-up, D26/D27 switch code removed. Adds `Dispatcher::note()` and `Core::note_envelope()`. |
+| f88f2d2 | Heartbeat LED and the 2-beat startup before `StartAudio()`. Adds `Core::feedback_norm()` and the sensitivity colour under plate 5. |
+| af11109 | Plate LEDs follow the voice's output (`Core::note_level()`), softer heartbeat, pad event log. |
+| 0f2d022 | Knob map (RV6 reverb, RV12 input feed), `CTRL_VERB_DECAY` removed and reverb decay fixed, input noise gate, calmer heartbeat (30% resting glow, depth follows feedback). |
+
+## Findings and gotchas
+
+- **The MPR121 needs a repeated start on reads.** If the register address and the data read are
+  separated by a STOP, the chip doesn't return the register that was asked for. `dev`'s
+  `_Mpr121ReadBurst` did exactly that and only worked because it always starts at 0x00. libDaisy's
+  `Mpr121` driver has the same problem: its `WriteRegister()` reads ECR this way and writes the
+  wrong value back. Use `I2CHandle::ReadDataAtAddress`.
+- **libDaisy pins differ in I2C address handling.** At dcd20e1 (this branch) `ReadDataAtAddress` /
+  `WriteDataAtAddress` shift the 7-bit address themselves, so pass `0x5A`. At 72b727d (`main`'s pin)
+  they don't, and need `0x5A << 1`.
+- **The envelope isn't the sound.** `Engine::envelope()` (`_fb_env`) only scales the excitation into
+  the strings. With feedback the sound can outlast it, or die long before it ends. That's why the
+  plate LEDs read the voice's output level too.
+- **The LED driver applies gamma 2.6 after dithering, on 8-bit values.** Anything below roughly
+  25/255 × cap renders as off. `Hardware::GetLedVisibleFloor()` gives that level, so an LED that must
+  never go dark (the heartbeat) stays visible under the 20% cap as well.
+- **DAC and two knobs share pins.** `Hardware::Init()` configures the DAC on both channels, which
+  share pins with RV15 (A8 / PA4) and RV20 (A7 / PA5). It stays harmless because the outputs only
+  start on the first `seed.dac.WriteValue()`. **Never call `WriteValue()` on this board**, or those
+  two knobs will read wrong.
+- **The fader's decay is linear** (`Core::set_decay_norm`: 0.01–20 s), so short decays sit in the
+  bottom few millimetres of travel. The engine also stretches the release by up to 4× at low
+  feedback (`decay_sec / max(0.25, fb_norm)`).
+- **Touch log (7 Oct, about 100 touches).** Deltas at a reported touch ran 6–440. Idle electrodes
+  read 0. No non-adjacent electrode ever reacted. The only multi-plate events were a hand covering
+  neighbouring plates.
+- **Debug print noise.** The engine prints `P3` (reverb mix) and `P4` (reverb decay) through
+  `FP3`/`FP4` whenever they're set. That's `dev`'s debug output.
+
+## Tuning constants
+
+| What | Where | Value |
+|---|---|---|
+| Touch / release thresholds | `src/hw/hardware.h` `kPadTouchThreshold`, `kPadReleaseThreshold` | 12 / 6 (`dev` had 6 / 3) |
+| Pressure scale (max delta) | `src/hw/hardware.h` `kDefaultPadMaxDelta`; levels in `src/ui/core.ui.h` `kPadSensitivity` | 375; 600 / 400 / 10 |
+| Pad settle, check interval | `src/hw/hardware.h` `kPadSettleMs`, `kPadCheckIntervalMs` | 200 ms, 1000 ms |
+| Brightness caps | `src/hw/hardware.cpp` `kLedLimitUsbPort`, `kLedLimitCharger` | 0.2, 0.8 |
+| Scale | `src/ui/core.ui.h` `kScale` | 24, 37, 46, 54, 63, 70 |
+| Octave range | `src/ui/core.ui.h` `kMaxOctaveShift` | 2 |
+| Drone at power-up | `src/ui/core.ui.h` `kDroneAtStart` | true |
+| Reverb decay | `src/ui/core.ui.h` `kReverbDecayNorm` | 1.0 (feedback 0.87) |
+| Plate LED colour, dark level | `src/ui/core.ui.h` `kPadLedColor`, `kPadLedFloorDb` | white, −40 dB |
+| Level mapping (ring and plates) | `src/ui/core.ui.leds.cpp` `kLevelFloorDb`, `kLevelTopDb` | −48 / −3 dB |
+| Octave / sensitivity colours | `src/ui/core.ui.h` `kOctaveColors`, `kSensitivityColors`, `kStatusLedBrightness` | see file; 0.5 |
+| Heartbeat | `src/ui/core.ui.h` `kHeart*`, `kStartup*` | red, 50–160 BPM, glow 0.3, peak 0.6, idle depth 0.15; startup 2 beats at 60 BPM |
+| Per-voice level follower | `src/core/core.h` `kVoiceLevelAttackTime`, `kVoiceLevelDecayTime` | 10 ms / 150 ms |
+| Input gate | `src/core/core.h` `kGate*` | open −54 dBFS, close −60 dBFS, hold 100 ms, fades 2 / 80 ms |
+
+## Status and open items
+
+**Confirmed by Roey on the prototype (7 Oct 2026):**
+- notes, octave, Tap combos and drone work
+- each plate lights only its own LED
+- plate LEDs fade out with the sound
+- the softer heartbeat is "much better"
+
+**Flashed but not yet checked** (0f2d022): the knob map, the reverb tail at the fixed decay, the
+input gate, and the brighter, calmer heartbeat.
+
+**Not exercised with this firmware on Audrey IV:**
+- MIDI in/out, and sync in (pump) / sync out (note gate)
+- tap tempo and auto pump
+- the 20% brightness cap on a plain USB port
+- touch recovery after a static shock, and booting without the faceplate
+- the other four faceplates
+
+**Decisions open for Roey:**
+- the fader curve (linear or logarithmic)
+- touch thresholds and the pressure scale for this faceplate
+- the colours and the heartbeat's speed range
+- whether holding Tap should also show the drone and auto-pump states under plates 2 and 4
+
+**Board issues, not firmware:**
+- Daisy VIN (TP8) measures 6.67–6.69 V, against a 6.5 V minimum. It's fixed on the next board
+  (R123 → 13 kΩ). If audio glitches or resets appear under heavy DSP, check TP8 before the code.
+- SW3 is reversed on this prototype (down = on).
+
+**Older branch.** `audrey-iv-board` holds the first attempt on `main`: a build fix, the LED fixes and
+an MPR121 class. This branch supersedes it. `main` itself doesn't build at 93fa476 (a leftover
+`_midi_in_note_on`), and its `_process_midi()` never pops MIDI events, so the first incoming
+message hangs the UI. `dev` has neither problem.
