@@ -71,6 +71,8 @@ void Core::init(const float sample_rate, const float callback_rate) {
     _hf_split_kof      = std::clamp(TWOPI_F * kBrightSplitHz / sample_rate, 0.f, 1.f);
     _bright_attack_kof = 1.f / (kBrightAttackTime * sample_rate);
     _bright_decay_kof  = 1.f / (kBrightDecayTime * sample_rate);
+    _voice_attack_kof  = 1.f / (kVoiceLevelAttackTime * sample_rate);
+    _voice_decay_kof   = 1.f / (kVoiceLevelDecayTime * sample_rate);
 
     _clock.Init(2000, 48);
 
@@ -99,6 +101,7 @@ void Core::process(const float* const* in, float** out, size_t size)
             // Voice 0 sits at unity; the secondary voices fold in via the gain.
             mix_l += el;
             mix_r += er;
+            follow(_voice_level[e], std::max(std::fabs(el), std::fabs(er)), _voice_attack_kof, _voice_decay_kof);
             post_distortion += _engines[e].post_distortion();
         }
 
@@ -344,6 +347,15 @@ float Core::note_envelope(const uint8_t note) const
         if (_dispatcher.note(i) == note) max_envelope = std::max(max_envelope, _engines[i].envelope());
     }
     return max_envelope;
+}
+
+float Core::note_level(const uint8_t note) const
+{
+    auto max_level = 0.f;
+    for (uint8_t i = 0; i < kVoiceCount; i++) {
+        if (_dispatcher.note(i) == note) max_level = std::max(max_level, _voice_level[i]);
+    }
+    return max_level;
 }
 
 float Core::pump_gain() const

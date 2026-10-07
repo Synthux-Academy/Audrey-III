@@ -93,10 +93,14 @@ private:
     static constexpr uint32_t kHeartColor = 0xff0000;
     static constexpr float kHeartBpmMin = 50.f;  // feedback 0
     static constexpr float kHeartBpmMax = 160.f; // feedback 1
-    // Lub-dub: the second, softer pulse comes a quarter beat after the first
-    static constexpr float kHeartPulseRise = 0.04f; // in beats
-    static constexpr float kHeartDubAt     = 0.25f;
-    static constexpr float kHeartDubLevel  = 0.6f;
+    // Lub-dub as two soft swells (widths and offset in beats), overlapping
+    static constexpr float kHeartLubWidth = 0.4f;
+    static constexpr float kHeartDubAt    = 0.22f;
+    static constexpr float kHeartDubWidth = 0.45f;
+    static constexpr float kHeartDubLevel = 0.6f;
+    // Brightness between beats (never off) and at the top of a beat
+    static constexpr float kHeartFloor = 0.15f;
+    static constexpr float kHeartPeak  = 0.6f;
     // At power-up the heart beats this many times before the audio starts
     static constexpr float kStartupBeats = 2.f;
     static constexpr float kStartupBpm   = 60.f;
@@ -138,7 +142,7 @@ private:
 
     void _draw_leds();
     void _draw_board_leds();
-    static float _heartbeat_level(const float phase);
+    float _heartbeat_brightness(const float phase) const;
     void _draw_loading_leds(const float t);
     void _draw_pitch_ring( const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);

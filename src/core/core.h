@@ -61,6 +61,8 @@ public:
   float envelope() const;
   // Envelope of the voice(s) that last played this note, 0 if none
   float note_envelope(const uint8_t note) const;
+  // Output level (peak follower, linear) of the voice(s) that last played this note
+  float note_level(const uint8_t note) const;
   // Feedback amount in use: the knob plus pad pressure / aftertouch, 0..1
   float feedback_norm() const;
   void swap_pump() { _swap_pump = !_swap_pump; };
@@ -129,6 +131,11 @@ private:
   static constexpr float kBrightDecayTime  = 0.30f;
   static constexpr float kBrightFloor      = 0.004f;
 
+  // Per-voice output level for note_level(): quick to rise on a touch,
+  // falls with the sound
+  static constexpr float kVoiceLevelAttackTime = 0.01f;
+  static constexpr float kVoiceLevelDecayTime  = 0.15f;
+
   std::array<infrasonic::FeedbackSynth::Engine, kVoiceCount> _engines;
 
   // Stereo tape echo on the summed mix (end of the chain). Was previously a
@@ -166,6 +173,10 @@ private:
   float _hf_split_kof;
   float _bright_attack_kof;
   float _bright_decay_kof;
+
+  std::array<float, kVoiceCount> _voice_level {};
+  float _voice_attack_kof;
+  float _voice_decay_kof;
 
   bool _diverse_timbre;
   bool _swap_pump;

@@ -74,7 +74,8 @@ void Hardware::Init(float sr, size_t blocksize)
     led_cfg.tim_periph  = TimerHandle::Config::Peripheral::TIM_3;
     led_cfg.tim_channel = infrasonic::Ws2812::Config::CH4;
     leds.Init(led_cfg);
-    leds.SetBrightnessLimit(kLedLimitUsbPort); // raised in StartAdcs() if the source allows
+    _led_limit = kLedLimitUsbPort; // raised in StartAdcs() if the source allows
+    leds.SetBrightnessLimit(_led_limit);
 
     led_enable_.Init(kLEDEnablePin, GPIO::Mode::OUTPUT);
     led_enable_.Write(true);
@@ -206,7 +207,8 @@ void Hardware::SetLedLimitFromUsb()
     // USB Type-C sink voltage on CC (5.1k Rd): default USB 0.25-0.61 V,
     // 1.5 A 0.70-1.16 V, 3 A 1.31-2.04 V. Only one CC line is driven.
     const float v = std::max(cc1, cc2) * 3.3f / 20.f;
-    leds.SetBrightnessLimit(v >= 0.66f ? kLedLimitCharger : kLedLimitUsbPort);
+    _led_limit = v >= 0.66f ? kLedLimitCharger : kLedLimitUsbPort;
+    leds.SetBrightnessLimit(_led_limit);
 }
 
 void Hardware::ProcessAnalogControls()
@@ -421,6 +423,7 @@ void Hardware::_ScanPads()
     if (!_Mpr121ReadBurst(0x00, raw, 42)) return;
 
     uint16_t raw_state = (static_cast<uint16_t>(raw[1] & 0x0F) << 8) | raw[0];
+    uint16_t touch_events = 0, release_events = 0;
 
     for (uint16_t i = 0; i < kNumPads; i++) {
         uint16_t mask = 1 << i;
@@ -432,6 +435,7 @@ void Hardware::_ScanPads()
         uint16_t base = static_cast<uint16_t>(raw[0x1E + i]) << 2;
 
         int32_t delta = std::max(static_cast<int32_t>(base) - static_cast<int32_t>(filt), int32_t { 0 });
+        _pad_delta[i] = delta;
 
         // Anti-stuck guard: if measured delta has fallen below release threshold (< 3),
         // enforce raw_touched = false regardless of transient hardware register lag.
@@ -478,6 +482,7 @@ void Hardware::_ScanPads()
                 if (_pad_strike_window[i] == 0 || peak_passed) {
                     _pad_strike_window[i] = 0;
                     _pad_velocity[i] = _PadStrikeVelocity(i);
+                    touch_events |= mask;
                     if (_on_pad_touch) _on_pad_touch(i);
                 }
             }
@@ -492,6 +497,7 @@ void Hardware::_ScanPads()
                 if (_pad_strike_peak_delta[i] >= 6 && _pad_release_lockout[i] == 0) {
                     _pad_velocity[i] = _PadStrikeVelocity(i);
                     _pad_pressure[i] = 0.0f;
+                    touch_events |= mask;
                     if (_on_pad_touch) _on_pad_touch(i);
                 }
             }
@@ -502,8 +508,27 @@ void Hardware::_ScanPads()
             if (state_changed && !raw_touched) {
                 _pad_pressure[i] = 0.0f;
                 _pad_release_lockout[i] = 3;
+                release_events |= mask;
                 if (_on_pad_release) _on_pad_release(i);
             }
         }
     }
+    if (touch_events | release_events) _LogPadEvents(touch_events, release_events);
+}
+
+// One line per scan with events: which electrodes were reported touched or
+// released, and every electrode's delta (baseline - filtered) at that moment
+void Hardware::_LogPadEvents(uint16_t touched, uint16_t released) const
+{
+    char line[120];
+    int len = snprintf(line, sizeof(line), "Pads:");
+    for (uint16_t i = 0; i < kNumPads; i++) {
+        if (touched & (1 << i)) len += snprintf(line + len, sizeof(line) - len, " touch ELE%u", i);
+        if (released & (1 << i)) len += snprintf(line + len, sizeof(line) - len, " release ELE%u", i);
+    }
+    len += snprintf(line + len, sizeof(line) - len, " | deltas");
+    for (uint16_t i = 0; i < kNumPads; i++) {
+        len += snprintf(line + len, sizeof(line) - len, " %ld", static_cast<long>(_pad_delta[i]));
+    }
+    infrasonic::Log::PrintLine("%s", line);
 }

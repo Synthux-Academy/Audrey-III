@@ -112,6 +112,10 @@ class Hardware {
 
     uint32_t GetBootButtonHeldTime() const;
 
+    // Lowest brightness that still lights an LED under the current brightness
+    // cap (the driver's 8-bit gamma turns anything below it off)
+    float GetLedVisibleFloor() const { return 26.f / (255.f * _led_limit); }
+
     // TODO: same as above, this is just quick code for testing - recommend
     //       implementing enumerated pad logic internal to hw class
     inline uint16_t GetMpr121TouchStates() { return _pad_state; }
@@ -154,11 +158,13 @@ class Hardware {
     void _CheckPads();
     void _ReleasePads();
     void _ScanPads();
+    void _LogPadEvents(uint16_t touched, uint16_t released) const;
     bool _Mpr121Write(uint8_t reg, uint8_t val);
     bool _Mpr121ReadBurst(uint8_t start_reg, uint8_t* buffer, uint16_t size);
     float _PadStrikeVelocity(uint16_t pad) const;
 
     void SetLedLimitFromUsb();
+    float _led_limit = 1.f;
 
     daisy::I2CHandle _pads_i2c;
     bool _pads_running = false;
@@ -174,6 +180,7 @@ class Hardware {
     std::array<uint8_t, kNumPads> _pad_strike_window {};
     std::array<int32_t, kNumPads> _pad_strike_peak_delta {};
     std::array<uint8_t, kNumPads> _pad_release_lockout {};
+    std::array<int32_t, kNumPads> _pad_delta {}; // last scan, for the log
     std::function<void(uint16_t)> _on_pad_touch;
     std::function<void(uint16_t)> _on_pad_release;
 

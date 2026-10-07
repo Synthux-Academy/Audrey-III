@@ -98,13 +98,19 @@ void CoreUI::_draw_board_leds()
 {
     using H = Hardware;
     for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
-        // The envelope is a linear amplitude: read it in dB so the LED fades the way
-        // the note is heard and goes dark near the envelope's end, instead of
-        // hanging on its dimmest steps while the tail is still long.
-        const auto note  = _pad_notes[pad];
-        const auto env   = note == kNoPadNote ? 0.f : _core.note_envelope(note);
-        const auto db    = 20.f * std::log10(std::max(env, 1e-5f));
-        const auto level = std::clamp(1.f - db / kPadLedFloorDb, 0.f, 1.f);
+        const auto note = _pad_notes[pad];
+        auto level = 0.f;
+        if (note != kNoPadNote) {
+            // The envelope only shapes the excitation into the strings, so the sound can
+            // die out long before it ends. Read both the envelope and the voice's output
+            // in dB (as heard) and take the lower: the LED fades with the sound and goes
+            // dark once either is gone.
+            const auto env_db   = 20.f * std::log10(std::max(_core.note_envelope(note), 1e-5f));
+            const auto level_db = 20.f * std::log10(std::max(_core.note_level(note), 1e-5f));
+            const auto by_env   = 1.f - env_db / kPadLedFloorDb;
+            const auto by_level = (level_db - kLevelFloorDb) / (kLevelTopDb - kLevelFloorDb);
+            level = std::clamp(std::min(by_env, by_level), 0.f, 1.f);
+        }
         _hw.leds.Set(H::LED_BOARD + kPadLed[pad], kPadLedColor, level);
     }
     if (_is_tap_pushed) {
@@ -117,18 +123,23 @@ void CoreUI::_draw_board_leds()
     const auto bpm = kHeartBpmMin + (kHeartBpmMax - kHeartBpmMin) * _core.feedback_norm();
     _heart_phase += _t_step * bpm / 60.f;
     if (_heart_phase >= 1.f) _heart_phase -= 1.f;
-    _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_level(_heart_phase));
+    _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(_heart_phase));
 }
 
-// Lub-dub within one beat (phase 0..1): two pulses that rise fast and fade slower
-float CoreUI::_heartbeat_level(const float phase)
+// Lub-dub within one beat (phase 0..1): two soft swells over a glow that never goes off
+float CoreUI::_heartbeat_brightness(const float phase) const
 {
-    auto pulse = [](const float t) {
-        if (t <= 0.f) return 0.f;
-        const auto x = t / kHeartPulseRise;
-        return x * std::exp(1.f - x); // peaks at 1 when t = kHeartPulseRise
+    auto swell = [](const float t, const float width) {
+        if (t <= 0.f || t >= width) return 0.f;
+        const auto s = std::sin(PI_F * t / width);
+        return s * s;
     };
-    return std::min(pulse(phase) + kHeartDubLevel * pulse(phase - kHeartDubAt), 1.f);
+    const auto shape = std::min(swell(phase, kHeartLubWidth)
+                                + kHeartDubLevel * swell(phase - kHeartDubAt, kHeartDubWidth), 1.f);
+    // On a weak USB source the brightness cap is low; keep the floor visible there too
+    const auto floor = std::max(kHeartFloor, _hw.GetLedVisibleFloor());
+    const auto peak  = std::min(std::max(kHeartPeak, floor + 0.2f), 1.f);
+    return floor + (peak - floor) * shape;
 }
 
 void CoreUI::play_startup_heartbeat()
@@ -140,7 +151,7 @@ void CoreUI::play_startup_heartbeat()
     while (beats < kStartupBeats) {
         beats = (System::GetNow() - start) * 0.001f * kStartupBpm / 60.f;
         _hw.leds.Clear();
-        _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_level(beats - std::floor(beats)));
+        _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(beats - std::floor(beats)));
         _hw.leds.Show();
         System::Delay(2);
     }
