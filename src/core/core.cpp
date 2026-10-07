@@ -74,6 +74,12 @@ void Core::init(const float sample_rate, const float callback_rate) {
     _voice_attack_kof  = 1.f / (kVoiceLevelAttackTime * sample_rate);
     _voice_decay_kof   = 1.f / (kVoiceLevelDecayTime * sample_rate);
 
+    _gate_hold_samples       = static_cast<uint32_t>(kGateHoldTime * sample_rate);
+    _gate_detect_attack_kof  = 1.f / (kGateDetectAttack * sample_rate);
+    _gate_detect_release_kof = 1.f / (kGateDetectRelease * sample_rate);
+    _gate_fade_in_kof        = 1.f / (kGateFadeIn * sample_rate);
+    _gate_fade_out_kof       = 1.f / (kGateFadeOut * sample_rate);
+
     _clock.Init(2000, 48);
 
     using namespace std::placeholders;
@@ -89,8 +95,20 @@ void Core::process(const float* const* in, float** out, size_t size)
     for (auto& e : _engines) e.apply_params();
 
     for (size_t i = 0; i < size; i++) {
-        inL = in[0][i] * _in_level;
-        inR = in[1][i] * _in_level;
+        // Input noise gate: open above the open level, close after the hold once
+        // below the close level, fade so it doesn't click
+        follow(_gate_detect, std::max(std::fabs(in[0][i]), std::fabs(in[1][i])),
+               _gate_detect_attack_kof, _gate_detect_release_kof);
+        if (_gate_detect >= kGateOpenLevel) _gate_open = true;
+        if (_gate_open) {
+            if (_gate_detect >= kGateCloseLevel) _gate_hold = _gate_hold_samples;
+            else if (_gate_hold > 0) _gate_hold--;
+            else _gate_open = false;
+        }
+        follow(_gate_gain, _gate_open ? 1.f : 0.f, _gate_fade_in_kof, _gate_fade_out_kof);
+
+        inL = in[0][i] * _in_level * _gate_gain;
+        inR = in[1][i] * _in_level * _gate_gain;
 
         float mix_l = 0.f;
         float mix_r = 0.f;

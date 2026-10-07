@@ -33,10 +33,10 @@ class Hardware {
     // Pots/sliders - these are on muxes
     enum AnalogControlId : uint16_t
     {
-        // Multiplexer
+        // Multiplexer. Audrey IV has no reverb decay knob (mux X0 and X7 are
+        // tied to GND); the UI sets the decay to a fixed value instead.
         CTRL_INPUT,
         CTRL_FDBACK,
-        CTRL_VERB_DECAY,
         CTRL_BODY,
         CTRL_HIGH_PASS,
         CTRL_VERB_SEND,

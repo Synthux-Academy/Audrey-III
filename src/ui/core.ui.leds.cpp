@@ -119,15 +119,19 @@ void CoreUI::_draw_board_leds()
     }
     _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kStatusLedBrightness);
 
-    // Feedback in use (knob plus pad pressure) sets the heart rate
-    const auto bpm = kHeartBpmMin + (kHeartBpmMax - kHeartBpmMin) * _core.feedback_norm();
+    // Feedback in use (knob plus pad pressure) sets the heart rate and how deep it beats:
+    // at rest it barely moves
+    const auto feedback = _core.feedback_norm();
+    const auto bpm      = kHeartBpmMin + (kHeartBpmMax - kHeartBpmMin) * feedback;
+    const auto depth    = kHeartIdleDepth + (1.f - kHeartIdleDepth) * feedback;
     _heart_phase += _t_step * bpm / 60.f;
     if (_heart_phase >= 1.f) _heart_phase -= 1.f;
-    _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(_heart_phase));
+    _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(_heart_phase, depth));
 }
 
-// Lub-dub within one beat (phase 0..1): two soft swells over a glow that never goes off
-float CoreUI::_heartbeat_brightness(const float phase) const
+// Lub-dub within one beat (phase 0..1): two soft swells over a glow that never goes off.
+// depth 0..1 scales the swells.
+float CoreUI::_heartbeat_brightness(const float phase, const float depth) const
 {
     auto swell = [](const float t, const float width) {
         if (t <= 0.f || t >= width) return 0.f;
@@ -139,7 +143,7 @@ float CoreUI::_heartbeat_brightness(const float phase) const
     // On a weak USB source the brightness cap is low; keep the floor visible there too
     const auto floor = std::max(kHeartFloor, _hw.GetLedVisibleFloor());
     const auto peak  = std::min(std::max(kHeartPeak, floor + 0.2f), 1.f);
-    return floor + (peak - floor) * shape;
+    return floor + (peak - floor) * shape * depth;
 }
 
 void CoreUI::play_startup_heartbeat()
@@ -151,7 +155,8 @@ void CoreUI::play_startup_heartbeat()
     while (beats < kStartupBeats) {
         beats = (System::GetNow() - start) * 0.001f * kStartupBpm / 60.f;
         _hw.leds.Clear();
-        _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(beats - std::floor(beats)));
+        // Full depth: the two startup beats should read clearly
+        _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(beats - std::floor(beats), 1.f));
         _hw.leds.Show();
         System::Delay(2);
     }
@@ -190,7 +195,7 @@ void CoreUI::_draw_leds()
     const auto lpf_norm   = _values[H::CTRL_LOW_PASS].value();
     const auto hpf_norm   = _values[H::CTRL_HIGH_PASS].value();
     const auto verb_send  = _values[H::CTRL_VERB_SEND].value();
-    const auto verb_decay = _values[H::CTRL_VERB_DECAY].value();
+    const auto verb_decay = kReverbDecayNorm;
     const auto body       = _values[H::CTRL_BODY].value();
 
     const auto level      = (_drone_mode ? 1.f : _core.envelope()) * _core.pump_gain();

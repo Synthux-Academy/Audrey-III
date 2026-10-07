@@ -136,6 +136,18 @@ private:
   static constexpr float kVoiceLevelAttackTime = 0.01f;
   static constexpr float kVoiceLevelDecayTime  = 0.15f;
 
+  // Input noise gate, on the input before the gain: with nothing plugged in,
+  // turning up the input feed would otherwise send the codec's hiss into the
+  // engines. Opens above -54 dBFS, closes below -60 dBFS after a hold. The
+  // bring-up measured the input noise floor at about -81 dBFS RMS.
+  static constexpr float kGateOpenLevel     = 0.002f;
+  static constexpr float kGateCloseLevel    = 0.001f;
+  static constexpr float kGateHoldTime      = 0.1f;
+  static constexpr float kGateDetectAttack  = 0.001f;
+  static constexpr float kGateDetectRelease = 0.05f;
+  static constexpr float kGateFadeIn        = 0.002f;
+  static constexpr float kGateFadeOut       = 0.08f;
+
   std::array<infrasonic::FeedbackSynth::Engine, kVoiceCount> _engines;
 
   // Stereo tape echo on the summed mix (end of the chain). Was previously a
@@ -158,6 +170,16 @@ private:
   float _fb_mod_norm;
   float _body_norm;
   float _in_level;
+
+  float _gate_detect   = 0.f;
+  float _gate_gain     = 0.f;
+  bool  _gate_open     = false;
+  uint32_t _gate_hold  = 0;
+  uint32_t _gate_hold_samples;
+  float _gate_detect_attack_kof;
+  float _gate_detect_release_kof;
+  float _gate_fade_in_kof;
+  float _gate_fade_out_kof;
   float _out_level_norm;
   float _pump_mult;
   float _max_pump_sec;

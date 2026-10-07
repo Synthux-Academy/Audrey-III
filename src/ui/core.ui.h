@@ -71,6 +71,10 @@ private:
 
     static constexpr bool kDroneAtStart = true;
 
+    // Audrey IV has no reverb decay knob: fixed at the old knob's maximum
+    // (reverb feedback 0.87, see Engine::set_reverb_decay_norm)
+    static constexpr float kReverbDecayNorm = 1.f;
+
     // Pad max delta per sensitivity level (low → high), cycled with Tap + plate 5
     static constexpr std::array<float, 3> kPadSensitivity = { 600.f, 400.f, 10.f };
 
@@ -98,9 +102,11 @@ private:
     static constexpr float kHeartDubAt    = 0.22f;
     static constexpr float kHeartDubWidth = 0.45f;
     static constexpr float kHeartDubLevel = 0.6f;
-    // Brightness between beats (never off) and at the top of a beat
-    static constexpr float kHeartFloor = 0.15f;
+    // Brightness between beats (never off) and at the top of a full beat
+    static constexpr float kHeartFloor = 0.3f;
     static constexpr float kHeartPeak  = 0.6f;
+    // Share of the full swell at feedback 0; grows to all of it at feedback 1
+    static constexpr float kHeartIdleDepth = 0.15f;
     // At power-up the heart beats this many times before the audio starts
     static constexpr float kStartupBeats = 2.f;
     static constexpr float kStartupBpm   = 60.f;
@@ -142,7 +148,7 @@ private:
 
     void _draw_leds();
     void _draw_board_leds();
-    float _heartbeat_brightness(const float phase) const;
+    float _heartbeat_brightness(const float phase, const float depth) const;
     void _draw_loading_leds(const float t);
     void _draw_pitch_ring( const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);

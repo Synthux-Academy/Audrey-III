@@ -126,34 +126,33 @@ void Hardware::Init(float sr, size_t blocksize)
     // Again this is verbose and clumsy - would normally do a loopable configuration mapping
     constexpr float kPotSmoothTime = 0.02f;
 
-    controls_[CTRL_VERB_DECAY].Init(
-        seed.adc.GetMuxPtr(0, 0), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_FDBACK].Init(
+    // Audrey IV knobs (RVn = board reference). Mux X0 and X7 are GND.
+    controls_[CTRL_FDBACK].Init( // RV7: feedback amount
         seed.adc.GetMuxPtr(0, 1), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_INPUT].Init(
+    controls_[CTRL_VERB_SEND].Init( // RV6: reverb
         seed.adc.GetMuxPtr(0, 2), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_VERB_SEND].Init(
+    controls_[CTRL_INPUT].Init( // RV12: input feed
         seed.adc.GetMuxPtr(0, 3), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_FREQ].Init(
+    controls_[CTRL_FREQ].Init( // RV1: tune
         seed.adc.GetMuxPtr(0, 4), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_BODY].Init(
+    controls_[CTRL_BODY].Init( // RV9: body
         seed.adc.GetMuxPtr(0, 5), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_HIGH_PASS].Init(
+    controls_[CTRL_HIGH_PASS].Init( // RV11: HPF
         seed.adc.GetMuxPtr(0, 6), kProcessRate, false, false, kPotSmoothTime);
 
-    controls_[CTRL_LOW_PASS].Init(
+    controls_[CTRL_LOW_PASS].Init( // RV14: LPF
         seed.adc.GetPtr(1), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_OUTPUT].Init(
+    controls_[CTRL_OUTPUT].Init( // RV15: output volume
         seed.adc.GetPtr(2), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_DLY_SEND].Init(
+    controls_[CTRL_DLY_SEND].Init( // RV16: delay send
         seed.adc.GetPtr(3), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_DLY_SPEED].Init(
+    controls_[CTRL_DLY_SPEED].Init( // RV18: delay speed
         seed.adc.GetPtr(4), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_DLY_REPS].Init(
+    controls_[CTRL_DLY_REPS].Init( // RV19: delay repeats
         seed.adc.GetPtr(5), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_FADER].Init(
+    controls_[CTRL_FADER].Init( // RV20 (slide fader): envelope decay
         seed.adc.GetPtr(6), kProcessRate, false, false, kPotSmoothTime);
-    controls_[CTRL_PUMP].Init(
+    controls_[CTRL_PUMP].Init( // RV2: pump
         seed.adc.GetPtr(7), kProcessRate, false, false, kPotSmoothTime);
 
 
