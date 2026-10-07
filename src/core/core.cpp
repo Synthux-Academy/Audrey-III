@@ -232,9 +232,13 @@ void Core::set_feedback_mod_norm(const float norm)
     _fb_mod_norm = norm;
     _apply_feedback();
 }
+float Core::feedback_norm() const
+{
+    return std::clamp(_fb_norm + (1.f - _fb_norm) * _fb_mod_norm, 0.f, 1.f);
+}
 void Core::_apply_feedback()
 {
-    auto fb = std::clamp(_fb_norm + (1.f - _fb_norm) * _fb_mod_norm, 0.f, 1.f);
+    auto fb = feedback_norm();
     if (_diverse_timbre) {
         // Each secondary voice pulls a further kFeedbackShift below the primary.
         for (size_t i = 0; i < kVoiceCount; i++)

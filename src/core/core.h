@@ -61,6 +61,8 @@ public:
   float envelope() const;
   // Envelope of the voice(s) that last played this note, 0 if none
   float note_envelope(const uint8_t note) const;
+  // Feedback amount in use: the knob plus pad pressure / aftertouch, 0..1
+  float feedback_norm() const;
   void swap_pump() { _swap_pump = !_swap_pump; };
   void pump();
 

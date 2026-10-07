@@ -109,6 +109,7 @@ void AppImpl::init()
     auto& seed = _hw.seed;
     seed.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
     seed.SetAudioBlockSize(block_size);
+    _ui.play_startup_heartbeat();
     seed.StartAudio(AudioCallback);
 
     _settings.init(_hw);

@@ -92,16 +92,61 @@ constexpr float kLevelTopDb   = -3.f;
 constexpr float kHarshnessGain = 1.5f;
 
 // Each note plate's LED follows the envelope of the note it played, so it fades
-// with the decay set on the fader. The LED between plates 7 and 8 shows the octave.
+// with the decay set on the fader. The LED between plates 7 and 8 shows the octave,
+// the one behind the logo beats like a heart.
 void CoreUI::_draw_board_leds()
 {
     using H = Hardware;
     for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
+        // The envelope is a linear amplitude: read it in dB so the LED fades the way
+        // the note is heard and goes dark near the envelope's end, instead of
+        // hanging on its dimmest steps while the tail is still long.
         const auto note  = _pad_notes[pad];
-        const auto level = note == kNoPadNote ? 0.f : unitclamp(_core.note_envelope(note));
+        const auto env   = note == kNoPadNote ? 0.f : _core.note_envelope(note);
+        const auto db    = 20.f * std::log10(std::max(env, 1e-5f));
+        const auto level = std::clamp(1.f - db / kPadLedFloorDb, 0.f, 1.f);
         _hw.leds.Set(H::LED_BOARD + kPadLed[pad], kPadLedColor, level);
     }
-    _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kOctaveLedBrightness);
+    if (_is_tap_pushed) {
+        _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadSensitivity],
+                     kSensitivityColors[_pad_sensitivity], kStatusLedBrightness);
+    }
+    _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kStatusLedBrightness);
+
+    // Feedback in use (knob plus pad pressure) sets the heart rate
+    const auto bpm = kHeartBpmMin + (kHeartBpmMax - kHeartBpmMin) * _core.feedback_norm();
+    _heart_phase += _t_step * bpm / 60.f;
+    if (_heart_phase >= 1.f) _heart_phase -= 1.f;
+    _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_level(_heart_phase));
+}
+
+// Lub-dub within one beat (phase 0..1): two pulses that rise fast and fade slower
+float CoreUI::_heartbeat_level(const float phase)
+{
+    auto pulse = [](const float t) {
+        if (t <= 0.f) return 0.f;
+        const auto x = t / kHeartPulseRise;
+        return x * std::exp(1.f - x); // peaks at 1 when t = kHeartPulseRise
+    };
+    return std::min(pulse(phase) + kHeartDubLevel * pulse(phase - kHeartDubAt), 1.f);
+}
+
+void CoreUI::play_startup_heartbeat()
+{
+    using namespace daisy;
+    using H = Hardware;
+    const auto start = System::GetNow();
+    auto beats = 0.f;
+    while (beats < kStartupBeats) {
+        beats = (System::GetNow() - start) * 0.001f * kStartupBpm / 60.f;
+        _hw.leds.Clear();
+        _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_level(beats - std::floor(beats)));
+        _hw.leds.Show();
+        System::Delay(2);
+    }
+    _hw.leds.Clear();
+    _hw.leds.Show();
+    _heart_phase = 0.f; // the next beat follows on as the audio starts
 }
 
 void CoreUI::_draw_leds()

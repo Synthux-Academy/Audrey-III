@@ -42,6 +42,8 @@ public:
     };
 
     void init(const float audio_cb_rate);
+    // Blocking: the startup heartbeat, before the audio starts
+    void play_startup_heartbeat();
     void process_loop_rate();
     void process_audio_cb_rate();
     void tick();
@@ -76,11 +78,28 @@ private:
     static constexpr std::array<uint16_t, kNumNotePads> kPadLed = { 0, 1, 3, 4, 5, 6 };
     static constexpr uint16_t kOctaveLed = 7;
     static constexpr uint32_t kPadLedColor = 0xffffff;
+    // Envelope level (dB) at which a plate LED reaches dark
+    static constexpr float kPadLedFloorDb = -40.f;
     // Octave -2 .. +2: red, orange, white, yellow, green
     static constexpr std::array<uint32_t, 2 * kMaxOctaveShift + 1> kOctaveColors = {
         0xff0000, 0xff5000, 0xffffff, 0xffc000, 0x00ff00
     };
-    static constexpr float kOctaveLedBrightness = 0.5f;
+    // Pad sensitivity low, mid, high: shown under plate 5 while Tap is held
+    static constexpr std::array<uint32_t, 3> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
+    static constexpr float kStatusLedBrightness = 0.5f;
+
+    // Heartbeat on the LED behind the logo, faster with more feedback
+    static constexpr uint16_t kHeartLed = 2;
+    static constexpr uint32_t kHeartColor = 0xff0000;
+    static constexpr float kHeartBpmMin = 50.f;  // feedback 0
+    static constexpr float kHeartBpmMax = 160.f; // feedback 1
+    // Lub-dub: the second, softer pulse comes a quarter beat after the first
+    static constexpr float kHeartPulseRise = 0.04f; // in beats
+    static constexpr float kHeartDubAt     = 0.25f;
+    static constexpr float kHeartDubLevel  = 0.6f;
+    // At power-up the heart beats this many times before the audio starts
+    static constexpr float kStartupBeats = 2.f;
+    static constexpr float kStartupBpm   = 60.f;
 
     static constexpr std::array<float, 7> kSpeedSteps = { 
         .125f,          // -24
@@ -119,6 +138,7 @@ private:
 
     void _draw_leds();
     void _draw_board_leds();
+    static float _heartbeat_level(const float phase);
     void _draw_loading_leds(const float t);
     void _draw_pitch_ring( const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
@@ -153,6 +173,7 @@ private:
     bool _val_init;
     float _pads_pressure;
     int8_t _octave = 0;
+    float _heart_phase = 0.f; // 0..1 within the current beat
     uint8_t _pad_sensitivity = 1; // index in kPadSensitivity; the default delta is about mid
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
