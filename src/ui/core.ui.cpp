@@ -27,7 +27,6 @@ void CoreUI::init(const float audio_cb_rate) {
     _values[H::CTRL_LOW_PASS].init(sr, std::bind(&Core::set_lpf_norm, &_core, _1));
     _values[H::CTRL_FDBACK].init(sr, std::bind(&Core::set_feedback_norm, &_core, _1));
     _values[H::CTRL_VERB_SEND].init(sr, std::bind(&Core::set_reverb_send_norm, &_core, _1));
-    _core.set_reverb_decay_norm(kReverbDecayNorm);
     _values[H::CTRL_DLY_REPS].init(sr, std::bind(&Core::set_echo_fb_norm, &_core, _1));
     _values[H::CTRL_DLY_SEND].init(sr, std::bind(&Core::set_echo_send_norm, &_core, _1));
     _values[H::CTRL_DLY_SPEED].init(sr, std::bind(&Core::set_echo_speed_norm, &_core, _1), .1f);
@@ -49,6 +48,10 @@ void CoreUI::init(const float audio_cb_rate) {
 
     _pump_amnt.set(0.f);
     _pump_size.set(.5f);
+    _verb_send.set(0.f, false);
+    _verb_decay.set((kReverbFeedbackStart - kReverbFeedbackMin) / (kReverbFeedbackMax - kReverbFeedbackMin));
+    _gentle_rise_kof = 1.f / (kGentleRiseSec * sr);
+    _gentle_fall_kof = 1.f / (kGentleFallSec * sr);
     _val_init_timer.Init();
 };
 
@@ -56,6 +59,7 @@ void CoreUI::process_loop_rate()
 {
     if (!_val_init && _val_init_timer.HasPassedMs(100)) {
         _pump_amnt.set(_hw.GetAnalogControlValue(Hardware::CTRL_PUMP));
+        _verb_send.set(_hw.GetAnalogControlValue(Hardware::CTRL_VERB_SEND));
         _set_drone_mode(kDroneAtStart);
         // At power-up the drone starts on the lowest note
         if (_drone_mode) {
@@ -75,6 +79,11 @@ void CoreUI::process_loop_rate()
 
     if (_pump_amnt.apply()) _core.set_pump_amnt_norm(_pump_amnt.value());
     if (_pump_size.apply()) _core.set_pump_duration_norm(_pump_size.value());
+    if (_verb_send.apply()) _values[Hardware::CTRL_VERB_SEND].set(_verb_send.value());
+    if (_verb_decay.apply()) {
+        _verb_feedback = kReverbFeedbackMin + (kReverbFeedbackMax - kReverbFeedbackMin) * _verb_decay.value();
+        _core.set_reverb_feedback(_verb_feedback);
+    }
 
     if(_led_timer.HasPassedMs(2))
     {
@@ -88,6 +97,7 @@ void CoreUI::process_loop_rate()
 void CoreUI::process_audio_cb_rate()
 {
     for (auto& v: _values) v.process();
+    _apply_pads_pressure();
 }
 
 // Knobs /////////////////////////////////////////////////////
@@ -101,6 +111,11 @@ void CoreUI::_process_ui_queue()
             if (id == Hardware::CTRL_PUMP) {
                 _pump_amnt.process(val, !_is_tap_pushed);
                 _pump_size.process(val, _is_tap_pushed);
+            }
+            else if (id == Hardware::CTRL_VERB_SEND) {
+                // Tap held: reverb decay. Each picks up once the knob passes its value.
+                _verb_send.process(val, !_is_tap_pushed);
+                _verb_decay.process(val, _is_tap_pushed);
             }
             else {
                 _values[id].set(val);
@@ -225,6 +240,21 @@ void CoreUI::_process_pads_pressure()
     for (uint16_t pad = 0; pad < Hardware::kNumPads; pad++) {
         if (_pad_note_index(pad) == kNoNote || (_pads_tap_touch & (1 << pad))) continue;
         pressure = std::max(pressure, _hw.GetPadPressure(pad));
+    }
+    _pads_pressure_in = pressure;
+}
+
+// At callback rate. With the feedback knob low the pressure swells gently instead:
+// slowly, and only a little past where the loop starts to sustain.
+void CoreUI::_apply_pads_pressure()
+{
+    auto pressure = _pads_pressure_in;
+    const auto knob = _values[Hardware::CTRL_FDBACK].value();
+    if (knob < kGentleFeedbackBelow) {
+        const auto target = pressure * (kGentlePeakFeedback - knob) / (1.f - knob);
+        const auto kof = target > _pads_pressure ? _gentle_rise_kof : _gentle_fall_kof;
+        pressure = _pads_pressure + (target - _pads_pressure) * kof;
+        if (std::abs(target - pressure) < 1e-4f) pressure = target;
     }
     // Only push changes, so an idle pad doesn't override MIDI aftertouch
     if (pressure == _pads_pressure) return;

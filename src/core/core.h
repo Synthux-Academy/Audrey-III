@@ -45,7 +45,8 @@ public:
   void set_lpf_norm(const float);
   
   void set_reverb_send_norm(const float);
-  void set_reverb_decay_norm(const float);
+  // The reverb's internal feedback: sets how long its tail is (0.5 short, 0.92 very long)
+  void set_reverb_feedback(const float);
   
   void set_echo_fb_norm(const float);
   void set_echo_send_norm(const float);
@@ -105,6 +106,8 @@ private:
   static constexpr uint8_t kVoiceCount = 3;
 
   static constexpr float kMixGain       = 0.5f; // -6dB
+  // Fader: how long a note takes to die out after its plate is let go, at the top
+  static constexpr float kMaxDecaySec   = 3.f;
   static constexpr float kBodyShift     = 0.25f;
   static constexpr float kFeedbackShift = 0.0625f;
   static constexpr float kMaxFilterStereoShiftHz = 30.0f;

@@ -71,9 +71,19 @@ private:
 
     static constexpr bool kDroneAtStart = true;
 
-    // Audrey IV has no reverb decay knob: fixed at the old knob's maximum
-    // (reverb feedback 0.87, see Engine::set_reverb_decay_norm)
-    static constexpr float kReverbDecayNorm = 1.f;
+    // Audrey IV has no reverb decay knob: Tap + reverb knob sets the reverb feedback
+    // over this range. Power-up value is the old decay knob's maximum.
+    static constexpr float kReverbFeedbackMin   = 0.5f;
+    static constexpr float kReverbFeedbackMax   = 0.92f;
+    static constexpr float kReverbFeedbackStart = 0.87f;
+
+    // Feedback knob below about 9 o'clock: plate pressure swells the feedback slowly,
+    // up to kGentlePeakFeedback (a little past where the loop sustains itself, 0.7).
+    // Above it, pressure acts at once.
+    static constexpr float kGentleFeedbackBelow = 0.17f;
+    static constexpr float kGentlePeakFeedback  = 0.75f;
+    static constexpr float kGentleRiseSec       = 1.5f;
+    static constexpr float kGentleFallSec       = 0.5f;
 
     // Pad max delta per sensitivity level (low → high), cycled with Tap + plate 5
     static constexpr std::array<float, 3> kPadSensitivity = { 600.f, 400.f, 10.f };
@@ -140,6 +150,7 @@ private:
     void _on_pad_touch(const uint16_t);
     void _on_pad_release(const uint16_t);
     void _process_pads_pressure();
+    void _apply_pads_pressure();
     int8_t _pad_note_index(const uint16_t) const;
     uint8_t _octave_note(const uint8_t) const;
     void _set_drone_mode(const bool);
@@ -166,6 +177,9 @@ private:
 
     synthux::MValue _pump_amnt;
     synthux::MValue _pump_size;
+    synthux::MValue _verb_send;
+    synthux::MValue _verb_decay; // knob position over the reverb feedback range
+    float _verb_feedback = kReverbFeedbackStart;
     daisy::StopwatchTimer _val_init_timer;
 
     daisy::UiEventQueue _ui_queue;
@@ -183,7 +197,10 @@ private:
     bool _drone_mode;
     bool _is_tap_pushed;
     bool _val_init;
-    float _pads_pressure;
+    float _pads_pressure;          // pushed to the core as feedback mod
+    float _pads_pressure_in = 0.f; // strongest note-plate pressure, before the gentle swell
+    float _gentle_rise_kof;
+    float _gentle_fall_kof;
     int8_t _octave = 0;
     float _heart_phase = 0.f; // 0..1 within the current beat
     uint8_t _pad_sensitivity = 1; // index in kPadSensitivity; the default delta is about mid

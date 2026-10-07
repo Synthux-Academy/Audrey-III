@@ -165,6 +165,8 @@ void CoreUI::play_startup_heartbeat()
     _hw.leds.Clear();
     _hw.leds.Show();
     _heart_phase = 0.f; // the next beat follows on as the audio starts
+    // The knobs are read in the audio callback: take their start values once it has run
+    _val_init_timer.Restart();
 }
 
 void CoreUI::_draw_leds()
@@ -197,7 +199,8 @@ void CoreUI::_draw_leds()
     const auto lpf_norm   = _values[H::CTRL_LOW_PASS].value();
     const auto hpf_norm   = _values[H::CTRL_HIGH_PASS].value();
     const auto verb_send  = _values[H::CTRL_VERB_SEND].value();
-    const auto verb_decay = kReverbDecayNorm;
+    // On the old decay knob's scale (reverb feedback .01 → .87), which the fire was tuned to
+    const auto verb_decay = (_verb_feedback - .01f) / (.87f - .01f);
     const auto body       = _values[H::CTRL_BODY].value();
 
     const auto level      = (_drone_mode ? 1.f : _core.envelope()) * _core.pump_gain();

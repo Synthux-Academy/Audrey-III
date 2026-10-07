@@ -208,7 +208,7 @@ void Core::_on_clock_tick(const bool external_tick)
 };
 void Core::set_decay_norm(const float norm)
 {
-    auto sec = fmap(norm, 0.01f, 20.f);
+    auto sec = fmap(norm, 0.01f, kMaxDecaySec);
     for (auto& e : _engines) e.set_decay_sec(sec);
 }
 
@@ -290,9 +290,9 @@ void Core::set_reverb_send_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_reverb_send_norm(norm);
 }
-void Core::set_reverb_decay_norm(const float norm)
+void Core::set_reverb_feedback(const float feedback)
 {
-    for (auto& e : _engines) e.set_reverb_decay_norm(norm);
+    for (auto& e : _engines) e.set_reverb_feedback(feedback);
 }
 
 void Core::set_echo_fb_norm(const float norm)
