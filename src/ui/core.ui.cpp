@@ -57,6 +57,12 @@ void CoreUI::process_loop_rate()
     if (!_val_init && _val_init_timer.HasPassedMs(100)) {
         _pump_amnt.set(_hw.GetAnalogControlValue(Hardware::CTRL_PUMP));
         _set_drone_mode(kDroneAtStart);
+        // At power-up the drone starts on the lowest note
+        if (_drone_mode) {
+            auto note = _octave_note(kScale[0]);
+            _core.note_on(note);
+            _core.note_off(note);
+        }
         _val_init = true;
     }
 
@@ -139,18 +145,15 @@ void CoreUI::_process_switches()
     _is_tap_pushed = is_pushed;
 }
 
-// Drone mode is toggled with Tap + plate 2 (Audrey IV has no drone switch)
+// Drone mode is toggled with Tap + plate 2 (Audrey IV has no drone switch).
+// Turning it on starts no note: the next note played and released keeps sounding.
+// Turning it off stops the sound.
 void CoreUI::_set_drone_mode(const bool on)
 {
     _drone_mode = on;
-    _core.reset();
+    if (!_drone_mode) _core.reset();
     _core.set_droning(_drone_mode);
     _core.set_diverse_timbre(_drone_mode);
-    if (_drone_mode) {
-        auto note = _octave_note(kScale[0]);
-        _core.note_on(note);
-        _core.note_off(note);
-    }
 }
 
 // Window plates 1-6 (right to left) play the scale low to high from left to right
@@ -174,6 +177,9 @@ uint8_t CoreUI::_octave_note(const uint8_t note) const
 void CoreUI::_on_pad_touch(const uint16_t pad)
 {
     if (_is_tap_pushed) {
+        // Only the Tap function: no note and no pressure until the finger lifts,
+        // even if Tap is let go first
+        _pads_tap_touch |= 1 << pad;
         switch (pad) {
             case kTapPadDrone:
                 _set_drone_mode(!_drone_mode);
@@ -205,6 +211,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
 }
 void CoreUI::_on_pad_release(const uint16_t pad)
 {
+    _pads_tap_touch &= ~(1 << pad);
     // Only touches that played a note release one (not Tap combos or octave plates)
     if (!(_pads_holding & (1 << pad))) return;
     _pads_holding &= ~(1 << pad);
@@ -216,7 +223,8 @@ void CoreUI::_process_pads_pressure()
 {
     auto pressure = 0.f;
     for (uint16_t pad = 0; pad < Hardware::kNumPads; pad++) {
-        if (_pad_note_index(pad) != kNoNote) pressure = std::max(pressure, _hw.GetPadPressure(pad));
+        if (_pad_note_index(pad) == kNoNote || (_pads_tap_touch & (1 << pad))) continue;
+        pressure = std::max(pressure, _hw.GetPadPressure(pad));
     }
     // Only push changes, so an idle pad doesn't override MIDI aftertouch
     if (pressure == _pads_pressure) return;

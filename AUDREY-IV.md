@@ -110,11 +110,16 @@ through J4.
 | 4 (ELE3) | auto pump on/off |
 | 5 (ELE4) | next pad sensitivity: low → mid → high (max delta 600 / 400 / 10) |
 
-- While Tap is held, plate 5's LED shows the sensitivity: red low, yellow mid, green high.
+- A plate touched while Tap is held plays no note and adds no pressure until the finger lifts,
+  even if Tap is let go first. The octave plates do nothing while Tap is held.
+- While Tap is held, plate 2's LED is white when drone is on and off when it's off, and plate 5's
+  LED shows the sensitivity: red low, yellow mid, green high.
 - Swap pump has no combo for now (`Core::swap_pump()` is still there).
 
-**Drone** is on at power-up. In drone mode the last released note keeps sounding (the dispatcher
-"stashes" its voice), so its plate LED stays lit for as long as it sounds.
+**Drone** is on at power-up and starts on the lowest note. In drone mode the last released note
+keeps sounding (the dispatcher "stashes" its voice), so its plate LED stays lit for as long as it
+sounds. Turning drone on with Tap starts no note: the next note played and released becomes the
+drone. Turning it off stops the sound.
 
 **Fixed settings.**
 - **Reverb decay** is fixed at the old knob's maximum: `kReverbDecayNorm = 1`, which is reverb
@@ -231,7 +236,7 @@ input gate, and the brighter, calmer heartbeat.
 - the fader curve (linear or logarithmic)
 - touch thresholds and the pressure scale for this faceplate
 - the colours and the heartbeat's speed range
-- whether holding Tap should also show the drone and auto-pump states under plates 2 and 4
+- whether holding Tap should also show the auto-pump state under plate 4
 
 **Board issues, not firmware:**
 - Daisy VIN (TP8) measures 6.67–6.69 V, against a 6.5 V minimum. It's fixed on the next board

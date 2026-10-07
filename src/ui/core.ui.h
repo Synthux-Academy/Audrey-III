@@ -88,6 +88,8 @@ private:
     static constexpr std::array<uint32_t, 2 * kMaxOctaveShift + 1> kOctaveColors = {
         0xff0000, 0xff5000, 0xffffff, 0xffc000, 0x00ff00
     };
+    // Drone on: shown under plate 2 while Tap is held (off when drone is off)
+    static constexpr uint32_t kDroneLedColor = 0xffffff;
     // Pad sensitivity low, mid, high: shown under plate 5 while Tap is held
     static constexpr std::array<uint32_t, 3> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
     static constexpr float kStatusLedBrightness = 0.5f;
@@ -188,6 +190,7 @@ private:
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released
+    uint16_t _pads_tap_touch = 0; // plates touched while Tap was held, until released
 };
 
 };
