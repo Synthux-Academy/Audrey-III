@@ -185,7 +185,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | a3350cd | Drone off releases every voice over 0.3 s instead of the fader's decay. |
 | 6e5e49d | Fader 0.01–6 s, low-feedback stretch capped at 6 s. Plate pressure adds at most 0.3 feedback. |
 | 947e441 | Below 9 o'clock feedback, the pressure swell falls back over the fader's fade time on let-go (was 0.5 s). |
-| (next) | Plate LEDs take the ring's overall colour and keep a glow that grows with feedback. |
+| 72b4587 | Plate LEDs take the ring's overall colour and keep a glow that grows with feedback. |
 
 ## Findings and gotchas
 
