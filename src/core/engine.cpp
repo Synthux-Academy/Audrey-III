@@ -59,6 +59,12 @@ void Engine::init(const float sample_rate, const float callback_rate)
 void Engine::set_gate_open(const bool on)
 {
   gate_ = on;
+  if (on) quick_release_ = false;
+}
+void Engine::release_quickly()
+{
+  gate_ = false;
+  quick_release_ = true;
 }
 
 void Engine::set_decay_sec(const float sec)
@@ -145,7 +151,8 @@ void Engine::apply_params()
   strings_[1].SetFreq(freq);
 
   fb_gain_ = smooth_fb_gain_.process(fb_gain_tg_);
-  _fb_env.set_release_sec(smooth_decay_.process(decay_));
+  auto decay = smooth_decay_.process(decay_);
+  _fb_env.set_release_sec(quick_release_ ? kQuickReleaseSec : decay);
 }
 void Engine::process(const float inL, const float inR, float &outL, float &outR)
 {

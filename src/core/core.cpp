@@ -182,7 +182,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 void Core::reset()
 {
     _dispatcher.all_off();
-    for (auto& e : _engines) e.set_gate_open(false);
+    for (auto& e : _engines) e.release_quickly();
 }
 
 void Core::pump()

@@ -127,7 +127,10 @@ through J4.
 **Drone** is on at power-up and starts on the lowest note. In drone mode the last released note
 keeps sounding (the dispatcher "stashes" its voice), so its plate LED stays lit for as long as it
 sounds. Turning drone on with Tap starts no note: the next note played and released becomes the
-drone. Turning it off stops the sound.
+drone. Turning it off releases every voice over 0.3 s (`Engine::kQuickReleaseSec`), whatever
+the fader and feedback are set to; the strings and the reverb tail then ring out on their own.
+Before, it released over the fader's decay, so with feedback high enough to sustain itself the
+drone could go on for many seconds after "off".
 
 **Reverb decay** is the reverb's feedback, 0.5–0.9 over the reverb knob's travel while Tap is
 held. It starts at 0.87 at power-up, the old decay knob's maximum.
@@ -176,6 +179,8 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | 0f2d022 | Knob map (RV6 reverb, RV12 input feed), `CTRL_VERB_DECAY` removed and reverb decay fixed, input noise gate, calmer heartbeat (30% resting glow, depth follows feedback). |
 | 0ead2ab | Plates touched while Tap is held only do their Tap function (no note, no pressure). Drone on with Tap starts no note. Drone state under plate 2 while Tap is held. |
 | 410b243 | Fader 0.01–3 s without the feedback stretch (put back to `dev`'s mapping in the next commit). Gentle pressure swell below 9 o'clock feedback. Tap + reverb knob sets the reverb feedback (0.5–0.92). Knob start values taken after the audio starts. `MValue` null-pointer fix. |
+| 70cd634 | Fader back to `dev`'s mapping (0.01–20 s, up to 4× at low feedback). Reverb decay range 0.5–0.9. |
+| (next) | Drone off releases every voice over 0.3 s instead of the fader's decay. |
 
 ## Findings and gotchas
 

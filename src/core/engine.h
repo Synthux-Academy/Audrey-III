@@ -28,6 +28,8 @@ class Engine {
         void init(const float sample_rate, const float callback_rate);
 
         void set_gate_open(const bool);
+        // Close the gate with a short release, whatever the decay, until the next note
+        void release_quickly();
         void set_decay_sec(const float);
 
         void set_pitch_key(const float);
@@ -65,6 +67,7 @@ class Engine {
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         static constexpr float kParamSmoothSec = .02f;
+        static constexpr float kQuickReleaseSec = .3f;
 
         float sample_rate_;
         float fb_gain_      = 0.f;
@@ -89,6 +92,7 @@ class Engine {
         float decay_sec_ = .5f;
         float decay_     = .5f;
         bool gate_;
+        bool quick_release_ = false;
 
         synthux::audrey::FeedbackEnvelope _fb_env;
         synthux::OnePoleSmoother smooth_freq_;

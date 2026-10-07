@@ -26,6 +26,7 @@ public:
   
   void init(const float sample_rate, const float callback_rate);
   void process(const float* const* in, float** out, size_t size);
+  // All notes off with a quick release, whatever the decay (drone off)
   void reset();
 
   void tap() { _tempo.tap(); }
