@@ -202,7 +202,6 @@ private:
     const float _t_step = 0.002f;
 
     bool _leds_loaded;
-    bool _drone_mode;
     bool _is_tap_pushed;
     bool _val_init;
     std::array<float, kNumNotePads> _pads_pressure {};    // pushed to the core as each note's feedback mod

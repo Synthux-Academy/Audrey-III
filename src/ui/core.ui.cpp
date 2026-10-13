@@ -11,8 +11,7 @@ _core           { core },
 _midi           { hw, core },
 _settings       { settings },
 _led_clusters   { },
-_leds_loaded    { false },
-_drone_mode     { true }
+_leds_loaded    { false }
 {};
 
 void CoreUI::init(const float audio_cb_rate) {
@@ -60,12 +59,7 @@ void CoreUI::process_loop_rate()
         _pump_amnt.set(_hw.GetAnalogControlValue(Hardware::CTRL_PUMP));
         _verb_send.set(_hw.GetAnalogControlValue(Hardware::CTRL_VERB_SEND));
         _set_drone_mode(kDroneAtStart);
-        // At power-up the drone starts on the lowest note
-        if (_drone_mode) {
-            auto note = _octave_note(kScale[0]);
-            _core.note_on(note);
-            _core.note_off(note);
-        }
+        
         _val_init = true;
     }
 
@@ -164,10 +158,12 @@ void CoreUI::_process_switches()
 // Turning it off stops the sound.
 void CoreUI::_set_drone_mode(const bool on)
 {
-    _drone_mode = on;
-    if (!_drone_mode) _core.reset();
-    _core.set_droning(_drone_mode);
-    _core.set_diverse_timbre(_drone_mode);
+    _core.set_droning(on);
+    if (on) {
+        auto note = _octave_note(kScale[0]);
+        _core.note_on(note);
+        _core.note_off(note);
+    }
 }
 
 // Window plates 1-6 (right to left) play the scale low to high from left to right
@@ -196,7 +192,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
         _pads_tap_touch |= 1 << pad;
         switch (pad) {
             case kTapPadDrone:
-                _set_drone_mode(!_drone_mode);
+                _set_drone_mode(!_core.is_droning());
                 break;
             case kTapPadAutoPump:
                 _core.toggle_auto_pump();
@@ -285,10 +281,6 @@ void CoreUI::_release_note(const uint8_t note)
     auto clamped = std::clamp(note, E::kMinPitch, E::kMaxPitch);
      _core.note_off(clamped);
     _hw.SetGateOut(false);
-}
-bool CoreUI::_is_the_drone_note() const
-{
-    return _drone_mode && _core.active_notes_count() == 0;
 }
 void CoreUI::tick()
 {

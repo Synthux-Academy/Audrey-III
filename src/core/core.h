@@ -95,8 +95,12 @@ public:
   // swell are distinguishable. Reads 0 below kBrightFloor (silence).
   float output_brightness() const { return _output_brightness; }
 
-  uint8_t active_notes_count() const { return _dispatcher.note_count(); }
-  void set_droning(const bool on) { _dispatcher.set_stashing(on); }  
+  bool is_droning() const { return _dispatcher.is_stashing(); }
+  void set_droning(const bool on) {  
+    _dispatcher.set_stashing(on); 
+    set_diverse_timbre(on);
+    if (!on) reset();
+  }  
 
 private:
   NOCOPY(Core)
@@ -149,6 +153,9 @@ private:
   // A voice taking another note lets the old note's pressure go over this time
   // (one-pole time constant): dropping its feedback at once pops
   static constexpr float kVoiceModFadeTime = 0.15f;
+
+  // Drone mode, playing over the droning voice alone: the pitch glides this long
+  static constexpr float kDroneGlideSec = 0.5f;
 
   // Input noise gate, on the input before the gain: with nothing plugged in,
   // turning up the input feed would otherwise send the codec's hiss into the

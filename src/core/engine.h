@@ -23,6 +23,8 @@ class Engine {
         static constexpr uint8_t kMaxPitch = 72;
         // Longest note release (fader at the top), also the cap on the low-feedback stretch
         static constexpr float kMaxDecaySec = 6.f;
+        // Default pitch glide to a new note
+        static constexpr float kPitchSmoothSec = .02f;
 
         Engine() = default;
         ~Engine() = default;
@@ -36,7 +38,7 @@ class Engine {
         // How long a released note takes to fade: the fader time, stretched at low feedback
         float release_sec() const { return decay_; }
 
-        void set_pitch_key(const float);
+        void set_pitch_key(const float key, const float glide_sec = kPitchSmoothSec);
         // Moves a sounding voice to another note: it first drops out over kStealFadeSec,
         // then starts the new note from silence and fades back in
         void steal(const float key);
@@ -75,7 +77,6 @@ class Engine {
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         static constexpr float kParamSmoothSec = .02f;
-        static constexpr float kPitchSmoothSec = .02f;
         static constexpr float kAttackSec      = .01f;
         static constexpr float kStealFadeSec   = .02f;
         static constexpr float kQuickReleaseSec = .3f;

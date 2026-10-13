@@ -125,7 +125,7 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
     }
     if (_is_tap_pushed) {
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadDrone], kDroneLedColor,
-                     _drone_mode ? kStatusLedBrightness : 0.f);
+                     _core.is_droning() ? kStatusLedBrightness : 0.f);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadSensitivity],
                      kSensitivityColors[_pad_sensitivity], kStatusLedBrightness);
     }
@@ -210,7 +210,7 @@ void CoreUI::_draw_leds()
     const auto verb_decay = (_verb_feedback - .01f) / (.87f - .01f);
     const auto body       = _values[H::CTRL_BODY].value();
 
-    const auto level      = (_drone_mode ? 1.f : _core.envelope()) * _core.pump_gain();
+    const auto level      = (_core.is_droning() ? 1.f : _core.envelope()) * _core.pump_gain();
 
     auto core_color = lerp3_color(kEmberRed, kEmberOrange, kEmberWhite, feedback);
     auto edge_color  = lerp3_color(kEmberOrange, kEmberYellow, kEmberWhite, feedback);

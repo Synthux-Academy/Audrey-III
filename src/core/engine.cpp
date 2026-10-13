@@ -78,13 +78,15 @@ void Engine::_apply_decay()
   decay_ = std::min(decay_sec_ / std::max(.25f, fb_norm_), kMaxDecaySec);
 }
 
-void Engine::set_pitch_key(const float key)
+void Engine::set_pitch_key(const float key, const float glide_sec)
 {
   // Mid-steal: the note goes in once the old one has dropped out
   if (stealing_) {
     steal_pitch_ = key;
     return;
   }
+  smooth_freq_.set_attack_time(glide_sec);
+  smooth_freq_.set_decay_time(glide_sec);
   pitch_ = key;
   _apply_frequency();
 }
@@ -102,8 +104,8 @@ void Engine::_finish_steal()
   _apply_frequency();
   smooth_freq_.reset(base_freq_hz_);
   for (unsigned int i = 0; i < 2; i++) {
-    fb_delayline_[i]->Reset();
-    strings_[i].Reset();
+    // fb_delayline_[i]->Reset();
+    // strings_[i].Reset();
     strings_[i].SetFreq(base_freq_hz_);
   }
 }

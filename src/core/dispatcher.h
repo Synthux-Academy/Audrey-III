@@ -57,6 +57,7 @@ public:
     _is_stashing = on;
     if (!on) _stashed_vox_idx = kNone;
   }
+  bool is_stashing() const { return _is_stashing; }
 
   bool is_note_on(const uint8_t note) {
     for (auto i = 0; i < _vox_count; i++) {
