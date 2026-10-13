@@ -25,6 +25,10 @@ class Engine {
         static constexpr float kMaxDecaySec = 6.f;
         // Default pitch glide to a new note
         static constexpr float kPitchSmoothSec = .02f;
+        // Default smoothing of feedback changes
+        static constexpr float kFeedbackSmoothSec = .02f;
+        // Default time body (feedback delay) changes take to settle (0.2s time constant)
+        static constexpr float kBodySmoothSec = .92f;
 
         Engine() = default;
         ~Engine() = default;
@@ -44,7 +48,11 @@ class Engine {
         void steal(const float key);
         void set_tune_norm(const float);
         void set_feedback_norm(const float);
+        // How long feedback changes take, from now on
+        void set_feedback_smooth_sec(const float);
         void set_body_norm(const float norm);
+        // How long body changes take to settle, from now on
+        void set_body_smooth_sec(const float);
         void set_stereo_bias(const bool bias);
 
         void set_lpf_norm(const float);
@@ -86,6 +94,7 @@ class Engine {
         float fb_gain_tg_   = 0.f;
         float verb_mix_     = 0.f;
 
+        float callback_rate_;
         float fb_delay_smooth_coef_;
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;

@@ -59,9 +59,13 @@ void Core::init(const float sample_rate, const float callback_rate) {
     // note-off (or a steal releasing the previous note) gates it off.
     _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool steal) {
         auto& engine = _voice(vox);
-        // The droning voice, the only one on, glides to the new note
-        const auto is_drone_glide = _dispatcher.is_stashing() && _dispatcher.note_count() == 1;
-        const auto glide = is_drone_glide ? kDroneGlideSec : infrasonic::FeedbackSynth::Engine::kPitchSmoothSec;
+        using E = infrasonic::FeedbackSynth::Engine;
+        // The droning voice, the only one on, glides to the new note: its pitch, feedback and body
+        const auto is_drone_glide = !steal && _dispatcher.is_stashing() && _dispatcher.note_count() == 1;
+        
+        const auto glide = is_drone_glide ? kDroneGlideSec : E::kPitchSmoothSec;
+        engine.set_feedback_smooth_sec(is_drone_glide ? kDroneGlideSec : E::kFeedbackSmoothSec);
+        engine.set_body_smooth_sec(is_drone_glide ? kDroneGlideSec : E::kBodySmoothSec);
         // A stolen voice drops out before taking the new note
         if (steal) engine.steal(static_cast<float>(note));
         else engine.set_pitch_key(static_cast<float>(note), glide);

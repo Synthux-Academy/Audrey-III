@@ -11,7 +11,7 @@ using namespace daisysp;
 void Engine::init(const float sample_rate, const float callback_rate)
 {
   smooth_freq_.init(callback_rate, kPitchSmoothSec);
-  smooth_fb_gain_.init(callback_rate, kParamSmoothSec);
+  smooth_fb_gain_.init(callback_rate, kFeedbackSmoothSec);
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
 
@@ -22,7 +22,8 @@ void Engine::init(const float sample_rate, const float callback_rate)
 
   sample_rate_ = sample_rate;
   steal_kof_ = 1.f / (kStealFadeSec * sample_rate);
-  fb_delay_smooth_coef_ = onepole_coef(0.2f, callback_rate);
+  callback_rate_ = callback_rate;
+  set_body_smooth_sec(kBodySmoothSec);
 
   // Fast attack so the gate opens instantly; decay starts at its minimum and
   // is stretched up to 1.5s via set_on_decay_norm.
@@ -132,12 +133,22 @@ void Engine::set_feedback_norm(const float norm)
   _in_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
   _apply_decay();
 }
+void Engine::set_feedback_smooth_sec(const float sec)
+{
+  smooth_fb_gain_.set_attack_time(sec);
+  smooth_fb_gain_.set_decay_time(sec);
+}
 void Engine::set_body_norm(const float norm) 
 {
   auto delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
   fb_delay_samp_target_ =
       DSY_CLAMP(delay_s * sample_rate_, 1.0f,
                 static_cast<float>(kMaxFeedbackDelaySamp - 1));
+}
+void Engine::set_body_smooth_sec(const float sec)
+{
+  // As OnePoleSmoother: sec is the settle time, about 4.6 time constants
+  fb_delay_smooth_coef_ = onepole_coef(sec / 4.6f, callback_rate_);
 }
 void Engine::set_lpf_norm(const float norm)
 {

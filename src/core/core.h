@@ -154,8 +154,8 @@ private:
   // (one-pole time constant): dropping its feedback at once pops
   static constexpr float kVoiceModFadeTime = 0.15f;
 
-  // Drone mode, playing over the droning voice alone: the pitch glides this long
-  static constexpr float kDroneGlideSec = 0.5f;
+  // Drone mode, playing over the droning voice alone: pitch, feedback and body glide this long
+  static constexpr float kDroneGlideSec = 2.f;
 
   // Input noise gate, on the input before the gain: with nothing plugged in,
   // turning up the input feed would otherwise send the codec's hiss into the
