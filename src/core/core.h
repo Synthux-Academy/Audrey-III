@@ -146,6 +146,10 @@ private:
   static constexpr float kVoiceLevelAttackTime = 0.01f;
   static constexpr float kVoiceLevelDecayTime  = 0.15f;
 
+  // A voice taking another note lets the old note's pressure go over this time
+  // (one-pole time constant): dropping its feedback at once pops
+  static constexpr float kVoiceModFadeTime = 0.15f;
+
   // Input noise gate, on the input before the gain: with nothing plugged in,
   // turning up the input feed would otherwise send the codec's hiss into the
   // engines. Opens above -54 dBFS, closes below -60 dBFS after a hold. The
@@ -178,9 +182,13 @@ private:
 
   float _fb_norm;
   float _fb_mod_norm;
-  // Per-voice mod (pad pressure) and the note it was set for
+  // Per-voice mod (pad pressure) and the note it was set for. While fading
+  // (voice taken by another note) the mod glides to the target instead of jumping.
   std::array<float, kVoiceCount> _voice_fb_mod {};
+  std::array<float, kVoiceCount> _voice_fb_mod_tg {};
+  std::array<bool, kVoiceCount> _voice_fb_mod_fading {};
   std::array<uint8_t, kVoiceCount> _voice_fb_mod_note;
+  float _voice_mod_fade_kof;
   float _body_norm;
   float _in_level;
 

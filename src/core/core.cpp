@@ -63,8 +63,8 @@ void Core::init(const float sample_rate, const float callback_rate) {
         // Another note's pressure doesn't carry over to this one
         if (_voice_fb_mod_note[vox] != note) {
             _voice_fb_mod_note[vox] = note;
-            _voice_fb_mod[vox] = 0.f;
-            _apply_voice_feedback(vox);
+            _voice_fb_mod_tg[vox] = 0.f;
+            if (_voice_fb_mod[vox] > 0.f) _voice_fb_mod_fading[vox] = true;
         }
         engine.set_gate_open(true);
     });
@@ -80,6 +80,7 @@ void Core::init(const float sample_rate, const float callback_rate) {
     _bright_decay_kof  = 1.f / (kBrightDecayTime * sample_rate);
     _voice_attack_kof  = 1.f / (kVoiceLevelAttackTime * sample_rate);
     _voice_decay_kof   = 1.f / (kVoiceLevelDecayTime * sample_rate);
+    _voice_mod_fade_kof = 1.f / (kVoiceModFadeTime * callback_rate);
 
     _gate_hold_samples       = static_cast<uint32_t>(kGateHoldTime * sample_rate);
     _gate_detect_attack_kof  = 1.f / (kGateDetectAttack * sample_rate);
@@ -99,6 +100,16 @@ void Core::process(const float* const* in, float** out, size_t size)
 {
     float inL, inR;
 
+    for (uint8_t e = 0; e < kVoiceCount; e++) {
+        if (!_voice_fb_mod_fading[e]) continue;
+        auto& mod = _voice_fb_mod[e];
+        mod += (_voice_fb_mod_tg[e] - mod) * _voice_mod_fade_kof;
+        if (std::fabs(_voice_fb_mod_tg[e] - mod) < 1e-4f) {
+            mod = _voice_fb_mod_tg[e];
+            _voice_fb_mod_fading[e] = false;
+        }
+        _apply_voice_feedback(e);
+    }
     for (auto& e : _engines) e.apply_params();
 
     for (size_t i = 0; i < size; i++) {
@@ -264,8 +275,11 @@ void Core::set_feedback_mod_norm(const float norm)
 void Core::set_note_feedback_mod_norm(const uint8_t note, const float norm)
 {
     for (uint8_t i = 0; i < kVoiceCount; i++) {
-        if (_dispatcher.note(i) != note || _voice_fb_mod[i] == norm) continue;
+        if (_dispatcher.note(i) != note || _voice_fb_mod_tg[i] == norm) continue;
         _voice_fb_mod_note[i] = note;
+        _voice_fb_mod_tg[i] = norm;
+        // A fading voice picks the new pressure up on the way, in process()
+        if (_voice_fb_mod_fading[i]) continue;
         _voice_fb_mod[i] = norm;
         _apply_voice_feedback(i);
     }
