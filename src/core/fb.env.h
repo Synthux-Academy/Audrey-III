@@ -9,10 +9,10 @@ public:
     FeedbackEnvelope() = default;
     ~FeedbackEnvelope() = default;
 
-    void init(const float sample_rate)
+    void init(const float sample_rate, const float attack_sec = .004f)
     {
         _sample_rate = sample_rate;
-        _smooth.init(sample_rate, .004f); // 4ms smoothing
+        _smooth.init(sample_rate, attack_sec);
         set_release_sec(.01f);
     }
 

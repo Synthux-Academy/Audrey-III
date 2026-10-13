@@ -57,14 +57,22 @@ void Core::init(const float sample_rate, const float callback_rate) {
     // Route the voice-stealing Driver onto the engines. Each voice index owns
     // one engine: a note-on sets that engine's pitch and gates it on, a
     // note-off (or a steal releasing the previous note) gates it off.
-    _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool /*steal*/) {
+    _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool steal) {
         auto& engine = _voice(vox);
-        engine.set_pitch_key(static_cast<float>(note));
-        // Another note's pressure doesn't carry over to this one
+        // A stolen voice drops out before taking the new note
+        if (steal) engine.steal(static_cast<float>(note));
+        else engine.set_pitch_key(static_cast<float>(note));
+        // Another note's pressure doesn't carry over to this one. A stolen voice
+        // drops it at once (it's dropping out anyway), a ringing free one fades it.
         if (_voice_fb_mod_note[vox] != note) {
             _voice_fb_mod_note[vox] = note;
             _voice_fb_mod_tg[vox] = 0.f;
-            if (_voice_fb_mod[vox] > 0.f) _voice_fb_mod_fading[vox] = true;
+            if (steal) {
+                _voice_fb_mod[vox] = 0.f;
+                _voice_fb_mod_fading[vox] = false;
+                _apply_voice_feedback(vox);
+            }
+            else if (_voice_fb_mod[vox] > 0.f) _voice_fb_mod_fading[vox] = true;
         }
         engine.set_gate_open(true);
     });

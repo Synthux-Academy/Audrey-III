@@ -10,7 +10,7 @@ using namespace daisysp;
 
 void Engine::init(const float sample_rate, const float callback_rate)
 {
-  smooth_freq_.init(callback_rate, kParamSmoothSec);
+  smooth_freq_.init(callback_rate, kPitchSmoothSec);
   smooth_fb_gain_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
@@ -21,11 +21,12 @@ void Engine::init(const float sample_rate, const float callback_rate)
   fb_delayline_[1] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
 
   sample_rate_ = sample_rate;
+  steal_kof_ = 1.f / (kStealFadeSec * sample_rate);
   fb_delay_smooth_coef_ = onepole_coef(0.2f, callback_rate);
 
   // Fast attack so the gate opens instantly; decay starts at its minimum and
   // is stretched up to 1.5s via set_on_decay_norm.
-  _fb_env.init(sample_rate);
+  _fb_env.init(sample_rate, kAttackSec);
 
   noise_.Init();
   noise_.SetAmp(dbfs2lin(-90.0f));
@@ -79,8 +80,32 @@ void Engine::_apply_decay()
 
 void Engine::set_pitch_key(const float key)
 {
+  // Mid-steal: the note goes in once the old one has dropped out
+  if (stealing_) {
+    steal_pitch_ = key;
+    return;
+  }
   pitch_ = key;
   _apply_frequency();
+}
+void Engine::steal(const float key)
+{
+  steal_pitch_ = key;
+  stealing_ = true;
+}
+// At silence: clear the old note out of the loop so it doesn't come back at the new pitch,
+// and jump to the new pitch instead of gliding
+void Engine::_finish_steal()
+{
+  stealing_ = false;
+  pitch_ = steal_pitch_;
+  _apply_frequency();
+  smooth_freq_.reset(base_freq_hz_);
+  for (unsigned int i = 0; i < 2; i++) {
+    fb_delayline_[i]->Reset();
+    strings_[i].Reset();
+    strings_[i].SetFreq(base_freq_hz_);
+  }
 }
 void Engine::set_tune_norm(const float norm)
 {
@@ -158,6 +183,17 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
 {
   auto env = _fb_env.process(gate_);
 
+  if (stealing_) {
+    steal_gain_ -= steal_kof_;
+    if (steal_gain_ <= 0.f) {
+      steal_gain_ = 0.f;
+      _finish_steal();
+    }
+  }
+  else if (steal_gain_ < 1.f) {
+    steal_gain_ = std::min(steal_gain_ + steal_kof_, 1.f);
+  }
+
   // --- Process Samples ---
 
   float srcL, srcR, sampL, sampR, verbL, verbR;
@@ -203,10 +239,10 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0]->Write(sampL * fb_gain_);
-  fb_delayline_[1]->Write(sampR * fb_gain_);
+  fb_delayline_[0]->Write(sampL * fb_gain_ * steal_gain_);
+  fb_delayline_[1]->Write(sampR * fb_gain_ * steal_gain_);
 
   // ---> Output
-  outL = sampL;
-  outR = sampR;
+  outL = sampL * steal_gain_;
+  outR = sampR * steal_gain_;
 }

@@ -37,6 +37,9 @@ class Engine {
         float release_sec() const { return decay_; }
 
         void set_pitch_key(const float);
+        // Moves a sounding voice to another note: it first drops out over kStealFadeSec,
+        // then starts the new note from silence and fades back in
+        void steal(const float key);
         void set_tune_norm(const float);
         void set_feedback_norm(const float);
         void set_body_norm(const float norm);
@@ -67,10 +70,14 @@ class Engine {
         void _apply_lpf();
         void _apply_hpf();
         void _apply_decay();
+        void _finish_steal();
 
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         static constexpr float kParamSmoothSec = .02f;
+        static constexpr float kPitchSmoothSec = .02f;
+        static constexpr float kAttackSec      = .01f;
+        static constexpr float kStealFadeSec   = .02f;
         static constexpr float kQuickReleaseSec = .3f;
 
         float sample_rate_;
@@ -97,6 +104,12 @@ class Engine {
         float decay_     = .5f;
         bool gate_;
         bool quick_release_ = false;
+
+        // Stealing: the voice's gain ramps to 0, the new note goes in, it ramps back to 1
+        bool  stealing_    = false;
+        float steal_gain_  = 1.f;
+        float steal_kof_   = 1.f;
+        float steal_pitch_ = 0.f;
 
         synthux::audrey::FeedbackEnvelope _fb_env;
         synthux::OnePoleSmoother smooth_freq_;
