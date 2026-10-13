@@ -10,7 +10,8 @@ using namespace daisysp;
 
 void Engine::init(const float sample_rate, const float callback_rate)
 {
-  smooth_freq_.init(callback_rate, kPitchSmoothSec);
+  smooth_note_.init(callback_rate, kPitchSmoothSec);
+  smooth_note_.reset(base_note_);
   smooth_fb_gain_.init(callback_rate, kFeedbackSmoothSec);
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
@@ -86,8 +87,7 @@ void Engine::set_pitch_key(const float key, const float glide_sec)
     steal_pitch_ = key;
     return;
   }
-  smooth_freq_.set_attack_time(glide_sec);
-  smooth_freq_.set_decay_time(glide_sec);
+  smooth_note_.set_time(glide_sec);
   pitch_ = key;
   _apply_frequency();
 }
@@ -103,11 +103,11 @@ void Engine::_finish_steal()
   stealing_ = false;
   pitch_ = steal_pitch_;
   _apply_frequency();
-  smooth_freq_.reset(base_freq_hz_);
+  smooth_note_.reset(base_note_);
   for (unsigned int i = 0; i < 2; i++) {
     // fb_delayline_[i]->Reset();
     // strings_[i].Reset();
-    strings_[i].SetFreq(base_freq_hz_);
+    strings_[i].SetFreq(mtof(base_note_));
   }
 }
 void Engine::set_tune_norm(const float norm)
@@ -119,7 +119,7 @@ void Engine::set_tune_norm(const float norm)
 void Engine::_apply_frequency()
 {
   auto nn = std::clamp(pitch_ + fmap(tune_norm_, -12.0f, 12.0f), 16.f, 72.f);
-  base_freq_hz_ = mtof(nn);
+  base_note_ = nn;
 }
 void Engine::set_stereo_bias(const bool bias)
 {
@@ -184,7 +184,7 @@ void Engine::apply_params()
 {
   fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
 
-  auto freq = smooth_freq_.process(base_freq_hz_);
+  auto freq = mtof(smooth_note_.process(base_note_));
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
 

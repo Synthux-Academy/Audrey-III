@@ -102,7 +102,7 @@ class Engine {
 
         float tune_norm_;
         float pitch_;
-        float base_freq_hz_     = 0.f;
+        float base_note_        = 40.f; // note number, tune included
 
         bool  stereo_bias_      = false;
 
@@ -122,7 +122,7 @@ class Engine {
         float steal_pitch_ = 0.f;
 
         synthux::audrey::FeedbackEnvelope _fb_env;
-        synthux::OnePoleSmoother smooth_freq_;
+        synthux::LinearSmoother  smooth_note_; // in semitones, so glides are even in pitch
         synthux::OnePoleSmoother smooth_fb_gain_;
         synthux::OnePoleSmoother smooth_decay_;
 

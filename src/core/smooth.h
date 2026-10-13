@@ -1,5 +1,7 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace synthux {
 
@@ -84,6 +86,53 @@ private:
     float _value;
     bool  _rising;
     bool  _is_smoothing;
+};
+
+// Ramps to each new target in a straight line over a set time, so the change
+// is as fast at the start as at the end (a one-pole jumps off quickest).
+// A target that changes mid-ramp starts a new ramp from where it is.
+class LinearSmoother {
+public:
+    LinearSmoother() = default;
+    ~LinearSmoother() = default;
+
+    void init(const float sample_rate, const float time_s = 0.001f) {
+        _sample_rate = sample_rate;
+        set_time(time_s);
+    }
+
+    // Applies from the next new target on
+    void set_time(const float time_s) {
+        _steps = std::max<uint32_t>(1, static_cast<uint32_t>(time_s * _sample_rate));
+    }
+
+    float process(const float target_value) {
+        if (target_value != _target) {
+            _target    = target_value;
+            _remaining = _steps;
+            _step      = (_target - _value) / _steps;
+        }
+        if (_remaining > 0) {
+            _value = --_remaining > 0 ? _value + _step : _target;
+        }
+        return _value;
+    }
+
+    bool is_smoothing() const { return _remaining > 0; }
+
+    void reset(const float value = 0.0f) {
+        _value     = value;
+        _target    = value;
+        _remaining = 0;
+    }
+
+private:
+    float    _sample_rate = 0.f;
+    uint32_t _steps       = 1;
+    uint32_t _remaining   = 0;
+    float    _step        = 0.f;
+    float    _value       = 0.f;
+    float    _target      = 0.f;
 };
 
 };
