@@ -77,7 +77,10 @@ private:
     static constexpr float kReverbFeedbackMax   = 0.9f;
     static constexpr float kReverbFeedbackStart = 0.87f;
 
-    // Plate pressure adds at most this much to the feedback knob (share of its range).
+    // Raw plate pressure is scaled by this before use
+    static constexpr float kPadPressureScale = 0.25f;
+    // Plate pressure adds at most this much to the feedback knob (share of its range),
+    // on the voice playing that plate's note only.
     // With the knob below about 9 o'clock it rises slowly, for a swell, and on let-go
     // falls over the note's fade time (fader), never quicker than kGentleFallSec;
     // above it, it acts at once.
@@ -202,8 +205,8 @@ private:
     bool _drone_mode;
     bool _is_tap_pushed;
     bool _val_init;
-    float _pads_pressure;          // pushed to the core as feedback mod
-    float _pads_pressure_in = 0.f; // strongest note-plate pressure, before the gentle swell
+    std::array<float, kNumNotePads> _pads_pressure {};    // pushed to the core as each note's feedback mod
+    std::array<float, kNumNotePads> _pads_pressure_in {}; // note-plate pressure, before the gentle swell
     float _gentle_rise_kof;
     float _audio_cb_rate;
     int8_t _octave = 0;

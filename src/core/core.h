@@ -42,6 +42,9 @@ public:
   void set_body_norm(const float);
   void set_feedback_norm(const float);
   void set_feedback_mod_norm(const float);
+  // Like set_feedback_mod_norm, for the voice(s) that last played this note only.
+  // A voice drops it when it takes another note.
+  void set_note_feedback_mod_norm(const uint8_t note, const float);
   void set_diverse_timbre(const bool);
   
   void set_hpf_norm(const float);
@@ -68,6 +71,7 @@ public:
   // Output level (peak follower, linear) of the voice(s) that last played this note
   float note_level(const uint8_t note) const;
   // Feedback amount in use: the knob plus pad pressure / aftertouch, 0..1
+  // (the most any voice gets)
   float feedback_norm() const;
   void swap_pump() { _swap_pump = !_swap_pump; };
   void pump();
@@ -100,6 +104,8 @@ private:
   void _on_clock_tick(const bool external_tick);
 
   void _apply_feedback();
+  void _apply_voice_feedback(const uint8_t index);
+  float _voice_feedback_norm(const uint8_t index) const;
   void _apply_body();
   void _apply_pump_duration();
 
@@ -172,6 +178,9 @@ private:
 
   float _fb_norm;
   float _fb_mod_norm;
+  // Per-voice mod (pad pressure) and the note it was set for
+  std::array<float, kVoiceCount> _voice_fb_mod {};
+  std::array<uint8_t, kVoiceCount> _voice_fb_mod_note;
   float _body_norm;
   float _in_level;
 

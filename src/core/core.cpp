@@ -39,6 +39,7 @@ _auto_pump          { true }
 {};
 
 void Core::init(const float sample_rate, const float callback_rate) {
+    _voice_fb_mod_note.fill(0xff);
     for (size_t i = 0; i < kVoiceCount; i++) {
         _engines[i].init(sample_rate, callback_rate);
         _engines[i].set_stereo_bias(i % 2);
@@ -59,6 +60,12 @@ void Core::init(const float sample_rate, const float callback_rate) {
     _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool /*steal*/) {
         auto& engine = _voice(vox);
         engine.set_pitch_key(static_cast<float>(note));
+        // Another note's pressure doesn't carry over to this one
+        if (_voice_fb_mod_note[vox] != note) {
+            _voice_fb_mod_note[vox] = note;
+            _voice_fb_mod[vox] = 0.f;
+            _apply_voice_feedback(vox);
+        }
         engine.set_gate_open(true);
     });
     _dispatcher.set_on_note_off([this](uint8_t vox) {
@@ -254,22 +261,36 @@ void Core::set_feedback_mod_norm(const float norm)
     _fb_mod_norm = norm;
     _apply_feedback();
 }
+void Core::set_note_feedback_mod_norm(const uint8_t note, const float norm)
+{
+    for (uint8_t i = 0; i < kVoiceCount; i++) {
+        if (_dispatcher.note(i) != note || _voice_fb_mod[i] == norm) continue;
+        _voice_fb_mod_note[i] = note;
+        _voice_fb_mod[i] = norm;
+        _apply_voice_feedback(i);
+    }
+}
+float Core::_voice_feedback_norm(const uint8_t index) const
+{
+    const auto mod = std::max(_fb_mod_norm, _voice_fb_mod[index]);
+    return std::clamp(_fb_norm + (1.f - _fb_norm) * mod, 0.f, 1.f);
+}
 float Core::feedback_norm() const
 {
-    return std::clamp(_fb_norm + (1.f - _fb_norm) * _fb_mod_norm, 0.f, 1.f);
+    auto max_fb = 0.f;
+    for (uint8_t i = 0; i < kVoiceCount; i++) max_fb = std::max(max_fb, _voice_feedback_norm(i));
+    return max_fb;
 }
 void Core::_apply_feedback()
 {
-    auto fb = feedback_norm();
-    if (_diverse_timbre) {
-        // Each secondary voice pulls a further kFeedbackShift below the primary.
-        for (size_t i = 0; i < kVoiceCount; i++)
-            _engines[i].set_feedback_norm(std::max(fb - kFeedbackShift * i, 0.f));
-    }
-    else {
-        for (auto& e: _engines) e.set_feedback_norm(fb);
-    }
-    
+    for (uint8_t i = 0; i < kVoiceCount; i++) _apply_voice_feedback(i);
+}
+void Core::_apply_voice_feedback(const uint8_t index)
+{
+    auto fb = _voice_feedback_norm(index);
+    // Each secondary voice pulls a further kFeedbackShift below the primary.
+    if (_diverse_timbre) fb = std::max(fb - kFeedbackShift * index, 0.f);
+    _engines[index].set_feedback_norm(fb);
 }
 void Core::set_diverse_timbre(const bool diverse)
 {
