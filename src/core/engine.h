@@ -76,7 +76,7 @@ class Engine {
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         static constexpr float kParamSmoothSec = .02f;
-        // Default smoothing (no glide): pitch ramp, feedback settle, body settle (0.2s time constant)
+        // Default smoothing (no glide): pitch, feedback and body ramp times
         static constexpr float kPitchSmoothSec    = .02f;
         static constexpr float kFeedbackSmoothSec = .02f;
         static constexpr float kBodySmoothSec     = .92f;
@@ -89,7 +89,6 @@ class Engine {
         float verb_mix_     = 0.f;
 
         float callback_rate_;
-        float fb_delay_smooth_coef_;
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
         float fb_norm_;
@@ -111,7 +110,8 @@ class Engine {
 
         synthux::audrey::FeedbackEnvelope _fb_env;
         synthux::LinearSmoother  smooth_note_; // in semitones, so glides are even in pitch
-        synthux::OnePoleSmoother smooth_fb_gain_;
+        synthux::LinearSmoother  smooth_fb_gain_;
+        synthux::LinearSmoother  smooth_body_; // in samples
         synthux::OnePoleSmoother smooth_decay_;
 
         synthux::XFade _in_mix;

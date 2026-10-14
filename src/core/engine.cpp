@@ -13,6 +13,8 @@ void Engine::init(const float sample_rate, const float callback_rate)
   smooth_note_.init(callback_rate, kPitchSmoothSec);
   smooth_note_.reset(base_note_);
   smooth_fb_gain_.init(callback_rate, kFeedbackSmoothSec);
+  smooth_body_.init(callback_rate, kBodySmoothSec);
+  smooth_body_.reset(fb_delay_samp_);
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
 
@@ -82,11 +84,8 @@ void Engine::_apply_decay()
 void Engine::set_glide_sec(const float sec)
 {
   smooth_note_.set_time(sec > 0.f ? sec : kPitchSmoothSec);
-  const auto fb_sec = sec > 0.f ? sec : kFeedbackSmoothSec;
-  smooth_fb_gain_.set_attack_time(fb_sec);
-  smooth_fb_gain_.set_decay_time(fb_sec);
-  // As OnePoleSmoother: the settle time, about 4.6 time constants
-  fb_delay_smooth_coef_ = onepole_coef((sec > 0.f ? sec : kBodySmoothSec) / 4.6f, callback_rate_);
+  smooth_fb_gain_.set_time(sec > 0.f ? sec : kFeedbackSmoothSec);
+  smooth_body_.set_time(sec > 0.f ? sec : kBodySmoothSec);
 }
 void Engine::set_pitch_key(const float key)
 {
@@ -155,7 +154,7 @@ void Engine::set_reverb_feedback(const float feedback)
 }
 void Engine::apply_params()
 {
-  fonepole(fb_delay_samp_, fb_delay_samp_target_, fb_delay_smooth_coef_);
+  fb_delay_samp_ = smooth_body_.process(fb_delay_samp_target_);
 
   auto freq = mtof(smooth_note_.process(base_note_));
   strings_[0].SetFreq(freq);

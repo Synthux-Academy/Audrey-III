@@ -122,14 +122,14 @@ with Tap held. The LEDs show drone and sensitivity state while Tap is held ([led
 
 ## Drone mode
 
-`_set_drone_mode(on)` calls `Core::set_droning(on)`; for "on" it then simulates a touch and release
-of plate 6 (pad 5, the lowest note at the current octave).
+`_set_drone_mode(on)` calls `Core::set_droning(on)`; for "on" it then calls `Core::note_on()` and
+`Core::note_off()` directly with the lowest note at the current octave (`_octave_note(kScale[0])`),
+and stores it in `_pad_notes[5]`, so plate 6's LED and pressure fade follow the drone. The release
+stashes the voice, so the drone sounds, both at power-up (`kDroneAtStart`, 100 ms after `init`) and
+on Tap + plate 2.
 
-- **At power-up** (`kDroneAtStart`, 100 ms after `init`): Tap isn't held, so the simulated touch
-  plays the lowest note and the release stashes its voice. The drone sounds.
-- **Tap + plate 2**: Tap is held, so the simulated touch goes into the Tap branch and plays
-  nothing. The next note played and released becomes the drone.
-- **Off**: Core releases every voice over 0.3 s.
+It bypasses the plate handlers: the gate out doesn't pulse, and no `_pads_holding` bit is set.
+Turning drone mode off makes Core release every voice over 0.3 s.
 
 Drone behaviour itself (stashing, glide) is in [../core/core.md](../core/core.md#drone-mode).
 

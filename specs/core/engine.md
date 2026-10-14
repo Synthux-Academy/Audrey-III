@@ -75,8 +75,8 @@ All `_norm` inputs are 0..1.
 |---|---|---|
 | `set_pitch_key(key)` | MIDI note; `base_note_ = clamp(key + tune, 16, 72)` | `LinearSmoother` in **semitones**, `mtof()` per block |
 | `set_tune_norm(n)` | ±12 semitones added to the key | same as pitch |
-| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `OnePoleSmoother`; crossfade stage: **none** |
-| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; clamped to the 12000-sample line | one-pole (`fonepole`) per block |
+| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `LinearSmoother` (linear in gain, not dB); crossfade stage: **none** |
+| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; clamped to the 12000-sample line | `LinearSmoother` in samples, per block |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
 | `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 | none |
@@ -112,16 +112,16 @@ hold → release → idle.
 | | `sec > 0` | `sec = 0` (defaults) |
 |---|---|---|
 | Pitch (`LinearSmoother`, semitones) | straight ramp over `sec` | 20 ms ramp (`kPitchSmoothSec`) |
-| Feedback gain (`OnePoleSmoother`) | settles in `sec` | settles in 20 ms (`kFeedbackSmoothSec`) |
-| Body delay (`fonepole`) | settles in `sec` (time constant `sec / 4.6`) | 0.2 s time constant (`kBodySmoothSec` = 0.92 s to settle) |
+| Feedback gain (`LinearSmoother`) | straight ramp over `sec` | 20 ms ramp (`kFeedbackSmoothSec`) |
+| Body delay (`LinearSmoother`, samples) | straight ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
 
 `Core` calls it on every note-on, before `set_pitch_key()`: `kGlideSec` (1 s) if the voice's gate
 is still open (a stolen voice, or the drone voice), else 0. The voice is never silenced on a note
 change; it glides. Since the setting persists, knob and pressure changes on that voice are also
 slow until its next note.
 
-The pitch smoother restarts its ramp whenever the target changes, so a moving tune knob gives a
-lagging curve rather than a straight line.
+The linear smoothers restart their ramp whenever the target changes, so a moving tune, feedback or
+body knob gives a lagging curve rather than a straight line.
 
 ## Taps for UI and analysis
 
