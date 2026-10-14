@@ -160,9 +160,9 @@ void CoreUI::_set_drone_mode(const bool on)
 {
     _core.set_droning(on);
     if (on) {
-        auto note = _octave_note(kScale[0]);
-        _core.note_on(note);
-        _core.note_off(note);
+        // auto note = _octave_note(kScale[0]);
+        _on_pad_touch(5); // the lowest note
+        _on_pad_release(5); // the lowest note
     }
 }
 
