@@ -17,6 +17,8 @@ public:
     }
 
     float out() const { return _out; }
+    // Not idle yet, or still settling to 0
+    bool is_active() const { return _state != State::idle || _out > 0.f; }
 
     float process(const bool gate)
     {

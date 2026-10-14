@@ -56,11 +56,12 @@ void Core::init(const float sample_rate, const float callback_rate) {
 
     // Route the voice-stealing Driver onto the engines. Each voice index owns
     // one engine: a note-on sets that engine's pitch and gates it on, a
-    // note-off gates it off. A stolen voice stays on and glides to its new note.
+    // note-off gates it off. A voice still sounding glides to its new note.
     _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool /*steal*/) {
         auto& engine = _voice(vox);
-        // A voice still on (stolen, or the drone) glides to the new note
-        engine.set_glide_sec(engine.is_gate_open() ? kGlideSec : 0.f);
+        // A voice still sounding (stolen, the drone, or released and fading)
+        // glides to the new note
+        engine.set_glide_sec(engine.is_sounding() ? kGlideSec : 0.f);
         engine.set_pitch_key(static_cast<float>(note));
         // Another note's pressure doesn't carry over to this one
         if (_voice_fb_mod_note[vox] != note) {

@@ -37,6 +37,8 @@ class Engine {
         float release_sec() const { return decay_; }
 
         bool is_gate_open() const { return gate_; }
+        // Gate open, or released but the envelope hasn't finished
+        bool is_sounding() const { return gate_ || _fb_env.is_active(); }
         // How long pitch, feedback and body changes take from now on: a voice that's
         // still on glides to its next note. 0 for the quick defaults.
         void set_glide_sec(const float);

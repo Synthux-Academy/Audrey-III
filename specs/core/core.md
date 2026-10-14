@@ -76,8 +76,9 @@ off, except in drone mode when it was the last note (below).
 
 **On a note-on Core's callback** ([core.cpp](../../src/core/core.cpp), `set_on_note_on`):
 
-1. `set_glide_sec(kGlideSec)` if the voice's gate is still open (a stolen voice, or the drone
-   voice), else `set_glide_sec(0)` for the quick defaults. `kGlideSec` is 1 s. A voice is never
+1. `set_glide_sec(kGlideSec)` if the voice is still sounding (gate open, as for a stolen voice or
+   the drone voice, or released and still in its envelope release), else `set_glide_sec(0)` for
+   the quick defaults. `kGlideSec` is 1 s. A voice is never
    silenced on a note change; it glides pitch, feedback and body (see
    [engine.md#glide](engine.md#glide)).
 2. `set_pitch_key(note)`.

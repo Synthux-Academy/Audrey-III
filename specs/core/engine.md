@@ -115,8 +115,9 @@ hold → release → idle.
 | Feedback gain (`EaseInSmoother`) | ease-in ramp over `sec` | 20 ms ramp (`kFeedbackSmoothSec`) |
 | Body delay (`EaseInSmoother`, samples) | ease-in ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
 
-`Core` calls it on every note-on, before `set_pitch_key()`: `kGlideSec` (1 s) if the voice's gate
-is still open (a stolen voice, or the drone voice), else 0. The voice is never silenced on a note
+`Core` calls it on every note-on, before `set_pitch_key()`: `kGlideSec` (1 s) if the voice is still
+sounding (`is_sounding()`: gate open, as for a stolen voice or the drone, or released with the
+envelope not yet idle), else 0. The voice is never silenced on a note
 change; it glides. Since the setting persists, knob and pressure changes on that voice are also
 slow until its next note.
 
