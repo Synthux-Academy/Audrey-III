@@ -23,12 +23,6 @@ class Engine {
         static constexpr uint8_t kMaxPitch = 72;
         // Longest note release (fader at the top), also the cap on the low-feedback stretch
         static constexpr float kMaxDecaySec = 6.f;
-        // Default pitch glide to a new note
-        static constexpr float kPitchSmoothSec = .02f;
-        // Default smoothing of feedback changes
-        static constexpr float kFeedbackSmoothSec = .02f;
-        // Default time body (feedback delay) changes take to settle (0.2s time constant)
-        static constexpr float kBodySmoothSec = .92f;
 
         Engine() = default;
         ~Engine() = default;
@@ -42,17 +36,15 @@ class Engine {
         // How long a released note takes to fade: the fader time, stretched at low feedback
         float release_sec() const { return decay_; }
 
-        void set_pitch_key(const float key, const float glide_sec = kPitchSmoothSec);
-        // Moves a sounding voice to another note: it first drops out over kStealFadeSec,
-        // then starts the new note from silence and fades back in
-        void steal(const float key);
+        bool is_gate_open() const { return gate_; }
+        // How long pitch, feedback and body changes take from now on: a voice that's
+        // still on glides to its next note. 0 for the quick defaults.
+        void set_glide_sec(const float);
+
+        void set_pitch_key(const float);
         void set_tune_norm(const float);
         void set_feedback_norm(const float);
-        // How long feedback changes take, from now on
-        void set_feedback_smooth_sec(const float);
         void set_body_norm(const float norm);
-        // How long body changes take to settle, from now on
-        void set_body_smooth_sec(const float);
         void set_stereo_bias(const bool bias);
 
         void set_lpf_norm(const float);
@@ -80,13 +72,15 @@ class Engine {
         void _apply_lpf();
         void _apply_hpf();
         void _apply_decay();
-        void _finish_steal();
 
         // long enough for 250ms at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         static constexpr float kParamSmoothSec = .02f;
+        // Default smoothing (no glide): pitch ramp, feedback settle, body settle (0.2s time constant)
+        static constexpr float kPitchSmoothSec    = .02f;
+        static constexpr float kFeedbackSmoothSec = .02f;
+        static constexpr float kBodySmoothSec     = .92f;
         static constexpr float kAttackSec      = .01f;
-        static constexpr float kStealFadeSec   = .02f;
         static constexpr float kQuickReleaseSec = .3f;
 
         float sample_rate_;
@@ -114,12 +108,6 @@ class Engine {
         float decay_     = .5f;
         bool gate_;
         bool quick_release_ = false;
-
-        // Stealing: the voice's gain ramps to 0, the new note goes in, it ramps back to 1
-        bool  stealing_    = false;
-        float steal_gain_  = 1.f;
-        float steal_kof_   = 1.f;
-        float steal_pitch_ = 0.f;
 
         synthux::audrey::FeedbackEnvelope _fb_env;
         synthux::LinearSmoother  smooth_note_; // in semitones, so glides are even in pitch

@@ -56,30 +56,17 @@ void Core::init(const float sample_rate, const float callback_rate) {
 
     // Route the voice-stealing Driver onto the engines. Each voice index owns
     // one engine: a note-on sets that engine's pitch and gates it on, a
-    // note-off (or a steal releasing the previous note) gates it off.
-    _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool steal) {
+    // note-off gates it off. A stolen voice stays on and glides to its new note.
+    _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool /*steal*/) {
         auto& engine = _voice(vox);
-        using E = infrasonic::FeedbackSynth::Engine;
-        // The droning voice, the only one on, glides to the new note: its pitch, feedback and body
-        const auto is_drone_glide = !steal && _dispatcher.is_stashing() && _dispatcher.note_count() == 1;
-        
-        const auto glide = is_drone_glide ? kDroneGlideSec : E::kPitchSmoothSec;
-        engine.set_feedback_smooth_sec(is_drone_glide ? kDroneGlideSec : E::kFeedbackSmoothSec);
-        engine.set_body_smooth_sec(is_drone_glide ? kDroneGlideSec : E::kBodySmoothSec);
-        // A stolen voice drops out before taking the new note
-        if (steal) engine.steal(static_cast<float>(note));
-        else engine.set_pitch_key(static_cast<float>(note), glide);
-        // Another note's pressure doesn't carry over to this one. A stolen voice
-        // drops it at once (it's dropping out anyway), a ringing free one fades it.
+        // A voice still on (stolen, or the drone) glides to the new note
+        engine.set_glide_sec(engine.is_gate_open() ? kGlideSec : 0.f);
+        engine.set_pitch_key(static_cast<float>(note));
+        // Another note's pressure doesn't carry over to this one
         if (_voice_fb_mod_note[vox] != note) {
             _voice_fb_mod_note[vox] = note;
-            _voice_fb_mod_tg[vox] = 0.f;
-            if (steal) {
-                _voice_fb_mod[vox] = 0.f;
-                _voice_fb_mod_fading[vox] = false;
-                _apply_voice_feedback(vox);
-            }
-            else if (_voice_fb_mod[vox] > 0.f) _voice_fb_mod_fading[vox] = true;
+            _voice_fb_mod[vox] = 0.f;
+            _apply_voice_feedback(vox);
         }
         engine.set_gate_open(true);
     });
@@ -95,7 +82,6 @@ void Core::init(const float sample_rate, const float callback_rate) {
     _bright_decay_kof  = 1.f / (kBrightDecayTime * sample_rate);
     _voice_attack_kof  = 1.f / (kVoiceLevelAttackTime * sample_rate);
     _voice_decay_kof   = 1.f / (kVoiceLevelDecayTime * sample_rate);
-    _voice_mod_fade_kof = 1.f / (kVoiceModFadeTime * callback_rate);
 
     _gate_hold_samples       = static_cast<uint32_t>(kGateHoldTime * sample_rate);
     _gate_detect_attack_kof  = 1.f / (kGateDetectAttack * sample_rate);
@@ -115,16 +101,6 @@ void Core::process(const float* const* in, float** out, size_t size)
 {
     float inL, inR;
 
-    for (uint8_t e = 0; e < kVoiceCount; e++) {
-        if (!_voice_fb_mod_fading[e]) continue;
-        auto& mod = _voice_fb_mod[e];
-        mod += (_voice_fb_mod_tg[e] - mod) * _voice_mod_fade_kof;
-        if (std::fabs(_voice_fb_mod_tg[e] - mod) < 1e-4f) {
-            mod = _voice_fb_mod_tg[e];
-            _voice_fb_mod_fading[e] = false;
-        }
-        _apply_voice_feedback(e);
-    }
     for (auto& e : _engines) e.apply_params();
 
     for (size_t i = 0; i < size; i++) {
@@ -290,11 +266,8 @@ void Core::set_feedback_mod_norm(const float norm)
 void Core::set_note_feedback_mod_norm(const uint8_t note, const float norm)
 {
     for (uint8_t i = 0; i < kVoiceCount; i++) {
-        if (_dispatcher.note(i) != note || _voice_fb_mod_tg[i] == norm) continue;
+        if (_dispatcher.note(i) != note || _voice_fb_mod[i] == norm) continue;
         _voice_fb_mod_note[i] = note;
-        _voice_fb_mod_tg[i] = norm;
-        // A fading voice picks the new pressure up on the way, in process()
-        if (_voice_fb_mod_fading[i]) continue;
         _voice_fb_mod[i] = norm;
         _apply_voice_feedback(i);
     }

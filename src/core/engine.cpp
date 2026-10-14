@@ -22,9 +22,8 @@ void Engine::init(const float sample_rate, const float callback_rate)
   fb_delayline_[1] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
 
   sample_rate_ = sample_rate;
-  steal_kof_ = 1.f / (kStealFadeSec * sample_rate);
   callback_rate_ = callback_rate;
-  set_body_smooth_sec(kBodySmoothSec);
+  set_glide_sec(0.f);
 
   // Fast attack so the gate opens instantly; decay starts at its minimum and
   // is stretched up to 1.5s via set_on_decay_norm.
@@ -80,35 +79,19 @@ void Engine::_apply_decay()
   decay_ = std::min(decay_sec_ / std::max(.25f, fb_norm_), kMaxDecaySec);
 }
 
-void Engine::set_pitch_key(const float key, const float glide_sec)
+void Engine::set_glide_sec(const float sec)
 {
-  // Mid-steal: the note goes in once the old one has dropped out
-  if (stealing_) {
-    steal_pitch_ = key;
-    return;
-  }
-  smooth_note_.set_time(glide_sec);
+  smooth_note_.set_time(sec > 0.f ? sec : kPitchSmoothSec);
+  const auto fb_sec = sec > 0.f ? sec : kFeedbackSmoothSec;
+  smooth_fb_gain_.set_attack_time(fb_sec);
+  smooth_fb_gain_.set_decay_time(fb_sec);
+  // As OnePoleSmoother: the settle time, about 4.6 time constants
+  fb_delay_smooth_coef_ = onepole_coef((sec > 0.f ? sec : kBodySmoothSec) / 4.6f, callback_rate_);
+}
+void Engine::set_pitch_key(const float key)
+{
   pitch_ = key;
   _apply_frequency();
-}
-void Engine::steal(const float key)
-{
-  steal_pitch_ = key;
-  stealing_ = true;
-}
-// At silence: clear the old note out of the loop so it doesn't come back at the new pitch,
-// and jump to the new pitch instead of gliding
-void Engine::_finish_steal()
-{
-  stealing_ = false;
-  pitch_ = steal_pitch_;
-  _apply_frequency();
-  smooth_note_.reset(base_note_);
-  for (unsigned int i = 0; i < 2; i++) {
-    // fb_delayline_[i]->Reset();
-    // strings_[i].Reset();
-    strings_[i].SetFreq(mtof(base_note_));
-  }
 }
 void Engine::set_tune_norm(const float norm)
 {
@@ -133,22 +116,12 @@ void Engine::set_feedback_norm(const float norm)
   _in_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
   _apply_decay();
 }
-void Engine::set_feedback_smooth_sec(const float sec)
-{
-  smooth_fb_gain_.set_attack_time(sec);
-  smooth_fb_gain_.set_decay_time(sec);
-}
 void Engine::set_body_norm(const float norm) 
 {
   auto delay_s = daisysp::fmap(norm, 0.001f, 0.1f, daisysp::Mapping::EXP);
   fb_delay_samp_target_ =
       DSY_CLAMP(delay_s * sample_rate_, 1.0f,
                 static_cast<float>(kMaxFeedbackDelaySamp - 1));
-}
-void Engine::set_body_smooth_sec(const float sec)
-{
-  // As OnePoleSmoother: sec is the settle time, about 4.6 time constants
-  fb_delay_smooth_coef_ = onepole_coef(sec / 4.6f, callback_rate_);
 }
 void Engine::set_lpf_norm(const float norm)
 {
@@ -196,17 +169,6 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
 {
   auto env = _fb_env.process(gate_);
 
-  if (stealing_) {
-    steal_gain_ -= steal_kof_;
-    if (steal_gain_ <= 0.f) {
-      steal_gain_ = 0.f;
-      _finish_steal();
-    }
-  }
-  else if (steal_gain_ < 1.f) {
-    steal_gain_ = std::min(steal_gain_ + steal_kof_, 1.f);
-  }
-
   // --- Process Samples ---
 
   float srcL, srcR, sampL, sampR, verbL, verbR;
@@ -252,10 +214,10 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   // ---> Resonator feedback
 
   // Write back into delay with attenuation
-  fb_delayline_[0]->Write(sampL * fb_gain_ * steal_gain_);
-  fb_delayline_[1]->Write(sampR * fb_gain_ * steal_gain_);
+  fb_delayline_[0]->Write(sampL * fb_gain_);
+  fb_delayline_[1]->Write(sampR * fb_gain_);
 
   // ---> Output
-  outL = sampL * steal_gain_;
-  outR = sampR * steal_gain_;
+  outL = sampL;
+  outR = sampR;
 }
