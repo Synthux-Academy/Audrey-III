@@ -70,7 +70,6 @@ class Engine {
         
     private:
         NOCOPY(Engine)
-        void _apply_frequency();
         void _apply_lpf();
         void _apply_hpf();
         void _apply_decay();
@@ -95,9 +94,8 @@ class Engine {
         float fb_delay_samp_target_ = 64.f;
         float fb_norm_;
 
-        float tune_norm_;
-        float pitch_;
-        float base_note_        = 40.f; // note number, tune included
+        float pitch_            = 40.f; // note number, tune not included
+        float tune_             = 0.f;  // semitones
 
         bool  stereo_bias_      = false;
 
@@ -112,6 +110,7 @@ class Engine {
 
         synthux::audrey::FeedbackEnvelope _fb_env;
         synthux::EaseInSmoother  smooth_note_; // in semitones, so glides ease in evenly in pitch
+        synthux::OnePoleSmoother smooth_tune_; // in semitones
         synthux::EaseInSmoother  smooth_fb_gain_;
         synthux::EaseInSmoother  smooth_body_; // in samples
         synthux::OnePoleSmoother smooth_decay_;

@@ -73,8 +73,8 @@ All `_norm` inputs are 0..1.
 
 | Setter | Maps to | Smoothing |
 |---|---|---|
-| `set_pitch_key(key)` | MIDI note; `base_note_ = clamp(key + tune, 16, 72)` | `EaseInSmoother` in **semitones**, `mtof()` per block |
-| `set_tune_norm(n)` | ±12 semitones added to the key | same as pitch |
+| `set_pitch_key(key)` | MIDI note `pitch_`; per block `mtof(clamp(pitch + tune, 16, 72))`, both smoothed | `EaseInSmoother` in **semitones**, follows the glide time |
+| `set_tune_norm(n)` | `tune_`, ±12 semitones added to the key | `OnePoleSmoother`, 20 ms, its own path: never glides |
 | `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `EaseInSmoother` (in linear gain, not dB); crossfade stage: **none** |
 | `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; clamped to the 12000-sample line | `EaseInSmoother` in samples, per block |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
@@ -111,15 +111,16 @@ hold → release → idle.
 
 | | `sec > 0` | `sec = 0` (defaults) |
 |---|---|---|
-| Pitch (`EaseInSmoother`, semitones) | ease-in ramp over `sec` | 20 ms ramp (`kPitchSmoothSec`) |
+| Pitch, the note only (`EaseInSmoother`, semitones) | ease-in ramp over `sec` | 20 ms ramp (`kPitchSmoothSec`) |
 | Feedback gain (`EaseInSmoother`) | ease-in ramp over `sec` | 20 ms ramp (`kFeedbackSmoothSec`) |
 | Body delay (`EaseInSmoother`, samples) | ease-in ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
 
 `Core` calls it on every note-on, before `set_pitch_key()`: `kGlideSec` (1 s) if the voice is still
 sounding (`is_sounding()`: gate open, as for a stolen voice or the drone, or released with the
 envelope not yet idle), else 0. The voice is never silenced on a note
-change; it glides. Since the setting persists, knob and pressure changes on that voice are also
-slow until its next note.
+change; it glides. Since the setting persists, feedback, body and pressure changes on that voice
+are also slow until its next note. The tune knob isn't: it has its own 20 ms one-pole and is added
+to the gliding note every block, so tuning stays quick even mid-glide.
 
 `EaseInSmoother` (in [src/core/smooth.h](../../src/core/smooth.h)) ramps on a `t²` curve: slow at
 first, fastest at the end. A target that changes mid-ramp doesn't restart it: the ramp keeps its

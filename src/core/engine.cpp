@@ -11,7 +11,9 @@ using namespace daisysp;
 void Engine::init(const float sample_rate, const float callback_rate)
 {
   smooth_note_.init(callback_rate, kPitchSmoothSec);
-  smooth_note_.reset(base_note_);
+  smooth_note_.reset(pitch_);
+  smooth_tune_.init(callback_rate, kParamSmoothSec);
+  smooth_tune_.reset(tune_);
   smooth_fb_gain_.init(callback_rate, kFeedbackSmoothSec);
   smooth_body_.init(callback_rate, kBodySmoothSec);
   smooth_body_.reset(fb_delay_samp_);
@@ -90,18 +92,10 @@ void Engine::set_glide_sec(const float sec)
 void Engine::set_pitch_key(const float key)
 {
   pitch_ = key;
-  _apply_frequency();
 }
 void Engine::set_tune_norm(const float norm)
 {
-  tune_norm_ = norm;
-  _apply_frequency();
-}
-
-void Engine::_apply_frequency()
-{
-  auto nn = std::clamp(pitch_ + fmap(tune_norm_, -12.0f, 12.0f), 16.f, 72.f);
-  base_note_ = nn;
+  tune_ = fmap(norm, -12.0f, 12.0f);
 }
 void Engine::set_stereo_bias(const bool bias)
 {
@@ -156,7 +150,9 @@ void Engine::apply_params()
 {
   fb_delay_samp_ = smooth_body_.process(fb_delay_samp_target_);
 
-  auto freq = mtof(smooth_note_.process(base_note_));
+  // The note glides (ease-in, glide time); the tune knob follows quickly on its own path
+  auto note = smooth_note_.process(pitch_) + smooth_tune_.process(tune_);
+  auto freq = mtof(std::clamp(note, static_cast<float>(kMinPitch), static_cast<float>(kMaxPitch)));
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
 
