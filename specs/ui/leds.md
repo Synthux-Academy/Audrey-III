@@ -1,0 +1,119 @@
+# UI: LEDs
+
+LED drawing is part of `CoreUI`, in [src/ui/core.ui.leds.cpp](../../src/ui/core.ui.leds.cpp), with
+the ring effect in `FireRingSim` ([src/ui/fire.ring.sim.cpp](../../src/ui/fire.ring.sim.cpp)) and
+the ring buffer in `LEDRing` ([src/ui/led.ring.cpp](../../src/ui/led.ring.cpp)). The LEDs only
+read Core's taps ([../core/core.md#taps](../core/core.md#taps)) and the UI's own state; they never
+change the sound. Controls are in [controls.md](controls.md); the LED chain wiring, the power
+switch and the USB brightness cap are in [AUDREY-IV.md](../../AUDREY-IV.md#hardware-map).
+
+## The chain
+
+One WS2812 chain of 40 LEDs on D17 (`Hardware::leds`, a `Ws2812`):
+
+| Chain index | `Hardware::` | Where | Shows |
+|---|---|---|---|
+| 0, 1, 3, 4, 5, 6 | `LED_BOARD + kPadLed[pad]` | under plates 1–6 | plate LEDs |
+| 2 | `LED_BOARD + kHeartLed` | behind the logo | heartbeat |
+| 7 | `LED_BOARD + kOctaveLed` | between plates 7 and 8 | octave |
+| 8–39 | `LED_RING_A ..` | the 32-LED ring | fire ring |
+
+**Driver rules.** Always pass full-strength colours and set the level with the `brightness`
+argument: the driver applies gamma, temporal dithering and the brightness cap (20% on a plain USB
+port, 80% on a 1.5 A source, read once at boot). Under the cap, the 8-bit gamma turns very low
+levels off; `Hardware::GetLedVisibleFloor()` returns the lowest brightness that still shows, and
+the always-on glows are kept above it.
+
+## Frame loop
+
+`process_loop_rate()` redraws every 2 ms (`_led_timer`): `leds.Clear()`, `_draw_leds()`,
+`leds.Show()`. Animations advance by a fixed `_t_step` (0.002 s) per frame, not by measured time.
+
+`_draw_leds()` has two paths, chosen by `kUseFireRingSim`:
+
+- **`true` (current):** `FireRingSim` draws the ring; the plate LEDs take its mean colour.
+- **`false`:** the older cluster/glow effect, still in the file below the early return. It reads
+  knob positions (feedback, filters, reverb, body) rather than the sound. Not maintained.
+
+Both end with `_draw_board_leds(ring_colour)`.
+
+## Fire ring (`FireRingSim`)
+
+Driven by what's heard, not by knob angles:
+
+| Input | From | Meaning |
+|---|---|---|
+| `level` 0..1 | `Core::output_level()` in dB, -48 dB → 0, -3 dB → 1 (`kLevelFloorDb`, `kLevelTopDb`) | how much fire: cluster count, width, baseline glow |
+| `harshness` 0..1 | `Core::output_brightness() * 1.5` (`kHarshnessGain`) | combined with level into `violence = level^1.2 * harshness^4`: how hot and fast it burns |
+| `hpf` 0..1 | HPF knob's smoothed value | tints the whole fire toward pink/purple |
+| `lpf` 0..1 | `1 - LPF knob` (how much it cuts) | scales heat down to 0.3x, so white falls back to red |
+
+**`update(dt, level, harshness)`:**
+- Up to 7 clusters. Each spawns at a random LED, drifts, and lives `life_s` (3 s soft → 0.5 s harsh,
+  randomised more when harsh) with a `sin(π · age/life)` envelope.
+- Parameters scale with level (max clusters 3..7, width, baseline 0.16..0.34) and violence (peak
+  heat, life, drift, jitter). Spawn interval = life / max clusters, so the fire always turns over.
+- Heat per LED = the **max** of the clusters' gaussians (not the sum, so density alone can't
+  reach white) plus a slowly waving, jittered baseline.
+
+**`render(ring, hpf, lpf)`:** each LED's heat, times the LPF heat scale, goes through a
+10-stop palette (dark red → orange → white). The HPF tint is luma-matched to the LED, so it changes
+hue without lighting up dim LEDs. Pixels are written with `LEDRing::set_pixel()`.
+
+**`mean_color(hpf, lpf)`:** the average of the 32 rendered colours, used for the plate LEDs.
+
+The design: a quiet clean swell stays small and red, a loud clean sound fills the ring with orange,
+and only loud *and* distorted goes white and frantic.
+
+## Plate LEDs (plates 1–6)
+
+`_draw_board_leds(ring_colour)`, per note plate:
+
+1. **Colour**: the ring's mean colour normalised to full strength (largest channel = 1); the
+   brightness does the dimming.
+2. **Glow** (always on): `kPadGlowMin` 0.15 → `kPadGlowMax` 0.6 with `Core::feedback_norm()`
+   (knob plus pressure), never below the visible floor.
+3. **Note**: if the plate has played a note (`_pad_notes[pad]`), the LED follows the voice that last
+   played it. Two readings in dB, and the **lower** wins:
+   - envelope: `1 - env_dB / -40` (`kPadLedFloorDb`), dark at -40 dB;
+   - output level: `Core::note_level()` mapped -48..-3 dB like the ring.
+
+   Brightness = `max(glow, that)`. The envelope only gates the string's input, so the sound can
+   die out before the envelope does; taking the lower makes the LED fade with what's heard.
+
+In drone mode the drone's plate stays lit as long as the drone sounds.
+
+## Status LEDs
+
+| LED | Shows | Colours |
+|---|---|---|
+| Octave (index 7) | `_octave` | -2 red, -1 orange, 0 white, +1 yellow, +2 green (`kOctaveColors`) |
+| Plate 2, Tap held | drone mode | white when on, off when off (`kDroneLedColor`) |
+| Plate 5, Tap held | pad sensitivity | red low, yellow mid, green high (`kSensitivityColors`) |
+
+Status LEDs use `kStatusLedBrightness` (0.5). While Tap is held, plates 2 and 5 show status
+instead of their note glow.
+
+## Heartbeat (behind the logo)
+
+A soft lub-dub in red (`kHeartColor`), `_heartbeat_brightness(phase, depth)`:
+
+- Two `sin²` swells per beat: "lub" 0.4 beat wide at 0, "dub" 0.45 wide at 0.22 at 60% level,
+  summed and capped at 1.
+- Brightness = `floor + (peak - floor) · shape · depth`, floor 0.3 (`kHeartFloor`, never off),
+  peak 0.6 (`kHeartPeak`); both raised on a low brightness cap so it stays visible.
+- **Rate** 50 → 160 BPM and **depth** 15% → 100% with `Core::feedback_norm()`.
+
+**At power-up** (`play_startup_heartbeat()`, blocking, called from `AppImpl::init()` before the
+audio starts): two beats at 60 BPM at full depth, all other LEDs off. It then restarts the start-up
+timer so the knob values are taken once the audio has run (see
+[controls.md](controls.md#drone-mode)).
+
+## Gotchas
+
+- **`fire-ring.html` and `NOTES.md` aren't in this repo**, although the code says every
+  `FireRingSim` constant has a counterpart there. Treat the C++ as the source of truth.
+- `FireRingSim` is a function-local `static` in `_draw_leds()`.
+- Frame time is assumed to be 2 ms. If the main loop stalls, animations slow down rather than skip.
+- `_draw_loading_leds`, `_draw_value_to_ring`, `_draw_mvalue`, `_seconds_to_t`, `kSpeedSteps` and
+  the `kLFOColor`-style constants are leftovers from Audrey III; nothing calls them.

@@ -1,0 +1,167 @@
+# Engine (one voice)
+
+`infrasonic::FeedbackSynth::Engine` in [src/core/engine.h](../../src/core/engine.h) and
+[src/core/engine.cpp](../../src/core/engine.cpp). One Engine is one voice. `Core` owns three of them
+and does the voice allocation, the mix and the effects after it; see [core.md](core.md).
+
+The voice is a **feedback loop around a Karplus-Strong string**: a string resonator is excited by
+its own processed output (plus a tiny noise floor and the audio input), so with enough loop gain
+it self-oscillates. Pitch comes from the string, the loop's character from a separate feedback
+delay ("body"), overdrive, filters and a reverb inside the loop.
+
+## Rates and threads
+
+| What | Rate | Who calls it |
+|---|---|---|
+| `process()` | per sample, 48 kHz | `Core::process()`, audio callback |
+| `apply_params()` | once per audio block (128 samples, 375 Hz) | `Core::process()`, before the sample loop |
+| setters (`set_*`, `release_quickly()`) | any time | main loop (UI, MIDI) or audio callback (smoothed knob values, pad pressure) |
+
+Setters only store targets; anything that could click is smoothed in `apply_params()` (block rate)
+or in the envelope (sample rate). There is no locking: setters write plain floats that the audio
+callback reads. Keep it that way (single-core M7, word-sized writes), and don't do heavy work in
+setters.
+
+## Signal path (per sample, per channel)
+
+```
+            +-------------------------------------------------------------+
+            |                                                             |
+            v                                                             |
+  fb delay read (body) ----+                                              |
+  white noise (-90 dB) ----+--> x env --> KS string --+                   |
+  audio input ------------+                           |                   |
+                           |                          v                   |
+                           +------------------> XFade(input, string)      |
+                                                      |                   |
+                                                 overdrive  --> post_distortion() tap
+                                                      |                   |
+                                                LPF12 -> HPF12            |
+                                                      |                   |
+                                         reverb (wet/dry, inside loop)    |
+                                                      |                   |
+                                                      +--> x fb_gain -----+  (written to fb delay)
+                                                      |
+                                                      v
+                                                    out
+```
+
+Step by step, as in `Engine::process()`:
+
+1. **Envelope.** `env = _fb_env.process(gate_)`. It gates only the string's excitation, not the
+   output (see [Envelope](#envelope)).
+2. **Excitation.** `src = fb_delay.Read(body) + noise + input`. The noise (white, -90 dBFS) is the
+   seed that lets the loop start on its own with no input.
+3. **Stereo bias.** Each channel has its own delay line. With `stereo_bias_` one channel reads
+   4 samples shorter (`fb_delay_samp_ - 4`); which one depends on the flag. `Core` sets it per voice
+   (`i % 2`), so neighbouring voices lean opposite ways.
+4. **String.** `strings_[ch].Process(src * env)`, a Karplus-Strong resonator at the note's pitch.
+5. **Input crossfade.** `_in_mix` (square-law `XFade`) blends the raw audio input (`lhs`) with the
+   string (`rhs`). The stage follows feedback: `stage = 4 * feedback` up to feedback 0.25, then 1.
+   So at feedback 0 the voice passes the audio input through, and from 0.25 up it is all string.
+6. **Overdrive**, DaisySP `Overdrive`, drive fixed at 0.4. `post_distortion()` is the mono average
+   taken here, before the filters (see [Taps](#taps-for-ui-and-analysis)).
+7. **Filters in the loop**: `LPF12` then `HPF12` (biquads, Q 0.9).
+8. **Reverb in the loop.** `ReverbSc`; `samp -= (samp - verb) * verb_mix_`, a wet/dry crossfade,
+   so the reverb tail is fed back too.
+9. **Feedback write.** `fb_delay.Write(samp * fb_gain_)`.
+10. **Output** is the same `samp` (after reverb), before the feedback gain.
+
+## Parameters
+
+All `_norm` inputs are 0..1.
+
+| Setter | Maps to | Smoothing |
+|---|---|---|
+| `set_pitch_key(key)` | MIDI note; `base_note_ = clamp(key + tune, 16, 72)` | `LinearSmoother` in **semitones**, `mtof()` per block |
+| `set_tune_norm(n)` | ±12 semitones added to the key | same as pitch |
+| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `OnePoleSmoother`; crossfade stage: **none** |
+| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; clamped to the 12000-sample line | one-pole (`fonepole`) per block |
+| `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
+| `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
+| `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 | none |
+| `set_reverb_feedback(f)` | `ReverbSc` feedback, raw (UI uses 0.5..0.9) | none |
+| `set_decay_sec(s)` | release time, see [Envelope](#envelope) | `OnePoleSmoother`, 20 ms |
+| `set_stereo_bias(b)` | which channel reads the shorter tap | — |
+| `set_gate_open(b)` | note on/off | envelope |
+| `release_quickly()` | gate off with a fixed 0.3 s release until the next gate on | envelope |
+| `set_glide_sec(s)` | how long pitch, feedback and body changes take from now on | see [Glide](#glide) |
+
+Fixed at init: string brightness 0.98 and damping 0.4 (both effectively unused, see
+[Gotchas](#gotchas)), overdrive drive 0.4, reverb feedback 0.85 and LP 12 kHz until set, LPF
+18 kHz, HPF 60 Hz until set, noise -90 dBFS.
+
+## Envelope
+
+`synthux::audrey::FeedbackEnvelope` ([src/core/fb.env.h](../../src/core/fb.env.h)): idle → attack →
+hold → release → idle.
+
+- **Attack**: a `OnePoleSmoother` to 1 that settles in `kAttackSec` (10 ms).
+- **Release**: a hyperbolic curve `(1 - x) / (4x + 1)` with `x` going 0 → 1 over the release time;
+  ends (idle) at `x > 0.998`. Gate on during release goes back to attack from the current level.
+- **Release time** (`decay_`) = `decay_sec_ / max(0.25, feedback)`, capped at `kMaxDecaySec` (6 s).
+  Low feedback stretches the release up to 4x. `release_sec()` returns it; the UI uses it to time
+  the pad-pressure fade.
+- The envelope multiplies only the string's input. When it closes, the loop is cut at the string,
+  and what you hear fading is the string ringing out plus the reverb tail inside the loop.
+
+## Glide
+
+`set_glide_sec(sec)` sets three smoothers at once, and they stay set until it's called again:
+
+| | `sec > 0` | `sec = 0` (defaults) |
+|---|---|---|
+| Pitch (`LinearSmoother`, semitones) | straight ramp over `sec` | 20 ms ramp (`kPitchSmoothSec`) |
+| Feedback gain (`OnePoleSmoother`) | settles in `sec` | settles in 20 ms (`kFeedbackSmoothSec`) |
+| Body delay (`fonepole`) | settles in `sec` (time constant `sec / 4.6`) | 0.2 s time constant (`kBodySmoothSec` = 0.92 s to settle) |
+
+`Core` calls it on every note-on, before `set_pitch_key()`: `kGlideSec` (1 s) if the voice's gate
+is still open (a stolen voice, or the drone voice), else 0. The voice is never silenced on a note
+change; it glides. Since the setting persists, knob and pressure changes on that voice are also
+slow until its next note.
+
+The pitch smoother restarts its ramp whenever the target changes, so a moving tune knob gives a
+lagging curve rather than a straight line.
+
+## Taps for UI and analysis
+
+- `envelope()`: the envelope level, 0..1. `Core` uses it per note (`note_envelope()`) for the plate
+  LEDs.
+- `post_distortion()`: mono sample right after the overdrive, before the LPF/HPF. Analysis of how
+  hard the voice is distorting must read here: after the filters, opening the HPF strips lows and
+  looks the same as added harmonics.
+- `release_sec()`: current release time, see above.
+
+## Memory
+
+The two feedback delay lines (`DelayLine<float, 12000>`, 250 ms) and the `ReverbSc` are allocated
+in SDRAM through `infrasonic::SDRAM::allocate` in `init()`; three voices' worth doesn't fit in SRAM.
+The allocator is monotonic, so `init()` must run once per Engine. The string's own delay line
+(8192 samples) is a member.
+
+## Gotchas
+
+- **String damping and brightness do nothing.** `KarplusString` has its damping code commented
+  out; the loop filter inside it is a fixed 8 kHz `Tone` and a fixed 0.8 gain per pass.
+  `SetDamping()` / `SetBrightness()` only store values. The string is limited to `fs / 4` (12 kHz).
+- **The input crossfade stage isn't smoothed.** Fast feedback changes below 0.25 jump the
+  input/string blend. So far the upstream smoothing has hidden it.
+- **LPF/HPF cutoffs aren't smoothed here.** They rely on the UI's `SmoothValue`. A caller that sets
+  them in steps will click.
+- **Feedback gain reaches +12 dB.** The overdrive, the filters and the string's ±20 clamp keep the
+  loop bounded; don't remove them without another limiter.
+- `FP3` / `FP4` in the reverb setters write debug values to `Expose` (see
+  [src/expose.h](../../src/expose.h)); they aren't part of the sound.
+- The comment in `init()` about decay "stretched up to 1.5s via set_on_decay_norm" is stale; the
+  fader range is 0.01..6 s (`Core::set_decay_norm`).
+
+## How Core uses the voices
+
+Covered in [core.md](core.md); in short:
+
+- Three voices, `Dispatcher<3>` allocation with stealing; drone mode keeps the last voice sounding.
+- **Diverse timbre** (on with drone mode): voice `i` gets body `wrap01(body + 0.25 i)` and feedback
+  `feedback - 0.0625 i`.
+- Feedback per voice = knob + per-voice pad pressure (or global MIDI aftertouch, whichever is
+  larger), as a share of the way from the knob to full.
+- Decay, tune, filters and reverb go to all voices alike.

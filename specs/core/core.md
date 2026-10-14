@@ -1,0 +1,185 @@
+# Core (voices, mix and effects)
+
+`synthux::audrey::Core` in [src/core/core.h](../../src/core/core.h) and
+[src/core/core.cpp](../../src/core/core.cpp). Core owns the three voices ([engine.md](engine.md)),
+decides which voice plays which note, and runs everything between the audio input and the output.
+It knows nothing about knobs, plates or LEDs: the UI calls its setters and reads its taps (see
+[../ui/](../ui/)).
+
+## Rates and threads
+
+| Entry point | Called from | Rate |
+|---|---|---|
+| `process(in, out, size)` | audio callback (`AppImpl::ProcessAudio`) | 128-sample blocks at 48 kHz |
+| `tick()` | TIM5 interrupt via `CoreUI::tick()` | the clock's 2 ms update interval |
+| `note_on/off`, `set_*`, `pump()`, `tap()`, `reset()` | main loop (UI, MIDI), or the audio callback for smoothed knobs and pad pressure | any time |
+
+As in the engine, setters write plain values without locks. The dispatcher's state is changed
+from the main loop and read from the audio callback; keep its operations short.
+
+Before each block, `process()` calls `apply_params()` on every engine; then it runs the
+per-sample path below. `_output_brightness` is computed once per block, after the loop.
+
+## Signal path
+
+```
+in L/R --> noise gate --> x input level --+--> voice 0 --+
+                                          +--> voice 1 --+--> sum (unity) --+--> output_level() tap
+                                          +--> voice 2 --+                   |
+                                                                             v
+                                           echo (send = knob^2, wet/dry 50/50)
+                                                                             |
+                                                       pump (duck) x output level x 0.5
+                                                                             |
+                                                                        SoftLimit --> out L/R
+```
+
+Per sample, in `Core::process()`:
+
+1. **Input noise gate.** A peak follower on `max(|L|, |R|)` (attack 1 ms, release 50 ms). Opens
+   at -54 dBFS (`kGateOpenLevel` 0.002), closes after a 100 ms hold below -60 dBFS
+   (`kGateCloseLevel` 0.001). The gain fades in over 2 ms and out over 80 ms. It exists so the
+   codec's hiss (about -81 dBFS) doesn't feed the voices when nothing is plugged in.
+2. **Input level.** `fmap(norm, 0, 4, EXP)`, so the knob goes from silence to +12 dB.
+3. **Voices.** Each engine gets the same stereo input. Outputs are summed at unity. A per-voice
+   peak follower (10 ms up, 150 ms down) feeds `note_level()`.
+4. **Taps.** `output_level()` follows the sum before echo, pump and output level (80 ms up, 350 ms
+   down). Brightness is measured on the summed `post_distortion()` of the voices: a one-pole split
+   at 1 kHz, `hf_env / total_env`, 0 below 0.004. See [Taps](#taps).
+5. **Echo.** Stereo `EchoDelay` (tape-style, band-passed at 800 Hz, soft-clipped in its
+   feedback), up to 5 s, in SDRAM. Send = `norm²`. Its output is full-wet and blended
+   `0.5 * (dry + wet)`, so the dry signal is always at half level, echo or not.
+6. **Pump** (`Duck`), multiplied in after the echo. See [Pump](#pump-and-clock).
+7. **Output.** `SoftLimit(mix) * 0.5 * output_level`, with output level = `norm²`.
+
+`_swap_pump` would move the pump before the echo, so the echoes aren't ducked. Nothing calls
+`swap_pump()` at the moment.
+
+## Voice allocation
+
+`Dispatcher<3>` in [src/core/dispatcher.h](../../src/core/dispatcher.h) maps notes to voice
+indices; Core maps index *i* to engine *i*.
+
+**Choosing a voice for `note_on(note)`**, first match wins:
+
+1. Drone mode with a stashed voice (see below): that voice.
+2. A voice whose last note is the same note, sounding or not.
+3. A free (not active) voice, oldest first.
+4. Otherwise the oldest voice is **stolen** (the dispatcher passes `steal = true`; Core ignores it).
+
+The chosen voice moves to the back of the queue. `note_count()` counts sounding voices, not
+note-ons. `note(i)` keeps a voice's last note after its release, until the voice is reused; Core
+uses it to find "the voice(s) that last played this note" for pressure and the LED taps.
+
+**`note_off(note)`** releases the first active voice with that note, and calls the engine's gate
+off, except in drone mode when it was the last note (below).
+
+**On a note-on Core's callback** ([core.cpp](../../src/core/core.cpp), `set_on_note_on`):
+
+1. `set_glide_sec(kGlideSec)` if the voice's gate is still open (a stolen voice, or the drone
+   voice), else `set_glide_sec(0)` for the quick defaults. `kGlideSec` is 1 s. A voice is never
+   silenced on a note change; it glides pitch, feedback and body (see
+   [engine.md#glide](engine.md#glide)).
+2. `set_pitch_key(note)`.
+3. If the voice's previous note was different, its per-voice pressure is reset to 0.
+4. Gate on.
+
+## Drone mode
+
+`set_droning(on)` sets the dispatcher's stashing, switches diverse timbre with it, and on
+"off" calls `reset()`. `is_droning()` reads it back.
+
+- When the last held note is released in drone mode, its voice is **stashed** instead of released:
+  no gate off, it keeps sounding.
+- The next note-on takes the stashed voice first. Its gate is open, so it glides to the new note.
+- `reset()` releases all notes and closes every gate with the engine's fixed 0.3 s quick release.
+- The UI starts the drone at power-up by playing and releasing the lowest scale note (see
+  [../ui/controls.md](../ui/controls.md)).
+
+## Diverse timbre
+
+On with drone mode, so the three voices differ:
+
+| Voice | Body | Feedback |
+|---|---|---|
+| 0 | `body` | `fb` |
+| 1 | `wrap01(body + 0.25)` | `fb - 0.0625` |
+| 2 | `wrap01(body + 0.5)` | `fb - 0.125` |
+
+Body here is already squared (`set_body_norm` stores `norm²`). Because body belongs to the voice,
+the drone sounds different depending on which voice ends up carrying it.
+
+## Feedback per voice
+
+```
+mod_i = max(global mod, pressure mod of voice i)
+fb_i  = clamp(knob + (1 - knob) * mod_i, 0, 1)    then minus the diverse-timbre shift
+```
+
+- `set_feedback_norm(knob)`: the knob, all voices.
+- `set_feedback_mod_norm(m)`: global mod (MIDI aftertouch CC), all voices.
+- `set_note_feedback_mod_norm(note, m)`: pad pressure, applied to the voice(s) whose last note is
+  `note`. Only changes are applied.
+- `feedback_norm()` returns the largest `fb_i` (before the shift); the LEDs use it.
+
+## Other parameters
+
+| Setter | Effect |
+|---|---|
+| `set_decay_norm(n)` | release time `0.01 .. 6 s` (linear), all voices |
+| `set_tune_norm(n)` | ±12 semitones, all voices |
+| `set_body_norm(n)` | `norm²`, then per voice as above |
+| `set_hpf_norm`, `set_lpf_norm` | passed to all voices |
+| `set_reverb_send_norm`, `set_reverb_feedback` | passed to all voices (reverb is inside each voice's loop) |
+| `set_echo_send_norm(n)` | send `n²` |
+| `set_echo_fb_norm(n)` | echo feedback, raw (not smoothed in the echo) |
+| `set_echo_speed_norm(n)` | delay time `0.05 .. 5 s` over `n²`; the echo glides with a 0.5 s lag |
+| `set_input_level_norm`, `set_output_level_norm` | see the signal path |
+| `set_pump_amnt_norm`, `set_pump_duration_norm`, `toggle_auto_pump()` | see below |
+| `set_pitch_key(key)` | sets every voice's pitch directly; not used by the UI |
+
+## Pump and clock
+
+**Duck** ([src/core/duck.h](../../src/core/duck.h)): on `trigger()` the gain falls along a parabola
+over 10 ms, then rises along a parabola over the rest of the pump time; the result is smoothed over
+3 ms. Output is `1 - (1 - shape) * amount`. Amount maps the knob logarithmically to -50..0 dB.
+Retriggering during the rise starts the fall from the current level.
+
+**Clock.** `SynClock` (48 ppqn, internal) is advanced by `tick()`. `Divider(48, Every::_4th)`
+fires every quarter note; with auto pump on (the default) each quarter triggers the duck. Tempo
+comes from `Tempo` (default 120 BPM, 20..250): `tap()` averages the last up to four intervals and
+starts over after a gap longer than 3 s.
+
+**Pump time** = `map(duration_norm, 0.02..0.98 → 0.1..5 s)`, capped at one quarter note while auto
+pump is on. `pump()` triggers the duck by hand; the UI calls it on a rising gate input and on MIDI.
+`pump_gain()` returns the current duck gain.
+
+## Taps
+
+What the UI reads, all lock-free:
+
+| Tap | Meaning |
+|---|---|
+| `envelope()` | largest engine envelope |
+| `note_envelope(note)`, `note_level(note)` | envelope / output level of the voice(s) that last played the note |
+| `output_level()` | how hard the loops are driving, before echo, pump and output level |
+| `output_brightness()` | share of energy above 1 kHz, post-overdrive and pre-filter; separates "harsh" from "loud" |
+| `feedback_norm()` | feedback in use, knob plus pressure |
+| `pump_gain()` | current duck gain |
+| `release_sec()` | voice 0's release time |
+| `active_notes_count()`, `is_droning()` | dispatcher state |
+
+## Memory
+
+The echo's two delay lines (5 s each) are allocated in SDRAM in `init()`, after the engines' own
+SDRAM buffers. `init()` must run once.
+
+## Gotchas
+
+- **The dry signal is always halved by the echo blend**, even with the echo send at 0.
+- **`_swap_pump` isn't initialised in the constructor.** It's false only because `Core` lives in a
+  static `AppImpl`. Initialise it if `Core` is ever constructed elsewhere.
+- **The dispatcher's `_is_stashing` isn't initialised either**; the UI sets drone mode at start-up.
+- `set_pitch_key()` and `all_notes_off()` on Core are unused. In drone mode `all_notes_off()`
+  leaves the last released voice with its gate open (still sounding) but no longer stashed, so the
+  next note won't pick it first. Use `reset()` to silence.
