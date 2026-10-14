@@ -109,9 +109,9 @@ class Engine {
         bool quick_release_ = false;
 
         synthux::audrey::FeedbackEnvelope _fb_env;
-        synthux::LinearSmoother  smooth_note_; // in semitones, so glides are even in pitch
-        synthux::LinearSmoother  smooth_fb_gain_;
-        synthux::LinearSmoother  smooth_body_; // in samples
+        synthux::EaseInSmoother  smooth_note_; // in semitones, so glides ease in evenly in pitch
+        synthux::EaseInSmoother  smooth_fb_gain_;
+        synthux::EaseInSmoother  smooth_body_; // in samples
         synthux::OnePoleSmoother smooth_decay_;
 
         synthux::XFade _in_mix;

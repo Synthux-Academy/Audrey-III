@@ -135,4 +135,56 @@ private:
     float    _target      = 0.f;
 };
 
+// Ramps to each new target over a set time on an ease-in (t²) curve: starts
+// slow and speeds up. A target that changes mid-ramp doesn't restart the curve:
+// each step covers the curve's share of the distance still left to the current
+// target, so a moving target keeps moving and the ramp still ends on time.
+class EaseInSmoother {
+public:
+    EaseInSmoother() = default;
+    ~EaseInSmoother() = default;
+
+    void init(const float sample_rate, const float time_s = 0.001f) {
+        _sample_rate = sample_rate;
+        set_time(time_s);
+    }
+
+    // Applies from the next ramp on
+    void set_time(const float time_s) {
+        _steps = std::max<uint32_t>(1, static_cast<uint32_t>(time_s * _sample_rate));
+    }
+
+    float process(const float target_value) {
+        _target = target_value;
+        if (_remaining == 0) {
+            if (_target == _value) return _value;
+            _ramp_steps = _steps;
+            _remaining  = _steps;
+        }
+        // Curve position before and after this step, 0..1
+        const auto t0 = static_cast<float>(_ramp_steps - _remaining) / _ramp_steps;
+        const auto t1 = static_cast<float>(_ramp_steps - _remaining + 1) / _ramp_steps;
+        _value = --_remaining > 0
+            ? _value + (_target - _value) * (t1 * t1 - t0 * t0) / (1.f - t0 * t0)
+            : _target;
+        return _value;
+    }
+
+    bool is_smoothing() const { return _remaining > 0; }
+
+    void reset(const float value = 0.0f) {
+        _value     = value;
+        _target    = value;
+        _remaining = 0;
+    }
+
+private:
+    float    _sample_rate = 0.f;
+    uint32_t _steps       = 1;
+    uint32_t _ramp_steps  = 1;
+    uint32_t _remaining   = 0;
+    float    _value       = 0.f;
+    float    _target      = 0.f;
+};
+
 };

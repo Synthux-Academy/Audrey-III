@@ -73,10 +73,10 @@ All `_norm` inputs are 0..1.
 
 | Setter | Maps to | Smoothing |
 |---|---|---|
-| `set_pitch_key(key)` | MIDI note; `base_note_ = clamp(key + tune, 16, 72)` | `LinearSmoother` in **semitones**, `mtof()` per block |
+| `set_pitch_key(key)` | MIDI note; `base_note_ = clamp(key + tune, 16, 72)` | `EaseInSmoother` in **semitones**, `mtof()` per block |
 | `set_tune_norm(n)` | ±12 semitones added to the key | same as pitch |
-| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `LinearSmoother` (linear in gain, not dB); crossfade stage: **none** |
-| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; clamped to the 12000-sample line | `LinearSmoother` in samples, per block |
+| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `EaseInSmoother` (in linear gain, not dB); crossfade stage: **none** |
+| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; clamped to the 12000-sample line | `EaseInSmoother` in samples, per block |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
 | `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 | none |
@@ -111,17 +111,22 @@ hold → release → idle.
 
 | | `sec > 0` | `sec = 0` (defaults) |
 |---|---|---|
-| Pitch (`LinearSmoother`, semitones) | straight ramp over `sec` | 20 ms ramp (`kPitchSmoothSec`) |
-| Feedback gain (`LinearSmoother`) | straight ramp over `sec` | 20 ms ramp (`kFeedbackSmoothSec`) |
-| Body delay (`LinearSmoother`, samples) | straight ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
+| Pitch (`EaseInSmoother`, semitones) | ease-in ramp over `sec` | 20 ms ramp (`kPitchSmoothSec`) |
+| Feedback gain (`EaseInSmoother`) | ease-in ramp over `sec` | 20 ms ramp (`kFeedbackSmoothSec`) |
+| Body delay (`EaseInSmoother`, samples) | ease-in ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
 
 `Core` calls it on every note-on, before `set_pitch_key()`: `kGlideSec` (1 s) if the voice's gate
 is still open (a stolen voice, or the drone voice), else 0. The voice is never silenced on a note
 change; it glides. Since the setting persists, knob and pressure changes on that voice are also
 slow until its next note.
 
-The linear smoothers restart their ramp whenever the target changes, so a moving tune, feedback or
-body knob gives a lagging curve rather than a straight line.
+`EaseInSmoother` (in [src/core/smooth.h](../../src/core/smooth.h)) ramps on a `t²` curve: slow at
+first, fastest at the end. A target that changes mid-ramp doesn't restart it: the ramp keeps its
+clock and each step covers the curve's share of the distance left to the newest target. So a moving
+knob or pad pressure keeps the value moving, and every ramp ends on time. The catch: a new target
+near the end of a ramp is covered in the few steps left, so it moves fast (a new note 0.95 s into a
+1 s glide gets there in about 50 ms). Once a ramp has ended, the next target starts a new one from
+rest.
 
 ## Taps for UI and analysis
 
