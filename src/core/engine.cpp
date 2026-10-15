@@ -141,11 +141,9 @@ void Engine::_apply_hpf()
 void Engine::set_reverb_send_norm(const float norm)
 {
   verb_mix_ = fclamp(norm, 0.f, .82f);
-  FP3(verb_mix_)
 }
 void Engine::set_reverb_feedback(const float feedback)
 {
-  FP4(feedback)
   verb_->SetFeedback(feedback);
 }
 void Engine::apply_params()

@@ -85,10 +85,14 @@ the hardware also recovers from chip resets (see AUDREY-IV.md, "Touch robustness
 
 Pressure on a note plate raises the feedback of the voice playing that plate's note.
 
-1. **Hardware** (`_ScanPads`): pressure = `((delta - 5) / (max_delta - 5))²`, clamped, smoothed
-   by 0.4 per scan. `max_delta` is the sensitivity (below).
+1. **Hardware** (`_ScanPads`, `_PadPressure`): pressure = `((delta - start) / (full - start))^curve`,
+   clamped, smoothed by 0.4 per scan. `start`, `full`, `curve` and `hover` come from the
+   sensitivity level (below). Without hover, pressure is only read while the plate is touched and
+   drops to 0 on release; with hover it follows the delta touched or not, so it rises as the finger
+   comes down and fades as it lifts.
 2. **Read** (`_process_pads_pressure`, main loop): per note plate, `pressure * kPadPressureScale`
-   (0.25); 0 for a plate touched with Tap held.
+   (1); 0 for a plate touched with Tap held, and, while Tap is held, for every plate not playing a
+   note (so hovering on the way to a Tap combo adds nothing).
 3. **Apply** (`_apply_pads_pressure`, audio callback), per plate:
    - `target = pressure * depth`, with `depth = 0.3 / max(1 - knob, 0.3)`, so pressure adds at most
      `kPressureFeedbackDepth` (0.3) to the feedback knob's value (Core takes the mod as a share of
@@ -102,8 +106,20 @@ Pressure on a note plate raises the feedback of the voice playing that plate's n
 
 ### Sensitivity
 
-`kPadSensitivity = { 600, 400, 10 }` (max delta, low → high sensitivity), cycled with Tap +
-plate 5 via `Hardware::SetPadsMaxDelta()`. Lower max delta = less pressure needed for full.
+`kPadSensitivity` holds one `Hardware::PadResponse { start, full, curve, hover }` per level,
+set at `init` (mid) and cycled with Tap + plate 5 via `Hardware::SetPadsResponse()`. Bring-up
+deltas for reference: idle 0, a whole finger 96–155, touch from 12 (`kPadTouchThreshold`).
+
+| Level | start | full | curve | hover | Feel |
+|---|---|---|---|---|---|
+| low | 12 | 110 | 1.5 | no | starts at the touch, needs a firm press for full |
+| mid | 8 | 80 | 1 | no | linear, full with a normal finger |
+| high | 4 | 45 | 0.6 | yes | rises with the finger still above the plate, full at a light touch |
+
+Velocity (`_PadStrikeVelocity`, not used by the UI yet) uses the same `start` and `full`.
+
+The MPR121 falling-baseline filter (NCLF 32, FDLF 8) is about 4× slower than before, so a slowly
+approaching or hovering finger isn't absorbed into the baseline before hover can use it.
 
 ## Tap button (SW2)
 
@@ -156,8 +172,6 @@ builds (a `DEBUG` build uses USB for the log).
 
 - **Gate out follows the last event**, not the number of held notes: releasing one of two held
   plates sets it low.
-- **Sensitivity at boot is 375**, the hardware default (`kDefaultPadMaxDelta`), although
-  `_pad_sensitivity` starts at index 1 (400). It becomes 600/400/10 after the first Tap + plate 5.
 - **`_is_tap_pushed` and `_val_init` aren't initialised** in the constructor; they're false only
   because `CoreUI` lives in a static `AppImpl`.
 - `Settings` is passed in and read in `AppImpl::init()`, but the UI doesn't use it yet.

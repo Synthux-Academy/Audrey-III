@@ -85,13 +85,22 @@ private:
     // With the knob below about 9 o'clock it rises slowly, for a swell, and on let-go
     // falls over the note's fade time (fader), never quicker than kGentleFallSec;
     // above it, it acts at once.
-    static constexpr float kPressureFeedbackDepth = 0.3f;
+    static constexpr float kPressureFeedbackDepth = 0.7f;
     static constexpr float kGentleFeedbackBelow = 0.17f;
     static constexpr float kGentleRiseSec       = 1.5f;
     static constexpr float kGentleFallSec       = 0.5f;
 
-    // Pad max delta per sensitivity level (low → high), cycled with Tap + plate 5
-    static constexpr std::array<float, 3> kPadSensitivity = { 600.f, 400.f, 10.f };
+    // Pad pressure response per sensitivity level, cycled with Tap + plate 5
+    // ({ start, full, curve, hover } in plate deltas: a whole finger gives about 96-155,
+    // a touch counts from 12):
+    // low: from the touch on, a firm press for full;
+    // mid: a light touch starts it, a normal finger gives full;
+    // high: rises with the finger still above the plate, full at a light touch.
+    static constexpr std::array<Hardware::PadResponse, 3> kPadSensitivity = {{
+        { 12.f, 110.f, 1.5f, false },
+        { 8.f,  80.f,  1.f,  false },
+        { 4.f,  45.f,  .6f,  true  },
+    }};
 
     // Board LEDs: one under each note plate (plates 1-6), one between plates 7 and 8
     static constexpr std::array<uint16_t, kNumNotePads> kPadLed = { 0, 1, 3, 4, 5, 6 };
@@ -214,7 +223,7 @@ private:
     float _audio_cb_rate;
     int8_t _octave = 0;
     float _heart_phase = 0.f; // 0..1 within the current beat
-    uint8_t _pad_sensitivity = 1; // index in kPadSensitivity; the default delta is about mid
+    uint8_t _pad_sensitivity = 1; // index in kPadSensitivity, mid at power-up
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released

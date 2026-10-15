@@ -58,9 +58,19 @@ class Hardware {
 
     // Audrey IV faceplate: plate N = electrode ELE(N-1); ELE8-11 aren't connected
     static constexpr uint16_t kNumPads = 8;
-    // Delta (baseline - filtered) that maps to full pressure/velocity.
-    // Lower value = more sensitive pads.
-    static constexpr float kDefaultPadMaxDelta = 375.0f;
+    // How a plate's delta (baseline - filtered) turns into pressure 0..1:
+    // ((delta - start) / (full - start)) ^ curve, clamped. Bring-up deltas:
+    // idle 0, a whole finger pressed down 96-155; a touch counts from
+    // kPadTouchThreshold. With hover, pressure also follows a finger that
+    // isn't touching yet, so a start below the touch threshold senses it
+    // above the plate.
+    struct PadResponse {
+        float start; // delta where pressure leaves 0
+        float full;  // delta that maps to full pressure (and velocity)
+        float curve; // above 1 needs a firmer press, below 1 rises early
+        bool hover;  // pressure without a touch too
+    };
+    static constexpr PadResponse kDefaultPadResponse = { 8.0f, 80.0f, 1.0f, false };
 
     uint8_t mpr_res = 0;
 
@@ -100,10 +110,8 @@ class Hardware {
     void SetOnPadTouch(std::function<void(uint16_t)> on_touch) { _on_pad_touch = on_touch; };
     void SetOnPadRelease(std::function<void(uint16_t)> on_release) { _on_pad_release = on_release; };
 
-    // Pad sensitivity: delta that maps to full pressure/velocity
-    void SetPadMaxDelta(uint16_t pad, float max_delta) { if (pad < kNumPads) _pad_max_delta[pad] = max_delta; }
-    void SetPadsMaxDelta(float max_delta) { _pad_max_delta.fill(max_delta); }
-    float GetPadMaxDelta(uint16_t pad) const { return pad < kNumPads ? _pad_max_delta[pad] : 0.0f; }
+    // Pad sensitivity, all plates
+    void SetPadsResponse(const PadResponse& response) { _pad_response = response; }
 
     // 0.0 .. 1.0
     bool IsPadTouched(uint16_t pad) const { return (_pad_state & (1 << pad)) != 0; }
@@ -161,6 +169,7 @@ class Hardware {
     void _LogPadEvents(uint16_t touched, uint16_t released) const;
     bool _Mpr121Write(uint8_t reg, uint8_t val);
     bool _Mpr121ReadBurst(uint8_t start_reg, uint8_t* buffer, uint16_t size);
+    float _PadPressure(int32_t delta) const;
     float _PadStrikeVelocity(uint16_t pad) const;
 
     void SetLedLimitFromUsb();
@@ -173,7 +182,7 @@ class Hardware {
     uint32_t _pads_resets = 0;
     uint32_t _pads_last_scan = 0;
     uint16_t _pad_state = 0;
-    std::array<float, kNumPads> _pad_max_delta {};
+    PadResponse _pad_response = kDefaultPadResponse;
     std::array<float, kNumPads> _pad_pressure {};
     std::array<float, kNumPads> _pad_velocity {};
     std::array<uint8_t, kNumPads> _pad_debounce_cnt {};

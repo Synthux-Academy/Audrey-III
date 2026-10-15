@@ -1,5 +1,6 @@
 #include "core.ui.h"
 #include "Utility/dsp.h"
+#include "expose.h"
 
 using namespace daisy;
 using namespace infrasonic;
@@ -43,6 +44,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _pad_notes.fill(kNoPadNote);
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
     _hw.SetOnPadRelease(std::bind(&CoreUI::_on_pad_release, this, _1));
+    _hw.SetPadsResponse(kPadSensitivity[_pad_sensitivity]);
 
     _pump_amnt.set(0.f);
     _pump_size.set(.5f);
@@ -200,7 +202,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
                 break;
             case kTapPadSensitivity:
                 _pad_sensitivity = (_pad_sensitivity + 1) % kPadSensitivity.size();
-                _hw.SetPadsMaxDelta(kPadSensitivity[_pad_sensitivity]);
+                _hw.SetPadsResponse(kPadSensitivity[_pad_sensitivity]);
                 break;
             case kTapPadDucking:
                 _core.toggle_input_ducking();
@@ -241,8 +243,11 @@ void CoreUI::_on_pad_release(const uint16_t pad)
 void CoreUI::_process_pads_pressure()
 {
     for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
-        const auto is_tap_touch = _pads_tap_touch & (1 << pad);
-        _pads_pressure_in[pad] = is_tap_touch ? 0.f : _hw.GetPadPressure(pad) * kPadPressureScale;
+        const auto bit = 1 << pad;
+        // With Tap held only a plate already playing keeps its pressure, so a finger
+        // hovering on its way to a Tap combo adds none
+        const auto is_blocked = (_pads_tap_touch & bit) || (_is_tap_pushed && !(_pads_holding & bit));
+        _pads_pressure_in[pad] = is_blocked ? 0.f : _hw.GetPadPressure(pad) * kPadPressureScale;
     }
 }
 
@@ -268,7 +273,10 @@ void CoreUI::_apply_pads_pressure()
         // Only push changes, so an idle pad doesn't override MIDI aftertouch
         if (pressure == current) continue;
         current = pressure;
-        if (_pad_notes[pad] != kNoPadNote) _core.set_note_feedback_mod_norm(_pad_notes[pad], pressure);
+        if (_pad_notes[pad] != kNoPadNote) {
+            FP3(pressure)
+            _core.set_note_feedback_mod_norm(_pad_notes[pad], pressure);
+        }
     }
 }
 

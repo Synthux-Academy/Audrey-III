@@ -116,7 +116,7 @@ through J4.
 |---|---|
 | 2 (ELE1) | drone mode on/off |
 | 4 (ELE3) | auto pump on/off |
-| 5 (ELE4) | next pad sensitivity: low → mid → high (max delta 600 / 400 / 10) |
+| 5 (ELE4) | next pad sensitivity: low (firm press) → mid → high (senses the finger above the plate); mid at power-up |
 
 - A plate touched while Tap is held plays no note and adds no pressure until the finger lifts,
   even if Tap is let go first. The octave plates do nothing while Tap is held.
@@ -227,7 +227,8 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | What | Where | Value |
 |---|---|---|
 | Touch / release thresholds | `src/hw/hardware.h` `kPadTouchThreshold`, `kPadReleaseThreshold` | 12 / 6 (`dev` had 6 / 3) |
-| Pressure scale (max delta) | `src/hw/hardware.h` `kDefaultPadMaxDelta`; levels in `src/ui/core.ui.h` `kPadSensitivity` | 375; 600 / 400 / 10 |
+| Pressure response (start / full delta, curve, hover) | levels in `src/ui/core.ui.h` `kPadSensitivity`; `src/hw/hardware.h` `PadResponse` | low 12 / 110, 1.5; mid 8 / 80, 1; high 4 / 45, 0.6, hover |
+| Falling baseline filter | `src/hw/hardware.cpp` `_SetupPads` (NCLF, FDLF) | 32 / 8 (was 16 / 4) |
 | Pad settle, check interval | `src/hw/hardware.h` `kPadSettleMs`, `kPadCheckIntervalMs` | 200 ms, 1000 ms |
 | Brightness caps | `src/hw/hardware.cpp` `kLedLimitUsbPort`, `kLedLimitCharger` | 0.2, 0.8 |
 | Scale | `src/ui/core.ui.h` `kScale` | 24, 37, 46, 54, 63, 70 |
