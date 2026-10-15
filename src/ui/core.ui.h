@@ -78,7 +78,7 @@ private:
     static constexpr float kReverbFeedbackStart = 0.87f;
 
     // Raw plate pressure is scaled by this before use
-    static constexpr float kPadPressureScale = 0.25f;
+    static constexpr float kPadPressureScale = 1.f;
     // Plate pressure adds at most this much to the feedback knob (share of its range),
     // on the voice playing that plate's note only.
     // With the knob below about 9 o'clock it rises slowly, for a swell, and on let-go

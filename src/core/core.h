@@ -73,7 +73,6 @@ public:
   // Feedback amount in use: the knob plus pad pressure / aftertouch, 0..1
   // (the most any voice gets)
   float feedback_norm() const;
-  void swap_pump() { _swap_pump = !_swap_pump; };
   void pump();
 
   void note_on(const uint8_t note);
@@ -222,7 +221,6 @@ private:
   float _voice_decay_kof;
 
   bool _diverse_timbre;
-  bool _swap_pump;
   bool _auto_pump;
 };
 };

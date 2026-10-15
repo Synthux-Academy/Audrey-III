@@ -147,25 +147,6 @@ void Core::process(const float* const* in, float** out, size_t size)
         follow(_hf_env, std::fabs(post_distortion - _hf_split_state), _bright_attack_kof, _bright_decay_kof);
 
         _pump_mult = _duck.process();
-        if (_swap_pump) {
-            // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
-            // the attack, slowly restored over the decay.
-            
-            mix_l *= _pump_mult;
-            mix_r *= _pump_mult;
-
-            // ---> Echo delay on the mixed signal (end of the chain).
-            // EchoDelay is full-wet; blend it 50/50 with the dry mix.
-            const float echo_l = _echo_delay[0]->Process(mix_l * _echo_send);
-            const float echo_r = _echo_delay[1]->Process(mix_r * _echo_send);
-            mix_l = 0.5f * (mix_l + echo_l);
-            mix_r = 0.5f * (mix_r + echo_r);
-            auto mult = kMixGain * _out_level_norm;
-
-            out[0][i] = SoftLimit(mix_l) * mult;
-            out[1][i] = SoftLimit(mix_r) * mult;
-        }
-        else {
             // ---> Echo delay on the mixed signal (end of the chain).
             // EchoDelay is full-wet; blend it 50/50 with the dry mix.
             const float echo_l = _echo_delay[0]->Process(mix_l * _echo_send);
@@ -179,7 +160,6 @@ void Core::process(const float* const* in, float** out, size_t size)
 
             out[0][i] = SoftLimit(mix_l) * mult;
             out[1][i] = SoftLimit(mix_r) * mult;
-        }
     }
 
     // Once per block - the envelopes are far slower than a block, and this
