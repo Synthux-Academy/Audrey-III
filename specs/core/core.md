@@ -132,6 +132,7 @@ fb_i  = clamp(knob + (1 - knob) * mod_i, 0, 1)    then minus the diverse-timbre 
 | `set_body_norm(n)` | `norm²`, then per voice as above |
 | `set_hpf_norm`, `set_lpf_norm` | passed to all voices |
 | `set_reverb_send_norm`, `set_reverb_feedback` | passed to all voices (reverb is inside each voice's loop) |
+| `toggle_input_ducking()`, `is_input_ducking()` | input ducking of the feedback gain, all voices alike, off at start ([engine.md](engine.md#input-ducking)) |
 | `set_echo_send_norm(n)` | send `n²` |
 | `set_echo_fb_norm(n)` | echo feedback, raw (not smoothed in the echo) |
 | `set_echo_speed_norm(n)` | delay time `0.05 .. 5 s` over `n²`; the echo glides with a 0.5 s lag |

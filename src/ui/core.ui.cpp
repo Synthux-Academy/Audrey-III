@@ -202,6 +202,9 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
                 _pad_sensitivity = (_pad_sensitivity + 1) % kPadSensitivity.size();
                 _hw.SetPadsMaxDelta(kPadSensitivity[_pad_sensitivity]);
                 break;
+            case kTapPadDucking:
+                _core.toggle_input_ducking();
+                break;
             default: break;
         }
         return;

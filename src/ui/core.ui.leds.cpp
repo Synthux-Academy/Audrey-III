@@ -128,6 +128,8 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
                      _core.is_droning() ? kStatusLedBrightness : 0.f);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadSensitivity],
                      kSensitivityColors[_pad_sensitivity], kStatusLedBrightness);
+        _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadDucking],
+                     kDuckingColors[_core.is_input_ducking()], kStatusLedBrightness);
     }
     _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kStatusLedBrightness);
 

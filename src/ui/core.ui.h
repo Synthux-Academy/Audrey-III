@@ -68,6 +68,7 @@ private:
     static constexpr uint16_t kTapPadDrone       = 1; // plate 2: drone mode on/off
     static constexpr uint16_t kTapPadAutoPump    = 3; // plate 4: auto pump on/off
     static constexpr uint16_t kTapPadSensitivity = 4; // plate 5: next pad sensitivity
+    static constexpr uint16_t kTapPadDucking     = 5; // plate 6 (lowest note): input ducking on/off
 
     static constexpr bool kDroneAtStart = true;
 
@@ -110,6 +111,8 @@ private:
     static constexpr uint32_t kDroneLedColor = 0xffffff;
     // Pad sensitivity low, mid, high: shown under plate 5 while Tap is held
     static constexpr std::array<uint32_t, 3> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
+    // Input ducking off, on: shown under plate 6 while Tap is held
+    static constexpr std::array<uint32_t, 2> kDuckingColors = { 0x0000ff, 0xff00ff };
     static constexpr float kStatusLedBrightness = 0.5f;
 
     // Heartbeat on the LED behind the logo, faster with more feedback

@@ -109,7 +109,6 @@ void Engine::set_feedback_norm(const float norm)
   fb_gain_tg_ = dbfs2lin(gain_db);
   fb_norm_ = norm;
   _in_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
-  in_duck_depth_ = norm <= .25 ? 2.f : fclamp(4.f * (.75f - norm), 0.f, 2.f);
   _apply_decay();
 }
 void Engine::set_body_norm(const float norm) 
@@ -211,10 +210,11 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
 
   // ---> Resonator feedback
 
-  // Write back into delay with attenuation, ducked by the input level
+  // Write back into delay with attenuation, ducked by the input level if on:
+  // the loop closes from input level 0.25 up
   const auto in_level = in_follower_.process(std::max(std::abs(inL), std::abs(inR)));
-  const auto fb_gain = smooth_loop_gain_.process(
-      fb_gain_ * (1.f - in_duck_depth_ * std::min(in_level, 1.f)));
+  const auto duck = input_ducking_ ? std::min(4.f * in_level, 1.f) : 0.f;
+  const auto fb_gain = smooth_loop_gain_.process(fb_gain_ * (1.f - duck));
   fb_delayline_[0]->Write(sampL * fb_gain);
   fb_delayline_[1]->Write(sampR * fb_gain);
 

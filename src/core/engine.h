@@ -48,6 +48,9 @@ class Engine {
         void set_feedback_norm(const float);
         void set_body_norm(const float norm);
         void set_stereo_bias(const bool bias);
+        // The input level ducks the feedback gain (off: no ducking)
+        void set_input_ducking(const bool on) { input_ducking_ = on; }
+        bool is_input_ducking() const { return input_ducking_; }
 
         void set_lpf_norm(const float);
         void set_hpf_norm(const float);
@@ -98,7 +101,7 @@ class Engine {
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
         float fb_norm_;
-        float in_duck_depth_ = 0.f; // 1 at feedback <= 0.25, 0 from 0.5 up
+        bool  input_ducking_ = false;
 
         float pitch_            = 40.f; // note number, tune not included
         float tune_             = 0.f;  // semitones

@@ -343,6 +343,12 @@ void Core::toggle_auto_pump()
     _apply_pump_duration();
 }
 
+void Core::toggle_input_ducking()
+{
+    const auto on = !is_input_ducking();
+    for (auto& e : _engines) e.set_input_ducking(on);
+}
+
 void Core::note_on(const uint8_t note)
 {
     _dispatcher.note_on(note);

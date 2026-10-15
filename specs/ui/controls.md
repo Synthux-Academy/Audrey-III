@@ -115,10 +115,11 @@ plate 5 via `Hardware::SetPadsMaxDelta()`. Lower max delta = less pressure neede
 | 2 | `kTapPadDrone` (1) | drone mode on/off |
 | 4 | `kTapPadAutoPump` (3) | auto pump on/off (`Core::toggle_auto_pump`) |
 | 5 | `kTapPadSensitivity` (4) | next pad sensitivity |
+| 6 (lowest note) | `kTapPadDucking` (5) | input ducking on/off (`Core::toggle_input_ducking`) |
 
 A plate touched while Tap is held is marked in `_pads_tap_touch` until it's lifted: it plays no
 note and adds no pressure, even if Tap is let go first. Octave plates and other plates do nothing
-with Tap held. The LEDs show drone and sensitivity state while Tap is held ([leds.md](leds.md)).
+with Tap held. The LEDs show drone, sensitivity and ducking state while Tap is held ([leds.md](leds.md)).
 
 ## Drone mode
 

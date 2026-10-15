@@ -46,6 +46,9 @@ public:
   // A voice drops it when it takes another note.
   void set_note_feedback_mod_norm(const uint8_t note, const float);
   void set_diverse_timbre(const bool);
+  // The input level ducks each voice's feedback gain
+  void toggle_input_ducking();
+  bool is_input_ducking() const { return _engines[0].is_input_ducking(); }
   
   void set_hpf_norm(const float);
   void set_lpf_norm(const float);
