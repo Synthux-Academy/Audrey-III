@@ -19,6 +19,8 @@ void Engine::init(const float sample_rate, const float callback_rate)
   smooth_body_.reset(fb_delay_samp_);
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
+  in_follower_.init(sample_rate, kInFollowAttackSec, kInFollowDecaySec);
+  smooth_loop_gain_.init(sample_rate, kLoopGainSmoothSec);
 
   verb_ = VerbPtr(SDRAM::allocate<synthux::ReverbSc>());
 
@@ -107,6 +109,7 @@ void Engine::set_feedback_norm(const float norm)
   fb_gain_tg_ = dbfs2lin(gain_db);
   fb_norm_ = norm;
   _in_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
+  in_duck_depth_ = fclamp(4.f * (.5f - norm), 0.f, 1.f);
   _apply_decay();
 }
 void Engine::set_body_norm(const float norm) 
@@ -208,9 +211,12 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
 
   // ---> Resonator feedback
 
-  // Write back into delay with attenuation
-  fb_delayline_[0]->Write(sampL * fb_gain_);
-  fb_delayline_[1]->Write(sampR * fb_gain_);
+  // Write back into delay with attenuation, ducked by the input level
+  const auto in_level = in_follower_.process(std::max(std::abs(inL), std::abs(inR)));
+  const auto fb_gain = smooth_loop_gain_.process(
+      fb_gain_ * (1.f - in_duck_depth_ * std::min(in_level, 1.f)));
+  fb_delayline_[0]->Write(sampL * fb_gain);
+  fb_delayline_[1]->Write(sampR * fb_gain);
 
   // ---> Output
   outL = sampL;

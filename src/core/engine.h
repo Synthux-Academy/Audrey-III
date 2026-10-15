@@ -83,6 +83,11 @@ class Engine {
         static constexpr float kBodySmoothSec     = .92f;
         static constexpr float kAttackSec      = .01f;
         static constexpr float kQuickReleaseSec = .3f;
+        // Input envelope follower that ducks the feedback gain
+        static constexpr float kInFollowAttackSec = .001f;
+        static constexpr float kInFollowDecaySec  = .02f;
+        // Per-sample smoothing of the gain written to the loop (block steps, ducking depth)
+        static constexpr float kLoopGainSmoothSec = .005f;
 
         float sample_rate_;
         float fb_gain_      = 0.f;
@@ -93,6 +98,7 @@ class Engine {
         float fb_delay_samp_        = 1000.f;
         float fb_delay_samp_target_ = 64.f;
         float fb_norm_;
+        float in_duck_depth_ = 0.f; // 1 at feedback <= 0.25, 0 from 0.5 up
 
         float pitch_            = 40.f; // note number, tune not included
         float tune_             = 0.f;  // semitones
@@ -114,6 +120,8 @@ class Engine {
         synthux::EaseInSmoother  smooth_fb_gain_;
         synthux::EaseInSmoother  smooth_body_; // in samples
         synthux::OnePoleSmoother smooth_decay_;
+        synthux::OnePoleSmoother in_follower_; // input level, per sample
+        synthux::OnePoleSmoother smooth_loop_gain_; // ducked feedback gain, per sample
 
         synthux::XFade _in_mix;
 

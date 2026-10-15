@@ -64,7 +64,10 @@ Step by step, as in `Engine::process()`:
 7. **Filters in the loop**: `LPF12` then `HPF12` (biquads, Q 0.9).
 8. **Reverb in the loop.** `ReverbSc`; `samp -= (samp - verb) * verb_mix_`, a wet/dry crossfade,
    so the reverb tail is fed back too.
-9. **Feedback write.** `fb_delay.Write(samp * fb_gain_)`.
+9. **Feedback write.** `fb_delay.Write(samp * gain)`, where `gain = fb_gain_ * duck` (the input
+   ducks the loop gain, see [Input ducking](#input-ducking)) through a per-sample one-pole
+   (`smooth_loop_gain_`, 5 ms). That smooths the block-rate steps of `fb_gain_` and jumps in the
+   ducking depth.
 10. **Output** is the same `samp` (after reverb), before the feedback gain.
 
 ## Parameters
@@ -75,7 +78,7 @@ All `_norm` inputs are 0..1.
 |---|---|---|
 | `set_pitch_key(key)` | MIDI note `pitch_`; per block `mtof(clamp(pitch + tune, 16, 72))`, both smoothed | `EaseInSmoother` in **semitones**, follows the glide time |
 | `set_tune_norm(n)` | `tune_`, ±12 semitones added to the key | `OnePoleSmoother`, 20 ms, its own path: never glides |
-| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `EaseInSmoother` (in linear gain, not dB); crossfade stage: **none** |
+| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage, the input ducking depth and stretches the decay | gain: `EaseInSmoother` (in linear gain, not dB) per block, then a 5 ms one-pole per sample together with the ducking; crossfade stage: **none** |
 | `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; clamped to the 12000-sample line | `EaseInSmoother` in samples, per block |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
@@ -104,6 +107,19 @@ hold → release → idle.
   the pad-pressure fade.
 - The envelope multiplies only the string's input. When it closes, the loop is cut at the string,
   and what you hear fading is the string ringing out plus the reverb tail inside the loop.
+
+## Input ducking
+
+The audio input's level pushes the feedback gain down, so a loud input doesn't pile up in the loop.
+
+- **Follower**: `in_follower_`, a `OnePoleSmoother` at sample rate on `max(|inL|, |inR|)`, attack
+  `kInFollowAttackSec` (1 ms), decay `kInFollowDecaySec` (20 ms). Runs per sample in `process()`.
+- **Depth** (`in_duck_depth_`) follows feedback: 1 up to feedback 0.25, falling linearly to 0 at
+  0.5 (`clamp(4 * (0.5 - feedback), 0, 1)`). Above 0.5 the input doesn't duck at all.
+- **Gain written to the loop**: `fb_gain_ * (1 - depth * min(level, 1))`, then the 5 ms
+  `smooth_loop_gain_`. At full depth a
+  full-scale input closes the loop. Only the feedback write is ducked; the input crossfade and the
+  output aren't.
 
 ## Glide
 
