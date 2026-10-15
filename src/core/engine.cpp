@@ -109,7 +109,7 @@ void Engine::set_feedback_norm(const float norm)
   fb_gain_tg_ = dbfs2lin(gain_db);
   fb_norm_ = norm;
   _in_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
-  in_duck_depth_ = fclamp(4.f * (.5f - norm), 0.f, 1.f);
+  in_duck_depth_ = norm <= .25 ? 2.f : fclamp(4.f * (.75f - norm), 0.f, 2.f);
   _apply_decay();
 }
 void Engine::set_body_norm(const float norm) 
