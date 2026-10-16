@@ -302,8 +302,9 @@ void Core::_apply_feedback()
 void Core::_apply_voice_feedback(const uint8_t index)
 {
     auto fb = _voice_feedback_norm(index);
-    // Each secondary voice pulls a further kFeedbackShift below the primary.
-    if (_diverse_timbre) fb = std::max(fb - kFeedbackShift * index, 0.f);
+    // Each secondary voice pulls a further kFeedbackShift below the primary,
+    // but not under kDiverseFeedbackFloor: lower, its note would stay silent
+    if (_diverse_timbre) fb = std::max(fb - kFeedbackShift * index, std::min(fb, kDiverseFeedbackFloor));
     _engines[index].set_feedback_norm(fb);
 }
 void Core::set_diverse_timbre(const bool diverse)

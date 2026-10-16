@@ -128,6 +128,9 @@ private:
   static constexpr float kMixGain       = 0.5f; // -6dB
   static constexpr float kBodyShift     = 0.25f;
   static constexpr float kFeedbackShift = 0.0625f;
+  // Diverse timbre never pulls a voice's feedback below this (or below its own
+  // value, if that's lower): the loop sustains only from about 0.2
+  static constexpr float kDiverseFeedbackFloor = 0.25f;
   static constexpr float kMaxFilterStereoShiftHz = 30.0f;
 
   // Sidechain-style "pump" on the mixed output. Retriggered on musical

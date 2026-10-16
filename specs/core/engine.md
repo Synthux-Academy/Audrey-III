@@ -57,8 +57,11 @@ Step by step, as in `Engine::process()`:
    (`i % 2`), so neighbouring voices lean opposite ways.
 4. **String.** `strings_[ch].Process(src * env)`, a Karplus-Strong resonator at the note's pitch.
 5. **Input crossfade.** `_in_mix` (square-law `XFade`) blends the raw audio input (`lhs`) with the
-   string (`rhs`). The stage follows feedback: `stage = 4 * feedback` up to feedback 0.25, then 1.
-   So at feedback 0 the voice passes the audio input through, and from 0.25 up it is all string.
+   string (`rhs`). The stage follows the feedback in use: `stage = 4 * feedback` up to feedback
+   0.25, then 1, where feedback is read back from the smoothed gain `fb_gain_` once per block, and
+   the stage then goes through a 5 ms one-pole per sample (`smooth_in_stage_`). So it ramps and
+   glides with the gain. At feedback 0 the voice passes the audio input through, and from 0.25 up it
+   is all string.
 6. **Overdrive**, DaisySP `Overdrive`, drive fixed at 0.4. `post_distortion()` is the mono average
    taken here, before the filters (see [Taps](#taps-for-ui-and-analysis)).
 7. **Filters in the loop**: `LPF12` then `HPF12` (biquads, Q 0.9).
@@ -78,7 +81,7 @@ All `_norm` inputs are 0..1.
 |---|---|---|
 | `set_pitch_key(key)` | MIDI note `pitch_`; per block `mtof(clamp(pitch + tune, 16, 72))`, both smoothed | `EaseInSmoother` in **semitones**, follows the glide time |
 | `set_tune_norm(n)` | `tune_`, ±12 semitones added to the key | `OnePoleSmoother`, 20 ms, its own path: never glides |
-| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `EaseInSmoother` (in linear gain, not dB) per block, then a 5 ms one-pole per sample together with the ducking; crossfade stage: **none** |
+| `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); stretches the decay; the input crossfade stage follows the gain in use | gain: `EaseInSmoother` (in linear gain, not dB) per block, then a 5 ms one-pole per sample together with the ducking; crossfade stage: from the smoothed gain, then a 5 ms one-pole per sample |
 | `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; the 4864-sample line holds all of it | `EaseInSmoother` in samples, per block |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
@@ -177,8 +180,10 @@ Every delay is sized to what the code can reach, so the sizes can't cut a sound 
 - **String damping and brightness do nothing.** `KarplusString` has its damping code commented
   out; the loop filter inside it is a fixed 8 kHz `Tone` and a fixed 0.8 gain per pass.
   `SetDamping()` / `SetBrightness()` only store values. The string is limited to `fs / 4` (12 kHz).
-- **The input crossfade stage isn't smoothed.** Fast feedback changes below 0.25 jump the
-  input/string blend. So far the upstream smoothing has hidden it.
+- **The input crossfade stage comes from the smoothed gain, not the target.** Set from the target
+  (as it was), it stepped while the gain glided: below 0.25 feedback every pad change (the voice's
+  pressure resets) and every press clicked, a level step of about 1 dB down or 3.7 dB up measured
+  on the host. Keep it on the gain in use.
 - **LPF/HPF cutoffs aren't smoothed here.** They rely on the UI's `SmoothValue`. A caller that sets
   them in steps will click.
 - **Feedback gain reaches +12 dB.** The overdrive, the filters and the string's ±20 clamp keep the
@@ -194,7 +199,7 @@ Covered in [core.md](core.md); in short:
 
 - Three voices, `Dispatcher<3>` allocation with stealing; drone mode keeps the last voice sounding.
 - **Diverse timbre** (on with drone mode): voice `i` gets body `wrap01(body + 0.25 i)` and feedback
-  `feedback - 0.0625 i`.
+  `feedback - 0.0625 i`, but not below `min(feedback, 0.25)` (see [core.md](core.md#diverse-timbre)).
 - Feedback per voice = knob + per-voice pad pressure (or global MIDI aftertouch, whichever is
   larger), as a share of the way from the knob to full.
 - Decay, tune, filters and reverb go to all voices alike.

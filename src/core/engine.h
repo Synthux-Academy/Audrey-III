@@ -97,10 +97,14 @@ class Engine {
         static constexpr float kInFollowDecaySec  = .02f;
         // Per-sample smoothing of the gain written to the loop (block steps, ducking depth)
         static constexpr float kLoopGainSmoothSec = .005f;
+        // Feedback norm 0..1 maps to this gain range
+        static constexpr float kFeedbackMinDb = -28.f;
+        static constexpr float kFeedbackMaxDb = 12.f;
 
         float sample_rate_;
         float fb_gain_      = 0.f;
         float fb_gain_tg_   = 0.f;
+        float in_stage_tg_  = 0.f; // input / resonator crossfade, from fb_gain_
         float verb_mix_     = 0.f;
 
         float callback_rate_;
@@ -131,6 +135,7 @@ class Engine {
         synthux::OnePoleSmoother smooth_decay_;
         synthux::OnePoleSmoother in_follower_; // input level, per sample
         synthux::OnePoleSmoother smooth_loop_gain_; // ducked feedback gain, per sample
+        synthux::OnePoleSmoother smooth_in_stage_;  // input / resonator crossfade, per sample
 
         synthux::XFade _in_mix;
 

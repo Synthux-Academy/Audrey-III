@@ -104,11 +104,16 @@ On with drone mode, so the three voices differ:
 | Voice | Body | Feedback |
 |---|---|---|
 | 0 | `body` | `fb` |
-| 1 | `wrap01(body + 0.25)` | `fb - 0.0625` |
-| 2 | `wrap01(body + 0.5)` | `fb - 0.125` |
+| 1 | `wrap01(body + 0.25)` | `max(fb - 0.0625, min(fb, 0.25))` |
+| 2 | `wrap01(body + 0.5)` | `max(fb - 0.125, min(fb, 0.25))` |
 
 Body here is already squared (`set_body_norm` stores `norm²`). Because body belongs to the voice,
 the drone sounds different depending on which voice ends up carrying it.
+
+The feedback shift stops at `kDiverseFeedbackFloor` (0.25), or at the voice's own feedback if that
+is lower: the loop only sustains from about 0.2. Without the floor, at a knob of 0.2 voice 2 got
+0.075 and its notes stayed silent, then came back once the knob passed about 0.35. Below 0.25 the
+three voices share one feedback; the spread starts above it.
 
 ## Feedback per voice
 

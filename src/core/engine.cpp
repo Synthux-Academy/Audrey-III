@@ -20,6 +20,7 @@ void Engine::init(const float sample_rate, const float callback_rate, const Buff
   smooth_decay_.reset(decay_);
   in_follower_.init(sample_rate, kInFollowAttackSec, kInFollowDecaySec);
   smooth_loop_gain_.init(sample_rate, kLoopGainSmoothSec);
+  smooth_in_stage_.init(sample_rate, kLoopGainSmoothSec);
 
   sample_rate_ = sample_rate;
   callback_rate_ = callback_rate;
@@ -100,10 +101,9 @@ void Engine::set_stereo_bias(const bool bias)
 }
 void Engine::set_feedback_norm(const float norm)
 {
-  float gain_db = fmap(norm, -28.0f, 12.0f);
+  float gain_db = fmap(norm, kFeedbackMinDb, kFeedbackMaxDb);
   fb_gain_tg_ = dbfs2lin(gain_db);
   fb_norm_ = norm;
-  _in_mix.SetStage(norm <= .25f ? 4.f * norm : 1.f);
   _apply_decay();
 }
 void Engine::set_body_norm(const float norm) 
@@ -152,6 +152,11 @@ void Engine::apply_params()
   strings_[1].SetFreq(freq);
 
   fb_gain_ = smooth_fb_gain_.process(fb_gain_tg_);
+  // The input / resonator crossfade (resonator in fully from 0.25 feedback up)
+  // follows the gain in use, not its target: set from the target it stepped
+  // while the gain glided, a click on every pad change below 0.25
+  const auto fb_norm_in_use = (lin2dbfs(std::max(fb_gain_, 1e-6f)) - kFeedbackMinDb) / (kFeedbackMaxDb - kFeedbackMinDb);
+  in_stage_tg_ = std::clamp(4.f * fb_norm_in_use, 0.f, 1.f);
   auto decay = smooth_decay_.process(decay_);
   _fb_env.set_release_sec(quick_release_ ? kQuickReleaseSec : decay);
 }
@@ -183,6 +188,7 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   auto resoL = strings_[0].Process(srcL * env);
   auto resoR = strings_[1].Process(srcR * env); 
 
+  _in_mix.SetStage(smooth_in_stage_.process(in_stage_tg_));
   _in_mix.Process(inL, inR, resoL, resoR, sampL, sampR);
 
   // Distort + Clip
