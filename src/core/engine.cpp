@@ -1,6 +1,5 @@
 #include "engine.h"
 #include <cmath>
-#include "hw/sdram_alloc.h"
 #include "infrasonic.utils.h"
 #include "expose.h"
 
@@ -8,7 +7,7 @@ using namespace infrasonic;
 using namespace infrasonic::FeedbackSynth;
 using namespace daisysp;
 
-void Engine::init(const float sample_rate, const float callback_rate)
+void Engine::init(const float sample_rate, const float callback_rate, const Buffers& buffers)
 {
   smooth_note_.init(callback_rate, kPitchSmoothSec);
   smooth_note_.reset(pitch_);
@@ -21,11 +20,6 @@ void Engine::init(const float sample_rate, const float callback_rate)
   smooth_decay_.reset(decay_);
   in_follower_.init(sample_rate, kInFollowAttackSec, kInFollowDecaySec);
   smooth_loop_gain_.init(sample_rate, kLoopGainSmoothSec);
-
-  verb_ = VerbPtr(SDRAM::allocate<synthux::ReverbSc>());
-
-  fb_delayline_[0] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
-  fb_delayline_[1] = FbDelayLinePtr(SDRAM::allocate<FbDelayLine>());
 
   sample_rate_ = sample_rate;
   callback_rate_ = callback_rate;
@@ -45,15 +39,16 @@ void Engine::init(const float sample_rate, const float callback_rate)
     strings_[i].SetFreq(mtof(40.0f));
     strings_[i].SetDamping(0.4f);
 
-    fb_delayline_[i]->Init();
+    fb_delayline_[i].Init(buffers.feedback[i]);
 
     overdrive_[i].Init();
     overdrive_[i].SetDrive(0.4);
   }
 
-  verb_->Init(sample_rate);
-  verb_->SetFeedback(0.85f);
-  verb_->SetLpFreq(12000.0f);
+  // Fails only if the reverb's lines outgrow kReverbScBufSamples
+  if (verb_.Init(sample_rate, buffers.reverb) != 0) asm("bkpt 255");
+  verb_.SetFeedback(0.85f);
+  verb_.SetLpFreq(12000.0f);
 
   fb_lpf_.Init(sample_rate);
   fb_lpf_.SetQ(0.9f);
@@ -144,7 +139,7 @@ void Engine::set_reverb_send_norm(const float norm)
 }
 void Engine::set_reverb_feedback(const float feedback)
 {
-  verb_->SetFeedback(feedback);
+  verb_.SetFeedback(feedback);
 }
 void Engine::apply_params()
 {
@@ -174,13 +169,13 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   // Get noise + feedback output
   // stereo_bias_ picks which channel reads the shorter (offset) delay tap
   if (stereo_bias_) {
-    srcL = fb_delayline_[0]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
+    srcL = fb_delayline_[0].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
           noise_samp + inL;
-    srcR = fb_delayline_[1]->Read(fb_delay_samp_) + noise_samp + inR;
+    srcR = fb_delayline_[1].Read(fb_delay_samp_) + noise_samp + inR;
   } 
   else {
-    srcL = fb_delayline_[0]->Read(fb_delay_samp_) + noise_samp + inL;
-    srcR = fb_delayline_[1]->Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
+    srcL = fb_delayline_[0].Read(fb_delay_samp_) + noise_samp + inL;
+    srcR = fb_delayline_[1].Read(daisysp::fmax(1.0f, fb_delay_samp_ - 4.f)) +
           noise_samp + inR;
   }
 
@@ -202,7 +197,7 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
 
   // ---> Feedback reverb
 
-  verb_->Process(sampL, sampR, &verbL, &verbR);
+  verb_.Process(sampL, sampR, &verbL, &verbR);
   sampL -= (sampL - verbL) * verb_mix_;
   sampR -= (sampR - verbR) * verb_mix_;
 
@@ -213,8 +208,8 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   const auto in_level = in_follower_.process(std::max(std::abs(inL), std::abs(inR)));
   const auto duck = input_ducking_ ? std::min(4.f * in_level, 1.f) : 0.f;
   const auto fb_gain = smooth_loop_gain_.process(fb_gain_ * (1.f - duck));
-  fb_delayline_[0]->Write(sampL * fb_gain);
-  fb_delayline_[1]->Write(sampR * fb_gain);
+  fb_delayline_[0].Write(sampL * fb_gain);
+  fb_delayline_[1].Write(sampR * fb_gain);
 
   // ---> Output
   outL = sampL;

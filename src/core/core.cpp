@@ -6,12 +6,39 @@
 #include <daisysp.h>
 
 #include "infrasonic.utils.h"
-#include "hw/sdram_alloc.h"
+#include "hw/mem_sections.h"
 
 using namespace synthux::audrey;
 using namespace daisysp;
+using infrasonic::FeedbackSynth::Engine;
 
+// Delay storage, 16-bit, all in internal RAM (regions in hw/mem_sections.h).
+// Each region is close to full, so a bigger buffer fails to link:
+//   D2 SRAM   echo L + R, voices 1 and 2 feedback R   259,200 of 262,144 bytes
+//   ITCM      voice 1 reverb + feedback L               65,088 of 65,504
+//   D3 SRAM4  voice 2 reverb + feedback L               65,088 of 65,536
+//   DTCM      voice 0 reverb + feedback L + R           89,088, the stack gets the rest
 namespace {
+    constexpr size_t kFeedbackSamples = Engine::kMaxFeedbackDelaySamp;
+    constexpr size_t kReverbSamples   = synthux::kReverbScBufSamples;
+    constexpr size_t kEchoSamples     = Core::kMaxEchoDelaySamp;
+
+    MEM_D2   int16_t echo_mem[2][kEchoSamples];
+    MEM_DTCM int16_t voice0_reverb[kReverbSamples];
+    MEM_DTCM int16_t voice0_feedback[2][kFeedbackSamples];
+    MEM_ITCM int16_t voice1_reverb[kReverbSamples];
+    MEM_ITCM int16_t voice1_feedback_l[kFeedbackSamples];
+    MEM_D2   int16_t voice1_feedback_r[kFeedbackSamples];
+    MEM_D3   int16_t voice2_reverb[kReverbSamples];
+    MEM_D3   int16_t voice2_feedback_l[kFeedbackSamples];
+    MEM_D2   int16_t voice2_feedback_r[kFeedbackSamples];
+
+    const Engine::Buffers kVoiceBuffers[] = {
+        { { voice0_feedback[0], voice0_feedback[1] }, voice0_reverb },
+        { { voice1_feedback_l,  voice1_feedback_r  }, voice1_reverb },
+        { { voice2_feedback_l,  voice2_feedback_r  }, voice2_reverb },
+    };
+
     // Peak follower: rises at the attack rate, falls at the decay rate. Kept
     // separate from OnePoleSmoother, whose snap-to-target deadzone is meant
     // for control values and would let a quiet waveform drag the envelope
@@ -40,18 +67,19 @@ _auto_pump          { true }
 
 void Core::init(const float sample_rate, const float callback_rate) {
     _voice_fb_mod_note.fill(0xff);
+    static_assert(std::size(kVoiceBuffers) == kVoiceCount, "one set of delay buffers per voice");
     for (size_t i = 0; i < kVoiceCount; i++) {
-        _engines[i].init(sample_rate, callback_rate);
+        _engines[i].init(sample_rate, callback_rate, kVoiceBuffers[i]);
         _engines[i].set_stereo_bias(i % 2);
     }
 
-    // Stereo echo on the mixed output, allocated in SDRAM.
-    for (auto& echo : _echo_delay) {
-        echo = EchoDelayPtr(infrasonic::SDRAM::allocate<EchoDelay>());
-        echo->Init(sample_rate);
-        echo->SetDelayTime(5.0f, true);
-        echo->SetFeedback(0.5f);
-        echo->SetLagTime(0.5f);
+    // Stereo echo on the mixed output
+    for (size_t ch = 0; ch < 2; ch++) {
+        auto& echo = _echo_delay[ch];
+        echo.Init(sample_rate, echo_mem[ch]);
+        echo.SetDelayTime(kMaxEchoDelaySec, true);
+        echo.SetFeedback(0.5f);
+        echo.SetLagTime(0.5f);
     }
 
     // Route the voice-stealing Driver onto the engines. Each voice index owns
@@ -149,8 +177,8 @@ void Core::process(const float* const* in, float** out, size_t size)
         _pump_mult = _duck.process();
             // ---> Echo delay on the mixed signal (end of the chain).
             // EchoDelay is full-wet; blend it 50/50 with the dry mix.
-            const float echo_l = _echo_delay[0]->Process(mix_l * _echo_send);
-            const float echo_r = _echo_delay[1]->Process(mix_r * _echo_send);
+            const float echo_l = _echo_delay[0].Process(mix_l * _echo_send);
+            const float echo_r = _echo_delay[1].Process(mix_r * _echo_send);
             mix_l = 0.5f * (mix_l + echo_l);
             mix_r = 0.5f * (mix_r + echo_r);
 
@@ -302,7 +330,7 @@ void Core::set_reverb_feedback(const float feedback)
 
 void Core::set_echo_fb_norm(const float norm)
 {
-    for (auto& echo : _echo_delay) echo->SetFeedback(norm);
+    for (auto& echo : _echo_delay) echo.SetFeedback(norm);
 }
 void Core::set_echo_send_norm(const float norm)
 {
@@ -310,8 +338,8 @@ void Core::set_echo_send_norm(const float norm)
 }
 void Core::set_echo_speed_norm(const float norm)
 {
-    auto exp_norm = infrasonic::map(norm * norm, 0.f, 1.f, .05f, 5.f);
-    for (auto& echo : _echo_delay) echo->SetDelayTime(exp_norm);
+    auto exp_norm = infrasonic::map(norm * norm, 0.f, 1.f, .05f, kMaxEchoDelaySec);
+    for (auto& echo : _echo_delay) echo.SetDelayTime(exp_norm);
 }
 
 void Core::set_input_level_norm(const float norm)

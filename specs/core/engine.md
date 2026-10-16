@@ -160,10 +160,17 @@ rest.
 
 ## Memory
 
-The two feedback delay lines (`DelayLine<float, 12000>`, 250 ms) and the `ReverbSc` are allocated
-in SDRAM through `infrasonic::SDRAM::allocate` in `init()`; three voices' worth doesn't fit in SRAM.
-The allocator is monotonic, so `init()` must run once per Engine. The string's own delay line
-(8192 samples) is a member.
+The two feedback delay lines (`DelayLine16<12000, 8>`, 250 ms) and the reverb's delay storage are
+16-bit and live in buffers the owner passes to `init()` as `Engine::Buffers`: Core places them in
+internal RAM ([core.md](core.md#memory)). `init()` clears them. The `ReverbSc` object itself and the
+string's own delay line (8192 floats) are members.
+
+16-bit storage ([src/core/delayline16.h](../../src/core/delayline16.h), `S16<Range>`) saturates at
+±Range and rounds to nearest; one step is `Range / 32768`. The feedback lines use ±8 (the loop
+writes up to about ±4 at +12 dB of feedback gain), so their noise floor is about −72 dB below 1.0.
+The reverb's lines use ±8 too: with a full-scale input they peak around 4.4. Its storage is sized
+to its six lines, 20,494 samples at 48 kHz (`kReverbScBufSamples` = 20,544); `init()` stops at a
+breakpoint if they don't fit.
 
 ## Gotchas
 

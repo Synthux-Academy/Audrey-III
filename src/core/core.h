@@ -21,6 +21,11 @@ namespace audrey {
 
 class Core {
 public:
+  // Longest echo, set by the internal RAM its two 16-bit lines fit in (the
+  // memory map is in core.cpp)
+  static constexpr float  kMaxEchoDelaySec  = 1.1f;
+  static constexpr size_t kMaxEchoDelaySamp = 48000 * 11 / 10;
+
   Core();
   ~Core() {};
   
@@ -172,12 +177,8 @@ private:
 
   // Stereo tape echo on the summed mix (end of the chain). Was previously a
   // per-engine effect; now a single instance processes the mixed output.
-  // long enough for 5s at 48kHz
-  static constexpr size_t kMaxEchoDelaySamp = 48000 * 5;
   using EchoDelay = infrasonic::EchoDelay<kMaxEchoDelaySamp>;
-  // Allocated in SDRAM - the delay line is too large for SRAM
-  using EchoDelayPtr = std::unique_ptr<EchoDelay>;
-  EchoDelayPtr _echo_delay[2];
+  EchoDelay    _echo_delay[2];
   float        _echo_send = 0.f;
 
   bleeptools::SynClock    _clock;

@@ -9,7 +9,9 @@ https://opensource.org/license/lgpl-2-1/
 // Local fork of daisysp::ReverbSc, trimmed for this project:
 //   - 6 internal delay lines instead of 8   (lower CPU)
 //   - linear delay-line interpolation instead of 4-point cubic (lower CPU)
-//   - aux buffer sized for those 6 lines at 48kHz instead of the stock 98936
+//   - delay storage sized for those 6 lines at 48kHz instead of the stock 98936
+//   - 16-bit delay storage in a buffer the owner provides (placed in a chosen
+//     internal RAM region) instead of a float array inside the object
 // Everything else (junction-pressure network, per-line random modulation,
 // damping filter) is unchanged from upstream.
 
@@ -17,15 +19,23 @@ https://opensource.org/license/lgpl-2-1/
 #ifndef INFS_REVERBSC_H
 #define INFS_REVERBSC_H
 
+#include <stdint.h>
+#include "delayline16.h"
+
 namespace synthux
 {
 /** Number of parallel comb/allpass delay lines. */
 static constexpr int kReverbScLines = 6;
 
-/** aux_ capacity in floats. The 6 delay lines below are packed tightly and
- *  sum to ~20.5k samples at 48kHz; DelayLineMaxSamples() is a hard upper
- *  bound, so ~20% headroom here is plenty. Init() returns 1 if they don't fit. */
-#define INFS_REVERBSC_MAX_SIZE 24576
+/** Delay storage in samples. The 6 delay lines below are packed tightly and
+ *  sum to 20494 samples at 48kHz; this leaves a few samples for float
+ *  rounding in DelayLineMaxSamples(). Init() returns 1 if they don't fit. */
+#define INFS_REVERBSC_MAX_SIZE 20544
+static constexpr int kReverbScBufSamples = INFS_REVERBSC_MAX_SIZE;
+
+/** Largest magnitude the lines store: with a full-scale input they peak
+ *  around 4.4 (feedback 0.87), so +-8 leaves headroom. */
+using ReverbScFormat = infrasonic::S16<8>;
 
 /** Delay line for internal reverb use */
 typedef struct
@@ -39,7 +49,7 @@ typedef struct
     int    seed_val;          /**< randseed */
     int    rand_line_cnt;     /**< number of random lines */
     float  filter_state;      /**< state of filter */
-    float *buf;               /**< buffer ptr */
+    int16_t *buf;             /**< buffer ptr */
 } ReverbScDl;
 
 /** Stereo Reverb */
@@ -49,9 +59,10 @@ class ReverbSc
     ReverbSc() {}
     ~ReverbSc() {}
     /** Initializes the reverb module, and sets the sample_rate at which the Process function will be called.
+        buf holds kReverbScBufSamples samples of delay storage; Init() clears it.
         Returns 0 if all good, or 1 if it runs out of delay times exceed maximum allowed.
     */
-    int Init(float sample_rate);
+    int Init(float sample_rate, int16_t *buf);
 
     /** Process the input through the reverb, and updates values of out1, and out2 with the new processed signal.
     */
@@ -76,7 +87,7 @@ class ReverbSc
     float      prv_lpfreq_;
     int        init_done_;
     ReverbScDl delay_lines_[kReverbScLines];
-    float      aux_[INFS_REVERBSC_MAX_SIZE];
+    int16_t   *aux_;
 };
 
 

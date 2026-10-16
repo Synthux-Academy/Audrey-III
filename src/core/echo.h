@@ -1,7 +1,7 @@
 #pragma once
 #ifndef INFS_ECHODELAY_H
 #define INFS_ECHODELAY_H
-#include "deline.h"
+#include "delayline16.h"
 #include <daisysp.h>
 
 #include "biquad.h"
@@ -14,6 +14,7 @@ namespace infrasonic {
  * Tape-ish echo delay.
  *   - Feedback is unbounded, but signal is soft-clipped
  *   - Output is full-wet, should be mixed with dry signal externally
+ *   - 16-bit delay storage in a buffer the owner provides
  *
  * @tparam MaxLength Max length of delay in samples
  */
@@ -25,10 +26,11 @@ class EchoDelay {
         EchoDelay() {}
         ~EchoDelay() {}
 
-        void Init(float sample_rate)
+        /** buf holds MaxLength samples of delay storage; Init() clears it. */
+        void Init(float sample_rate, int16_t *buf)
         {
             sample_rate_ = sample_rate;
-            delayLine_.Init();
+            delayLine_.Init(buf);
             bpf_.Init(sample_rate);
             bpf_.SetParams(800.0f, 0.f);
         }
@@ -93,7 +95,9 @@ class EchoDelay {
 
         float feedback_;
 
-        daisysp::DelayLine<float, MaxLength> delayLine_;
+        // Holds the input plus the soft-clipped (<= 1) output times the
+        // feedback (<= 1), so +-4 is plenty of headroom
+        DelayLine16<MaxLength, 4> delayLine_;
         BPF12 bpf_;
 };
 

@@ -9,10 +9,7 @@
 #include "smooth.h"
 #include "fb.env.h"
 #include "xfade.h"
-
-#ifdef __arm__
-#include <dev/sdram.h>
-#endif
+#include "delayline16.h"
 
 namespace infrasonic {
 namespace FeedbackSynth {
@@ -24,10 +21,21 @@ class Engine {
         // Longest note release (fader at the top), also the cap on the low-feedback stretch
         static constexpr float kMaxDecaySec = 6.f;
 
+        // long enough for 250ms at 48kHz
+        static constexpr size_t kMaxFeedbackDelaySamp = 12000;
+
+        // Delay storage the owner provides, so it can be placed in a chosen
+        // RAM region: two feedback lines of kMaxFeedbackDelaySamp samples
+        // and the reverb's synthux::kReverbScBufSamples samples
+        struct Buffers {
+            int16_t* feedback[2];
+            int16_t* reverb;
+        };
+
         Engine() = default;
         ~Engine() = default;
 
-        void init(const float sample_rate, const float callback_rate);
+        void init(const float sample_rate, const float callback_rate, const Buffers& buffers);
 
         void set_gate_open(const bool);
         // Close the gate with a short release, whatever the decay, until the next note
@@ -77,8 +85,6 @@ class Engine {
         void _apply_hpf();
         void _apply_decay();
 
-        // long enough for 250ms at 48kHz
-        static constexpr size_t kMaxFeedbackDelaySamp = 12000;
         static constexpr float kParamSmoothSec = .02f;
         // Default smoothing (no glide): pitch, feedback and body ramp times
         static constexpr float kPitchSmoothSec    = .02f;
@@ -135,13 +141,12 @@ class Engine {
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;
 
-        using VerbPtr = std::unique_ptr<synthux::ReverbSc>;
-        VerbPtr verb_;
+        synthux::ReverbSc verb_;
 
-        // Allocated in SDRAM - two of these per Engine is too much for SRAM
-        using FbDelayLine = daisysp::DelayLine<float, kMaxFeedbackDelaySamp>;
-        using FbDelayLinePtr = std::unique_ptr<FbDelayLine>;
-        FbDelayLinePtr fb_delayline_[2];
+        // The loop writes the overdrive's output (<= 1), through the filters
+        // and the reverb mix, times the feedback gain (up to +12 dB), so +-8
+        using FbDelayLine = DelayLine16<kMaxFeedbackDelaySamp, 8>;
+        FbDelayLine fb_delayline_[2];
 };
 
 }

@@ -84,9 +84,10 @@ static float LookupCos(float x)
     return kCosTable[idx0] + frac * (kCosTable[idx1] - kCosTable[idx0]);
 }
 
-int ReverbSc::Init(float sr)
+int ReverbSc::Init(float sr, int16_t *buf)
 {
     InitCosTable();
+    aux_           = buf;
     i_sample_rate_ = sr;
     sample_rate_   = sr;
     feedback_      = 0.97;
@@ -99,7 +100,7 @@ int ReverbSc::Init(float sr)
     // NB: upstream advanced `aux_` by a *byte* count while treating it as a
     // float index, so its aux_ was ~4x oversized. Here the lines are packed
     // tightly by sample count and INFS_REVERBSC_MAX_SIZE is the real float
-    // capacity of aux_.
+    // capacity of aux_, in samples.
     int n_samps = 0;
     for(int i = 0; i < kReverbScLines; i++)
     {
@@ -224,8 +225,8 @@ int ReverbSc::Process(const float &in1,
 
         /* send input signal and feedback to delay line */
 
-        lp->buf[lp->write_pos]
-            = (float)((n & 1 ? a_in_r : a_in_l) - lp->filter_state);
+        lp->buf[lp->write_pos] = ReverbScFormat::from_float(
+            (n & 1 ? a_in_r : a_in_l) - lp->filter_state);
         if(++lp->write_pos >= buffer_size)
         {
             lp->write_pos -= buffer_size;
@@ -245,10 +246,10 @@ int ReverbSc::Process(const float &in1,
 
         /* read two adjacent samples and interpolate */
 
-        v0 = lp->buf[read_pos];
+        v0 = ReverbScFormat::to_float(lp->buf[read_pos]);
         if(++read_pos >= buffer_size)
             read_pos -= buffer_size;
-        v1 = lp->buf[read_pos];
+        v1 = ReverbScFormat::to_float(lp->buf[read_pos]);
         v0 = v0 + frac * (v1 - v0);
 
         /* update buffer read position */

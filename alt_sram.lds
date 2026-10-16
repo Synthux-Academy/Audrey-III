@@ -169,6 +169,32 @@ SECTIONS
 		PROVIDE(__d2_bss_end__ = _ed2_bss);
 	} > RAM_D2CACHE
 
+	.d3_bss (NOLOAD) :
+	{
+		. = ALIGN(4);
+		_sd3_bss = .;
+		*(.d3_bss)
+		*(.d3_bss*)
+		. = ALIGN(4);
+		_ed3_bss = .;
+	} > RAM_D3
+
+	/* Data only, CPU access only. The first 32 bytes stay free so that no
+	   buffer sits at address 0, where its pointer would equal nullptr. */
+	.itcm_bss (NOLOAD) :
+	{
+		. = 32;
+		_sitcm_bss = .;
+		*(.itcm_bss)
+		*(.itcm_bss*)
+		. = ALIGN(4);
+		_eitcm_bss = .;
+	} > ITCMRAM
+
+	/* The stack grows down from _estack into DTCM, below .data and
+	   .dtcmram_bss: keep room for it */
+	ASSERT(_edtcmram_bss <= _estack - 16K, "DTCM: less than 16K left for the stack")
+
 	.sdram_bss (NOLOAD) :
 	{
 		. = ALIGN(4);
