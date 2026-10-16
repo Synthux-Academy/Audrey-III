@@ -23,8 +23,8 @@ class Core {
 public:
   // Longest echo, set by the internal RAM its two 16-bit lines fit in (the
   // memory map is in core.cpp)
-  static constexpr float  kMaxEchoDelaySec  = 1.1f;
-  static constexpr size_t kMaxEchoDelaySamp = 48000 * 11 / 10;
+  static constexpr float  kMaxEchoDelaySec  = 1.f;
+  static constexpr size_t kMaxEchoDelaySamp = 48000;
 
   Core();
   ~Core() {};

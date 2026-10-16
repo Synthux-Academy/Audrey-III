@@ -84,7 +84,7 @@ static float LookupCos(float x)
     return kCosTable[idx0] + frac * (kCosTable[idx1] - kCosTable[idx0]);
 }
 
-int ReverbSc::Init(float sr, int16_t *buf)
+int ReverbSc::Init(float sr, float *buf)
 {
     InitCosTable();
     aux_           = buf;
@@ -225,8 +225,8 @@ int ReverbSc::Process(const float &in1,
 
         /* send input signal and feedback to delay line */
 
-        lp->buf[lp->write_pos] = ReverbScFormat::from_float(
-            (n & 1 ? a_in_r : a_in_l) - lp->filter_state);
+        lp->buf[lp->write_pos]
+            = (float)((n & 1 ? a_in_r : a_in_l) - lp->filter_state);
         if(++lp->write_pos >= buffer_size)
         {
             lp->write_pos -= buffer_size;
@@ -246,10 +246,10 @@ int ReverbSc::Process(const float &in1,
 
         /* read two adjacent samples and interpolate */
 
-        v0 = ReverbScFormat::to_float(lp->buf[read_pos]);
+        v0 = lp->buf[read_pos];
         if(++read_pos >= buffer_size)
             read_pos -= buffer_size;
-        v1 = ReverbScFormat::to_float(lp->buf[read_pos]);
+        v1 = lp->buf[read_pos];
         v0 = v0 + frac * (v1 - v0);
 
         /* update buffer read position */

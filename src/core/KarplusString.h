@@ -52,7 +52,8 @@ class KarplusString
 
 
   private:
-    static constexpr size_t kDelayLineSize = 8192;
+    // The lowest note (Engine::kMinPitch, 20.6 Hz) needs 2330 samples at 48kHz
+    static constexpr size_t kDelayLineSize = 4096;
 
     float ProcessInternal(const float in);
 

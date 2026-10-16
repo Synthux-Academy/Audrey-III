@@ -9,7 +9,7 @@
 #include "smooth.h"
 #include "fb.env.h"
 #include "xfade.h"
-#include "delayline16.h"
+#include "deline.h"
 
 namespace infrasonic {
 namespace FeedbackSynth {
@@ -21,15 +21,15 @@ class Engine {
         // Longest note release (fader at the top), also the cap on the low-feedback stretch
         static constexpr float kMaxDecaySec = 6.f;
 
-        // long enough for 250ms at 48kHz
-        static constexpr size_t kMaxFeedbackDelaySamp = 12000;
+        // The body knob reaches 0.1 s (set_body_norm), 4800 samples at 48kHz
+        static constexpr size_t kMaxFeedbackDelaySamp = 4864;
 
         // Delay storage the owner provides, so it can be placed in a chosen
-        // RAM region: two feedback lines of kMaxFeedbackDelaySamp samples
-        // and the reverb's synthux::kReverbScBufSamples samples
+        // RAM region: two feedback lines of kMaxFeedbackDelaySamp floats and
+        // the reverb's synthux::kReverbScBufSamples floats
         struct Buffers {
-            int16_t* feedback[2];
-            int16_t* reverb;
+            float* feedback[2];
+            float* reverb;
         };
 
         Engine() = default;
@@ -143,9 +143,7 @@ class Engine {
 
         synthux::ReverbSc verb_;
 
-        // The loop writes the overdrive's output (<= 1), through the filters
-        // and the reverb mix, times the feedback gain (up to +12 dB), so +-8
-        using FbDelayLine = DelayLine16<kMaxFeedbackDelaySamp, 8>;
+        using FbDelayLine = DeLine<float, kMaxFeedbackDelaySamp>;
         FbDelayLine fb_delayline_[2];
 };
 

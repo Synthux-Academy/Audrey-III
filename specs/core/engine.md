@@ -79,7 +79,7 @@ All `_norm` inputs are 0..1.
 | `set_pitch_key(key)` | MIDI note `pitch_`; per block `mtof(clamp(pitch + tune, 16, 72))`, both smoothed | `EaseInSmoother` in **semitones**, follows the glide time |
 | `set_tune_norm(n)` | `tune_`, ±12 semitones added to the key | `OnePoleSmoother`, 20 ms, its own path: never glides |
 | `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); also sets the input crossfade stage and stretches the decay | gain: `EaseInSmoother` (in linear gain, not dB) per block, then a 5 ms one-pole per sample together with the ducking; crossfade stage: **none** |
-| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; clamped to the 12000-sample line | `EaseInSmoother` in samples, per block |
+| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; the 4864-sample line holds all of it | `EaseInSmoother` in samples, per block |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
 | `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 | none |
@@ -160,17 +160,17 @@ rest.
 
 ## Memory
 
-The two feedback delay lines (`DelayLine16<12000, 8>`, 250 ms) and the reverb's delay storage are
-16-bit and live in buffers the owner passes to `init()` as `Engine::Buffers`: Core places them in
-internal RAM ([core.md](core.md#memory)). `init()` clears them. The `ReverbSc` object itself and the
-string's own delay line (8192 floats) are members.
+The two feedback delay lines (`DeLine<float, 4864>`) and the reverb's delay storage live in float
+buffers the owner passes to `init()` as `Engine::Buffers`: Core places them in internal RAM
+([core.md](core.md#memory)). `init()` clears them. The `ReverbSc` object itself and the string's
+own delay line are members.
 
-16-bit storage ([src/core/delayline16.h](../../src/core/delayline16.h), `S16<Range>`) saturates at
-±Range and rounds to nearest; one step is `Range / 32768`. The feedback lines use ±8 (the loop
-writes up to about ±4 at +12 dB of feedback gain), so their noise floor is about −72 dB below 1.0.
-The reverb's lines use ±8 too: with a full-scale input they peak around 4.4. Its storage is sized
-to its six lines, 20,494 samples at 48 kHz (`kReverbScBufSamples` = 20,544); `init()` stops at a
-breakpoint if they don't fit.
+Every delay is sized to what the code can reach, so the sizes can't cut a sound short:
+- Feedback lines: 4864 samples. The body knob reaches 0.1 s (4800 samples; `set_body_norm` clamps
+  through `fmap`).
+- String: 4096 samples. The lowest note, `kMinPitch` 16 (20.6 Hz), needs 2330.
+- Reverb: 20,544 floats (`kReverbScBufSamples`) for its six lines, which need 20,494 at 48 kHz.
+  `init()` stops at a breakpoint if they don't fit.
 
 ## Gotchas
 

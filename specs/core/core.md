@@ -47,7 +47,7 @@ Per sample, in `Core::process()`:
    down). Brightness is measured on the summed `post_distortion()` of the voices: a one-pole split
    at 1 kHz, `hf_env / total_env`, 0 below 0.004. See [Taps](#taps).
 5. **Echo.** Stereo `EchoDelay` (tape-style, band-passed at 800 Hz, soft-clipped in its
-   feedback), up to 1.1 s (`kMaxEchoDelaySec`), 16-bit in internal RAM. Send = `norm²`. Its output is full-wet and blended
+   feedback), up to 1 s (`kMaxEchoDelaySec`), 16-bit in internal RAM. Send = `norm²`. Its output is full-wet and blended
    `0.5 * (dry + wet)`, so the dry signal is always at half level, echo or not.
 6. **Pump** (`Duck`), multiplied in after the echo. See [Pump](#pump-and-clock).
 7. **Output.** `SoftLimit(mix) * 0.5 * output_level`, with output level = `norm²`.
@@ -135,7 +135,7 @@ fb_i  = clamp(knob + (1 - knob) * mod_i, 0, 1)    then minus the diverse-timbre 
 | `toggle_input_ducking()`, `is_input_ducking()` | input ducking of the feedback gain, all voices alike, off at start ([engine.md](engine.md#input-ducking)) |
 | `set_echo_send_norm(n)` | send `n²` |
 | `set_echo_fb_norm(n)` | echo feedback, raw (not smoothed in the echo) |
-| `set_echo_speed_norm(n)` | delay time `0.05 .. 1.1 s` over `n²`; the echo glides with a 0.5 s lag |
+| `set_echo_speed_norm(n)` | delay time `0.05 .. 1 s` over `n²`; the echo glides with a 0.5 s lag |
 | `set_input_level_norm`, `set_output_level_norm` | see the signal path |
 | `set_pump_amnt_norm`, `set_pump_duration_norm`, `toggle_auto_pump()` | see below |
 | `set_pitch_key(key)` | sets every voice's pitch directly; not used by the UI |
@@ -173,22 +173,27 @@ What the UI reads, all lock-free:
 
 ## Memory
 
-Nothing uses SDRAM. All delay storage is 16-bit, in static buffers in internal RAM, declared with
-the section macros from [src/hw/mem_sections.h](../../src/hw/mem_sections.h) at the top of
-`core.cpp`, and passed to the engines and the echo in `init()`:
+Nothing uses SDRAM. All delay storage is in static buffers in internal RAM, declared at the top of
+`core.cpp` (most with the section macros from
+[src/hw/mem_sections.h](../../src/hw/mem_sections.h)) and passed to the engines and the echo in
+`init()`. The reverbs and the voices' feedback lines are float; the echo is 16-bit.
 
 | Region | Holds | Used of available (bytes) |
 |---|---|---|
-| D2 SRAM (cached) | echo L + R (52,800 samples each), voices 1 and 2 feedback R | 259,200 of 262,144 |
-| ITCM | voice 1 reverb + feedback L | 65,088 of 65,504 |
-| D3 SRAM4 (cached) | voice 2 reverb + feedback L | 65,088 of 65,536 |
-| DTCM | voice 0 reverb + feedback L + R | 89,088; the stack gets the other ~40K |
+| D2 SRAM (cached) | echo L (48,000 samples), voices 1 and 2 reverb | 260,352 of 262,144 |
+| AXI SRAM (plain `.bss`) | echo R | 96,000; about 54K stays free for the heap |
+| DTCM | voice 0 reverb | 82,176; the stack gets the other ~47K |
+| ITCM | voice 0 feedback L + R, voice 1 feedback L | 58,368 of 65,504 |
+| D3 SRAM4 (cached) | voice 1 feedback R, voice 2 feedback L + R | 58,368 of 65,536 |
 
 The regions are close to full, so a bigger buffer fails to link. The linker script also fails if
-DTCM keeps less than 16K for the stack. The echo's lines use ±4 (`S16<4>`): they hold the input
-plus the soft-clipped output times a feedback of at most 1.
+DTCM keeps less than 16K for the stack.
 
-The echo length is what fits: 1.1 s, down from 5 s when it was in SDRAM. `kMaxEchoDelaySec` sets
+The echo's 16-bit lines ([src/core/delayline16.h](../../src/core/delayline16.h), `S16<4>`)
+saturate at ±4 and round to nearest; one step is about −78 dB below 1.0. They hold the input plus
+the soft-clipped output times a feedback of at most 1.
+
+The echo length is what fits: 1 s, down from 5 s when it was in SDRAM. `kMaxEchoDelaySec` sets
 both the buffer and the top of the speed knob.
 
 ## Gotchas
