@@ -6,6 +6,12 @@ ifeq ($(DEBUG), 1)
 C_DEFS += -DINFS_LOG=1
 endif
 
+# Background SDRAM pattern test, results in the serial log (needs DEBUG=1)
+SDRAM_TEST ?= 0
+ifeq ($(SDRAM_TEST), 1)
+C_DEFS += -DSDRAM_TEST
+endif
+
 USE_DAISYSP_LGPL = 1
 
 # Project Name

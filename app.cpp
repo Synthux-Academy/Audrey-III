@@ -18,6 +18,13 @@
 
 #endif
 
+#ifdef SDRAM_TEST
+#if !DEBUG
+#error "SDRAM_TEST reports over the serial log, build with DEBUG=1"
+#endif
+#include "hw/sdram_test.h"
+#endif
+
 using namespace daisy;
 using namespace infrasonic;
 
@@ -49,6 +56,10 @@ class AppImpl {
     void logDebugInfo();
     #endif
     bool _log_enabled;
+
+    #ifdef SDRAM_TEST
+    SdramTest   _sdram_test;
+    #endif
 
     Core        _core;
     CoreUI      _ui;
@@ -118,6 +129,10 @@ void AppImpl::init()
     #ifdef METER
     Meter::cpu().load.Init(seed.AudioSampleRate(), seed.AudioBlockSize());
     #endif
+
+    #ifdef SDRAM_TEST
+    _sdram_test.init();
+    #endif
 }
 
 void AppImpl::loop()
@@ -130,7 +145,11 @@ void AppImpl::loop()
         }
 
         _ui.process_loop_rate();
-        
+
+        #ifdef SDRAM_TEST
+        _sdram_test.step();
+        #endif
+
         #if DEBUG
         if(_log_timer.HasPassedMs(100))
         {
