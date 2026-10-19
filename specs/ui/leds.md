@@ -89,7 +89,7 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 |---|---|---|
 | Octave (index 7) | `_octave` | -2 red, -1 orange, 0 white, +1 yellow, +2 green (`kOctaveColors`) |
 | Plate 2, Tap held | drone mode | white when on, off when off (`kDroneLedColor`) |
-| Plate 5, Tap held | pad sensitivity | red low, yellow mid, green high (`kSensitivityColors`) |
+| Plate 5, Tap held | pressure depth | red low, yellow mid, green high (`kSensitivityColors`) |
 | Plate 6, Tap held | input ducking | blue off, magenta on (`kDuckingColors`) |
 
 Status LEDs use `kStatusLedBrightness` (0.5). While Tap is held, plates 2, 5 and 6 show status

@@ -85,18 +85,18 @@ the hardware also recovers from chip resets (see AUDREY-IV.md, "Touch robustness
 
 Pressure on a note plate raises the feedback of the voice playing that plate's note.
 
-1. **Hardware** (`_ScanPads`, `_PadPressure`): pressure = `((delta - start) / (full - start))^curve`,
-   clamped, smoothed by 0.4 per scan. `start`, `full`, `curve` and `hover` come from the
-   sensitivity level (below). Without hover, pressure is only read while the plate is touched and
-   drops to 0 on release; with hover it follows the delta touched or not, so it rises as the finger
-   comes down and fades as it lifts.
-2. **Read** (`_process_pads_pressure`, main loop): per note plate, `pressure * kPadPressureScale`
-   (1); 0 for a plate touched with Tap held, and, while Tap is held, for every plate not playing a
-   note (so hovering on the way to a Tap combo adds nothing).
+1. **Hardware** (`_ScanPads`, `_PadPressure`): pressure = `(delta - 8) / (130 - 8)`, clamped
+   (`kPadPressureStart`, `kPadPressureFull`), smoothed by 0.4 per scan, only while the plate is
+   touched; 0 on release. Bring-up deltas: idle 0, a whole finger 96–155, touch from 12
+   (`kPadTouchThreshold`). Velocity (`_PadStrikeVelocity`, not used by the UI yet) maps the strike
+   peak the same way.
+2. **Read** (`_process_pads_pressure`, main loop): per note plate, the press beyond a touch:
+   `max((pressure - 0.2) / 0.8, 0)`, where 0.2 (`kPadTouchPressure`) is what a touch alone reads.
+   So a touch gives 0 and a full press 1. 0 for a plate touched with Tap held.
 3. **Apply** (`_apply_pads_pressure`, audio callback), per plate:
-   - `target = pressure * depth`, with `depth = 0.3 / max(1 - knob, 0.3)`, so pressure adds at most
-     `kPressureFeedbackDepth` (0.3) to the feedback knob's value (Core takes the mod as a share of
-     the way from the knob to full).
+   - feedback = `min(knob + press * depth, 1)`, `depth` from the level (below), so it rises from
+     the knob's value with no step past the touch. Core takes the mod as a share of the way from
+     the knob to full, so the UI sends `min(press * depth / (1 - knob), 1)`.
    - **Gentle mode**, feedback knob below `kGentleFeedbackBelow` (0.17, about 9 o'clock): the value
      rises with a 1.5 s time constant (`kGentleRiseSec`) and falls over the note's release time
      (`Core::release_sec()`, at least `kGentleFallSec` 0.5 s), for a swell. Above it, it follows
@@ -104,22 +104,11 @@ Pressure on a note plate raises the feedback of the voice playing that plate's n
    - Only changes are sent, as `Core::set_note_feedback_mod_norm(_pad_notes[pad], value)`, so an
      idle plate doesn't override MIDI aftertouch.
 
-### Sensitivity
+### Pressure depth (sensitivity)
 
-`kPadSensitivity` holds one `Hardware::PadResponse { start, full, curve, hover }` per level,
-set at `init` (mid) and cycled with Tap + plate 5 via `Hardware::SetPadsResponse()`. Bring-up
-deltas for reference: idle 0, a whole finger 96–155, touch from 12 (`kPadTouchThreshold`).
-
-| Level | start | full | curve | hover | Feel |
-|---|---|---|---|---|---|
-| low | 12 | 110 | 1.5 | no | starts at the touch, needs a firm press for full |
-| mid | 8 | 80 | 1 | no | linear, full with a normal finger |
-| high | 4 | 45 | 0.6 | yes | rises with the finger still above the plate, full at a light touch |
-
-Velocity (`_PadStrikeVelocity`, not used by the UI yet) uses the same `start` and `full`.
-
-The MPR121 falling-baseline filter (NCLF 32, FDLF 8) is about 4× slower than before, so a slowly
-approaching or hovering finger isn't absorbed into the baseline before hover can use it.
+The plates' sensitivity is fixed; the level sets how much pressure moves the feedback:
+`kPressureFeedbackDepth = { 0.3, 0.6, 0.9 }` (low, mid, high), index `_pad_sensitivity`, mid at
+power-up, cycled with Tap + plate 5. A full press adds 0.3 / 0.6 / 0.9 to the knob.
 
 ## Tap button (SW2)
 
@@ -130,12 +119,12 @@ approaching or hovering finger isn't absorbed into the baseline before hover can
 |---|---|---|
 | 2 | `kTapPadDrone` (1) | drone mode on/off |
 | 4 | `kTapPadAutoPump` (3) | auto pump on/off (`Core::toggle_auto_pump`) |
-| 5 | `kTapPadSensitivity` (4) | next pad sensitivity |
+| 5 | `kTapPadSensitivity` (4) | next pressure depth (low → mid → high) |
 | 6 (lowest note) | `kTapPadDucking` (5) | input ducking on/off (`Core::toggle_input_ducking`) |
 
 A plate touched while Tap is held is marked in `_pads_tap_touch` until it's lifted: it plays no
 note and adds no pressure, even if Tap is let go first. Octave plates and other plates do nothing
-with Tap held. The LEDs show drone, sensitivity and ducking state while Tap is held ([leds.md](leds.md)).
+with Tap held. The LEDs show drone, pressure depth and ducking state while Tap is held ([leds.md](leds.md)).
 
 ## Drone mode
 

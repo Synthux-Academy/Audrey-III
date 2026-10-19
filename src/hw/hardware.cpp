@@ -309,13 +309,11 @@ bool Hardware::_SetupPads()
     ok = ok && _Mpr121Write(0x2D, 0x0E); // NCLR
     ok = ok && _Mpr121Write(0x2E, 0x00); // FDLR
 
-    // Falling baseline filter (slow adaptation prevents finger press from being absorbed).
-    // About 4x slower than NCLF 16 / FDLF 4, which ate a slowly approaching or
-    // hovering finger in a fraction of a second, before hover pressure could use it.
+    // Falling baseline filter (slow adaptation prevents finger press from being absorbed)
     ok = ok && _Mpr121Write(0x2F, 0x01); // MHDF
     ok = ok && _Mpr121Write(0x30, 0x01); // NHDF
-    ok = ok && _Mpr121Write(0x31, 0x20); // NCLF (32 consecutive samples)
-    ok = ok && _Mpr121Write(0x32, 0x08); // FDLF
+    ok = ok && _Mpr121Write(0x31, 0x10); // NCLF (16 consecutive samples)
+    ok = ok && _Mpr121Write(0x32, 0x04); // FDLF
 
     // Touched baseline filter
     ok = ok && _Mpr121Write(0x33, 0x00); // NHDT
@@ -410,16 +408,13 @@ void Hardware::ProcessPads()
 
 float Hardware::_PadPressure(int32_t delta) const
 {
-    const auto& r = _pad_response;
-    auto norm = infrasonic::unitclamp((static_cast<float>(delta) - r.start) / std::max(r.full - r.start, 1.0f));
-    return norm > 0.0f ? powf(norm, r.curve) : 0.0f;
+    constexpr auto kRange = kPadPressureFull - kPadPressureStart;
+    return infrasonic::unitclamp((static_cast<float>(delta) - kPadPressureStart) / kRange);
 }
 
 float Hardware::_PadStrikeVelocity(uint16_t pad) const
 {
-    const auto& r = _pad_response;
-    auto range = std::max(r.full - r.start, 1.0f);
-    auto norm = infrasonic::unitclamp((static_cast<float>(_pad_strike_peak_delta[pad]) - r.start) / range);
+    auto norm = _PadPressure(_pad_strike_peak_delta[pad]);
     auto vel = 0.35f * norm + 0.65f * sqrtf(norm);
     return std::clamp(vel, 0.03f, 1.0f);
 }
@@ -470,8 +465,8 @@ void Hardware::_ScanPads()
             _pad_debounce_cnt[i] = 0;
         }
 
-        const float target_p = _PadPressure(delta);
         if (_pad_state & mask) {
+            const float target_p = _PadPressure(delta);
             if (_pad_strike_window[i] > 0) {
                 // Track the strike peak for a few scans to measure velocity,
                 // touch is reported once the peak has passed or the window closes
@@ -503,13 +498,11 @@ void Hardware::_ScanPads()
                 }
             }
 
-            // Hover: pressure follows the finger above the plate, on the way in and out
-            const float hover_p = _pad_response.hover ? target_p : 0.0f;
-            _pad_pressure[i] += (hover_p - _pad_pressure[i]) * 0.40f;
+            _pad_pressure[i] += (0.0f - _pad_pressure[i]) * 0.40f;
             if (_pad_pressure[i] < 0.01f) _pad_pressure[i] = 0.0f;
 
             if (state_changed && !raw_touched) {
-                if (!_pad_response.hover) _pad_pressure[i] = 0.0f;
+                _pad_pressure[i] = 0.0f;
                 _pad_release_lockout[i] = 3;
                 release_events |= mask;
                 if (_on_pad_release) _on_pad_release(i);

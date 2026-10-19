@@ -67,7 +67,7 @@ private:
     // Tap (SW2) held + plate
     static constexpr uint16_t kTapPadDrone       = 1; // plate 2: drone mode on/off
     static constexpr uint16_t kTapPadAutoPump    = 3; // plate 4: auto pump on/off
-    static constexpr uint16_t kTapPadSensitivity = 4; // plate 5: next pad sensitivity
+    static constexpr uint16_t kTapPadSensitivity = 4; // plate 5: next pressure depth
     static constexpr uint16_t kTapPadDucking     = 5; // plate 6 (lowest note): input ducking on/off
 
     static constexpr bool kDroneAtStart = true;
@@ -78,29 +78,19 @@ private:
     static constexpr float kReverbFeedbackMax   = 0.9f;
     static constexpr float kReverbFeedbackStart = 0.87f;
 
-    // Raw plate pressure is scaled by this before use
-    static constexpr float kPadPressureScale = 1.f;
-    // Plate pressure adds at most this much to the feedback knob (share of its range),
-    // on the voice playing that plate's note only.
+    // Plate pressure raises the feedback of the voice playing that plate's note.
+    // A touch alone reads about kPadTouchPressure: up to it the voice stays at the
+    // knob. Beyond it, the press (rescaled to 0..1 from kPadTouchPressure to full)
+    // gives feedback = knob + press * depth, up to full. The depth (low, mid, high)
+    // is cycled with Tap + plate 5.
     // With the knob below about 9 o'clock it rises slowly, for a swell, and on let-go
     // falls over the note's fade time (fader), never quicker than kGentleFallSec;
     // above it, it acts at once.
-    static constexpr float kPressureFeedbackDepth = 0.7f;
+    static constexpr float kPadTouchPressure = 0.2f;
+    static constexpr std::array<float, 3> kPressureFeedbackDepth = { .3f, .75f, 1.2f };
     static constexpr float kGentleFeedbackBelow = 0.17f;
     static constexpr float kGentleRiseSec       = 1.5f;
     static constexpr float kGentleFallSec       = 0.5f;
-
-    // Pad pressure response per sensitivity level, cycled with Tap + plate 5
-    // ({ start, full, curve, hover } in plate deltas: a whole finger gives about 96-155,
-    // a touch counts from 12):
-    // low: from the touch on, a firm press for full;
-    // mid: a light touch starts it, a normal finger gives full;
-    // high: rises with the finger still above the plate, full at a light touch.
-    static constexpr std::array<Hardware::PadResponse, 3> kPadSensitivity = {{
-        { 12.f, 110.f, 1.5f, false },
-        { 8.f,  80.f,  1.f,  false },
-        { 4.f,  45.f,  .6f,  true  },
-    }};
 
     // Board LEDs: one under each note plate (plates 1-6), one between plates 7 and 8
     static constexpr std::array<uint16_t, kNumNotePads> kPadLed = { 0, 1, 3, 4, 5, 6 };
@@ -118,7 +108,7 @@ private:
     };
     // Drone on: shown under plate 2 while Tap is held (off when drone is off)
     static constexpr uint32_t kDroneLedColor = 0xffffff;
-    // Pad sensitivity low, mid, high: shown under plate 5 while Tap is held
+    // Pressure depth low, mid, high: shown under plate 5 while Tap is held
     static constexpr std::array<uint32_t, 3> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
     // Input ducking off, on: shown under plate 6 while Tap is held
     static constexpr std::array<uint32_t, 2> kDuckingColors = { 0x0000ff, 0xff00ff };
@@ -218,12 +208,12 @@ private:
     bool _is_tap_pushed;
     bool _val_init;
     std::array<float, kNumNotePads> _pads_pressure {};    // pushed to the core as each note's feedback mod
-    std::array<float, kNumNotePads> _pads_pressure_in {}; // note-plate pressure, before the gentle swell
+    std::array<float, kNumNotePads> _pads_pressure_in {}; // note-plate pressure above the touch, before the gentle swell
     float _gentle_rise_kof;
     float _audio_cb_rate;
     int8_t _octave = 0;
     float _heart_phase = 0.f; // 0..1 within the current beat
-    uint8_t _pad_sensitivity = 1; // index in kPadSensitivity, mid at power-up
+    uint8_t _pad_sensitivity = 1; // index in kPressureFeedbackDepth, mid at power-up
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released

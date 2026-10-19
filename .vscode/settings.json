@@ -110,5 +110,6 @@
     ],
     "editor.tabSize": 4,
     "cortex-debug.variableUseNaturalFormat": true,
-    "C_Cpp.default.compilerPath": "/opt/homebrew/bin/arm-none-eabi-g++"
+    "C_Cpp.default.compilerPath": "/opt/homebrew/bin/arm-none-eabi-g++",
+    "cmake.sourceDirectory": "/Users/vlly/synthux/_Audrey_/Audrey-III/lib/libDaisy/examples"
 }

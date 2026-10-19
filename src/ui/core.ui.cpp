@@ -7,12 +7,12 @@ using namespace infrasonic;
 using namespace synthux::audrey;
 
 CoreUI::CoreUI(Hardware& hw, Core& core, Settings& settings):
-_hw             { hw },
-_core           { core },
-_midi           { hw, core },
-_settings       { settings },
-_led_clusters   { },
-_leds_loaded    { false }
+_hw                 { hw },
+_core               { core },
+_midi               { hw, core },
+_settings           { settings },
+_led_clusters       { },
+_leds_loaded        { false }
 {};
 
 void CoreUI::init(const float audio_cb_rate) {
@@ -44,7 +44,6 @@ void CoreUI::init(const float audio_cb_rate) {
     _pad_notes.fill(kNoPadNote);
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
     _hw.SetOnPadRelease(std::bind(&CoreUI::_on_pad_release, this, _1));
-    _hw.SetPadsResponse(kPadSensitivity[_pad_sensitivity]);
 
     _pump_amnt.set(0.f);
     _pump_size.set(.5f);
@@ -201,8 +200,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
                 _core.toggle_auto_pump();
                 break;
             case kTapPadSensitivity:
-                _pad_sensitivity = (_pad_sensitivity + 1) % kPadSensitivity.size();
-                _hw.SetPadsResponse(kPadSensitivity[_pad_sensitivity]);
+                _pad_sensitivity = (_pad_sensitivity + 1) % kPressureFeedbackDepth.size();
                 break;
             case kTapPadDucking:
                 _core.toggle_input_ducking();
@@ -243,26 +241,27 @@ void CoreUI::_on_pad_release(const uint16_t pad)
 void CoreUI::_process_pads_pressure()
 {
     for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
-        const auto bit = 1 << pad;
-        // With Tap held only a plate already playing keeps its pressure, so a finger
-        // hovering on its way to a Tap combo adds none
-        const auto is_blocked = (_pads_tap_touch & bit) || (_is_tap_pushed && !(_pads_holding & bit));
-        _pads_pressure_in[pad] = is_blocked ? 0.f : _hw.GetPadPressure(pad) * kPadPressureScale;
+        // Only the press beyond a touch counts, rescaled to 0..1 so the feedback rises
+        // from the knob; a plate touched with Tap held adds nothing
+        const auto above_touch = (_hw.GetPadPressure(pad) - kPadTouchPressure) / (1.f - kPadTouchPressure);
+        const auto is_tap_touch = _pads_tap_touch & (1 << pad);
+        _pads_pressure_in[pad] = is_tap_touch ? 0.f : std::max(above_touch, 0.f);
     }
 }
 
-// At callback rate. Pressure adds at most kPressureFeedbackDepth to the feedback knob,
+// At callback rate. Pressure adds pressure * depth to the feedback knob, up to full,
 // slowly when the knob is low.
 void CoreUI::_apply_pads_pressure()
 {
     const auto knob = _values[Hardware::CTRL_FDBACK].value();
     const auto is_gentle = knob < kGentleFeedbackBelow;
+    const auto depth = kPressureFeedbackDepth[_pad_sensitivity];
     // The core takes the mod as a share of the way from the knob to full feedback
-    const auto depth = kPressureFeedbackDepth / std::max(1.f - knob, kPressureFeedbackDepth);
+    const auto headroom = 1.f - knob;
     // Let go: fade like the note does, as if the knob were turned down slowly
     const auto fall_kof = 1.f / (std::max(_core.release_sec(), kGentleFallSec) * _audio_cb_rate);
     for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
-        const auto target = _pads_pressure_in[pad] * depth;
+        const auto target = headroom > 0.f ? std::min(_pads_pressure_in[pad] * depth / headroom, 1.f) : 0.f;
         auto& current = _pads_pressure[pad];
         auto pressure = target;
         if (is_gentle) {
@@ -274,7 +273,6 @@ void CoreUI::_apply_pads_pressure()
         if (pressure == current) continue;
         current = pressure;
         if (_pad_notes[pad] != kNoPadNote) {
-            FP3(pressure)
             _core.set_note_feedback_mod_norm(_pad_notes[pad], pressure);
         }
     }

@@ -98,8 +98,9 @@ through J4.
 **Plates.**
 - **Plates 6 → 1 (left to right)** play the scale low to high: MIDI 24, 37, 46, 54, 63, 70. The
   6th note, 46 (A#), was added in the scale's widest gap.
-- **Pressure** on a note plate adds up to 0.3 to the feedback knob's value (`dev` pushed it all the
-  way to full). With the knob below about 9 o'clock it rises over about 1.5 s and, on let-go, falls
+- **Pressure** on a note plate raises the feedback of that plate's voice. A touch alone reads
+  about 0.2 and leaves the knob's value; pressing beyond that raises it smoothly from the knob,
+  by up to the depth at a full press (capped at full feedback). The depth is 0.3, 0.6 or 0.9 (Tap + plate 5). With the knob below about 9 o'clock it rises over about 1.5 s and, on let-go, falls
   over the note's fade time (fader up: about 6 s; never under 0.5 s), for a swell; above, it follows the pressure at once. MIDI aftertouch still goes up to full.
 - **The fader** sets how long a note takes to die out after its plate is let go: 0.01–6 s,
   linear. Below 0.25 feedback the time is stretched, up to 4× at zero, but never past 6 s. The
@@ -116,12 +117,12 @@ through J4.
 |---|---|
 | 2 (ELE1) | drone mode on/off |
 | 4 (ELE3) | auto pump on/off |
-| 5 (ELE4) | next pad sensitivity: low (firm press) → mid → high (senses the finger above the plate); mid at power-up |
+| 5 (ELE4) | next pressure depth: low 0.3 → mid 0.6 → high 0.9; mid at power-up |
 
 - A plate touched while Tap is held plays no note and adds no pressure until the finger lifts,
   even if Tap is let go first. The octave plates do nothing while Tap is held.
 - While Tap is held, plate 2's LED is white when drone is on and off when it's off, and plate 5's
-  LED shows the sensitivity: red low, yellow mid, green high.
+  LED shows the pressure depth: red low, yellow mid, green high.
 - Swap pump has no combo for now (`Core::swap_pump()` is still there).
 
 **Drone** is on at power-up and starts on the lowest note. In drone mode the last released note
@@ -227,8 +228,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | What | Where | Value |
 |---|---|---|
 | Touch / release thresholds | `src/hw/hardware.h` `kPadTouchThreshold`, `kPadReleaseThreshold` | 12 / 6 (`dev` had 6 / 3) |
-| Pressure response (start / full delta, curve, hover) | levels in `src/ui/core.ui.h` `kPadSensitivity`; `src/hw/hardware.h` `PadResponse` | low 12 / 110, 1.5; mid 8 / 80, 1; high 4 / 45, 0.6, hover |
-| Falling baseline filter | `src/hw/hardware.cpp` `_SetupPads` (NCLF, FDLF) | 32 / 8 (was 16 / 4) |
+| Pressure scale (plate delta for 0 and full) | `src/hw/hardware.h` `kPadPressureStart`, `kPadPressureFull` | 8 / 130, linear |
 | Pad settle, check interval | `src/hw/hardware.h` `kPadSettleMs`, `kPadCheckIntervalMs` | 200 ms, 1000 ms |
 | Brightness caps | `src/hw/hardware.cpp` `kLedLimitUsbPort`, `kLedLimitCharger` | 0.2, 0.8 |
 | Scale | `src/ui/core.ui.h` `kScale` | 24, 37, 46, 54, 63, 70 |
@@ -236,7 +236,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | Drone at power-up | `src/ui/core.ui.h` `kDroneAtStart` | true |
 | Reverb decay (feedback) | `src/ui/core.ui.h` `kReverbFeedbackMin`, `kReverbFeedbackMax`, `kReverbFeedbackStart` | 0.5–0.9, 0.87 at power-up |
 | Fader decay | `src/core/engine.h` `kMaxDecaySec`; stretch in `Engine::_apply_decay` | 0.01–6 s, linear; up to 4× below 0.25 feedback, capped at 6 s |
-| Pressure → feedback | `src/ui/core.ui.h` `kPressureFeedbackDepth`, `kGentleFeedbackBelow`, `kGentleRiseSec`, `kGentleFallSec` | +0.3 at most; slow below 0.17 (about 9 o'clock): 1.5 s rise, fall = note fade time (min 0.5 s) |
+| Pressure → feedback | `src/ui/core.ui.h` `kPadTouchPressure`, `kPressureFeedbackDepth`, `kGentleFeedbackBelow`, `kGentleRiseSec`, `kGentleFallSec` | nothing up to 0.2, then + (pressure − 0.2) / 0.8 × 0.3 / 0.6 / 0.9; slow below 0.17 (about 9 o'clock): 1.5 s rise, fall = note fade time (min 0.5 s) |
 | Plate LED glow, note dark level | `src/ui/core.ui.h` `kPadGlowMin`, `kPadGlowMax`, `kPadLedFloorDb` | 0.15 → 0.6 with feedback, −40 dB |
 | Level mapping (ring and plates) | `src/ui/core.ui.leds.cpp` `kLevelFloorDb`, `kLevelTopDb` | −48 / −3 dB |
 | Octave / sensitivity colours | `src/ui/core.ui.h` `kOctaveColors`, `kSensitivityColors`, `kStatusLedBrightness` | see file; 0.5 |

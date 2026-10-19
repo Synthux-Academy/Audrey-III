@@ -58,19 +58,12 @@ class Hardware {
 
     // Audrey IV faceplate: plate N = electrode ELE(N-1); ELE8-11 aren't connected
     static constexpr uint16_t kNumPads = 8;
-    // How a plate's delta (baseline - filtered) turns into pressure 0..1:
-    // ((delta - start) / (full - start)) ^ curve, clamped. Bring-up deltas:
-    // idle 0, a whole finger pressed down 96-155; a touch counts from
-    // kPadTouchThreshold. With hover, pressure also follows a finger that
-    // isn't touching yet, so a start below the touch threshold senses it
-    // above the plate.
-    struct PadResponse {
-        float start; // delta where pressure leaves 0
-        float full;  // delta that maps to full pressure (and velocity)
-        float curve; // above 1 needs a firmer press, below 1 rises early
-        bool hover;  // pressure without a touch too
-    };
-    static constexpr PadResponse kDefaultPadResponse = { 8.0f, 80.0f, 1.0f, false };
+    // A plate's delta (baseline - filtered) maps linearly to pressure 0..1 from
+    // kPadPressureStart to kPadPressureFull (also full velocity), clamped.
+    // Bring-up deltas: idle 0, a whole finger pressed down 96-155; a touch
+    // counts from kPadTouchThreshold.
+    static constexpr float kPadPressureStart = 50.0f;
+    static constexpr float kPadPressureFull  = 600.0f;
 
     uint8_t mpr_res = 0;
 
@@ -109,9 +102,6 @@ class Hardware {
     void RecalibratePads();
     void SetOnPadTouch(std::function<void(uint16_t)> on_touch) { _on_pad_touch = on_touch; };
     void SetOnPadRelease(std::function<void(uint16_t)> on_release) { _on_pad_release = on_release; };
-
-    // Pad sensitivity, all plates
-    void SetPadsResponse(const PadResponse& response) { _pad_response = response; }
 
     // 0.0 .. 1.0
     bool IsPadTouched(uint16_t pad) const { return (_pad_state & (1 << pad)) != 0; }
@@ -182,7 +172,6 @@ class Hardware {
     uint32_t _pads_resets = 0;
     uint32_t _pads_last_scan = 0;
     uint16_t _pad_state = 0;
-    PadResponse _pad_response = kDefaultPadResponse;
     std::array<float, kNumPads> _pad_pressure {};
     std::array<float, kNumPads> _pad_velocity {};
     std::array<uint8_t, kNumPads> _pad_debounce_cnt {};
