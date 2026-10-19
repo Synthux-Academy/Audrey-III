@@ -96,11 +96,12 @@ through J4.
 ## How the instrument behaves
 
 **Plates.**
-- **Plates 6 → 1 (left to right)** play the scale low to high: MIDI 24, 37, 46, 54, 63, 70. The
-  6th note, 46 (A#), was added in the scale's widest gap.
+- **Plates 6 → 1 (left to right)** play the scale low to high, degrees 1-3-5-7-9-11 from C1:
+  C major (24, 28, 31, 35, 38, 41), C dorian (24, 27, 31, 34, 38, 41, the power-up scale) or
+  C mixolydian (24, 28, 31, 34, 38, 41). Tap + plate 3 picks the next scale.
 - **Pressure** on a note plate raises the feedback of that plate's voice. A touch alone reads
   about 0.2 and leaves the knob's value; pressing beyond that raises it smoothly from the knob,
-  by up to the depth at a full press (capped at full feedback). The depth is 0.3, 0.6 or 0.9 (Tap + plate 5). With the knob below about 9 o'clock it rises over about 1.5 s and, on let-go, falls
+  by up to the depth at a full press (capped at full feedback). The depth is 0.3, 0.75 or 1.2 (Tap + plate 5). With the knob below about 9 o'clock it rises over about 1.5 s and, on let-go, falls
   over the note's fade time (fader up: about 6 s; never under 0.5 s), for a swell; above, it follows the pressure at once. MIDI aftertouch still goes up to full.
 - **The fader** sets how long a note takes to die out after its plate is let go: 0.01–6 s,
   linear. Below 0.25 feedback the time is stretched, up to 4× at zero, but never past 6 s. The
@@ -231,15 +232,15 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | Pressure scale (plate delta for 0 and full) | `src/hw/hardware.h` `kPadPressureStart`, `kPadPressureFull` | 8 / 130, linear |
 | Pad settle, check interval | `src/hw/hardware.h` `kPadSettleMs`, `kPadCheckIntervalMs` | 200 ms, 1000 ms |
 | Brightness caps | `src/hw/hardware.cpp` `kLedLimitUsbPort`, `kLedLimitCharger` | 0.2, 0.8 |
-| Scale | `src/ui/core.ui.h` `kScale` | 24, 37, 46, 54, 63, 70 |
+| Scales | `src/ui/core.ui.h` `kScales`, `_scale` | C major / dorian / mixolydian, degrees 1-3-5-7-9-11 from 24; dorian at power-up |
 | Octave range | `src/ui/core.ui.h` `kMaxOctaveShift` | 2 |
 | Drone at power-up | `src/ui/core.ui.h` `kDroneAtStart` | true |
 | Reverb decay (feedback) | `src/ui/core.ui.h` `kReverbFeedbackMin`, `kReverbFeedbackMax`, `kReverbFeedbackStart` | 0.5–0.9, 0.87 at power-up |
 | Fader decay | `src/core/engine.h` `kMaxDecaySec`; stretch in `Engine::_apply_decay` | 0.01–6 s, linear; up to 4× below 0.25 feedback, capped at 6 s |
-| Pressure → feedback | `src/ui/core.ui.h` `kPadTouchPressure`, `kPressureFeedbackDepth`, `kGentleFeedbackBelow`, `kGentleRiseSec`, `kGentleFallSec` | nothing up to 0.2, then + (pressure − 0.2) / 0.8 × 0.3 / 0.6 / 0.9; slow below 0.17 (about 9 o'clock): 1.5 s rise, fall = note fade time (min 0.5 s) |
+| Pressure → feedback | `src/ui/core.ui.h` `kPadTouchPressure`, `kPressureFeedbackDepth`, `kGentleFeedbackBelow`, `kGentleRiseSec`, `kGentleFallSec` | nothing up to 0.2, then + (pressure − 0.2) / 0.8 × 0.3 / 0.75 / 1.2; slow below 0.17 (about 9 o'clock): 1.5 s rise, fall = note fade time (min 0.5 s) |
 | Plate LED glow, note dark level | `src/ui/core.ui.h` `kPadGlowMin`, `kPadGlowMax`, `kPadLedFloorDb` | 0.15 → 0.6 with feedback, −40 dB |
 | Level mapping (ring and plates) | `src/ui/core.ui.leds.cpp` `kLevelFloorDb`, `kLevelTopDb` | −48 / −3 dB |
-| Octave / sensitivity colours | `src/ui/core.ui.h` `kOctaveColors`, `kSensitivityColors`, `kStatusLedBrightness` | see file; 0.5 |
+| Octave / scale / sensitivity colours | `src/ui/core.ui.h` `kOctaveColors`, `kScaleColors`, `kSensitivityColors`, `kStatusLedBrightness` | see file; 0.5 |
 | Heartbeat | `src/ui/core.ui.h` `kHeart*`, `kStartup*` | red, 50–160 BPM, glow 0.3, peak 0.6, idle depth 0.15; startup 2 beats at 60 BPM |
 | Per-voice level follower | `src/core/core.h` `kVoiceLevelAttackTime`, `kVoiceLevelDecayTime` | 10 ms / 150 ms |
 | Input gate | `src/core/core.h` `kGate*` | open −54 dBFS, close −60 dBFS, hold 100 ms, fades 2 / 80 ms |

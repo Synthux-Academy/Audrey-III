@@ -161,7 +161,7 @@ void CoreUI::_set_drone_mode(const bool on)
 {
     _core.set_droning(on);
     if (on) {
-        auto note = _octave_note(kScale[0]);
+        auto note = _octave_note(kScales[_scale][0]);
         _core.note_on(note);
         _core.note_off(note);
         _pad_notes[5] = note;
@@ -196,6 +196,9 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
             case kTapPadDrone:
                 _set_drone_mode(!_core.is_droning());
                 break;
+            case kTapPadScale:
+                _scale = (_scale + 1) % kScales.size();
+                break;
             case kTapPadAutoPump:
                 _core.toggle_auto_pump();
                 break;
@@ -219,7 +222,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
     auto index = _pad_note_index(pad);
     if (index == kNoNote) return;
     // Remember the note: the release must match it even if the octave changed meanwhile
-    auto note = _octave_note(kScale[index]);
+    auto note = _octave_note(kScales[_scale][index]);
     // Pressure now goes to the new note: don't leave the old one's voice stuck mid-fade
     if (_pad_notes[pad] != kNoPadNote && _pad_notes[pad] != note) {
         _core.set_note_feedback_mod_norm(_pad_notes[pad], 0.f);

@@ -66,8 +66,18 @@ the hardware also recovers from chip resets (see AUDREY-IV.md, "Touch robustness
 
 ### Notes
 
-- **Scale** `kScale = { 24, 37, 46, 54, 63, 70 }`, low to high from plate 6 to plate 1 (left to
-  right). `_pad_note_index(pad) = 5 - pad`.
+- **Scale** `kScales[_scale]`, low to high from plate 6 to plate 1 (left to right).
+  `_pad_note_index(pad) = 5 - pad`. Each scale is its mode's degrees 1-3-5-7-9-11 from C1 (MIDI
+  24), so the 3rd and 7th tell the modes apart:
+
+  | Index | Scale | Notes |
+  |---|---|---|
+  | 0 | C major | 24, 28, 31, 35, 38, 41 |
+  | 1 | C dorian (power-up) | 24, 27, 31, 34, 38, 41 |
+  | 2 | C mixolydian | 24, 28, 31, 34, 38, 41 |
+
+  Tap + plate 3 picks the next one. Notes already sounding aren't changed; a plate's release
+  still ends the note it started.
 - **Octave** `_octave` is -2..+2, ±12 semitones each. `_octave_note()` folds a note outside the
   engine's range (16..72) back an octave at a time, so every plate sounds; at the extremes two
   plates can land on the same pitch.
@@ -107,8 +117,9 @@ Pressure on a note plate raises the feedback of the voice playing that plate's n
 ### Pressure depth (sensitivity)
 
 The plates' sensitivity is fixed; the level sets how much pressure moves the feedback:
-`kPressureFeedbackDepth = { 0.3, 0.6, 0.9 }` (low, mid, high), index `_pad_sensitivity`, mid at
-power-up, cycled with Tap + plate 5. A full press adds 0.3 / 0.6 / 0.9 to the knob.
+`kPressureFeedbackDepth = { 0.3, 0.75, 1.2 }` (low, mid, high), index `_pad_sensitivity`, mid at
+power-up, cycled with Tap + plate 5. A full press adds 0.3 / 0.75 / 1.2 to the knob,
+capped at full feedback, so on high full feedback comes before a full press.
 
 ## Tap button (SW2)
 
@@ -118,18 +129,19 @@ power-up, cycled with Tap + plate 5. A full press adds 0.3 / 0.6 / 0.9 to the kn
 | Tap + plate | Pad | Action |
 |---|---|---|
 | 2 | `kTapPadDrone` (1) | drone mode on/off |
+| 3 | `kTapPadScale` (2) | next scale (major → dorian → mixolydian) |
 | 4 | `kTapPadAutoPump` (3) | auto pump on/off (`Core::toggle_auto_pump`) |
 | 5 | `kTapPadSensitivity` (4) | next pressure depth (low → mid → high) |
 | 6 (lowest note) | `kTapPadDucking` (5) | input ducking on/off (`Core::toggle_input_ducking`) |
 
 A plate touched while Tap is held is marked in `_pads_tap_touch` until it's lifted: it plays no
 note and adds no pressure, even if Tap is let go first. Octave plates and other plates do nothing
-with Tap held. The LEDs show drone, pressure depth and ducking state while Tap is held ([leds.md](leds.md)).
+with Tap held. The LEDs show drone, scale, pressure depth and ducking state while Tap is held ([leds.md](leds.md)).
 
 ## Drone mode
 
 `_set_drone_mode(on)` calls `Core::set_droning(on)`; for "on" it then calls `Core::note_on()` and
-`Core::note_off()` directly with the lowest note at the current octave (`_octave_note(kScale[0])`),
+`Core::note_off()` directly with the lowest note at the current octave (`_octave_note(kScales[_scale][0])`),
 and stores it in `_pad_notes[5]`, so plate 6's LED and pressure fade follow the drone. The release
 stashes the voice, so the drone sounds, both at power-up (`kDroneAtStart`, 100 ms after `init`) and
 on Tap + plate 2.

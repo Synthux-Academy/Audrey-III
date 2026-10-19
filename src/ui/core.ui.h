@@ -51,9 +51,6 @@ public:
 private:
     NOCOPY(CoreUI)
 
-    // Low to high, played left to right on the window plates. 46 fills the
-    // widest gap (37 → 54) with a pitch class already in the scale (A#).
-    static constexpr uint8_t kScale[] = { 24, 37, 46, 54, 63, 70 };
     static constexpr int8_t kNoNote = -1;
     static constexpr uint8_t kNoPadNote = 0xFF;
 
@@ -66,11 +63,21 @@ private:
 
     // Tap (SW2) held + plate
     static constexpr uint16_t kTapPadDrone       = 1; // plate 2: drone mode on/off
+    static constexpr uint16_t kTapPadScale       = 2; // plate 3: next scale
     static constexpr uint16_t kTapPadAutoPump    = 3; // plate 4: auto pump on/off
     static constexpr uint16_t kTapPadSensitivity = 4; // plate 5: next pressure depth
     static constexpr uint16_t kTapPadDucking     = 5; // plate 6 (lowest note): input ducking on/off
 
     static constexpr bool kDroneAtStart = true;
+
+    // Scales, low to high, played left to right on the window plates: the mode's
+    // degrees 1-3-5-7-9-11 from C1, so the 3rd and 7th tell the modes apart.
+    // Cycled with Tap + plate 3.
+    static constexpr std::array<std::array<uint8_t, kNumNotePads>, 3> kScales = {{
+        { 24, 28, 31, 35, 38, 41 }, // C major
+        { 24, 27, 31, 34, 38, 41 }, // C dorian
+        { 24, 28, 31, 34, 38, 41 }, // C mixolydian
+    }};
 
     // Audrey IV has no reverb decay knob: Tap + reverb knob sets the reverb feedback
     // over this range. Power-up value is the old decay knob's maximum.
@@ -108,6 +115,8 @@ private:
     };
     // Drone on: shown under plate 2 while Tap is held (off when drone is off)
     static constexpr uint32_t kDroneLedColor = 0xffffff;
+    // Scale major, dorian, mixolydian: shown under plate 3 while Tap is held
+    static constexpr std::array<uint32_t, kScales.size()> kScaleColors = { 0xffc000, 0x00ffff, 0xff5000 };
     // Pressure depth low, mid, high: shown under plate 5 while Tap is held
     static constexpr std::array<uint32_t, 3> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
     // Input ducking off, on: shown under plate 6 while Tap is held
@@ -214,6 +223,7 @@ private:
     int8_t _octave = 0;
     float _heart_phase = 0.f; // 0..1 within the current beat
     uint8_t _pad_sensitivity = 1; // index in kPressureFeedbackDepth, mid at power-up
+    uint8_t _scale = 1; // index in kScales, dorian at power-up
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released
