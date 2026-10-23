@@ -24,6 +24,11 @@ port, 80% on a 1.5 A source, read once at boot). Under the cap, the 8-bit gamma 
 levels off; `Hardware::GetLedVisibleFloor()` returns the lowest brightness that still shows, and
 the always-on glows are kept above it.
 
+**Transfers.** `Show()` starts a new frame only once the previous DMA transfer has completed, and
+skips the frame otherwise. If no completion arrives within 20 ms (`kTransferTimeoutMs`, a DMA error
+ends a transfer without one), it aborts that transfer and starts the frame anyway, so the LEDs
+can't stay stuck on the last frame.
+
 ## Frame loop
 
 `process_loop_rate()` redraws every 2 ms (`_led_timer`): `leds.Clear()`, `_draw_leds()`,
@@ -54,7 +59,9 @@ Driven by what's heard, not by knob angles:
 - Parameters scale with level (max clusters 3..7, width, baseline 0.16..0.34) and violence (peak
   heat, life, drift, jitter). Spawn interval = life / max clusters, so the fire always turns over.
 - Heat per LED = the **max** of the clusters' gaussians (not the sum, so density alone can't
-  reach white) plus a slowly waving, jittered baseline.
+  reach white) plus a slowly waving, jittered baseline. The wave's clock (`_t_seconds`) wraps at
+  its period (`kBaselineWavePeriod`, about 10.5 s): a float clock left to grow stopped taking the
+  2 ms step after about 18 hours, and the wave stood still.
 
 **`render(ring, hpf, lpf)`:** each LED's heat, times the LPF heat scale, goes through a
 10-stop palette (dark red → orange → white). The HPF tint is luma-matched to the LED, so it changes

@@ -52,6 +52,12 @@ namespace {
     // over - fire is never frozen. This trims it slightly so the count
     // breathes just under saturation instead of pinning there.
     constexpr float kSpawnHeadroom = 1.15f;
+
+    // The baseline's slow wave, in radians per second. The clock wraps at its
+    // period: a float that keeps growing stops taking the 2 ms frame step after
+    // about 18 hours and the wave would stand still.
+    constexpr float kBaselineWaveRate  = 0.6f;
+    constexpr float kBaselineWavePeriod = TWOPI_F / kBaselineWaveRate;
 }
 
 FireRingSim::FireRingSim():
@@ -141,6 +147,7 @@ void FireRingSim::update(float dt_s, float level, float harshness)
 
     const auto dt = dt_s;
     _t_seconds += dt;
+    if (_t_seconds >= kBaselineWavePeriod) _t_seconds -= kBaselineWavePeriod;
 
     uint8_t active_count = 0;
     for (auto& c : _clusters) if (c.active) active_count++;
@@ -182,7 +189,7 @@ void FireRingSim::update(float dt_s, float level, float harshness)
     }
 
     for (uint8_t i = 0; i < kNumLeds; i++) {
-        auto base = p.baseline + p.baseline_amp * std::sin(_t_seconds * 0.6f + i * 0.9f);
+        auto base = p.baseline + p.baseline_amp * std::sin(_t_seconds * kBaselineWaveRate + i * 0.9f);
         base += rand_range(-0.5f, 0.5f) * p.jitter;
         _heat[i] = std::max(0.f, _heat[i] + base);
     }

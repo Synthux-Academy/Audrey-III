@@ -613,15 +613,23 @@ void Hardware::_ScanPads()
 // released, and every electrode's delta (baseline - filtered) at that moment
 void Hardware::_LogPadEvents(uint16_t touched, uint16_t released) const
 {
-    char line[120];
-    int len = snprintf(line, sizeof(line), "Pads:");
+    // Fits all 8 plates with 4-digit deltas (158 chars); a longer line is cut
+    // off, never written past the buffer
+    char line[160];
+    size_t len = 0;
+    auto append = [&](const char* fmt, auto... args) {
+        if (len >= sizeof(line) - 1) return;
+        const int n = snprintf(line + len, sizeof(line) - len, fmt, args...);
+        if (n > 0) len = std::min(len + static_cast<size_t>(n), sizeof(line) - 1);
+    };
+    append("Pads:");
     for (uint16_t i = 0; i < kNumPads; i++) {
-        if (touched & (1 << i)) len += snprintf(line + len, sizeof(line) - len, " touch ELE%u", i);
-        if (released & (1 << i)) len += snprintf(line + len, sizeof(line) - len, " release ELE%u", i);
+        if (touched & (1 << i)) append(" touch ELE%u", i);
+        if (released & (1 << i)) append(" release ELE%u", i);
     }
-    len += snprintf(line + len, sizeof(line) - len, " | deltas");
+    append(" | deltas");
     for (uint16_t i = 0; i < kNumPads; i++) {
-        len += snprintf(line + len, sizeof(line) - len, " %ld", static_cast<long>(_pad_delta[i]));
+        append(" %ld", static_cast<long>(_pad_delta[i]));
     }
     infrasonic::Log::PrintLine("%s", line);
 }

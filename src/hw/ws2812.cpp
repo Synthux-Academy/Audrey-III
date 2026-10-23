@@ -39,6 +39,11 @@ static constexpr size_t kPwmOutBufSize = Ws2812::kMaxNumLEDs * 3 * 8 + 16;
 static uint16_t DMA_BUFFER_MEM_SECTION pwm_out_buf[kPwmOutBufSize];
 
 static constexpr uint8_t kDitherBits = 2;
+
+// A frame of 128 LEDs takes under 4 ms. With no transfer-complete by then (a
+// DMA error ends the transfer without one), Show() aborts it and starts a new
+// one, so the LEDs can't stay stuck on the last frame.
+static constexpr uint32_t kTransferTimeoutMs = 20;
 static_assert(kDitherBits <= 4);
 
 uint32_t get_dma_req(Ws2812::Config::TimerPeripheral periph,
@@ -132,7 +137,8 @@ class Ws2812::Impl
     uint8_t led_data_[Ws2812::kMaxNumLEDs][3]; /**< RGB data */
     uint8_t brightness_[Ws2812::kMaxNumLEDs];
 
-    bool dma_ready_;
+    volatile bool dma_ready_; // set by the transfer-complete interrupt
+    uint32_t      transfer_start_ms_;
 
     uint8_t gammaCorrectionLUT_8Bit_[256];
     int16_t dither_;
@@ -343,7 +349,8 @@ void Ws2812::Impl::Init(const Ws2812::Config& config)
     // Start DMA request ONCE using this HAL method -
     // from here on just generate the request directly
     // using HAL_DMA_Start_IT
-    dma_ready_ = false;
+    dma_ready_         = false;
+    transfer_start_ms_ = System::GetNow();
     HAL_TIM_PWM_Start_DMA(
         timer.GetHALHandle(), timch_, (uint32_t*)dma_buffer_, dma_buffer_size_);
 }
@@ -351,13 +358,20 @@ void Ws2812::Impl::Init(const Ws2812::Config& config)
 void Ws2812::Impl::Show()
 {
     if(!isDMAReady())
-        return;
-    dma_ready_ = false;
+    {
+        if(System::GetNow() - transfer_start_ms_ < kTransferTimeoutMs)
+            return;
+        // Lost transfer: stop whatever is left of it (no-op if the stream is idle)
+        HAL_DMA_Abort(&timhdma);
+    }
+    dma_ready_         = false;
+    transfer_start_ms_ = System::GetNow();
     fillDMABuffer();
 
     // Just start the new DMA request - don't use
     // HAL_TIM_PWM_Start_DMA, it's overzealous and leads
-    // to occasional LED blips due to repeated CCR enable
+    // to occasional LED blips due to repeated CCR enable.
+    // If it doesn't start, the timeout above retries.
     HAL_DMA_Start_IT(&timhdma,
                      (uint32_t)dma_buffer_,
                      (uint32_t) & (*timccr_),
