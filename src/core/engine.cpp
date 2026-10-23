@@ -16,6 +16,9 @@ void Engine::init(const float sample_rate, const float callback_rate, const Buff
   smooth_fb_gain_.init(callback_rate, kFeedbackSmoothSec);
   smooth_body_.init(callback_rate, kBodySmoothSec);
   smooth_body_.reset(fb_delay_samp_);
+  smooth_body_periods_.init(callback_rate, kBodySmoothSec);
+  smooth_body_periods_.reset(kBodyPeriods[body_periods_index_]);
+  smooth_body_tracking_.init(callback_rate, kBodySmoothSec);
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
   in_follower_.init(sample_rate, kInFollowAttackSec, kInFollowDecaySec);
@@ -86,6 +89,7 @@ void Engine::set_glide_sec(const float sec)
   smooth_note_.set_time(sec > 0.f ? sec : kPitchSmoothSec);
   smooth_fb_gain_.set_time(sec > 0.f ? sec : kFeedbackSmoothSec);
   smooth_body_.set_time(sec > 0.f ? sec : kBodySmoothSec);
+  smooth_body_periods_.set_time(sec > 0.f ? sec : kBodySmoothSec);
 }
 void Engine::set_pitch_key(const float key)
 {
@@ -112,6 +116,13 @@ void Engine::set_body_norm(const float norm)
   fb_delay_samp_target_ =
       DSY_CLAMP(delay_s * sample_rate_, 1.0f,
                 static_cast<float>(kMaxFeedbackDelaySamp - 1));
+
+  // The tracked body's ratio: the knob's zone, kept until the knob is clearly past its edge
+  const auto zones = static_cast<float>(kBodyPeriods.size());
+  if (norm < body_periods_index_ / zones - kBodyPeriodsHysteresis ||
+      norm > (body_periods_index_ + 1) / zones + kBodyPeriodsHysteresis) {
+    body_periods_index_ = std::min(kBodyPeriods.size() - 1, static_cast<size_t>(std::max(norm, 0.f) * zones));
+  }
 }
 void Engine::set_lpf_norm(const float norm)
 {
@@ -143,13 +154,21 @@ void Engine::set_reverb_feedback(const float feedback)
 }
 void Engine::apply_params()
 {
-  fb_delay_samp_ = smooth_body_.process(fb_delay_samp_target_);
-
   // The note glides (ease-in, glide time); the tune knob follows quickly on its own path
   auto note = smooth_note_.process(pitch_) + smooth_tune_.process(tune_);
   auto freq = mtof(std::clamp(note, static_cast<float>(kMinPitch), static_cast<float>(kMaxPitch)));
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);
+
+  // Free body: the knob's time. Tracked body: a share of the string's period, from
+  // the gliding pitch so it stays locked through note glides; the ratio glides like
+  // the free body does. Switching between them glides from one to the other.
+  const auto free_samp = smooth_body_.process(fb_delay_samp_target_);
+  const auto tracked_samp = smooth_body_periods_.process(kBodyPeriods[body_periods_index_]) * sample_rate_ / freq
+                            - kBodyLoopLatencySamp;
+  const auto tracking = smooth_body_tracking_.process(body_tracking_ ? 1.f : 0.f);
+  fb_delay_samp_ = std::clamp(free_samp + (tracked_samp - free_samp) * tracking,
+                              1.f, static_cast<float>(kMaxFeedbackDelaySamp - 1));
 
   fb_gain_ = smooth_fb_gain_.process(fb_gain_tg_);
   // The input / resonator crossfade (resonator in fully from 0.25 feedback up)

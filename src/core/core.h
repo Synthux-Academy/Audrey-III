@@ -54,6 +54,9 @@ public:
   // The input level ducks each voice's feedback gain
   void toggle_input_ducking();
   bool is_input_ducking() const { return _engines[0].is_input_ducking(); }
+  // Each voice's body follows its note's period, so the scale stays audible at short body
+  void toggle_body_tracking();
+  bool is_body_tracking() const { return _engines[0].is_body_tracking(); }
   
   void set_hpf_norm(const float);
   void set_lpf_norm(const float);

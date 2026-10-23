@@ -128,6 +128,7 @@ capped at full feedback, so on high full feedback comes before a full press.
 
 | Tap + plate | Pad | Action |
 |---|---|---|
+| 1 ("mode") | `kTapPadBodyTrack` (0) | body tracking on/off (`Core::toggle_body_tracking`) |
 | 2 | `kTapPadDrone` (1) | drone mode on/off |
 | 3 | `kTapPadScale` (2) | next scale (major → dorian → mixolydian) |
 | 4 | `kTapPadAutoPump` (3) | auto pump on/off (`Core::toggle_auto_pump`) |
@@ -136,7 +137,7 @@ capped at full feedback, so on high full feedback comes before a full press.
 
 A plate touched while Tap is held is marked in `_pads_tap_touch` until it's lifted: it plays no
 note and adds no pressure, even if Tap is let go first. Octave plates and other plates do nothing
-with Tap held. The LEDs show drone, scale, pressure depth and ducking state while Tap is held ([leds.md](leds.md)).
+with Tap held. The LEDs show body tracking, drone, scale, pressure depth and ducking state while Tap is held ([leds.md](leds.md)).
 
 ## Drone mode
 

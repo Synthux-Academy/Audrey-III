@@ -82,7 +82,7 @@ All `_norm` inputs are 0..1.
 | `set_pitch_key(key)` | MIDI note `pitch_`; per block `mtof(clamp(pitch + tune, 16, 72))`, both smoothed | `EaseInSmoother` in **semitones**, follows the glide time |
 | `set_tune_norm(n)` | `tune_`, ±12 semitones added to the key | `OnePoleSmoother`, 20 ms, its own path: never glides |
 | `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); stretches the decay; the input crossfade stage follows the gain in use | gain: `EaseInSmoother` (in linear gain, not dB) per block, then a 5 ms one-pole per sample together with the ducking; crossfade stage: from the smoothed gain, then a 5 ms one-pole per sample |
-| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; the 4864-sample line holds all of it | `EaseInSmoother` in samples, per block |
+| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; the 4864-sample line holds all of it. With body tracking on, the knob's zone picks a share of the note's period instead (see [Body tracking](#body-tracking)) | `EaseInSmoother` in samples, per block |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
 | `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 | none |
@@ -90,6 +90,7 @@ All `_norm` inputs are 0..1.
 | `set_decay_sec(s)` | release time, see [Envelope](#envelope) | `OnePoleSmoother`, 20 ms |
 | `set_stereo_bias(b)` | which channel reads the shorter tap | — |
 | `set_input_ducking(b)` | input ducking on/off (off at start) | the loop gain's 5 ms one-pole |
+| `set_body_tracking(b)` | body tracking on/off (off at start), see [Body tracking](#body-tracking) | 0.92 s one-pole between free and tracked delay |
 | `set_gate_open(b)` | note on/off | envelope |
 | `release_quickly()` | gate off with a fixed 0.3 s release until the next gate on | envelope |
 | `set_glide_sec(s)` | how long pitch, feedback and body changes take from now on | see [Glide](#glide) |
@@ -111,6 +112,34 @@ hold → release → idle.
   the pad-pressure fade.
 - The envelope multiplies only the string's input. When it closes, the loop is cut at the string,
   and what you hear fading is the string ringing out plus the reverb tail inside the loop.
+
+## Body tracking
+
+The problem it fixes: with a short body (below about 0.5) the loop oscillates at whichever string
+harmonic lies nearest a peak of the body delay's comb. The scale's notes are low (harmonics 33 to
+87 Hz apart), so a short body always finds one near its own resonance: every note sounds about the
+same pitch, set by the body. Measured on the host at body 0.25, notes collapsed to one or two
+partials around 1 to 1.5 kHz (h38, h39, h31...).
+
+With `set_body_tracking(true)` the feedback delay is a share of the string's period, so every peak
+of the body comb lands on a harmonic of the note and the loop rings as one resonator tuned to it:
+
+- **Ratio**: the body knob in `kBodyPeriods.size()` equal zones picks `kBodyPeriods` = 1/3, 1/2, 1, 2
+  periods. Below 1 the loop reinforces only every 3rd or 2nd harmonic, so the voice sounds the
+  note's 3rd or 2nd harmonic (the whole scale shifts alike). The zone changes only once the knob is
+  `kBodyPeriodsHysteresis` (0.02) past its edge. 1/4 was tried and dropped: too few harmonics left.
+- **Delay** = `ratio * fs / freq - kBodyLoopLatencySamp` per block, from the gliding pitch (tune
+  included), so it stays locked through note glides. `kBodyLoopLatencySamp` (2) is the rest of the
+  loop's delay (filters, string, delay read), found on the host by maximizing the harmonics kept.
+- **Smoothing**: the ratio glides in `smooth_body_periods_` (`EaseInSmoother`, the body's glide
+  time). Switching tracking on or off crossfades the delay between the free and tracked values
+  (`smooth_body_tracking_`, one-pole, 0.92 s), so it glides like a body knob move.
+- **Measured** (host, feedback 0.5, LPF 0.75, scale notes played in turn): 13 to 68 harmonics of
+  the note within 20 dB of the strongest at 1 or 2 periods, against 1 to 15 for the free body at
+  0.25. The loop still has a bright region near 1 to 1.5 kHz where the strongest partial sits, like
+  a fixed formant; the dense harmonic series under it is what carries the note's pitch.
+- **Limits**: a dark LPF (about 0.4 and below) leaves too few harmonics, and one partial wins
+  either way. The stereo bias tap (4 samples shorter) is a little off the lock on that channel.
 
 ## Input ducking
 
@@ -136,6 +165,7 @@ ducking existed.
 | Pitch, the note only (`EaseInSmoother`, semitones) | ease-in ramp over `sec` | 20 ms ramp (`kPitchSmoothSec`) |
 | Feedback gain (`EaseInSmoother`) | ease-in ramp over `sec` | 20 ms ramp (`kFeedbackSmoothSec`) |
 | Body delay (`EaseInSmoother`, samples) | ease-in ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
+| Tracked body ratio (`EaseInSmoother`, periods) | ease-in ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
 
 `Core` calls it on every note-on, before `set_pitch_key()`: `kGlideSec` (1 s) if the voice is still
 sounding (`is_sounding()`: gate open, as for a stolen voice or the drone, or released with the
@@ -200,6 +230,8 @@ Covered in [core.md](core.md); in short:
 - Three voices, `Dispatcher<3>` allocation with stealing; drone mode keeps the last voice sounding.
 - **Diverse timbre** (on with drone mode): voice `i` gets body `wrap01(body + 0.25 i)` and feedback
   `feedback - 0.0625 i`, but not below `min(feedback, 0.25)` (see [core.md](core.md#diverse-timbre)).
+  With body tracking on, a 0.25 offset is one `kBodyPeriods` zone, so the three voices sit on
+  neighbouring ratios (for example 1/2, 1 and 2 periods).
 - Feedback per voice = knob + per-voice pad pressure (or global MIDI aftertouch, whichever is
   larger), as a share of the way from the knob to full.
 - Decay, tune, filters and reverb go to all voices alike.

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <memory>
 #include <daisysp.h>
 #include "biquad.h"
@@ -59,6 +60,12 @@ class Engine {
         // The input level ducks the feedback gain (off: no ducking)
         void set_input_ducking(const bool on) { input_ducking_ = on; }
         bool is_input_ducking() const { return input_ducking_; }
+        // The body follows the note: the feedback delay is a share of the string's
+        // period (kBodyPeriods, picked by the body knob), so the loop reinforces the
+        // note's harmonics and the scale stays audible at short body settings.
+        // Off: the body knob sets the delay in time, as before.
+        void set_body_tracking(const bool on) { body_tracking_ = on; }
+        bool is_body_tracking() const { return body_tracking_; }
 
         void set_lpf_norm(const float);
         void set_hpf_norm(const float);
@@ -100,6 +107,17 @@ class Engine {
         // Feedback norm 0..1 maps to this gain range
         static constexpr float kFeedbackMinDb = -28.f;
         static constexpr float kFeedbackMaxDb = 12.f;
+        // Body tracking: the feedback delay in string periods, one per equal zone of
+        // the body knob. Below 1 the loop reinforces only every 3rd or 2nd harmonic,
+        // so the voice sounds that harmonic of the note (1/4 was tried: too few
+        // harmonics left to hear the note). 2 periods of the lowest pitch (kMinPitch)
+        // still fit in kMaxFeedbackDelaySamp.
+        static constexpr std::array<float, 4> kBodyPeriods = { 1.f / 3.f, 1.f / 2.f, 1.f, 2.f };
+        // How far past a zone's edge the body knob moves before the next ratio is picked
+        static constexpr float kBodyPeriodsHysteresis = .02f;
+        // The rest of the loop (filters, string, delay read) adds about this much delay,
+        // measured on the host: taken off the feedback delay so the loop is a whole period
+        static constexpr float kBodyLoopLatencySamp = 2.f;
 
         float sample_rate_;
         float fb_gain_      = 0.f;
@@ -112,6 +130,8 @@ class Engine {
         float fb_delay_samp_target_ = 64.f;
         float fb_norm_;
         bool  input_ducking_ = false;
+        bool  body_tracking_ = false;
+        size_t body_periods_index_ = 2; // in kBodyPeriods
 
         float pitch_            = 40.f; // note number, tune not included
         float tune_             = 0.f;  // semitones
@@ -132,6 +152,8 @@ class Engine {
         synthux::OnePoleSmoother smooth_tune_; // in semitones
         synthux::EaseInSmoother  smooth_fb_gain_;
         synthux::EaseInSmoother  smooth_body_; // in samples
+        synthux::EaseInSmoother  smooth_body_periods_; // tracked body, in string periods
+        synthux::OnePoleSmoother smooth_body_tracking_; // 0 free body, 1 tracked
         synthux::OnePoleSmoother smooth_decay_;
         synthux::OnePoleSmoother in_follower_; // input level, per sample
         synthux::OnePoleSmoother smooth_loop_gain_; // ducked feedback gain, per sample

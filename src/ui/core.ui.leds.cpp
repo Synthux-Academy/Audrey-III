@@ -124,6 +124,8 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
         _hw.leds.Set(H::LED_BOARD + kPadLed[pad], pad_color, level);
     }
     if (_is_tap_pushed) {
+        _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadBodyTrack],
+                     kBodyTrackColors[_core.is_body_tracking()], kStatusLedBrightness);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadDrone], kDroneLedColor,
                      _core.is_droning() ? kStatusLedBrightness : 0.f);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadScale],

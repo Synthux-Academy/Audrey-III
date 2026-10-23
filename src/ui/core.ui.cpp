@@ -193,6 +193,9 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
         // even if Tap is let go first
         _pads_tap_touch |= 1 << pad;
         switch (pad) {
+            case kTapPadBodyTrack:
+                _core.toggle_body_tracking();
+                break;
             case kTapPadDrone:
                 _set_drone_mode(!_core.is_droning());
                 break;

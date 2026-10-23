@@ -62,6 +62,7 @@ private:
     static constexpr int8_t kMaxOctaveShift  = 2;
 
     // Tap (SW2) held + plate
+    static constexpr uint16_t kTapPadBodyTrack   = 0; // plate 1 ("mode"): body tracks the note on/off
     static constexpr uint16_t kTapPadDrone       = 1; // plate 2: drone mode on/off
     static constexpr uint16_t kTapPadScale       = 2; // plate 3: next scale
     static constexpr uint16_t kTapPadAutoPump    = 3; // plate 4: auto pump on/off
@@ -121,6 +122,8 @@ private:
     static constexpr std::array<uint32_t, 3> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
     // Input ducking off, on: shown under plate 6 while Tap is held
     static constexpr std::array<uint32_t, 2> kDuckingColors = { 0x0000ff, 0xff00ff };
+    // Body tracking off, on: shown under plate 1 while Tap is held
+    static constexpr std::array<uint32_t, 2> kBodyTrackColors = { 0x0000ff, 0x00ff00 };
     static constexpr float kStatusLedBrightness = 0.5f;
 
     // Heartbeat on the LED behind the logo, faster with more feedback

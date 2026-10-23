@@ -383,6 +383,12 @@ void Core::toggle_input_ducking()
     for (auto& e : _engines) e.set_input_ducking(on);
 }
 
+void Core::toggle_body_tracking()
+{
+    const auto on = !is_body_tracking();
+    for (auto& e : _engines) e.set_body_tracking(on);
+}
+
 void Core::note_on(const uint8_t note)
 {
     _dispatcher.note_on(note);
