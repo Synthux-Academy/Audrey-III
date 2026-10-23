@@ -289,7 +289,7 @@ void Core::set_note_feedback_mod_norm(const uint8_t note, const float norm)
 float Core::_voice_feedback_norm(const uint8_t index) const
 {
     const auto mod = std::max(_fb_mod_norm, _voice_fb_mod[index]);
-    return std::clamp(_fb_norm + mod, 0.f, 1.f);
+    return std::clamp(_fb_norm + mod * mod, 0.f, 1.f);
 }
 float Core::feedback_norm() const
 {
@@ -307,8 +307,6 @@ void Core::_apply_voice_feedback(const uint8_t index)
     // Each secondary voice pulls a further kFeedbackShift below the primary,
     // but not under kDiverseFeedbackFloor: lower, its note would stay silent
     if (_diverse_timbre) fb = std::max(fb - kFeedbackShift * index, std::min(fb, kDiverseFeedbackFloor));
-    fb *= fb;
-    FP3(fb)
     _engines[index].set_feedback_norm(fb);
 }
 void Core::set_diverse_timbre(const bool diverse)
