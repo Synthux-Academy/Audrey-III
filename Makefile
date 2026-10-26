@@ -30,6 +30,13 @@ ifeq ($(METER), 1)
 C_DEFS += -DMETER
 endif
 
+# Integrated board diagnostic: knob values, CPU load and loop rates in the log
+# every 500 ms (needs DEBUG=1): make BOARD=integrated DEBUG=1 METER=1 KNOB_DIAG=1
+KNOB_DIAG ?= 0
+ifeq ($(KNOB_DIAG), 1)
+C_DEFS += -DKNOB_DIAG
+endif
+
 # Background SDRAM pattern test, results in the serial log (needs DEBUG=1)
 SDRAM_TEST ?= 0
 ifeq ($(SDRAM_TEST), 1)

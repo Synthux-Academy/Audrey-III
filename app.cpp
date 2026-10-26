@@ -180,6 +180,36 @@ void AppImpl::loop()
 
         _ui.process_loop_rate();
 
+        #if defined(KNOB_DIAG) && defined(AUDREY_BOARD_CORE)
+        // Diagnostic build only (make ... KNOB_DIAG=1): every 500 ms the 13 knob
+        // values x1000 in AnalogControlId order, CPU load, and main-loop passes
+        // and audio blocks per second
+        {
+            static uint32_t t_diag = 0, loops = 0, last_blocks = 0;
+            loops++;
+            const uint32_t now_ms = System::GetNow();
+            if (now_ms - t_diag >= 500) {
+                const uint32_t blocks = audio_blocks;
+                const uint32_t dt     = now_ms - t_diag;
+                char line[200];
+                int  n = snprintf(line, sizeof line, "K");
+                for (int i = 0; i < Hardware::CTRL_LAST; i++)
+                    n += snprintf(line + n, sizeof line - n, " %d",
+                                  static_cast<int>(_hw.GetAnalogControlValue(static_cast<Hardware::AnalogControlId>(i)) * 1000.f));
+                #ifdef METER
+                auto& m = Meter::cpu().load;
+                n += snprintf(line + n, sizeof line - n, " | cpu avg %d max %d",
+                              static_cast<int>(m.GetAvgCpuLoad() * 100.f), static_cast<int>(m.GetMaxCpuLoad() * 100.f));
+                #endif
+                snprintf(line + n, sizeof line - n, " | loops/s %lu blocks/s %lu",
+                         static_cast<unsigned long>(loops * 1000 / dt),
+                         static_cast<unsigned long>((blocks - last_blocks) * 1000 / dt));
+                Log::PrintLine("%s", line);
+                t_diag = now_ms; loops = 0; last_blocks = blocks;
+            }
+        }
+        #endif
+
         #ifdef SDRAM_TEST
         _sdram_test.step();
         #endif
