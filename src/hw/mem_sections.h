@@ -9,6 +9,13 @@
 //   D2 SRAM  0x30008000  256K, cached (the first 32K is the DMA region)
 //   D3 SRAM4 0x38000000   64K, cached
 #define MEM_DTCM __attribute__((section(".dtcmram_bss")))
+#if defined(AUDREY_BOARD_INTEGRATED)
+// Integrated board (src/hw/core/core.lds): the program runs from internal flash
+// and ITCM holds the audio code, so these buffers go to AXI SRAM instead, which
+// has room here because no code is loaded into it.
+#define MEM_ITCM __attribute__((section(".axi_bss")))
+#else
 #define MEM_ITCM __attribute__((section(".itcm_bss")))
+#endif
 #define MEM_D2   __attribute__((section(".d2_bss")))
 #define MEM_D3   __attribute__((section(".d3_bss")))

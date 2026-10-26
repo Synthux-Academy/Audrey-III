@@ -7,6 +7,11 @@
 #include "daisy_seed.h"
 #include "sr_165.h"
 #include "ws2812.h"
+#if defined(AUDREY_BOARD_INTEGRATED)
+#include "hw/integrated/integrated_seed.h"
+#elif defined(AUDREY_BOARD_CORE)
+#include "hw/core/core_seed.h"
+#endif
 
 namespace synthux {
 class Hardware {
@@ -130,7 +135,13 @@ class Hardware {
 
     // Left public for easy direct handle access
     // but all core peripherals are initialized by this class
+#if defined(AUDREY_BOARD_INTEGRATED)
+    IntegratedSeed seed; // Audrey integrated board: src/hw/integrated/integrated_seed.h
+#elif defined(AUDREY_BOARD_CORE)
+    CoreSeed seed; // Audrey Core module: src/hw/core/core_seed.h
+#else
     daisy::DaisySeed seed;
+#endif
 
     // Using device class directly, maybe easier
     // to wrap inside a helper for color/index management etc

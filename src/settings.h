@@ -22,6 +22,19 @@ public:
         bool operator != (const Data& other) const { return true; }
     };
 
+#ifdef AUDREY_BOARD_CORE
+    // Audrey Core has no QSPI flash: nothing is stored. Data is empty today, so
+    // nothing is lost; give it a home in internal flash if it ever holds settings.
+    void init(Hardware&) {}
+    inline bool is_user_defined() { return false; }
+    inline Data& data() { return _data; }
+    void read() {}
+    bool write() { return false; }
+
+private:
+    NOCOPY(Settings)
+    Data _data;
+#else
     void init(Hardware& hw) {
         _storage.Init(hw.seed.qspi, _data, storage_version);
     }
@@ -55,6 +68,7 @@ private:
     static constexpr uint8_t storage_version = 1;
     daisy::PersistentStorage<Data, slug, storage_version> _storage;
     Data _data;
+#endif
 };
 
 };

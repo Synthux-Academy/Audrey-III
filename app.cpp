@@ -8,6 +8,9 @@
 #include "ui/core.ui.h"
 #include "core/core.h"
 #include "expose.h"
+#ifdef AUDREY_BOARD_CORE
+#include "hw/core/core_board.h"
+#endif
 
 #if DEBUG
 
@@ -55,6 +58,9 @@ class AppImpl {
     StopwatchTimer _log_timer;
     void logDebugInfo();
     #endif
+    #ifdef AUDREY_BOARD_CORE
+    void serviceCoreBoard();
+    #endif
     bool _log_enabled;
 
     #ifdef SDRAM_TEST
@@ -73,6 +79,11 @@ class AppImpl {
 using namespace synthux::audrey;
 
 static AppImpl impl;
+
+#ifdef AUDREY_BOARD_CORE
+// Counted in the audio callback; the main loop checks it is still moving
+static volatile uint32_t audio_blocks = 0;
+#endif
 
 void TickCallback(void* data) {
 	impl.tick();
@@ -100,6 +111,9 @@ static void AudioCallback(AudioHandle::InputBuffer  in,
                           size_t                    size)
 {   
     impl.ProcessAudio(in, out, size);
+    #ifdef AUDREY_BOARD_CORE
+    audio_blocks = audio_blocks + 1;
+    #endif
 };
 
 void AppImpl::init() 
@@ -113,6 +127,9 @@ void AppImpl::init()
 
     #if DEBUG
     Log::StartLog(false);
+    #ifdef AUDREY_BOARD_CORE
+    core_board::UsbInternalNoVbus(); // the log runs on the module's internal USB port
+    #endif
     _log_timer.Init();
     #endif
 
@@ -141,8 +158,25 @@ void AppImpl::loop()
         // If boot button held for 3s, reset into bootloader mode for update
         if (_hw.GetBootButtonHeldTime() >= 3000)
         {
+            #if defined(AUDREY_BOARD_INTEGRATED)
+            // Integrated board: amp off, DAC muted, LEDs dark, then a reset with
+            // SW1 still held, so Q1 holds BOOT0 high and ST's ROM DFU starts
+            _hw.leds.Clear();
+            _hw.leds.Show();
+            _hw.seed.EnterUpdateMode();
+            #elif defined(AUDREY_BOARD_CORE)
+            // Audrey Core has no Daisy bootloader: ST's ROM DFU loader instead
+            // (PG3 drives BOOT0 high, then a reset). The Daisy mode would return
+            // without doing anything from internal flash (SPEC 1.5).
+            System::ResetToBootloader(System::BootloaderMode::STM);
+            #else
             System::ResetToBootloader(System::BootloaderMode::DAISY_INFINITE_TIMEOUT);
+            #endif
         }
+
+        #ifdef AUDREY_BOARD_CORE
+        serviceCoreBoard();
+        #endif
 
         _ui.process_loop_rate();
 
@@ -190,6 +224,67 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
 void AppImpl::tick() {
     _ui.tick();
 }
+
+#ifdef AUDREY_BOARD_CORE
+// Audrey Core: user LED (heartbeat or blink code), USB clock trim, and every
+// 10 s a log line with stack, heap and CRS state
+void AppImpl::serviceCoreBoard()
+{
+    using core_board::Status;
+    static uint32_t last_blocks = 0, last_change = 0, last_stack_check = 0, last_log = 0;
+    static Status   status = Status::Ok;
+    const uint32_t  now    = System::GetNow();
+
+    core_board::CrsPoll(now);
+
+    if (audio_blocks != last_blocks) {
+        last_blocks = audio_blocks;
+        last_change = now;
+    }
+    if (now - last_stack_check >= 1000) {
+        last_stack_check = now;
+        #if defined(AUDREY_BOARD_INTEGRATED)
+        // board ID, crystal, clock fallback (IntegratedSeed::BoardStatus)
+        const Status board = _hw.seed.BoardStatus();
+        if (board != Status::Ok)
+            status = board;
+        #else
+        if (!_hw.seed.BoardStrapsOk())
+            status = Status::BoardStraps;
+        else if (_hw.seed.ClockFallback())
+            status = Status::ClockFallback;
+        #endif
+        else if (now - last_change > 100)
+            status = Status::AudioStalled;
+        else if (core_board::StackSize() - core_board::StackPeak() < 1024)
+            status = Status::StackLow;
+        else
+            status = Status::Ok;
+    }
+    core_board::LedService(now, status, [](bool on) { impl._hw.seed.SetLed(on); });
+
+    #if DEBUG
+    if (now - last_log >= 10000) {
+        last_log = now;
+        Log::PrintLine("Core: %lu MHz, VOS%d, ODEN %d, stack peak %u of %u B, heap %u of %u B, USB clock trim %s (SYNCSRC %lu), LED code %u",
+                       System::GetSysClkFreq() / 1000000, core_board::Vos(), core_board::Oden() ? 1 : 0,
+                       core_board::StackPeak(), core_board::StackSize(),
+                       core_board::HeapUsed(), core_board::HeapSize(),
+                       core_board::CrsSynced() ? "locked" : "not locked",
+                       core_board::CrsSyncSource(), static_cast<unsigned>(status));
+        #if defined(AUDREY_BOARD_INTEGRATED)
+        Log::PrintLine("Board: ID %u%u%u (%s), crystal %s, amp %s, DAC %s",
+                       (_hw.seed.BoardId() >> 2) & 1, (_hw.seed.BoardId() >> 1) & 1, _hw.seed.BoardId() & 1,
+                       _hw.seed.BoardIdOk() ? "rev A" : "unknown",
+                       _hw.seed.CrystalOk() ? "OK" : "FAILED, on the internal clock",
+                       _hw.seed.AmpOn() ? "on" : "off", _hw.seed.XsmtHigh() ? "playing" : "muted");
+        #endif
+    }
+    #else
+    (void)last_log;
+    #endif
+}
+#endif
 
 #if DEBUG
 void AppImpl::logDebugInfo()

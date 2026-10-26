@@ -1,11 +1,54 @@
 #include "hardware.h"
 #include <algorithm>
 #include <cmath>
+#ifdef AUDREY_BOARD_CORE
+#include "hw/core/core_board.h"
+#endif
+#ifdef AUDREY_BOARD_INTEGRATED
+#include "hw/integrated/integrated_pins.h"
+#endif
 
 using namespace daisy;
 using namespace synthux;
 
 namespace synthux {
+#if defined(AUDREY_BOARD_INTEGRATED)
+// Audrey integrated board: every pin from the board's pin table
+// (src/hw/integrated/integrated_pins.h). LED_EN belongs to the board class.
+namespace pins = integrated::pins;
+static constexpr Pin kLEDDataPin = pins::kLedData; // PC6, TIM3 CH1
+
+static constexpr Pin kUsbCc1Pin = pins::kCc1;
+static constexpr Pin kUsbCc2Pin = pins::kCc2;
+
+// CC lines: 10k + 100n at the pin, settled 5 ms after power-up
+static constexpr uint32_t kCcSettleMs = IntegratedSeed::kCcSettleMs;
+
+static constexpr Pin kI2CSdaPin = pins::kI2cSda;
+static constexpr Pin kI2CSclPin = pins::kI2cScl;
+
+static constexpr Pin kMux1SignalPin = pins::kMuxOut;
+static constexpr Pin kMuxAddrAPin   = pins::kMuxA;
+static constexpr Pin kMuxAddrBPin   = pins::kMuxB;
+static constexpr Pin kMuxAddrCPin   = pins::kMuxC;
+
+// Same knob order as the Daisy board below, by RV reference
+static constexpr Pin kPot1Pin = pins::kPotRv14; // LPF
+static constexpr Pin kPot2Pin = pins::kPotRv15; // output volume
+static constexpr Pin kPot3Pin = pins::kPotRv16; // delay send
+static constexpr Pin kPot4Pin = pins::kPotRv18; // delay speed
+static constexpr Pin kPot5Pin = pins::kPotRv19; // delay repeats
+static constexpr Pin kPot6Pin = pins::kPotRv20; // fader
+static constexpr Pin kPot7Pin = pins::kPotRv2;  // pump
+
+static constexpr Pin kBootBtnPin = pins::kSw1;
+static constexpr Pin kSwPushPin = pins::kSw2;
+static constexpr Pin kClockInputPin = pins::kClkIn;   // polled, no interrupt
+static constexpr Pin kClockOutputPin = pins::kClkOut;
+
+static constexpr Pin kMidiUartRxPin = pins::kMidiRx;
+static constexpr Pin kMidiUartTxPin = pins::kMidiTx;
+#else
 static constexpr Pin kLEDDataPin = seed::D17;
 static constexpr Pin kLEDEnablePin = seed::D7; // U7 load switch, R125 keeps VLED off until set
 
@@ -15,8 +58,17 @@ static constexpr Pin kUsbCc2Pin = seed::A11;
 
 // LEDs run from USB 5 V: 20% (~0.14 A) on a default USB port,
 // 80% (~0.5 A) when the source offers 1.5 A or more. Never above 80%.
+// (Integrated board: IntegratedSeed::LedCapFor, same values.)
 static constexpr float kLedLimitUsbPort = 0.2f;
 static constexpr float kLedLimitCharger = 0.8f;
+
+#ifdef AUDREY_BOARD_CORE
+// Audrey Core: CC2 (PA2) sits behind 100 kOhm with 100 nF at the pin, so it
+// settles in 5 x 110 kOhm x 100 nF = 55 ms (SPEC 1.5, 2.1(b)). Read no earlier
+// than this after any start (power-up, reset, or after the ROM loader, which
+// drives PA2 high while it runs).
+static constexpr uint32_t kCcSettleMs = 60;
+#endif
 
 static constexpr Pin kI2CSdaPin = seed::D12;
 static constexpr Pin kI2CSclPin = seed::D11;
@@ -40,6 +92,7 @@ static constexpr Pin kClockOutputPin = seed::D15;
 
 static constexpr Pin kMidiUartRxPin = seed::D14;
 static constexpr Pin kMidiUartTxPin = seed::D13;
+#endif // AUDREY_BOARD_INTEGRATED
 
 static constexpr size_t kNumAdcChannels = 10; // 7 POTs + 1 Mux + 2 USB CC
 static constexpr size_t kAdcCc1         = 8;
@@ -61,10 +114,23 @@ void Hardware::Init(float sr, size_t blocksize)
 
     seed.Init(true);
 
+#if defined(AUDREY_BOARD_INTEGRATED)
+    boot_btn_.Init(kBootBtnPin, 0, Switch::TYPE_MOMENTARY, Switch::POLARITY_INVERTED, GPIO::Pull::NOPULL);
+#else
     boot_btn_.Init(seed::D2, 0, Switch::TYPE_MOMENTARY, Switch::POLARITY_INVERTED, GPIO::Pull::NOPULL);
+#endif
 
+#if defined(AUDREY_BOARD_INTEGRATED)
+    // No toggle switches on this board. PD11 (the Daisy's D26) is AMP_EN, driven
+    // by the board class: nothing here may touch it.
+#elif defined(AUDREY_BOARD_CORE)
+    // D26/D27 (E3/D10) are the candidates for the next board's headphone-amp
+    // enable (SPEC 2.3) and nothing reads them: leave PD11/PG9 in their reset
+    // state (analog, no pull, no input buffer). G0-r2 S6, GF-r1 S5.
+#else
     _switch_a.Init(seed::D26, 0);
     _switch_b.Init(seed::D27, 0);
+#endif
 
     // --- LEDs ---
 
@@ -72,6 +138,14 @@ void Hardware::Init(float sr, size_t blocksize)
     led_cfg.num_leds    = kNumLeds;
     led_cfg.tim_pin     = kLEDDataPin;
     led_cfg.tim_periph  = TimerHandle::Config::Peripheral::TIM_3;
+#if defined(AUDREY_BOARD_INTEGRATED)
+    led_cfg.tim_channel = infrasonic::Ws2812::Config::CH1; // PC6 = TIM3_CH1
+    leds.Init(led_cfg);
+    // Default-USB cap until the CC lines are read (StartAdcs)
+    _led_limit = IntegratedSeed::kLedCapUsbPort;
+    leds.SetBrightnessLimit(_led_limit);
+    seed.SetLedPower(true);
+#else
     led_cfg.tim_channel = infrasonic::Ws2812::Config::CH4;
     leds.Init(led_cfg);
     _led_limit = kLedLimitUsbPort; // raised in StartAdcs() if the source allows
@@ -79,6 +153,7 @@ void Hardware::Init(float sr, size_t blocksize)
 
     led_enable_.Init(kLEDEnablePin, GPIO::Mode::OUTPUT);
     led_enable_.Write(true);
+#endif
 
     // --- GPIO - clk in/out ---
 
@@ -171,20 +246,31 @@ void Hardware::Init(float sr, size_t blocksize)
     // --- USB MIDI ---
     #ifndef DEBUG
     MidiUsbHandler::Config midi_usb_cfg;
+#ifdef AUDREY_BOARD_CORE
+    // Audrey Core and the integrated board: USB is the MCU's internal
+    // full-speed port (PA11/PA12)
+    midi_usb_cfg.transport_config.periph = MidiUsbTransport::Config::Periph::INTERNAL;
+    midi_usb.Init(midi_usb_cfg);
+    core_board::UsbInternalNoVbus();
+#else
     midi_usb_cfg.transport_config.periph = MidiUsbTransport::Config::Periph::EXTERNAL;
     midi_usb.Init(midi_usb_cfg);
+#endif
     midi_usb.StartReceive();
     #endif
 
+#ifndef AUDREY_BOARD_CORE
     // -- DAC --
     // Setup for polling write currently-
     // Recommend using DMA for production
+    // (Not on Audrey Core: PA4/PA5 carry RV15 and RV20, and nothing writes the DAC.)
     DacHandle::Config config;
     config.chn        = DacHandle::Channel::BOTH;
     config.bitdepth   = DacHandle::BitDepth::BITS_12;
     config.mode       = DacHandle::Mode::POLLING;
     config.buff_state = DacHandle::BufferState::DISABLED;
     seed.dac.Init(config);
+#endif
 }
 
 void Hardware::StartAdcs()
@@ -195,6 +281,9 @@ void Hardware::StartAdcs()
 
 void Hardware::SetLedLimitFromUsb()
 {
+#ifdef AUDREY_BOARD_CORE
+    while(System::GetNow() < kCcSettleMs) {}
+#endif
     // Average a few readings; the CC lines are DC
     float cc1 = 0.f, cc2 = 0.f;
     for(int i = 0; i < 20; i++)
@@ -205,8 +294,14 @@ void Hardware::SetLedLimitFromUsb()
     }
     // USB Type-C sink voltage on CC (5.1k Rd): default USB 0.25-0.61 V,
     // 1.5 A 0.70-1.16 V, 3 A 1.31-2.04 V. Only one CC line is driven.
+#if defined(AUDREY_BOARD_INTEGRATED)
+    // Same thresholds, in the board class (also used by the hardware test)
+    _led_limit = IntegratedSeed::LedCapFor(
+        IntegratedSeed::UsbOfferFromCc(cc1 * 3.3f / 20.f, cc2 * 3.3f / 20.f));
+#else
     const float v = std::max(cc1, cc2) * 3.3f / 20.f;
     _led_limit = v >= 0.66f ? kLedLimitCharger : kLedLimitUsbPort;
+#endif
     leds.SetBrightnessLimit(_led_limit);
 }
 
@@ -222,8 +317,10 @@ void Hardware::ProcessDigitalControls()
 {
     boot_btn_.Debounce();
     swPush_.Debounce();
+#ifndef AUDREY_BOARD_CORE
     _switch_a.Debounce();
     _switch_b.Debounce();
+#endif
 }
 
 float Hardware::GetAnalogControlValue(AnalogControlId id)
