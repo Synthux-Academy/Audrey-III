@@ -87,10 +87,13 @@ class IntegratedSeed
     };
     static UsbOffer    UsbOfferFromCc(float cc1_volts, float cc2_volts);
     static const char* UsbOfferName(UsbOffer offer);
-    // LED brightness cap for that source: 20% (~0.14 A for 40 LEDs) on default
-    // USB or unknown, 80% (~0.5 A) with 1.5 A or more. Never above 80%.
+    // LED brightness cap for that source: 80% on every source. The Ws2812
+    // driver applies its gamma (2.6) after the cap, so 80% is ~56% of full LED
+    // current. Measured on board 1 (27 Oct 2026): ring pink-white, all pad LEDs
+    // on, audio at 100% = 0.394 A for the whole board, under a USB 2 port's
+    // 0.5 A. (The earlier 20% on default USB was only ~1.5% of LED current.)
     static float LedCapFor(UsbOffer offer);
-    static constexpr float kLedCapUsbPort = 0.2f;
+    static constexpr float kLedCapUsbPort = 0.8f;
     static constexpr float kLedCapCharger = 0.8f;
     // CC lines settle in 5 x 10k x 100n = 5 ms: read them no earlier than this
     // after start-up

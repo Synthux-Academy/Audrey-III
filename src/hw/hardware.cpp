@@ -58,7 +58,7 @@ static constexpr Pin kUsbCc2Pin = seed::A11;
 
 // LEDs run from USB 5 V: 20% (~0.14 A) on a default USB port,
 // 80% (~0.5 A) when the source offers 1.5 A or more. Never above 80%.
-// (Integrated board: IntegratedSeed::LedCapFor, same values.)
+// (Integrated board: IntegratedSeed::LedCapFor, 80% on every source.)
 static constexpr float kLedLimitUsbPort = 0.2f;
 static constexpr float kLedLimitCharger = 0.8f;
 
