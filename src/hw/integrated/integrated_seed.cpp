@@ -312,9 +312,20 @@ void IntegratedSeed::Init(bool boost)
         NVIC_SystemReset();
     }
 
+    // 5. The 1 ms tick above the audio. libDaisy puts every DMA stream at
+    // priority 0 and SysTick at 0x0E, so when two ticks fell due inside one audio
+    // callback (~1.3 ms at 128 samples) one was lost: System::GetNow ran 12.5 %
+    // slow (pilot board 1, 26 Oct). SAI1's two streams go to 1, SysTick to 0.
+    // USB, UART, I2C and the other DMA streams stay at 0 and may now preempt
+    // the callback briefly.
+    HAL_NVIC_SetPriority(DMA1_Stream0_IRQn, 1, 0); // SAI1 block A, transmit
+    HAL_NVIC_SetPriority(DMA1_Stream1_IRQn, 1, 0); // SAI1 block B, receive: runs the callback
+    HAL_NVIC_SetPriority(SysTick_IRQn, 0, 0);
+    uwTickPrio = 0; // HAL_InitTick re-applies this after a clock change
+
     status_.Init(pins::kStatus, GPIO::Mode::OUTPUT);
 
-    // 5. Board ID: inputs with pull-up, read once (PD0 is tied to GND through R11)
+    // 6. Board ID: inputs with pull-up, read once (PD0 is tied to GND through R11)
     GPIO id0, id1, id2;
     id0.Init(pins::kBoardId0, GPIO::Mode::INPUT, GPIO::Pull::PULLUP);
     id1.Init(pins::kBoardId1, GPIO::Mode::INPUT, GPIO::Pull::PULLUP);
@@ -322,7 +333,7 @@ void IntegratedSeed::Init(bool boost)
     System::DelayUs(50);
     board_id_ = (id2.Read() << 2) | (id1.Read() << 1) | id0.Read();
 
-    // 6. Codec rails, then SAI1
+    // 7. Codec rails, then SAI1
     while(System::GetNow() < kCodecPowerUpMs) {}
     ConfigureAudio();
     callback_rate_ = AudioSampleRate() / AudioBlockSize();
