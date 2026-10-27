@@ -22,6 +22,25 @@ dfu-util -a 0 -s 0x08000000:leave -D build-integrated-nodebug/Audrey-Integrated.
 - `dfu-util` ends with "Error during download get_status" after "File downloaded successfully".
   That's normal with `:leave`: the chip jumps to the program before it answers.
 
+### With an ST-Link (recommended for development)
+
+J12 is a 14-pin STDC14 debug connector (SWD, SWO on PB3, reset), fitted on the pilot boards only.
+The STLINK-V3MINI (the usual Daisy debugger) plugs in with its 14-pin cable, red stripe on pin 1
+(marked "1"). No button needed, whatever state the firmware is in, blank chip included:
+
+```sh
+make BOARD=integrated program      # libDaisy's OpenOCD recipe: flash the ELF, verify, reset
+```
+
+It also gives breakpoints and stepping (e.g. VS Code Cortex-Debug), the crash location after a
+fault, a log over SWO that never stalls the program (unlike the USB log, see below), and the DWT
+cycle counter for timing. **Not yet tried on these boards** (26-27 Oct every flash went through
+USB DFU); if J12 misbehaves, the DFU route above still works.
+
+Without SW1 or an ST-Link a board has no way in once its firmware is broken: as far as we know
+(ST AN2606) the H743 doesn't fall back to its ROM loader on blank flash, so BOOT0 (SW1, or TP22
+bridged to 3.3 V at power-on) or SWD is needed.
+
 ## What differs from the Daisy build
 
 - `integrated_pins.h`: every pin, with the net it must reach (checked against the board netlist).
