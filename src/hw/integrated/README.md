@@ -34,18 +34,39 @@ dfu-util -a 0 -s 0x08000000:leave -D build-integrated-nodebug/Audrey-Integrated.
   audio code here.
 - No QSPI flash, so `Settings` stores nothing.
 
-## Known issues (pilot board 1, 26 Oct 2026)
+## Known issues (pilot board 1, 26-27 Oct 2026)
 
 - **Debug builds freeze the controls once the log stops being read.** libDaisy's logger turns
   blocking after its first two packets reach the host (`Logger::TransmitSync`, a `while` loop). If
   the computer then stops reading the USB port, the next log line hangs the main loop: knobs, plates,
   LEDs and SW1 stop, while the audio interrupt keeps playing with the last settings. Use the release
   build unless a terminal stays open. The Daisy's debug builds behave the same way.
-- **The millisecond clock (`System::GetNow`) runs about 12.5 % slow under Audrey's load.** Measured
-  against the computer's clock: 572 ms per 500 ms. SysTick has the lowest interrupt priority, and the
-  audio callback (128 samples, about 48 % CPU) runs for about 1.3 ms inside the audio DMA interrupt,
-  so a SysTick that falls inside it while one is already pending is lost. Audio timing is
-  unaffected, since it counts samples; anything timed in milliseconds runs long. Not fixed yet.
+- **Fixed (27 Oct): the millisecond clock (`System::GetNow`) ran about 12.5 % slow under Audrey's
+  load.** libDaisy puts every DMA stream at NVIC priority 0 and SysTick at 0x0E. The audio callback
+  (128 samples, about 48 % CPU) runs for about 1.3 ms inside SAI1's DMA interrupt, so when two
+  SysTicks fell due inside one callback, one was lost. Audio timing was unaffected (it counts
+  samples), but everything timed in milliseconds ran long, and tap tempo came out about 14 % fast:
+  `Tempo::tap` measures taps with `GetNow`, while `SynClock` runs on TIM5 ticks.
+  `IntegratedSeed::Init` now sets SAI1's DMA streams (DMA1_Stream0/1) to priority 1 and SysTick to
+  0, so the tick preempts the callback for a few cycles. USB, UART, I2C and the other DMA streams stay
+  at 0 and may now preempt the callback briefly. Measured on board 1 with the KNOB_DIAG build against
+  the computer's clock: 572 ms per 500 ms before, 500.5 ms after (the rest is the log line's own
+  timing); audio blocks 375/s; CPU load unchanged (48 %).
+
+## The Daisy build (for Vlad)
+
+Not changed here: the Daisy build is byte-identical (d240d08d…). It has the same priorities, so it
+loses ticks too whenever its audio callback runs longer than 1 ms (about 37 % CPU at 128 samples).
+To check: turn PUMP up and tap SW2 along with a 120 BPM metronome; if the pumping runs ahead, ticks
+are lost. Or compare `System::GetNow()` with a stopwatch over a minute. The same four lines right
+after `seed.Init(true)` in `Hardware::Init` (`src/hw/hardware.cpp`) fix it:
+
+```cpp
+HAL_NVIC_SetPriority(DMA1_Stream0_IRQn, 1, 0); // SAI1 block A
+HAL_NVIC_SetPriority(DMA1_Stream1_IRQn, 1, 0); // SAI1 block B
+HAL_NVIC_SetPriority(SysTick_IRQn, 0, 0);
+uwTickPrio = 0; // HAL_InitTick re-applies this after a clock change
+```
 
 ## Diagnostics
 
