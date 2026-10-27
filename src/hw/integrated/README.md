@@ -71,6 +71,13 @@ bridged to 3.3 V at power-on) or SWD is needed.
   at 0 and may now preempt the callback briefly. Measured on board 1 with the KNOB_DIAG build against
   the computer's clock: 572 ms per 500 ms before, 500.5 ms after (the rest is the log line's own
   timing); audio blocks 375/s; CPU load unchanged (48 %).
+- **Changed (27 Oct): LED cap 80 % on every USB source.** `Ws2812` applies its gamma (2.6) after
+  the brightness cap, so the real LED current is cap^2.6: the old 20 % default-USB cap gave about
+  1.5 % of full current, and the LEDs looked very dim on a plain USB port or a USB-A charger. 80 % is
+  about 56 %. Measured on board 1 at 80 %, ring pink-white, all pad LEDs on, audio at 100 %: 0.394 A
+  for the whole board, under the 0.5 A of a USB 2 port. The CC reading stays (`UsbOfferFromCc`);
+  only the caps changed. The Daisy build keeps its 20 %/80 % (`hardware.cpp`), with the same gamma
+  effect.
 
 ## The Daisy build (for Vlad)
 
