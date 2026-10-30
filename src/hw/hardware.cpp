@@ -474,7 +474,6 @@ void Hardware::_CheckPads()
         uint8_t ecr = 0;
         if (_Mpr121ReadBurst(kMprRegEcr, &ecr, 1) && (ecr & 0x0F) == kNumPads) return;
         _pads_resets++;
-        Log::PrintLine("Pads: the MPR121 reset itself (%lu so far), setting it up again", _pads_resets);
     }
     _ReleasePads();
     auto was_running = _pads_running;
@@ -606,7 +605,7 @@ void Hardware::_ScanPads()
             }
         }
     }
-    if (touch_events | release_events) _LogPadEvents(touch_events, release_events);
+    // if (touch_events | release_events) _LogPadEvents(touch_events, release_events);
 }
 
 // One line per scan with events: which electrodes were reported touched or
