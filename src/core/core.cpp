@@ -180,19 +180,19 @@ void Core::process(const float* const* in, float** out, size_t size)
         follow(_hf_env, std::fabs(post_distortion - _hf_split_state), _bright_attack_kof, _bright_decay_kof);
 
         _pump_mult = _duck.process();
-            // ---> Echo delay on the mixed signal (end of the chain).
-            // EchoDelay is full-wet; blend it 50/50 with the dry mix.
-            const float echo_l = _echo_delay[0].Process(mix_l * _echo_send);
-            const float echo_r = _echo_delay[1].Process(mix_r * _echo_send);
-            mix_l = 0.5f * (mix_l + echo_l);
-            mix_r = 0.5f * (mix_r + echo_r);
+        // ---> Echo delay on the mixed signal (end of the chain).
+        // EchoDelay is full-wet; blend it 50/50 with the dry mix.
+        const float echo_l = _echo_delay[0].Process(mix_l * _echo_send);
+        const float echo_r = _echo_delay[1].Process(mix_r * _echo_send);
+        mix_l = 0.5f * (mix_l + echo_l);
+        mix_r = 0.5f * (mix_r + echo_r);
 
-            // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
-            // the attack, slowly restored over the decay.
-            auto mult = kMixGain * _pump_mult * _out_level_norm;
+        // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
+        // the attack, slowly restored over the decay.
+        auto mult = kMixGain * _pump_mult * _out_level_norm;
 
-            out[0][i] = SoftLimit(mix_l) * mult;
-            out[1][i] = SoftLimit(mix_r) * mult;
+        out[0][i] = SoftLimit(mix_l) * mult;
+        out[1][i] = SoftLimit(mix_r) * mult;
     }
 
     // Once per block - the envelopes are far slower than a block, and this
@@ -307,7 +307,6 @@ void Core::_apply_voice_feedback(const uint8_t index)
     // Each secondary voice pulls a further kFeedbackShift below the primary,
     // but not under kDiverseFeedbackFloor: lower, its note would stay silent
     if (_diverse_timbre) fb = std::max(fb - kFeedbackShift * index, std::min(fb, kDiverseFeedbackFloor));
-    if (_engines[index].is_gate_open()) FP3(fb)
     _engines[index].set_feedback_norm(fb);
 }
 void Core::set_diverse_timbre(const bool diverse)
@@ -375,7 +374,7 @@ void Core::_apply_pump_duration()
 void Core::toggle_auto_pump()
 {
     _auto_pump = !_auto_pump;
-    _apply_pump_duration();
+    if (!_auto_pump) _apply_pump_duration();
 }
 
 void Core::toggle_input_ducking()

@@ -8,7 +8,7 @@
 #                         board, PCM1808 + PCM5102A): program in internal flash,
 #                         ST's ROM DFU, its own board class and pins; see
 #                         src/hw/integrated/. The sound code is the same.
-BOARD ?= daisy
+BOARD ?= integrated
 ifneq ($(filter-out daisy integrated,$(BOARD)),)
 $(error BOARD must be daisy (the default) or integrated)
 endif
@@ -40,11 +40,7 @@ endif
 USE_DAISYSP_LGPL = 1
 
 # Project Name
-ifeq ($(BOARD), integrated)
-TARGET = Audrey-Integrated
-else
 TARGET = Audrey-III
-endif
 
 CPP_STANDARD = -std=c++17
 
@@ -60,9 +56,9 @@ ifeq ($(BOARD), integrated)
 # build-integrated-meter/ (DEBUG=1 METER=1).
 APP_TYPE = BOOT_NONE
 LDSCRIPT = src/hw/core/core.lds
-override BUILD_DIR = build-integrated$(if $(filter 1,$(METER)),-meter)$(if $(DEBUG),,-nodebug)
 else
 # Daisy Bootloader - SRAM Linkage
+override BUILD_DIR = build-daisy
 APP_TYPE = BOOT_SRAM
 LDSCRIPT = alt_sram.lds
 BOOT_BIN = bootloader.bin

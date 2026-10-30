@@ -74,6 +74,7 @@ public:
   
   void set_pump_amnt_norm(const float);
   void set_pump_duration_norm(const float);
+  bool is_auto_pumping() const { return _auto_pump; }
   void toggle_auto_pump();
   float pump_gain() const;
   float envelope() const;

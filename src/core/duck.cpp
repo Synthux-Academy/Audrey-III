@@ -59,7 +59,9 @@ void Duck::trigger()
 float Duck::process()
 {
     switch (_state) {
-        case State::Idle: break;
+        case State::Idle: {
+            _target_out = 1.f;
+        } break;
         case State::Raise: {
             if (_iterator <= _raise_samp) {
                 _target_out = _iterator * _raise_mult;

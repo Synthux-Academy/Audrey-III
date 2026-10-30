@@ -122,6 +122,8 @@ private:
     static constexpr std::array<uint32_t, 3> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
     // Input ducking off, on: shown under plate 6 while Tap is held
     static constexpr std::array<uint32_t, 2> kDuckingColors = { 0x0000ff, 0xff00ff };
+    // Auto pump off, on: shown under plate 4 while Tap is held
+    static constexpr std::array<uint32_t, 2> kPumpingColors = { 0x0000ff, 0xff00ff };
     // Body tracking off, on: shown under plate 1 while Tap is held
     static constexpr std::array<uint32_t, 2> kBodyTrackColors = { 0x0000ff, 0x00ff00 };
     static constexpr float kStatusLedBrightness = 0.5f;
