@@ -10,7 +10,7 @@
         "-d",
         "${workspaceRoot}"
       ],
-      "executable": "${workspaceRoot}/build/Audrey-III.elf",
+      "executable": "${workspaceRoot}/build/Audrey-Integrated.elf",
       "interface": "swd",
       "name": "Launch Debug (no rebuild)",
       "openOCDLaunchCommands": [
@@ -26,7 +26,7 @@
       "request": "launch",
       "servertype": "openocd",
       "showDevDebugOutput": "none",
-      "svdFile": "${workspaceRoot}/.vscode/STM32H750x.svd",
+      "svdFile": "${workspaceRoot}/.vscode/STM32H743.svd",
       "type": "cortex-debug",
     },
     {
@@ -39,14 +39,14 @@
         "-d",
         "${workspaceRoot}"
       ],
-      "executable": "${workspaceRoot}/build/Audrey-III.elf",
+      "executable": "${workspaceRoot}/build-integrated-nodebug/Audrey-Integrated.elf",
       "interface": "swd",
       "name": "Build and Debug (internal flash only)",
       "openOCDLaunchCommands": [
         "init",
         "reset init",
       ],
-      "preLaunchTask": "build_all_debug",
+      "preLaunchTask": "build",
       "preRestartCommands": [
         "load",
         "enable breakpoint",
@@ -55,7 +55,7 @@
       "request": "launch",
       "servertype": "openocd",
       "showDevDebugOutput": "both",
-      "svdFile": "${workspaceRoot}/.vscode/STM32H750x.svd",
+      "svdFile": "${workspaceRoot}/.vscode/STM32H743.svd",
       "type": "cortex-debug"
     }
   ],
