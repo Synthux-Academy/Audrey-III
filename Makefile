@@ -37,15 +37,6 @@ ifeq ($(KNOB_DIAG), 1)
 C_DEFS += -DKNOB_DIAG
 endif
 
-# Background SDRAM pattern test, results in the serial log (needs DEBUG=1)
-SDRAM_TEST ?= 0
-ifeq ($(SDRAM_TEST), 1)
-ifeq ($(BOARD), integrated)
-$(error SDRAM_TEST: the integrated board has no SDRAM)
-endif
-C_DEFS += -DSDRAM_TEST
-endif
-
 USE_DAISYSP_LGPL = 1
 
 # Project Name
@@ -99,7 +90,7 @@ CPP_SOURCES = \
 
 ifeq ($(BOARD), integrated)
 # No SDRAM on this board; add the platform files and the board class (IntegratedSeed)
-CPP_SOURCES := $(filter-out src/hw/buffer.sdram.cpp src/hw/sdram_test.cpp, $(CPP_SOURCES)) \
+CPP_SOURCES := $(CPP_SOURCES) \
 	$(wildcard src/hw/core/*.cpp) \
 	$(wildcard src/hw/integrated/*.cpp)
 endif
