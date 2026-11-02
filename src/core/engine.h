@@ -106,6 +106,11 @@ class Engine {
         static constexpr float kBodySmoothSec     = .92f;
         static constexpr float kAttackSec      = .01f;
         static constexpr float kQuickReleaseSec = .3f;
+        // RMS follower on post_distortion_ (time constant): how far the loop has built
+        // up, which sets where the release starts
+        static constexpr float kLoopLevelSec = .1f;
+        // RMS of a full-scale sine: the loop level at which the release starts from 0
+        static constexpr float kLoopLevelFullRms = .7071f;
         // Input envelope follower that ducks the feedback gain
         static constexpr float kInFollowAttackSec = .001f;
         static constexpr float kInFollowDecaySec  = .02f;
@@ -163,6 +168,7 @@ class Engine {
         synthux::OnePoleSmoother smooth_body_tracking_; // 0 free body, 1 tracked
         synthux::OnePoleSmoother smooth_decay_;
         synthux::OnePoleSmoother in_follower_; // input level, per sample
+        synthux::OnePoleSmoother loop_level_ms_; // mean square of post_distortion_, per sample
         synthux::OnePoleSmoother smooth_loop_gain_; // ducked feedback gain, per sample
         synthux::OnePoleSmoother smooth_in_stage_;  // input / resonator crossfade, per sample
 

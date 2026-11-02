@@ -107,6 +107,17 @@ hold → release → idle.
 - **Attack**: a `OnePoleSmoother` to 1 that settles in `kAttackSec` (10 ms).
 - **Release**: a hyperbolic curve `(1 - x) / (4x + 1)` with `x` going 0 → 1 over the release time;
   ends (idle) at `x > 0.998`. Gate on during release goes back to attack from the current level.
+  Once idle, the level snaps to 0 below `kIdleSnap` (0.005): the smoother stops within 0.002 of
+  its target and would otherwise sit just above 0, keeping `is_sounding()` true for good.
+- **Release start**: a gate off doesn't start `x` at 0 but at `1 - level`, where `level` is how
+  far the loop has built up: the RMS of `post_distortion_` (one-pole on its square, time constant
+  `kLoopLevelSec` 0.1 s) over the RMS of a full-scale sine (`kLoopLevelFullRms` 0.707), clamped
+  0..1. A loop oscillating at full level releases over the whole release time; a note let go
+  before the loop built up (a short tap, low feedback) skips its release and only the string rings
+  out. The level is taken at the moment of the gate off, so on settings where the loop swells and
+  fades (measured on the host: pitch 40, feedback 1, level cycling 0.2 to 1 over about 2 s) the
+  release length depends on when the plate is let go. The 10 ms smoother takes the level down to
+  the new start, so the jump doesn't click.
 - **Release time** (`decay_`) = `decay_sec_ / max(0.25, feedback)`, capped at `kMaxDecaySec` (6 s).
   Low feedback stretches the release up to 4x. `release_sec()` returns it; the UI uses it to time
   the pad-pressure fade.
@@ -189,7 +200,9 @@ rest.
 - `post_distortion()`: mono sample right after the overdrive, before the LPF/HPF. Analysis of how
   hard the voice is distorting must read here: after the filters, opening the HPF strips lows and
   looks the same as added harmonics.
-- `release_sec()`: current release time, see above.
+- `release_sec()`: current release time, see above. It is the full release; a note released before
+  its loop built up fades in less (see [Envelope](#envelope)), so the pad-pressure fade timed
+  from it may outlast the note.
 
 ## Memory
 

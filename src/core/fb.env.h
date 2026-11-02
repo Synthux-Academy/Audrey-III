@@ -25,7 +25,9 @@ public:
         _release_curve_kof = 67.697f * (std::max(norm, .25f) - .25f) - .9f; //50.9 * turn - 0.9
     }
 
-    float process(const bool gate)
+    // release_start: the release phase (0..1 of the release time) a gate off starts
+    // from; 0 is the whole release, 1 skips it
+    float process(const bool gate, const float release_start = 0.f)
     {
         auto out_tg = 0.f;
         switch (_state) {
@@ -35,7 +37,7 @@ public:
             case State::attack: {
                 if (!gate) {
                     _state = State::release;
-                    _release_iterator = 0;
+                    _release_iterator = static_cast<uint32_t>(std::clamp(release_start, 0.f, 1.f) / _release_kof);
                 }
                 else {
                     out_tg = 1.f;
@@ -45,7 +47,7 @@ public:
             case State::hold: {
                 if (!gate) {
                     _state = State::release;
-                    _release_iterator = 0;
+                    _release_iterator = static_cast<uint32_t>(std::clamp(release_start, 0.f, 1.f) / _release_kof);
                 }
                 out_tg = 1.f;
             } break;
@@ -64,6 +66,12 @@ public:
             } break;
         }
         _out = std::clamp(_smooth.process(out_tg), 0.f, 1.f);
+        // The smoother stops within its dead band of the target, short of 0: snap
+        // to 0 once idle so is_active() can go false
+        if (_state == State::idle && _out < kIdleSnap) {
+            _smooth.reset(0.f);
+            _out = 0.f;
+        }
         return _out;
     }
 
@@ -74,6 +82,8 @@ public:
 
 private:
     static constexpr auto kReleaseSettleThres = .998f;
+    // Above the smoother's .002 dead band, far below hearing on the string's input
+    static constexpr auto kIdleSnap = .005f;
 
     enum class State: uint8_t 
     {

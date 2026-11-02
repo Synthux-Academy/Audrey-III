@@ -22,6 +22,7 @@ void Engine::init(const float sample_rate, const float callback_rate, const Buff
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
   in_follower_.init(sample_rate, kInFollowAttackSec, kInFollowDecaySec);
+  loop_level_ms_.init(sample_rate, kLoopLevelSec, false);
   smooth_loop_gain_.init(sample_rate, kLoopGainSmoothSec);
   smooth_in_stage_.init(sample_rate, kLoopGainSmoothSec);
 
@@ -186,7 +187,10 @@ void Engine::apply_params()
 }
 void Engine::process(const float inL, const float inR, float &outL, float &outR)
 {
-  auto env = _fb_env.process(gate_);
+  // A gate off starts the release as far in as the loop is short of full level:
+  // a note that hadn't built up yet fades quicker
+  const auto loop_level = std::sqrt(loop_level_ms_.process(post_distortion_ * post_distortion_)) / kLoopLevelFullRms;
+  auto env = _fb_env.process(gate_, 1.f - loop_level);
 
   // --- Process Samples ---
 
