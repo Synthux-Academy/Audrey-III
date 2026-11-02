@@ -12,7 +12,7 @@
       ],
       "executable": "${workspaceRoot}/build/Audrey-III.elf",
       "interface": "swd",
-      "name": "Launch Debug (no rebuild)",
+      "name": "Debug no Rebuild",
       "openOCDLaunchCommands": [
         "init",
         "reset init",
@@ -41,7 +41,7 @@
       ],
       "executable": "${workspaceRoot}/build/Audrey-III.elf",
       "interface": "swd",
-      "name": "Build and Debug (internal flash only)",
+      "name": "Build and Debug",
       "openOCDLaunchCommands": [
         "init",
         "reset init",

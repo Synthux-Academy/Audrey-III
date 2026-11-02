@@ -15,7 +15,7 @@
     {
       "label": "compile firmware",
       "type": "shell",
-      "command": "make BOARD=integrated -j8",
+      "command": "make -j8",
       "dependsOn": [
         "compile libs"
       ],
