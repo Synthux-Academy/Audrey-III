@@ -308,6 +308,7 @@ void Core::_apply_voice_feedback(const uint8_t index)
     // but not under kDiverseFeedbackFloor: lower, its note would stay silent
     if (_diverse_timbre) fb = std::max(fb - kFeedbackShift * index, std::min(fb, kDiverseFeedbackFloor));
     _engines[index].set_feedback_norm(fb);
+    _engines[index].set_release_curve_norm(_fb_norm);
 }
 void Core::set_diverse_timbre(const bool diverse)
 {

@@ -20,7 +20,7 @@ class Engine {
         static constexpr uint8_t kMinPitch = 16;
         static constexpr uint8_t kMaxPitch = 72;
         // Longest note release (fader at the top), also the cap on the low-feedback stretch
-        static constexpr float kMaxDecaySec = 6.f;
+        static constexpr float kMaxDecaySec = 10.f;
 
         // The body knob reaches 0.1 s (set_body_norm), 4800 samples at 48kHz
         static constexpr size_t kMaxFeedbackDelaySamp = 4864;
@@ -44,6 +44,8 @@ class Engine {
         void set_decay_sec(const float);
         // How long a released note takes to fade: the fader time, stretched at low feedback
         float release_sec() const { return decay_; }
+
+        void set_release_curve_norm(const float);
 
         bool is_gate_open() const { return gate_; }
         // Gate open, or released but the envelope hasn't finished

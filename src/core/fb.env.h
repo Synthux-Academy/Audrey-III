@@ -20,6 +20,11 @@ public:
     // Not idle yet, or still settling to 0
     bool is_active() const { return _state != State::idle || _out > 0.f; }
 
+    void set_release_curve(const float norm)
+    {
+        _release_curve_kof = 67.697f * (std::max(norm, .25f) - .25f) - .9f; //50.9 * turn - 0.9
+    }
+
     float process(const bool gate)
     {
         auto out_tg = 0.f;
@@ -51,7 +56,7 @@ public:
                 auto x = _release_iterator * _release_kof;
                 if (x <= kReleaseSettleThres) {
                     _release_iterator ++;
-                    out_tg = (1.f - x) / (4.f * x + 1);
+                    out_tg = (1.f - x) / (1.f + _release_curve_kof * x);
                 }
                 else {
                     _state = State::idle;
@@ -84,6 +89,8 @@ private:
     
     float _smooth_kof;
     float _release_kof;
+
+    float _release_curve_kof;
 
     float _out;
 

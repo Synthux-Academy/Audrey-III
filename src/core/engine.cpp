@@ -84,6 +84,11 @@ void Engine::_apply_decay()
   decay_ = std::min(decay_sec_ / std::max(.25f, fb_norm_), kMaxDecaySec);
 }
 
+void Engine::set_release_curve_norm(const float norm)
+{
+  _fb_env.set_release_curve(norm);
+}
+
 void Engine::set_glide_sec(const float sec)
 {
   smooth_note_.set_time(sec > 0.f ? sec : kPitchSmoothSec);
