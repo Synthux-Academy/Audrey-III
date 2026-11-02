@@ -92,6 +92,11 @@ class Engine {
         void _apply_hpf();
         void _apply_decay();
 
+        static constexpr auto kHPLowest     = 50.f;
+        static constexpr auto kHPHighest    = 4000.f;
+        static constexpr auto kLPLowest     = 100.f;
+        static constexpr auto kLPHighest    = 18000.f;
+
         static constexpr float kParamSmoothSec = .02f;
         // Default smoothing (no glide): pitch, feedback and body ramp times
         static constexpr float kPitchSmoothSec    = .02f;

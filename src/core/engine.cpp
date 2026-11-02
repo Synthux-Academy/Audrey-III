@@ -56,11 +56,11 @@ void Engine::init(const float sample_rate, const float callback_rate, const Buff
 
   fb_lpf_.Init(sample_rate);
   fb_lpf_.SetQ(0.9f);
-  fb_lpf_.SetCutoff(18000.0f);
+  fb_lpf_.SetCutoff(kLPHighest);
 
   fb_hpf_.Init(sample_rate);
   fb_hpf_.SetQ(0.9f);
-  fb_hpf_.SetCutoff(60.f);
+  fb_hpf_.SetCutoff(kHPLowest);
 }
 
 void Engine::set_gate_open(const bool on)
@@ -136,12 +136,12 @@ void Engine::set_hpf_norm(const float norm)
 }
 void Engine::_apply_lpf()
 {
-  auto hz = fmap(lpf_norm_, 100.0f, 18000.0f, Mapping::LOG);
+  auto hz = fmap(lpf_norm_, kLPLowest, kLPHighest, Mapping::LOG);
   fb_lpf_.SetCutoffStereo(hz, hz);
 }
 void Engine::_apply_hpf()
 {
-  auto hz = fmap(hpf_norm_, 10.0f, 4000.0f, Mapping::LOG);
+  auto hz = fmap(hpf_norm_, kHPLowest, kHPHighest, Mapping::LOG);
   fb_hpf_.SetCutoffStereo(hz, hz);
 }
 void Engine::set_reverb_send_norm(const float norm)
