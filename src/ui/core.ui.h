@@ -69,7 +69,7 @@ private:
     static constexpr uint16_t kTapPadSensitivity = 4; // plate 5: next pressure depth
     static constexpr uint16_t kTapPadDucking     = 5; // plate 6 (lowest note): input ducking on/off
 
-    static constexpr bool kDroneAtStart = true;
+    static constexpr bool kDroneAtStart = false;
 
     // Scales, low to high, played left to right on the window plates: the mode's
     // degrees 1-3-5-7-9-11 from C1, so the 3rd and 7th tell the modes apart.
