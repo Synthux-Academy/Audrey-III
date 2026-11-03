@@ -49,8 +49,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _pump_size.set(.5f);
     _verb_send.set(0.f, false);
     _verb_decay.set((kReverbFeedbackStart - kReverbFeedbackMin) / (kReverbFeedbackMax - kReverbFeedbackMin));
-    _gentle_rise_kof = 1.f / (kGentleRiseSec * sr);
-    _audio_cb_rate = sr;
+    _let_go_peak_kof = 1.f / (kLetGoPeakSec * sr);
     _val_init_timer.Init();
 };
 
@@ -134,7 +133,7 @@ void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
 {
     switch (control_number) {
         case CoreMIDI::FakeAftertouch: {
-            _core.set_feedback_mod_norm(value * value);
+            _core.set_feedback_scale(value * value);
         } break;
         case CoreMIDI::Pump: {
             _core.pump();
@@ -206,7 +205,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
                 _core.toggle_auto_pump();
                 break;
             case kTapPadSensitivity:
-                _pad_sensitivity = (_pad_sensitivity + 1) % kPressureFeedbackDepth.size();
+                _pad_sensitivity = (_pad_sensitivity + 1) % kPressureSensitivity.size();
                 break;
             case kTapPadDucking:
                 _core.toggle_input_ducking();
@@ -226,13 +225,12 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
     if (index == kNoNote) return;
     // Remember the note: the release must match it even if the octave changed meanwhile
     auto note = _octave_note(kScales[_scale][index]);
-    // Pressure now goes to the new note: don't leave the old one's voice stuck mid-fade
-    if (_pad_notes[pad] != kNoPadNote && _pad_notes[pad] != note) {
-        _core.set_note_feedback_mod_norm(_pad_notes[pad], 0.f);
-    }
     _pad_notes[pad] = note;
+    // The press starts from 0: a touch alone gives the voice no feedback
+    _pads_pressure_peak[pad] = 0.f;
+    _trigger_note(note);
+    _core.set_note_feedback_scale(note, 0.f);
     _pads_holding |= 1 << pad;
-    _trigger_note(_pad_notes[pad]);
 }
 void CoreUI::_on_pad_release(const uint16_t pad)
 {
@@ -240,6 +238,7 @@ void CoreUI::_on_pad_release(const uint16_t pad)
     // Only touches that played a note release one (not Tap combos or octave plates)
     if (!(_pads_holding & (1 << pad))) return;
     _pads_holding &= ~(1 << pad);
+    // The note keeps the scale it last got: nothing is pushed, so nothing jumps
     _release_note(_pad_notes[pad]);
 }
 
@@ -248,39 +247,29 @@ void CoreUI::_process_pads_pressure()
 {
     for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
         // Only the press beyond a touch counts, rescaled to 0..1 so the feedback rises
-        // from the knob; a plate touched with Tap held adds nothing
+        // from 0; a plate touched with Tap held gives nothing
         const auto above_touch = (_hw.GetPadPressure(pad) - kPadTouchPressure) / (1.f - kPadTouchPressure);
         const auto is_tap_touch = _pads_tap_touch & (1 << pad);
         _pads_pressure_in[pad] = is_tap_touch ? 0.f : std::max(above_touch, 0.f);
     }
 }
 
-// At callback rate. Pressure adds pressure * depth to the feedback knob, up to full,
-// slowly when the knob is low.
+// At callback rate. Pressure scales the held note's feedback, up to the knob.
 void CoreUI::_apply_pads_pressure()
 {
-    const auto knob = _values[Hardware::CTRL_FDBACK].value();
-    const auto is_gentle = knob < kGentleFeedbackBelow;
-    const auto depth = kPressureFeedbackDepth[_pad_sensitivity];
-    // The core takes the mod as a share of the way from the knob to full feedback
-    const auto headroom = 1.f - knob;
-    // Let go: fade like the note does, as if the knob were turned down slowly
-    const auto fall_kof = 1.f / (std::max(_core.release_sec(), kGentleFallSec) * _audio_cb_rate);
+    const auto sensitivity = kPressureSensitivity[_pad_sensitivity];
     for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
-        const auto target = headroom > 0.f ? std::min(_pads_pressure_in[pad] * depth / headroom, 1.f) : 0.f;
-        auto& current = _pads_pressure[pad];
-        auto pressure = target;
-        if (is_gentle) {
-            const auto kof = target > current ? _gentle_rise_kof : fall_kof;
-            pressure = current + (target - current) * kof;
-            if (std::abs(target - pressure) < 1e-4f) pressure = target;
-        }
-        // Only push changes, so an idle pad doesn't override MIDI aftertouch
-        if (pressure == current) continue;
-        current = pressure;
-        if (_pad_notes[pad] != kNoPadNote) {
-            _core.set_note_feedback_mod_norm(_pad_notes[pad], pressure);
-        }
+        // Only held plates: a let-go note keeps the scale it last got
+        if (!(_pads_holding & (1 << pad))) continue;
+        const auto pressure = std::min(_pads_pressure_in[pad] * sensitivity, 1.f);
+        // The voice gets the peak: up at once, down slowly, so the press dropping as
+        // the finger lifts doesn't cut the feedback before the release
+        auto& peak = _pads_pressure_peak[pad];
+        const auto held = std::max(pressure, peak + (pressure - peak) * _let_go_peak_kof);
+        // Only push changes, so the core isn't recomputing every voice each block
+        if (held == peak) continue;
+        peak = held;
+        _core.set_note_feedback_scale(_pad_notes[pad], held);
     }
 }
 

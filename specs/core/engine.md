@@ -105,8 +105,11 @@ Fixed at init: string brightness 0.98 and damping 0.4 (both effectively unused, 
 hold → release → idle.
 
 - **Attack**: a `OnePoleSmoother` to 1 that settles in `kAttackSec` (10 ms).
-- **Release**: a hyperbolic curve `(1 - x) / (4x + 1)` with `x` going 0 → 1 over the release time;
-  ends (idle) at `x > 0.998`. Gate on during release goes back to attack from the current level.
+- **Release**: a hyperbolic curve `(1 - x) / (1 + k x)` with `x` going 0 → 1 over the release
+  time; ends (idle) at `x > 0.998`. `set_release_curve_norm(n)` sets `k = 67.7 (max(n, 0.25) -
+  0.25) - 0.9`: -0.9 (holds, then falls late) up to n = 0.25, 49.9 at n = 1 (85% down in the
+  first tenth, then a long tail). Core passes each voice's own feedback, so the curve is steep
+  only when the loop has the gain to keep ringing through it (see [core.md](core.md#feedback-per-voice)). Gate on during release goes back to attack from the current level.
   Once idle, the level snaps to 0 below `kIdleSnap` (0.005): the smoother stops within 0.002 of
   its target and would otherwise sit just above 0, keeping `is_sounding()` true for good.
 - **Release start**: a gate off doesn't start `x` at 0 but at `1 - level`, where `level` is how
@@ -119,8 +122,9 @@ hold → release → idle.
   release length depends on when the plate is let go. The 10 ms smoother takes the level down to
   the new start, so the jump doesn't click.
 - **Release time** (`decay_`) = `decay_sec_ / max(0.25, feedback)`, capped at `kMaxDecaySec` (6 s).
-  Low feedback stretches the release up to 4x. `release_sec()` returns it; the UI uses it to time
-  the pad-pressure fade.
+  Low feedback stretches the release up to 4x. `release_sec()` returns it.
+- The envelope is the only fade of a released note: the UI doesn't fade the pad pressure's
+  feedback after let-go (see [../ui/controls.md](../ui/controls.md#pressure)).
 - The envelope multiplies only the string's input. When it closes, the loop is cut at the string,
   and what you hear fading is the string ringing out plus the reverb tail inside the loop.
 
@@ -201,8 +205,7 @@ rest.
   hard the voice is distorting must read here: after the filters, opening the HPF strips lows and
   looks the same as added harmonics.
 - `release_sec()`: current release time, see above. It is the full release; a note released before
-  its loop built up fades in less (see [Envelope](#envelope)), so the pad-pressure fade timed
-  from it may outlast the note.
+  its loop built up fades in less (see [Envelope](#envelope)).
 
 ## Memory
 
@@ -245,6 +248,6 @@ Covered in [core.md](core.md); in short:
   `feedback - 0.0625 i`, but not below `min(feedback, 0.25)` (see [core.md](core.md#diverse-timbre)).
   With body tracking on, a 0.25 offset is one `kBodyPeriods` zone, so the three voices sit on
   neighbouring ratios (for example 1/2, 1 and 2 periods).
-- Feedback per voice = knob + per-voice pad pressure (or global MIDI aftertouch, whichever is
-  larger), as a share of the way from the knob to full.
+- Feedback per voice = knob × per-voice pad pressure scale × global MIDI aftertouch scale; the
+  release curve follows it.
 - Decay, tune, filters and reverb go to all voices alike.

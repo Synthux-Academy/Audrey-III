@@ -79,7 +79,7 @@ and only loud *and* distorted goes white and frantic.
 1. **Colour**: the ring's mean colour normalised to full strength (largest channel = 1); the
    brightness does the dimming.
 2. **Glow** (always on): `kPadGlowMin` 0.15 → `kPadGlowMax` 0.6 with `Core::feedback_norm()`
-   (knob plus pressure), never below the visible floor.
+   (knob scaled by pressure), never below the visible floor.
 3. **Note**: if the plate has played a note (`_pad_notes[pad]`), the LED follows the voice that last
    played it. Two readings in dB, and the **lower** wins:
    - envelope: `1 - env_dB / -40` (`kPadLedFloorDb`), dark at -40 dB;
@@ -98,7 +98,7 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 | Plate 1, Tap held | body tracking | blue off, green on (`kBodyTrackColors`) |
 | Plate 2, Tap held | drone mode | white when on, off when off (`kDroneLedColor`) |
 | Plate 3, Tap held | scale | yellow major, cyan dorian, orange mixolydian (`kScaleColors`) |
-| Plate 5, Tap held | pressure depth | red low, yellow mid, green high (`kSensitivityColors`) |
+| Plate 5, Tap held | pressure sensitivity | red low, yellow mid, green high (`kSensitivityColors`) |
 | Plate 6, Tap held | input ducking | blue off, magenta on (`kDuckingColors`) |
 
 Status LEDs use `kStatusLedBrightness` (0.5). While Tap is held, plates 1, 2, 3, 5 and 6 show status

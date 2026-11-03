@@ -39,7 +39,7 @@ There's no locking between them; shared values are plain word-sized writes.
    plate's note (scale, octave) and calls `Core::note_on()`.
 2. The dispatcher picks a voice; Core sets its glide, pitch and gate.
 3. In the audio callback, the UI turns the plate's pressure into that voice's feedback mod
-   (`Core::set_note_feedback_mod_norm()`), and the knob values glide to their targets.
+   (`Core::set_note_feedback_scale()`), and the knob values glide to their targets.
 4. `Core::process()` runs the voices and the effects.
 5. The LEDs read Core's taps (envelopes, levels, feedback, brightness) in the main loop.
 

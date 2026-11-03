@@ -38,18 +38,18 @@ public:
   void tick();
 
   void set_decay_norm(const float);
-  // How long a released note takes to fade, in seconds (fader and feedback)
-  float release_sec() const { return _engines[0].release_sec(); }
 
   void set_pitch_key(const float);
   void set_tune_norm(const float);
   
   void set_body_norm(const float);
   void set_feedback_norm(const float);
-  void set_feedback_mod_norm(const float);
-  // Like set_feedback_mod_norm, for the voice(s) that last played this note only.
-  // A voice drops it when it takes another note.
-  void set_note_feedback_mod_norm(const uint8_t note, const float);
+  // Scales every voice's feedback (MIDI aftertouch): feedback = knob * scale, 1 at start
+  void set_feedback_scale(const float);
+  // Like set_feedback_scale, for the voice(s) that last played this note only (pad
+  // pressure). A voice goes back to 1 (the knob) when it takes another note; a let-go
+  // note (the drone too) keeps the scale it had.
+  void set_note_feedback_scale(const uint8_t note, const float);
   void set_diverse_timbre(const bool);
   // The input level ducks each voice's feedback gain
   void toggle_input_ducking();
@@ -195,10 +195,10 @@ private:
   Duck                    _duck;
 
   float _fb_norm;
-  float _fb_mod_norm;
-  // Per-voice mod (pad pressure) and the note it was set for
-  std::array<float, kVoiceCount> _voice_fb_mod {};
-  std::array<uint8_t, kVoiceCount> _voice_fb_mod_note;
+  float _fb_scale = 1.f;
+  // Per-voice scale (pad pressure) and the note it was set for
+  std::array<float, kVoiceCount> _voice_fb_scale;
+  std::array<uint8_t, kVoiceCount> _voice_fb_scale_note;
   float _body_norm;
   float _in_level;
 

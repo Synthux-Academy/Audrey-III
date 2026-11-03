@@ -71,7 +71,8 @@ _auto_pump          { true }
 {};
 
 void Core::init(const float sample_rate, const float callback_rate) {
-    _voice_fb_mod_note.fill(0xff);
+    _voice_fb_scale.fill(1.f);
+    _voice_fb_scale_note.fill(0xff);
     static_assert(std::size(kVoiceBuffers) == kVoiceCount, "one set of delay buffers per voice");
     for (size_t i = 0; i < kVoiceCount; i++) {
         _engines[i].init(sample_rate, callback_rate, kVoiceBuffers[i]);
@@ -97,9 +98,9 @@ void Core::init(const float sample_rate, const float callback_rate) {
         engine.set_glide_sec(engine.is_sounding() ? kGlideSec : 0.f);
         engine.set_pitch_key(static_cast<float>(note));
         // Another note's pressure doesn't carry over to this one
-        if (_voice_fb_mod_note[vox] != note) {
-            _voice_fb_mod_note[vox] = note;
-            _voice_fb_mod[vox] = 0.f;
+        if (_voice_fb_scale_note[vox] != note) {
+            _voice_fb_scale_note[vox] = note;
+            _voice_fb_scale[vox] = 1.f;
             _apply_voice_feedback(vox);
         }
         engine.set_gate_open(true);
@@ -272,24 +273,23 @@ void Core::set_feedback_norm(const float norm)
     _fb_norm = norm;
     _apply_feedback();
 }
-void Core::set_feedback_mod_norm(const float norm)
+void Core::set_feedback_scale(const float scale)
 {
-    _fb_mod_norm = norm;
+    _fb_scale = scale;
     _apply_feedback();
 }
-void Core::set_note_feedback_mod_norm(const uint8_t note, const float norm)
+void Core::set_note_feedback_scale(const uint8_t note, const float scale)
 {
     for (uint8_t i = 0; i < kVoiceCount; i++) {
-        if (_dispatcher.note(i) != note || _voice_fb_mod[i] == norm) continue;
-        _voice_fb_mod_note[i] = note;
-        _voice_fb_mod[i] = norm;
+        if (_dispatcher.note(i) != note || _voice_fb_scale[i] == scale) continue;
+        _voice_fb_scale_note[i] = note;
+        _voice_fb_scale[i] = scale;
         _apply_voice_feedback(i);
     }
 }
 float Core::_voice_feedback_norm(const uint8_t index) const
 {
-    const auto mod = std::max(_fb_mod_norm, _voice_fb_mod[index]);
-    return std::clamp(_fb_norm + mod, 0.f, 1.f);
+    return std::clamp(_fb_norm * _fb_scale * _voice_fb_scale[index], 0.f, 1.f);
 }
 float Core::feedback_norm() const
 {
@@ -308,7 +308,9 @@ void Core::_apply_voice_feedback(const uint8_t index)
     // but not under kDiverseFeedbackFloor: lower, its note would stay silent
     if (_diverse_timbre) fb = std::max(fb - kFeedbackShift * index, std::min(fb, kDiverseFeedbackFloor));
     _engines[index].set_feedback_norm(fb);
-    _engines[index].set_release_curve_norm(_fb_norm);
+    // The curve follows the voice's own feedback, not the knob: steep only with the
+    // loop gain to carry it, so a note released at a low pressed feedback still rings
+    _engines[index].set_release_curve_norm(fb);
 }
 void Core::set_diverse_timbre(const bool diverse)
 {

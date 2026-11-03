@@ -83,17 +83,19 @@ the hardware also recovers from chip resets (see AUDREY-IV.md, "Touch robustness
   plates can land on the same pitch.
 - **Touch** (`_on_pad_touch`), Tap up: an octave plate changes the octave and plays nothing. A note
   plate computes its note, remembers it in `_pad_notes[pad]`, sets its `_pads_holding` bit and
-  calls `_trigger_note()` → `Core::note_on()` and gate out high. If the plate's previous note was
-  different (octave changed), that note's pressure is zeroed first so its voice doesn't keep it.
+  calls `_trigger_note()` → `Core::note_on()` and gate out high, then sets the note's feedback
+  scale to 0: the press starts from nothing, whatever the voice had.
 - **Release** (`_on_pad_release`): only a touch that played a note releases one, and it releases
   the note in `_pad_notes[pad]`, so a release always ends its own note even if the octave changed
-  in between. `_release_note()` → `Core::note_off()` and gate out low.
-- `_pad_notes[pad]` keeps the note after release: the plate's LED and pressure fade still follow
-  that note's voice.
+  in between. `_release_note()` → `Core::note_off()` and gate out low. Nothing is sent for the
+  feedback: the note keeps the scale it last got (below).
+- `_pad_notes[pad]` keeps the note after release: the plate's LED still follows that note's
+  voice.
 
 ### Pressure
 
-Pressure on a note plate raises the feedback of the voice playing that plate's note.
+Pressure on a note plate sets the feedback of the voice playing that plate's note, with the
+feedback knob as its top.
 
 1. **Hardware** (`_ScanPads`, `_PadPressure`): pressure = `(delta - 8) / (130 - 8)`, clamped
    (`kPadPressureStart`, `kPadPressureFull`), smoothed by 0.4 per scan, only while the plate is
@@ -104,22 +106,26 @@ Pressure on a note plate raises the feedback of the voice playing that plate's n
    `max((pressure - 0.2) / 0.8, 0)`, where 0.2 (`kPadTouchPressure`) is what a touch alone reads.
    So a touch gives 0 and a full press 1. 0 for a plate touched with Tap held.
 3. **Apply** (`_apply_pads_pressure`, audio callback), per plate:
-   - feedback = `min(knob + press * depth, 1)`, `depth` from the level (below), so it rises from
-     the knob's value with no step past the touch. Core takes the mod as a share of the way from
-     the knob to full, so the UI sends `min(press * depth / (1 - knob), 1)`.
-   - **Gentle mode**, feedback knob below `kGentleFeedbackBelow` (0.17, about 9 o'clock): the value
-     rises with a 1.5 s time constant (`kGentleRiseSec`) and falls over the note's release time
-     (`Core::release_sec()`, at least `kGentleFallSec` 0.5 s), for a swell. Above it, it follows
-     the target at once.
-   - Only changes are sent, as `Core::set_note_feedback_mod_norm(_pad_notes[pad], value)`, so an
-     idle plate doesn't override MIDI aftertouch.
+   - Only plates held with a note. Scale = `min(press * sensitivity, 1)`, `sensitivity` from the
+     level (below); Core multiplies the knob by it, so feedback = `knob * scale`. A touch alone
+     gives 0 feedback (only the string's pluck sounds), and the knob is reached at full scale.
+     The loop sustains only from about 0.2 feedback, so with the knob below that no press makes
+     a note sustain.
+   - **Peak hold**: what's sent is `_pads_pressure_peak`, which follows the scale up at once and
+     back down with a 0.2 s time constant (`kLetGoPeakSec`). The press drops over a few scans as
+     the finger lifts, before the release fires; the hold smooths that drop so the feedback isn't
+     cut and the decay fader still shapes the tail. On release nothing is sent, so the note (the
+     drone too) keeps what it had. An earlier version sent the peak on release, and the feedback
+     jumped up as the finger lifted.
+   - Only changes are sent, as `Core::set_note_feedback_scale(_pad_notes[pad], value)`.
 
-### Pressure depth (sensitivity)
+### Pressure sensitivity
 
 The plates' sensitivity is fixed; the level sets how much pressure moves the feedback:
-`kPressureFeedbackDepth = { 0.3, 0.75, 1.2 }` (low, mid, high), index `_pad_sensitivity`, mid at
-power-up, cycled with Tap + plate 5. A full press adds 0.3 / 0.75 / 1.2 to the knob,
-capped at full feedback, so on high full feedback comes before a full press.
+`kPressureSensitivity = { 0.6, 1, 2 }` (low, mid, high), index `_pad_sensitivity`, mid at
+power-up, cycled with Tap + plate 5. A full press gives 0.6 / 1 / 2 times the knob, capped at the
+knob: on low a full press reaches 60% of the knob, on mid exactly the knob, on high the knob
+from half press.
 
 ## Tap button (SW2)
 
@@ -132,18 +138,18 @@ capped at full feedback, so on high full feedback comes before a full press.
 | 2 | `kTapPadDrone` (1) | drone mode on/off |
 | 3 | `kTapPadScale` (2) | next scale (major → dorian → mixolydian) |
 | 4 | `kTapPadAutoPump` (3) | auto pump on/off (`Core::toggle_auto_pump`) |
-| 5 | `kTapPadSensitivity` (4) | next pressure depth (low → mid → high) |
+| 5 | `kTapPadSensitivity` (4) | next pressure sensitivity (low → mid → high) |
 | 6 (lowest note) | `kTapPadDucking` (5) | input ducking on/off (`Core::toggle_input_ducking`) |
 
 A plate touched while Tap is held is marked in `_pads_tap_touch` until it's lifted: it plays no
 note and adds no pressure, even if Tap is let go first. Octave plates and other plates do nothing
-with Tap held. The LEDs show body tracking, drone, scale, pressure depth and ducking state while Tap is held ([leds.md](leds.md)).
+with Tap held. The LEDs show body tracking, drone, scale, pressure sensitivity and ducking state while Tap is held ([leds.md](leds.md)).
 
 ## Drone mode
 
 `_set_drone_mode(on)` calls `Core::set_droning(on)`; for "on" it then calls `Core::note_on()` and
 `Core::note_off()` directly with the lowest note at the current octave (`_octave_note(kScales[_scale][0])`),
-and stores it in `_pad_notes[5]`, so plate 6's LED and pressure fade follow the drone. The release
+and stores it in `_pad_notes[5]`, so plate 6's LED follows the drone. The release
 stashes the voice, so the drone sounds, both at power-up (`kDroneAtStart`, 100 ms after `init`) and
 on Tap + plate 2.
 
@@ -166,7 +172,7 @@ builds (a `DEBUG` build uses USB for the log).
 |---|---|
 | Note on | `_trigger_note(note)`: Core note-on (clamped to 16..72, not folded, no octave), gate out high. Velocity is ignored. |
 | Note off | `_release_note(note)` |
-| Channel pressure | global feedback mod: `Core::set_feedback_mod_norm(value²)`, all voices, up to full feedback |
+| Channel pressure | global feedback scale: `Core::set_feedback_scale(value²)`, all voices: feedback = knob × value². 1 (the knob) until the first message |
 | CC 3 | `Core::pump()` on every message, whatever the value |
 | Timing clock | detected (`process()` returns true) but not used; the clock is internal only |
 

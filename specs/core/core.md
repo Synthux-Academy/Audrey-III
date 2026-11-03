@@ -82,7 +82,7 @@ off, except in drone mode when it was the last note (below).
    silenced on a note change; it glides pitch, feedback and body (see
    [engine.md#glide](engine.md#glide)).
 2. `set_pitch_key(note)`.
-3. If the voice's previous note was different, its per-voice pressure is reset to 0.
+3. If the voice's previous note was different, its per-voice scale is reset to 1 (the knob).
 4. Gate on.
 
 ## Drone mode
@@ -118,14 +118,21 @@ three voices share one feedback; the spread starts above it.
 ## Feedback per voice
 
 ```
-mod_i = max(global mod, pressure mod of voice i)
-fb_i  = clamp(knob + (1 - knob) * mod_i, 0, 1)    then minus the diverse-timbre shift
+fb_i = clamp(knob * global scale * scale of voice i, 0, 1)    then minus the diverse-timbre shift
 ```
 
+The knob is the most feedback a voice gets; the scales (1 at start) take it down from there.
+Each voice's release curve is set from its own `fb_i` (after the shift), not the knob. Set from the
+knob, a note released at a low pressed feedback got the knob's steep curve without the loop gain
+to ring through it. Measured on the host (knob 1, voice feedback 0.3, decay 6 s, pitch 40), it fell
+40 dB in 0.6 s; with the curve from its own feedback it takes 4.1 s.
+
 - `set_feedback_norm(knob)`: the knob, all voices.
-- `set_feedback_mod_norm(m)`: global mod (MIDI aftertouch CC), all voices.
-- `set_note_feedback_mod_norm(note, m)`: pad pressure, applied to the voice(s) whose last note is
+- `set_feedback_scale(s)`: global scale (MIDI aftertouch CC), all voices.
+- `set_note_feedback_scale(note, s)`: pad pressure, applied to the voice(s) whose last note is
   `note`. Only changes are applied.
+- A voice's scale goes back to 1 (the knob) when it takes another note. A released note, the
+  stashed drone voice too, keeps the scale it had.
 - `feedback_norm()` returns the largest `fb_i` (before the shift); the LEDs use it.
 
 ## Other parameters
@@ -172,9 +179,8 @@ What the UI reads, all lock-free:
 | `note_envelope(note)`, `note_level(note)` | envelope / output level of the voice(s) that last played the note |
 | `output_level()` | how hard the loops are driving, before echo, pump and output level |
 | `output_brightness()` | share of energy above 1 kHz, post-overdrive and pre-filter; separates "harsh" from "loud" |
-| `feedback_norm()` | feedback in use, knob plus pressure |
+| `feedback_norm()` | feedback in use, knob scaled by pressure |
 | `pump_gain()` | current duck gain |
-| `release_sec()` | voice 0's release time |
 | `active_notes_count()`, `is_droning()` | dispatcher state |
 
 ## Memory
