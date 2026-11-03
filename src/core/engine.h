@@ -19,6 +19,8 @@ class Engine {
     public:
         static constexpr uint8_t kMinPitch = 16;
         static constexpr uint8_t kMaxPitch = 72;
+        // The tune knob moves the pitch this many semitones either way
+        static constexpr float kTuneRangeSemi = 12.f;
         // Longest note release (fader at the top), also the cap on the low-feedback stretch
         static constexpr float kMaxDecaySec = 10.f;
 

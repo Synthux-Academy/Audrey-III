@@ -24,7 +24,7 @@ audio callback rate, 375 Hz) whose handler calls the Core setter every callback.
 
 | Knob (`Hardware::`) | Core setter | Smoothing time constant |
 |---|---|---|
-| `CTRL_FREQ` (tune) | `set_tune_norm` | 0.2 s |
+| `CTRL_FREQ` (tune) | `set_tune_norm`; snaps with Tap held (below) | 0.2 s, none while snapping |
 | `CTRL_BODY` | `set_body_norm` | 1 s |
 | `CTRL_FDBACK` | `set_feedback_norm` | 0.05 s |
 | `CTRL_HIGH_PASS`, `CTRL_LOW_PASS` | `set_hpf_norm`, `set_lpf_norm` | 0.05 s |
@@ -47,6 +47,14 @@ doesn't jump the other parameter.
 |---|---|---|
 | `CTRL_PUMP` | pump amount → `Core::set_pump_amnt_norm` | pump length → `Core::set_pump_duration_norm` |
 | `CTRL_VERB_SEND` | reverb send → the `CTRL_VERB_SEND` `SmoothValue` → `Core::set_reverb_send_norm` | reverb decay: feedback `0.85 + 0.15 * value` (`kReverbFeedbackMin`..`kReverbFeedbackMax`) → `Core::set_reverb_feedback` |
+
+**Tune snapping.** The tune knob has no second job, no `MValue`: with Tap held, each knob move sets
+the tune to the nearest white note (`_snap_tune_norm`, `kTuneWhiteNotes`): -12 -10 -8 -7 -5 -3 -1
+0 2 4 5 7 9 11 12 semitones, tune 0 being C, so C D E F G A H C up and H A G F E D C down. Zones
+are by nearest semitone, so each is 1.5 to 2 semitones of knob travel. The step skips the 0.2 s
+`SmoothValue` glide (`reset()` then `set()`); the engine's 20 ms tune smoothing keeps it from
+clicking. Letting go of Tap changes nothing until the knob moves; then it follows the knob
+continuously again from wherever the snapped note was.
 
 `MValue`s are applied in the main loop (`apply()` / `value()`), not at the audio rate. Power-up
 values: pump amount from the knob, pump length 0.5, reverb send from the knob (both read 100 ms
@@ -132,7 +140,8 @@ from half press.
 ## Tap button (SW2)
 
 - **Press**: `Core::tap()` (tap tempo, on the press edge).
-- **Held**: shifts the pump and reverb knobs (above), and turns plates into functions:
+- **Held**: shifts the pump and reverb knobs, snaps the tune knob to white notes (above), and
+  turns plates into functions:
 
 | Tap + plate | Pad | Action |
 |---|---|---|

@@ -103,7 +103,7 @@ void Engine::set_pitch_key(const float key)
 }
 void Engine::set_tune_norm(const float norm)
 {
-  tune_ = fmap(norm, -12.0f, 12.0f);
+  tune_ = fmap(norm, -kTuneRangeSemi, kTuneRangeSemi);
 }
 void Engine::set_stereo_bias(const bool bias)
 {

@@ -110,6 +110,13 @@ void CoreUI::_process_ui_queue()
                 _verb_send.process(val, !_is_tap_pushed);
                 _verb_decay.process(val, _is_tap_pushed);
             }
+            else if (id == Hardware::CTRL_FREQ && _is_tap_pushed) {
+                // Tap held: the tune steps to the nearest white note, at once rather
+                // than over the knob's glide; it stays there until the knob moves again
+                const auto snapped = _snap_tune_norm(val);
+                _values[id].reset(snapped);
+                _values[id].set(snapped);
+            }
             else {
                 _values[id].set(val);
             }
@@ -165,6 +172,17 @@ void CoreUI::_set_drone_mode(const bool on)
         _core.note_off(note);
         _pad_notes[5] = note;
     }
+}
+
+float CoreUI::_snap_tune_norm(const float norm) const
+{
+    constexpr auto range = infrasonic::FeedbackSynth::Engine::kTuneRangeSemi;
+    const auto semi = norm * 2.f * range - range;
+    auto nearest = kTuneWhiteNotes[0];
+    for (auto note: kTuneWhiteNotes) {
+        if (std::abs(note - semi) < std::abs(nearest - semi)) nearest = note;
+    }
+    return (nearest + range) / (2.f * range);
 }
 
 // Window plates 1-6 (right to left) play the scale low to high from left to right

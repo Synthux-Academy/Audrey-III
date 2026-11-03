@@ -71,11 +71,17 @@ private:
 
     static constexpr bool kDroneAtStart = false;
 
+    // Tap + tune knob snaps the tune to these, in semitones: the white notes from C
+    // an octave down to C an octave up, tune 0 being C
+    static constexpr std::array<int8_t, 15> kTuneWhiteNotes = {
+        -12, -10, -8, -7, -5, -3, -1, 0, 2, 4, 5, 7, 9, 11, 12
+    };
+
     // Scales, low to high, played left to right on the window plates: the mode's
     // degrees 1-3-5-7-9-11 from C1, so the 3rd and 7th tell the modes apart.
     // Cycled with Tap + plate 3.
     static constexpr std::array<std::array<uint8_t, kNumNotePads>, 3> kScales = {{
-        { 24, 28, 31, 35, 38, 41 }, // C major
+        { 24, 28, 31, 35, 38, 41 }, // C minor
         { 24, 27, 31, 34, 38, 41 }, // C dorian
         { 24, 28, 31, 34, 38, 41 }, // C mixolydian
     }};
@@ -174,6 +180,7 @@ private:
     void _process_pads_pressure();
     void _apply_pads_pressure();
     int8_t _pad_note_index(const uint16_t) const;
+    float _snap_tune_norm(const float) const;
     uint8_t _octave_note(const uint8_t) const;
     void _set_drone_mode(const bool);
 
