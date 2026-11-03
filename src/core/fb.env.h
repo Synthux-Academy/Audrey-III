@@ -20,9 +20,13 @@ public:
     // Not idle yet, or still settling to 0
     bool is_active() const { return _state != State::idle || _out > 0.f; }
 
+    // norm: the voice's feedback. Up to kCurveFrom the curve holds and falls late
+    // (kCurveMin); above, it steepens on a square up to kCurveMax at 1, so low and
+    // mid feedbacks, with little loop gain to ring through it, stay convex
     void set_release_curve(const float norm)
     {
-        _release_curve_kof = 67.697f * (std::max(norm, .25f) - .25f) - .9f; //50.9 * turn - 0.9
+        const auto t = std::clamp((norm - kCurveFrom) / (1.f - kCurveFrom), 0.f, 1.f);
+        _release_curve_kof = kCurveMin + (kCurveMax - kCurveMin) * t * t;
     }
 
     // release_start: the release phase (0..1 of the release time) a gate off starts
@@ -82,6 +86,9 @@ public:
 
 private:
     static constexpr auto kReleaseSettleThres = .998f;
+    static constexpr auto kCurveFrom = .25f;
+    static constexpr auto kCurveMin  = -.95f; // above -1: at -1 the curve never falls
+    static constexpr auto kCurveMax  = 49.9f;
     // Above the smoother's .002 dead band, far below hearing on the string's input
     static constexpr auto kIdleSnap = .005f;
 

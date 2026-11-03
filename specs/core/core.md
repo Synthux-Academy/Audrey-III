@@ -124,8 +124,9 @@ fb_i = clamp(knob * global scale * scale of voice i, 0, 1)    then minus the div
 The knob is the most feedback a voice gets; the scales (1 at start) take it down from there.
 Each voice's release curve is set from its own `fb_i` (after the shift), not the knob. Set from the
 knob, a note released at a low pressed feedback got the knob's steep curve without the loop gain
-to ring through it. Measured on the host (knob 1, voice feedback 0.3, decay 6 s, pitch 40), it fell
-40 dB in 0.6 s; with the curve from its own feedback it takes 4.1 s.
+to ring through it. Measured on the host (voice feedback 0.3, decay 6 s, pitch 40, 3 s hold), it
+fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex low end
+([engine.md](engine.md#envelope)) it takes 6.4 s.
 
 - `set_feedback_norm(knob)`: the knob, all voices.
 - `set_feedback_scale(s)`: global scale (MIDI aftertouch CC), all voices.

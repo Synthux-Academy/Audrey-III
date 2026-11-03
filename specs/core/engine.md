@@ -106,16 +106,19 @@ hold → release → idle.
 
 - **Attack**: a `OnePoleSmoother` to 1 that settles in `kAttackSec` (10 ms).
 - **Release**: a hyperbolic curve `(1 - x) / (1 + k x)` with `x` going 0 → 1 over the release
-  time; ends (idle) at `x > 0.998`. `set_release_curve_norm(n)` sets `k = 67.7 (max(n, 0.25) -
-  0.25) - 0.9`: -0.9 (holds, then falls late) up to n = 0.25, 49.9 at n = 1 (85% down in the
-  first tenth, then a long tail). Core passes each voice's own feedback, so the curve is steep
+  time; ends (idle) at `x > 0.998`. `set_release_curve_norm(n)` sets `k = -0.95 + 50.85 t²`,
+  `t = (n - 0.25) / 0.75` clamped 0..1 (`kCurveFrom`, `kCurveMin`, `kCurveMax`): -0.95 (holds,
+  then falls late) up to n = 0.25, about 1 at n = 0.4, 4.7 at 0.5, 49.9 at n = 1 (85% down in
+  the first tenth, then a long tail). The square keeps low and mid feedbacks convex; it was
+  linear from -0.9 before, which steepened too early and faded low-feedback notes fast. k must
+  stay above -1: at -1 the curve never falls. Core passes each voice's own feedback, so the curve is steep
   only when the loop has the gain to keep ringing through it (see [core.md](core.md#feedback-per-voice)). Gate on during release goes back to attack from the current level.
   Once idle, the level snaps to 0 below `kIdleSnap` (0.005): the smoother stops within 0.002 of
   its target and would otherwise sit just above 0, keeping `is_sounding()` true for good.
 - **Release start**: a gate off doesn't start `x` at 0 but at `1 - level`, where `level` is how
   far the loop has built up: the RMS of `post_distortion_` (one-pole on its square, time constant
   `kLoopLevelSec` 0.1 s) over the RMS of a full-scale sine (`kLoopLevelFullRms` 0.707), clamped
-  0..1. A loop oscillating at full level releases over the whole release time; a note let go
+  0..1, then square-rooted so low levels count more (0.25 → 0.5, 0.1 → 0.32). A loop oscillating at full level releases over the whole release time; a note let go
   before the loop built up (a short tap, low feedback) skips its release and only the string rings
   out. The level is taken at the moment of the gate off, so on settings where the loop swells and
   fades (measured on the host: pitch 40, feedback 1, level cycling 0.2 to 1 over about 2 s) the

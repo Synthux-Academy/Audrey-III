@@ -188,8 +188,10 @@ void Engine::apply_params()
 void Engine::process(const float inL, const float inR, float &outL, float &outR)
 {
   // A gate off starts the release as far in as the loop is short of full level:
-  // a note that hadn't built up yet fades quicker
-  const auto loop_level = std::sqrt(loop_level_ms_.process(post_distortion_ * post_distortion_)) / kLoopLevelFullRms;
+  // a note that hadn't built up yet fades quicker. The square root lifts low levels,
+  // so a quiet loop still gets most of its release
+  const auto loop_rms = std::sqrt(loop_level_ms_.process(post_distortion_ * post_distortion_));
+  const auto loop_level = std::sqrt(std::min(loop_rms / kLoopLevelFullRms, 1.f));
   auto env = _fb_env.process(gate_, 1.f - loop_level);
 
   // --- Process Samples ---
