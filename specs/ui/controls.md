@@ -46,11 +46,13 @@ doesn't jump the other parameter.
 | Knob | Tap up | Tap held |
 |---|---|---|
 | `CTRL_PUMP` | pump amount → `Core::set_pump_amnt_norm` | pump length → `Core::set_pump_duration_norm` |
-| `CTRL_VERB_SEND` | reverb send → the `CTRL_VERB_SEND` `SmoothValue` → `Core::set_reverb_send_norm` | reverb decay: feedback `0.5 + 0.4 * value` → `Core::set_reverb_feedback` |
+| `CTRL_VERB_SEND` | reverb send → the `CTRL_VERB_SEND` `SmoothValue` → `Core::set_reverb_send_norm` | reverb decay: feedback `0.85 + 0.15 * value` (`kReverbFeedbackMin`..`kReverbFeedbackMax`) → `Core::set_reverb_feedback` |
 
 `MValue`s are applied in the main loop (`apply()` / `value()`), not at the audio rate. Power-up
-values: pump amount from the knob, pump length 0.5, reverb send from the knob, reverb feedback
-0.87 (`kReverbFeedbackStart`).
+values: pump amount from the knob, pump length 0.5, reverb send from the knob (both read 100 ms
+after `init()`), reverb feedback 0.85 (`kReverbFeedbackStart`, the bottom of its range, so Tap +
+reverb picks it up with the knob fully down). At 1 the reverb tail doesn't decay: with the send up
+a released voice keeps sounding from its reverb.
 
 ## Plates
 

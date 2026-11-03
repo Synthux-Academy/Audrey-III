@@ -86,7 +86,7 @@ All `_norm` inputs are 0..1.
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
 | `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 | none |
-| `set_reverb_feedback(f)` | `ReverbSc` feedback, raw (UI uses 0.5..0.9) | none |
+| `set_reverb_feedback(f)` | `ReverbSc` feedback, raw (UI uses 0.85..1) | none |
 | `set_decay_sec(s)` | release time, see [Envelope](#envelope) | `OnePoleSmoother`, 20 ms |
 | `set_stereo_bias(b)` | which channel reads the shorter tap | — |
 | `set_input_ducking(b)` | input ducking on/off (off at start) | the loop gain's 5 ms one-pole |

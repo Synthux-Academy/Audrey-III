@@ -81,10 +81,10 @@ private:
     }};
 
     // Audrey IV has no reverb decay knob: Tap + reverb knob sets the reverb feedback
-    // over this range. Power-up value is the old decay knob's maximum.
-    static constexpr float kReverbFeedbackMin   = 0.5f;
-    static constexpr float kReverbFeedbackMax   = 0.9f;
-    static constexpr float kReverbFeedbackStart = 0.87f;
+    // over this range, from the engine's default at power-up. At 1 the tail doesn't decay.
+    static constexpr float kReverbFeedbackMin   = 0.85f;
+    static constexpr float kReverbFeedbackMax   = 1.f;
+    static constexpr float kReverbFeedbackStart = 0.85f;
 
     // Plate pressure sets the feedback of the voice playing that plate's note, with
     // the knob as its top: feedback = knob * min(press * sensitivity, 1). A touch
