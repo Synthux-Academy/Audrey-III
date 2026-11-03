@@ -81,8 +81,8 @@ private:
     // degrees 1-3-5-7-9-11 from C1, so the 3rd and 7th tell the modes apart.
     // Cycled with Tap + plate 3.
     static constexpr std::array<std::array<uint8_t, kNumNotePads>, 3> kScales = {{
-        { 24, 28, 31, 35, 38, 41 }, // C minor
-        { 24, 27, 31, 34, 38, 41 }, // C dorian
+        { 24, 27, 31, 32, 34, 36 }, // C minor
+        { 24, 27, 31, 33, 36, 41 }, // C dorian
         { 24, 28, 31, 34, 38, 41 }, // C mixolydian
     }};
 
