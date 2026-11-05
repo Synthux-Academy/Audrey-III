@@ -16,8 +16,10 @@
 //    headphone amp (AMP_EN) no earlier than 0.6 s after the audio starts. Both
 //    are raised from the audio callback's block count, so they only come on when
 //    the SAI really runs. AMP_EN and XSMT go low before every reset.
-//  - Update mode (EnterUpdateMode): with SW1 held, a reset starts ST's ROM DFU
-//    (Q1 holds BOOT0 high); without it, the next start jumps to the ROM loader.
+//  - Update mode (EnterBootloader): waits for SW1 to be released, then restarts
+//    into the Audrey bootloader. EnterUpdateMode does the same for ST's ROM DFU:
+//    with SW1 held, a reset starts it (Q1 holds BOOT0 high); without it, the next
+//    start jumps to the ROM loader.
 //  - LED power (LED_EN) and the brightness cap from the USB-C CC lines.
 //  - VDDA (= VREF+, +3V3A) measured with VREFINT on ADC3 (libDaisy uses ADC1).
 //  - Status codes on PC7 (test pad TP24), as core_board does.
@@ -73,6 +75,11 @@ class IntegratedSeed
     // Without SW1 (e.g. a key press in the test), a flag in DTCM makes the next
     // start jump to the ROM loader. Doesn't return.
     void EnterUpdateMode();
+
+    // Audrey bootloader: outputs muted, LEDs off, waits for SW1 to be released,
+    // then a reset with the request word set. A reset with SW1 still held would
+    // start ST's ROM DFU instead (Q1 holds BOOT0 high). Doesn't return.
+    void EnterBootloader();
 
     // LED power (U7 SY6280): LED_EN high = VLED on
     void SetLedPower(bool on);

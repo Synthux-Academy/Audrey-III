@@ -144,11 +144,11 @@ void AppImpl::loop()
         if (_hw.GetBootButtonHeldTime() >= 3000)
         {
             #if defined(AUDREY_BOARD_INTEGRATED)
-            // Integrated board: amp off, DAC muted, LEDs dark, then a reset with
-            // SW1 still held, so Q1 holds BOOT0 high and ST's ROM DFU starts
+            // Integrated board: amp off, DAC muted, LEDs dark, then the Audrey
+            // bootloader once SW1 is released
             _hw.leds.Clear();
             _hw.leds.Show();
-            _hw.seed.EnterUpdateMode();
+            _hw.seed.EnterBootloader();
             #elif defined(AUDREY_BOARD_CORE)
             // Audrey Core has no Daisy bootloader: ST's ROM DFU loader instead
             // (PG3 drives BOOT0 high, then a reset). The Daisy mode would return

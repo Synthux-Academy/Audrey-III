@@ -1,12 +1,15 @@
 /* Audrey integrated board (make BOARD=integrated): STM32H743VIT6, program in
- * internal flash, no Daisy bootloader, no SDRAM, no QSPI. (Written for the
- * Audrey Core module, which used the same platform.)
+ * internal flash after the Audrey bootloader (DaisyBootloader, audrey/), no
+ * SDRAM, no QSPI. (Written for the Audrey Core module, which used the same
+ * platform.)
  *
  * Based on libDaisy core/STM32H750IB_flash.lds and the app's alt_sram.lds.
  * Changes and why:
- *  - FLASH 1 MB from 0x08000000: bank 1 only. The image is ~150 KB; staying out
- *    of bank 2 avoids the ROM loader's bank-2 erase issue (AN2606 Table 124, V9.1).
- *  - _estack = 0x2001FFE0: the ROM loader (V9.0-V9.2) only jumps reliably to an
+ *  - FLASH 896 KB from 0x08020000: bank 1 after the bootloader's 128 KB sector.
+ *    The image is ~150 KB; staying out of bank 2 avoids the ROM loader's bank-2
+ *    erase issue (AN2606 Table 124, V9.1).
+ *  - _estack = 0x2001FFE0: leaves 0x2001FFF0 for the bootloader request word
+ *    (IntegratedSeed::EnterBootloader). Also, the ROM loader (V9.0-V9.2) only jumps reliably to an
  *    application whose stack pointer is below RAM end - 16 bytes (AN2606 Table 124).
  *  - .itcm_text: the audio path runs from ITCM (copied from flash before main,
  *    src/hw/core/core_board.cpp), not from flash through the 16 KB I-cache.
@@ -23,7 +26,7 @@ ENTRY(Reset_Handler)
 
 MEMORY
 {
-	FLASH       (RX)  : ORIGIN = 0x08000000, LENGTH = 1024K
+	FLASH       (RX)  : ORIGIN = 0x08020000, LENGTH = 896K
 	DTCMRAM     (RWX) : ORIGIN = 0x20000000, LENGTH = 128K
 	SRAM        (RWX) : ORIGIN = 0x24000000, LENGTH = 512K
 	RAM_D2_DMA  (RWX) : ORIGIN = 0x30000000, LENGTH = 32K

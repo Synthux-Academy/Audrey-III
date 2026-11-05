@@ -144,7 +144,16 @@ void Hardware::Init(float sr, size_t blocksize)
     // Default-USB cap until the CC lines are read (StartAdcs)
     _led_limit = IntegratedSeed::kLedCapUsbPort;
     leds.SetBrightnessLimit(_led_limit);
+    // The LED rail takes about 2 s to discharge after power-off, and until then the
+    // LEDs remember their last colours, showing them as soon as power returns. Send
+    // black before LED power comes on, while they can't light, and until the rail is
+    // up in case some LEDs missed it. leds.Init left the chain black; the driver
+    // ignores Show while a frame is on its way.
+    for(const uint32_t start = System::GetNow(); System::GetNow() - start < 5;)
+        leds.Show();
     seed.SetLedPower(true);
+    for(const uint32_t start = System::GetNow(); System::GetNow() - start < 30;)
+        leds.Show();
 #else
     led_cfg.tim_channel = infrasonic::Ws2812::Config::CH4;
     leds.Init(led_cfg);

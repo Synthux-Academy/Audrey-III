@@ -1608,6 +1608,9 @@ void __attribute__((noreturn, used)) Reset_Handler_C()
 		*pDest = 0;
 
 	SystemInit();
+	// SystemInit points VTOR at the start of flash, where the bootloader is now
+	*(volatile unsigned int *)0xE000ED08 = (unsigned int)g_pfnVectors; // SCB_VTOR
+	__asm volatile("dsb \n isb");
 	__asm volatile("cpsie i"); // interrupts were on after reset in libDaisy's start-up too
 	__libc_init_array();
 

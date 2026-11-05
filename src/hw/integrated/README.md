@@ -11,16 +11,23 @@ make BOARD=integrated              # release: no log, USB MIDI on -> build-integ
 make BOARD=integrated DEBUG=1      # log on USB, no USB MIDI      -> build-integrated/
 ```
 
-The program goes to internal flash at 0x08000000 through ST's ROM bootloader (no Daisy bootloader):
+The program goes to internal flash at 0x08020000 through the Audrey bootloader, which holds
+0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader-integrated.bin`):
 
 ```sh
-dfu-util -a 0 -s 0x08000000:leave -D build-integrated-nodebug/Audrey-Integrated.bin -d ,0483:df11
+make BOARD=integrated program-dfu  # dfu-util -a 0 -s 0x08020000:leave ...
 ```
 
-- **Update mode:** hold SW1 (the side button next to USB-C) while switching on. That always works,
-  whatever is in flash. Holding SW1 for 3 s while Audrey runs does the same through the firmware.
+- **Update mode:** hold SW2 (Tap) while switching on, or hold SW1 for 3 s while Audrey runs and then
+  release it. The six plate LEDs glow, then show progress from plate 6 to plate 1 while uploading.
+  The bootloader stays until an upload finishes or the power goes. Always use `:leave`: it's what
+  completes the upload, and an image that hasn't been completed doesn't start.
 - `dfu-util` ends with "Error during download get_status" after "File downloaded successfully".
-  That's normal with `:leave`: the chip jumps to the program before it answers.
+  That's normal with `:leave`: the chip restarts before it answers.
+- **ST's ROM DFU (recovery, and the first flash of the bootloader):** hold SW1 (the side button next
+  to USB-C) while switching on. That always works, whatever is in flash:
+  `make BOARD=integrated program-boot`. A board with the app still at 0x08000000 needs this once,
+  then `program-dfu`.
 
 ### With an ST-Link (recommended for development)
 
@@ -29,10 +36,10 @@ The STLINK-V3MINI (the usual Daisy debugger) plugs in with its 14-pin cable, red
 (marked "1"). No button needed, whatever state the firmware is in, blank chip included:
 
 ```sh
-make BOARD=integrated program      # libDaisy's OpenOCD recipe: flash the ELF, verify, reset
+make BOARD=integrated program      # libDaisy's OpenOCD recipe: flash the ELF, verify, reset (the app only)
 ```
 
-It also gives breakpoints and stepping (e.g. VS Code Cortex-Debug), the crash location after a
+The bootloader itself: `make program` in DaisyBootloader `audrey/`. It also gives breakpoints and stepping (e.g. VS Code Cortex-Debug), the crash location after a
 fault, a log over SWO that never stalls the program (unlike the USB log, see below), and the DWT
 cycle counter for timing. **Not yet tried on these boards** (26-27 Oct every flash went through
 USB DFU); if J12 misbehaves, the DFU route above still works.
@@ -45,9 +52,9 @@ bridged to 3.3 V at power-on) or SWD is needed.
 
 - `integrated_pins.h`: every pin, with the net it must reach (checked against the board netlist).
 - `IntegratedSeed`: clocks (falls back to the internal oscillator if the 16 MHz crystal fails),
-  board ID, LED power (LED_EN), DAC mute (XSMT) and headphone-amp enable (AMP_EN) sequencing, ROM
-  update mode.
-- `src/hw/core/`: flash linker script, start-up, stack/heap/USB-clock support. The audio code runs
+  board ID, LED power (LED_EN), DAC mute (XSMT) and headphone-amp enable (AMP_EN) sequencing, update
+  mode.
+- `src/hw/core/`: flash linker script (at 0x08020000), start-up, stack/heap/USB-clock support. The audio code runs
   from ITCM.
 - `src/hw/mem_sections.h`: `MEM_ITCM` buffers go to AXI SRAM on this board, because ITCM holds the
   audio code here.

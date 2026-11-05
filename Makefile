@@ -5,9 +5,9 @@
 # Target hardware:
 #   make                  Daisy Seed2 DFM (Daisy bootloader, program in SRAM)
 #   make BOARD=integrated Audrey integrated board (STM32H743VIT6 on the main
-#                         board, PCM1808 + PCM5102A): program in internal flash,
-#                         ST's ROM DFU, its own board class and pins; see
-#                         src/hw/integrated/. The sound code is the same.
+#                         board, PCM1808 + PCM5102A): program in internal flash
+#                         after the Audrey bootloader, its own board class and
+#                         pins; see src/hw/integrated/. The sound code is the same.
 BOARD ?= integrated
 ifneq ($(filter-out daisy integrated,$(BOARD)),)
 $(error BOARD must be daisy (the default) or integrated)
@@ -49,13 +49,17 @@ DAISYSP_DIR = lib/DaisySP
 CMSIS_DSP_SRC_DIR = ${LIBDAISY_DIR}/Drivers/CMSIS-DSP/Source
 
 ifeq ($(BOARD), integrated)
-# Program in internal flash at 0x08000000, flashed with ST's ROM DFU loader
-# (make BOARD=integrated program-dfu). Each option set builds in its own folder,
+# Program in internal flash at 0x08020000, flashed through the Audrey bootloader
+# (make BOARD=integrated program-dfu). bootloader-integrated.bin is built from
+# DaisyBootloader/audrey and goes to 0x08000000 through ST's ROM DFU (hold SW1 at
+# power-on, make BOARD=integrated program-boot). Each option set builds in its own folder,
 # so switching METER or DEBUG never reuses objects compiled with other settings:
 # build-integrated-nodebug/ (the default), build-integrated/ (DEBUG=1),
 # build-integrated-meter/ (DEBUG=1 METER=1).
 APP_TYPE = BOOT_NONE
 LDSCRIPT = src/hw/core/core.lds
+FLASH_ADDRESS = 0x08020000
+BOOT_BIN = bootloader-integrated.bin
 else
 # Daisy Bootloader - SRAM Linkage
 override BUILD_DIR = build-daisy

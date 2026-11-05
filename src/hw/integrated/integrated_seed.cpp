@@ -32,6 +32,14 @@ volatile uint32_t rom_request __attribute__((section(".dtcmram_bss")));
 constexpr uint32_t kBoostFailed = 0xB0057FA1u;
 constexpr uint32_t kRomRequest  = 0xD0F0B007u;
 
+// Asks the Audrey bootloader to stay (DaisyBootloader, audrey/boot_layout.h). Above
+// the stack (core.lds) and survives a reset; nothing here clears it.
+constexpr uint32_t kBootRequestAddr  = 0x2001FFF0u;
+constexpr uint32_t kBootRequestMagic = 0xB007DF11u;
+
+// SW1 bounce, before the reset once it's released
+constexpr uint32_t kSw1ReleaseSettleMs = 20;
+
 // ST ROM loader of the STM32H74x/75x (AN2606 Rev 69, Table 3)
 constexpr uint32_t kRomLoaderBase = 0x1FF09800u;
 
@@ -436,6 +444,22 @@ void IntegratedSeed::EnterUpdateMode()
     __DSB();
     // libDaisy's ResetToBootloader(STM) without its PG3 write (port G isn't bonded
     // on LQFP-100): with SW1 held, Q1 holds BOOT0 high through this reset
+    RCC->CIER = 0x00000000;
+    NVIC_SystemReset();
+}
+
+void IntegratedSeed::EnterBootloader()
+{
+    MuteOutputs();
+    SetLedPower(false);
+
+    GPIO sw1;
+    sw1.Init(pins::kSw1, GPIO::Mode::INPUT); // R53 pull-up on the board
+    while(!sw1.Read()) {}
+    System::Delay(kSw1ReleaseSettleMs);
+
+    *reinterpret_cast<volatile uint32_t*>(kBootRequestAddr) = kBootRequestMagic;
+    __DSB();
     RCC->CIER = 0x00000000;
     NVIC_SystemReset();
 }
