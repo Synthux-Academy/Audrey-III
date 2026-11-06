@@ -58,7 +58,8 @@ ifeq ($(BOARD), integrated)
 # build-integrated-meter/ (DEBUG=1 METER=1).
 APP_TYPE = BOOT_NONE
 LDSCRIPT = src/hw/core/core.lds
-FLASH_ADDRESS = 0x08020000
+# Where DFU hosts see the program: the bootloader maps it to 0x08020000
+FLASH_ADDRESS = 0x90040000
 BOOT_BIN = bootloader-integrated.bin
 else
 # Daisy Bootloader - SRAM Linkage

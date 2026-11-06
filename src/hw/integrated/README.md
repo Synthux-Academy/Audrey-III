@@ -12,10 +12,11 @@ make BOARD=integrated DEBUG=1      # log on USB, no USB MIDI      -> build-integ
 ```
 
 The program goes to internal flash at 0x08020000 through the Audrey bootloader, which holds
-0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader-integrated.bin`):
+0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader-integrated.bin`). DFU hosts
+see that region at 0x90040000, where a Daisy keeps its app, so https://flash.daisy.audio/ works too:
 
 ```sh
-make BOARD=integrated program-dfu  # dfu-util -a 0 -s 0x08020000:leave ...
+make BOARD=integrated program-dfu  # dfu-util -a 0 -s 0x90040000:leave ...
 ```
 
 - **Update mode:** hold SW2 (Tap) while switching on, or hold SW1 for 3 s while Audrey runs and then

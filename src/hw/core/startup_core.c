@@ -10,7 +10,7 @@
 */
 
 #include <stddef.h>
-extern void *_estack;
+extern void *_estack, *_vector_sp;
 
 void Reset_Handler();
 void Default_Handler();
@@ -1387,7 +1387,7 @@ void __attribute__((naked, noreturn)) Integrated_FaultHandler()
 
 void * g_pfnVectors[0xa6] __attribute__ ((section (".isr_vector"), used)) = 
 {
-	&_estack,
+	&_vector_sp, /* core.lds. The real stack top is loaded by Reset_Handler */
 	&Reset_Handler,
 	&NMI_Handler,
 #ifdef AUDREY_BOARD_INTEGRATED
@@ -1580,6 +1580,7 @@ void __attribute__((noreturn, naked)) Reset_Handler()
 {
 	__asm volatile(
 		"cpsid i                 \n"
+		"ldr   sp, =_estack      \n"
 		"ldr   r0, =0x580244D8   \n"
 		"ldr   r1, [r0]          \n"
 		"tst   r1, #(1 << 27)    \n"

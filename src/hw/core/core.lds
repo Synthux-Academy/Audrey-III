@@ -37,6 +37,9 @@ MEMORY
 }
 
 _estack = 0x2001FFE0;
+/* First word of the image, never used as a stack pointer: Reset_Handler loads
+ * _estack at once. flash.daisy.audio calls an image invalid unless it reads this. */
+_vector_sp = 0x20020000;
 _core_heap_size = 8K;
 _core_min_stack = 16K;
 
