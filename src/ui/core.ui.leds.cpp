@@ -205,7 +205,8 @@ void CoreUI::play_startup_heartbeat()
         beats = (System::GetNow() - start) * 0.001f * kStartupBpm / 60.f;
         _hw.leds.Clear();
         // Full depth: the two startup beats should read clearly
-        _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(beats - std::floor(beats), 1.f));
+        // Red = auto-sleep on, blue = off (set_startup_heart_color)
+        _hw.leds.Set(H::LED_BOARD + kHeartLed, _startup_heart_color, _heartbeat_brightness(beats - std::floor(beats), 1.f));
         _hw.leds.Show();
         System::Delay(2);
     }
@@ -214,6 +215,25 @@ void CoreUI::play_startup_heartbeat()
     _heart_phase = 0.f; // the next beat follows on as the audio starts
     // The knobs are read in the audio callback: take their start values once it has run
     _val_init_timer.Restart();
+}
+
+// Rest: everything dark but the LED behind the logo, beating the lub-dub in blue
+// once every 2 s between a near-dark floor and a low peak. Timed from the clock,
+// so the slower frame rate doesn't change the beat.
+void CoreUI::_draw_rest_leds()
+{
+    using H = Hardware;
+    constexpr uint32_t kBeatMs = static_cast<uint32_t>(60000.f / kRestHeartBpm);
+    const auto phase = (daisy::System::GetNow() % kBeatMs) / static_cast<float>(kBeatMs);
+    auto swell = [](const float t, const float width) {
+        if (t <= 0.f || t >= width) return 0.f;
+        const auto s = std::sin(PI_F * t / width);
+        return s * s;
+    };
+    const auto shape = std::min(swell(phase, kHeartLubWidth)
+                                + kHeartDubLevel * swell(phase - kHeartDubAt, kHeartDubWidth), 1.f);
+    _hw.leds.Set(H::LED_BOARD + kHeartLed, kRestHeartColor,
+                 kRestHeartFloor + (kRestHeartPeak - kRestHeartFloor) * shape);
 }
 
 void CoreUI::_draw_leds()

@@ -145,6 +145,10 @@ public:
   // swell are distinguishable. Reads 0 below kBrightFloor (silence).
   float output_brightness() const { return _output_brightness; }
 
+  // Peak of the last block's stereo mix after echo, reverb and pump, before the
+  // Output knob: the auto-sleep silence check (specs/auto-sleep.md 3.1)
+  float block_peak() const { return _block_peak; }
+
   bool is_droning() const { return _dispatcher.is_stashing(); }
   void set_droning(const bool on) {  
     _dispatcher.set_stashing(on); 
@@ -314,6 +318,7 @@ private:
   uint8_t  _pump_quarters = 4;
   float    _quarter_sec = .5f; // the clock's last quarter, from the timer interrupt
   uint32_t _pump_count = 0; // quarters since the downbeat, in the timer interrupt
+  float _block_peak = 0.f;
 };
 };
 };

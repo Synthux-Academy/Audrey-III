@@ -430,6 +430,20 @@ void IntegratedSeed::MuteOutputs()
     System::Delay(5);
 }
 
+void IntegratedSeed::SetDacSoftMute(bool mute)
+{
+    if(mute)
+    {
+        xsmt_at = 0xFFFFFFFFu; // the interrupt mustn't raise XSMT again
+        __DMB();
+        xsmt_pin.Write(false);
+        xsmt_high = false;
+        return;
+    }
+    xsmt_pin.Write(true);
+    xsmt_high = true;
+}
+
 void IntegratedSeed::EnterUpdateMode()
 {
     MuteOutputs();

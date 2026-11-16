@@ -1,6 +1,7 @@
 #include "core.midi.h"
 #include "transfer/protocol.h"
 #include <algorithm>
+#include "hw/integrated/rest_mode.h"
 
 using namespace synthux::audrey;
 using namespace daisy;
@@ -25,6 +26,7 @@ CoreMIDI::SysRealtime CoreMIDI::process()
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents()) {
         auto event = _hw.midi_uart.PopEvent();
+        rest::GetActivity().Note(rest::Source::Midi); // TIM5 tick: the only writer
         if (_is_processable(event)) {
             _process_event(event, false, realtime);
         }
@@ -35,6 +37,11 @@ CoreMIDI::SysRealtime CoreMIDI::process()
         _hw.midi_usb.Listen();
         while(_hw.midi_usb.HasEvents()) {
             auto event = _hw.midi_usb.PopEvent();
+            // SysEx isn't playing: an open manual tab saying hello every 2 s (the
+            // manual link) mustn't keep Audrey from resting
+            if (event.type != MidiMessageType::SystemCommon || event.sc_type != SystemCommonType::SystemExclusive) {
+                rest::GetActivity().Note(rest::Source::Midi);
+            }
             if (_is_processable(event)) {
                 _process_event(event, true, realtime);
             }

@@ -157,6 +157,25 @@ audio starts): two beats at 60 BPM at full depth, all other LEDs off. It then re
 timer so the knob values are taken once the audio has run (see
 [controls.md](controls.md#drone-mode)).
 
+On the integrated board the start-up beats show the auto-sleep setting: **red = on** (as
+delivered), **blue = off** (`set_startup_heart_color`, from `AppImpl::initAutoSleep`). After the
+start-up the heartbeat is red as always. The Daisy build is unchanged (always red).
+
+## Rest mode (integrated board only)
+
+Added 16 Nov 2026 (branch `auto-sleep`). Spec: [../auto-sleep.md](../auto-sleep.md).
+
+- After 20 minutes idle (20 s in a `SLEEP_TEST=1` build) every LED is off except the one behind the
+  logo (`kHeartLed`), which beats the same lub-dub shape in **blue** (`kRestHeartColor`), one beat
+  every 2 s (30 BPM, `kRestHeartBpm`), from 0.05 (`kRestHeartFloor`) to 0.3 (`kRestHeartPeak`).
+  These levels are not raised to the visible floor, so between beats it may look fully dark.
+- Drawn by `_draw_rest_leds()`, timed from `System::GetNow()`, so the beat keeps its rate whatever the
+  frame rate. Frames go out every 10 ms in rest (`kRestLedFrameMs`) instead of every 2 ms.
+- LED power (`LED_EN`) stays on: the centre LED needs it.
+- On wake the normal drawing resumes on the next frame: red heartbeat, plates, ring.
+- Not yet seen on a board: whether the 2-bit dithering flickers at the low rest levels and 100 Hz
+  frames.
+
 ## Gotchas
 
 - **`fire-ring.html` and `NOTES.md` aren't in this repo**, although the code says every

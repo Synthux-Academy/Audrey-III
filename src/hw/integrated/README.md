@@ -7,11 +7,14 @@ PCM5102A DAC, no SDRAM, no QSPI flash. It's the only target: the Daisy build was
 ## Build and flash
 
 ```sh
-make                  # release: no log, USB MIDI on
-make DEBUG=1          # log on USB, no USB MIDI
+make                  # release: no log, USB MIDI on    -> build-integrated-nodebug/
+make DEBUG=1          # log on USB, no USB MIDI         -> build-integrated/
+make SLEEP_TEST=1     # test build: rest after 20 s     -> build-integrated-nodebug-sleeptest/
+make -C tests         # host tests of the auto-sleep logic (no board needed)
 ```
 
-Both build into `build/`, so run `make clean` when switching between them.
+Each option set builds in its own folder (since 16 Nov 2026; before that everything shared
+`build/`, so switching options could link stale objects). Never ship a `SLEEP_TEST=1` build.
 
 The program goes to internal flash at 0x08020000 through the Audrey bootloader, which holds
 0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader-integrated.bin`). DFU hosts
@@ -23,8 +26,10 @@ flashing the app or the bootloader leaves them alone, a full chip erase resets t
 make program-dfu  # dfu-util -a 0 -s 0x90040000:leave ...
 ```
 
-- **Update mode:** hold SW2 (Tap) while switching on, or hold SW1 for 3 s while Audrey runs and then
-  release it. The six plate LEDs glow, then show progress from plate 6 to plate 1 while uploading.
+- **Update mode:** hold SW2 (Tap) while switching on and keep holding for 3 s, or hold SW1 for 3 s
+  while Audrey runs and then release it. (Let go of Tap before 3 s and Audrey starts normally with
+  auto-sleep flipped, see below. This needs the bootloader from DaisyBootloader `auto-sleep`; the
+  older one enters update mode on any Tap hold.) The six plate LEDs glow, then show progress from plate 6 to plate 1 while uploading.
   The bootloader stays until an upload finishes or the power goes. Always use `:leave`: it's what
   completes the upload, and an image that hasn't been completed doesn't start.
 - `dfu-util` ends with "Error during download get_status" after "File downloaded successfully".
@@ -53,6 +58,32 @@ Without SW1 or an ST-Link a board has no way in once its firmware is broken: as 
 (ST AN2606) the H743 doesn't fall back to its ROM loader on blank flash, so BOOT0 (SW1, or TP22
 bridged to 3.3 V at power-on) or SWD is needed.
 
+## Auto-sleep (rest mode)
+
+Added 16 Nov 2026 on branch `auto-sleep`, integrated build only. Spec and release tests:
+[specs/auto-sleep.md](../../../specs/auto-sleep.md); behaviour in
+[specs/ui/controls.md](../../../specs/ui/controls.md#rest-mode-integrated-board-only) and
+[specs/ui/leds.md](../../../specs/ui/leds.md#rest-mode-integrated-board-only).
+
+- After 20 min with no sound out, no sound in, no touch, knob, button, MIDI or sync, Audrey rests:
+  output faded and DAC soft-muted (XSMT), DSP off, CPU idling with `__WFI()`, every LED off except
+  a slow blue heartbeat behind the logo. Any of those events wakes it at once, and the waking note
+  plays. USB stays enumerated.
+- **The headphone amp stays on in rest** (AMP_EN pops; the LM4809 draws about 1.4 mA typ, 3 mA max,
+  when on: 7 to 15 mW). XSMT alone mutes it.
+- **Tap split at power-on** (needs the new bootloader): hold Tap while switching on, let go before
+  3 s: auto-sleep flips; hold 3 s: update mode. The bootloader times the hold and leaves the word
+  `0x7A9F11B5` at `0x2001FFF4` (next to the boot request word); `rest::TakeTapAtPowerOn()` reads and
+  clears it. The start-up heartbeat is red with auto-sleep on, blue with it off.
+- **Setting storage:** internal flash bank 2, sector 0 (`0x08100000`, 128 KB), by register
+  (`rest_setting.cpp`), never from the audio callback. 32-byte records (magic, version byte, value
+  and its complement, CRC-32) appended in order; the sector is erased only when all 4096 are used
+  (that start-up then takes 1-2 s longer). The last record decides; blank or unreadable means on.
+  Uploads through the bootloader or ST's ROM DFU don't touch bank 2, so the setting survives them;
+  a full-chip erase (ST-Link mass erase) resets it to on.
+- Power in rest is not measured yet. Estimate: about 1 W at the USB input, above the 0.8 W target,
+  because the processor stays at 480 MHz (see `specs/auto-sleep.md` for the reasoning).
+
 ## Board support
 
 - `integrated_pins.h`: every pin, with the net it must reach (checked against the board netlist).
@@ -63,7 +94,8 @@ bridged to 3.3 V at power-on) or SWD is needed.
   from ITCM.
 - Delay lines: plain `.bss` in AXI SRAM, plus the reverbs in D2 SRAM through
   `src/hw/mem_sections.h` (layout in `specs/core/core.md`, Memory).
-- No QSPI flash, so `Settings` stores nothing.
+- No QSPI flash, so `Settings` stores nothing. The auto-sleep setting has its own store in bank 2.
+- Auto-sleep (above).
 
 ## Known issues (pilot board 1, 26-27 Oct 2026)
 

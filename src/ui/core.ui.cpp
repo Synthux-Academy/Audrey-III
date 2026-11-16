@@ -2,6 +2,7 @@
 #include "Utility/dsp.h"
 #include "config.h"
 #include "expose.h"
+#include "hw/integrated/rest_mode.h"
 
 using namespace daisy;
 using namespace infrasonic;
@@ -207,11 +208,13 @@ void CoreUI::process_loop_rate()
         _core.set_reverb_feedback(_verb_feedback);
     }
 
-    if(_led_timer.HasPassedMs(2))
+    const bool resting = _resting;
+    if(_led_timer.HasPassedMs(resting ? kRestLedFrameMs : kLedFrameMs))
     {
         _led_timer.Restart();
         _hw.leds.Clear();
-        _draw_leds();
+        if (resting) _draw_rest_leds();
+        else _draw_leds();
         _hw.leds.Show();
     }
 };
@@ -230,6 +233,7 @@ void CoreUI::_process_ui_queue()
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
             auto id = event.asPotMoved.id;
+            rest::GetActivity().Note(rest::Source::Knob); // main loop
             if (id == Hardware::CTRL_PUMP) {
                 _pump_amnt.process(val, !_is_tap_pushed, &_changing_value_id);
                 _pump_length.process(val, _is_tap_pushed, &_changing_value_id);
@@ -684,6 +688,7 @@ void CoreUI::tick()
     auto is_high = _hw.GetGateInputState();
     if (is_high && !was_high) {
         _core.pump();
+        rest::GetActivity().Note(rest::Source::Sync); // TIM5 tick: the only writer
     }
     was_high = is_high;
     // The clock is only touched here, in the timer interrupt (SynClock isn't

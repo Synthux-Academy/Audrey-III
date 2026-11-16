@@ -6,7 +6,7 @@ Sections 1-3 and 5 are Roey's spec as written on 21 Oct. Section 4 is updated to
 Sections 6-9 were added on 16 Nov: Roey's later decisions and facts measured on pilot board 1.
 
 Written 21 Oct 2026 by Claude (Opus 5.5) for the agent that adds this to the Audrey firmware.
-Owner: Roey. Status: **decided, not implemented**. Tests: `Audrey/Docs/FIRMWARE-RELEASE-TESTS.md`
+Owner: Roey. Status: **implemented on branch `auto-sleep` (16 Nov 2026), not yet tested on a board** (section 10). Tests: `Audrey/Docs/FIRMWARE-RELEASE-TESTS.md`
 section 1. Paths are relative to `Audrey/`.
 
 ## 1. Why
@@ -190,3 +190,62 @@ Added for the Tap split (16 Nov):
 | 1.15 | Hold Tap while switching on, let go after about 1 s | Starts normally; the start-up beat shows the flipped setting |
 | 1.16 | Hold Tap while switching on for 4 s | Update mode: the six plate LEDs glow |
 | 1.17 | Switch on without touching Tap, ten times | Starts with no delay; setting unchanged |
+
+## 10. Implementation status (16 Nov 2026, branch `auto-sleep`)
+
+Built and host-tested in a cloud session; nothing here has run on a board yet.
+
+**Where it is.** `src/hw/integrated/rest_logic.h` (idle timer, silence rule, rest state machine,
+fade, setting records; host tests in `tests/`, `make -C tests`), `rest_mode.{h,cpp}` (state shared
+between contexts), `rest_setting.{h,cpp}` (bank 2 flash, the bootloader's Tap word), `app.cpp`
+(`initAutoSleep`, `processAudioRest`, `serviceRest`), hooks in `core.cpp` (`block_peak`),
+`core.midi.cpp`, `core.ui.cpp`, `core.ui.leds.cpp`, `integrated_seed.cpp` (`SetDacSoftMute`). Every
+change outside `src/hw/integrated/` is behind `AUDREY_BOARD_INTEGRATED`; the Daisy build is
+byte-identical. Behaviour: [ui/controls.md](ui/controls.md#rest-mode-integrated-board-only),
+[ui/leds.md](ui/leds.md#rest-mode-integrated-board-only).
+
+**Choices made in the code.**
+- **Amp stays on in rest** (AMP_EN high): fade to 0 over 20 ms, then XSMT low. Waking: XSMT high, 5 ms
+  fade-in. This differs from 3.2's "same order as the power-off sequence" on purpose (section 7: the
+  amp pops). Cost: the LM4809 draws 1.4 mA typical, 3 mA max, when on (TI datasheet SNAS126F, about
+  7 to 15 mW at 5 V), 0.4 uA in shutdown. What LCSC C5125075 really is could not be checked from
+  here (lcsc.com is outside this session's network); check the part marking or the LCSC page.
+- **Timing.** The timer is exactly 20 min (`kIdleTimeoutMs` = 1,200,000 ms; host-tested). The fade
+  starts 25 ms before it, so rest has begun by 20:00. On the internal clock (crystal failed, shown on
+  PC7) the millisecond clock is accurate to about 1 %.
+- **2 ms blocks.** The audio block is 128 samples (2.7 ms). The check is a peak, so it gives the same
+  answer as 2 ms windows: one sample at or above -60 dBFS counts.
+- **Input** wakes at -54 dBFS on the raw input peak, in rest and awake (the gate's detector is part of
+  the DSP, which is off in rest).
+- **Held** plates, Tap and SW1 count for as long as they are held, not just when pressed.
+- **Rest heartbeat** floor 0.05, peak 0.3, not lifted to the LED's visible floor (about 0.13), so it
+  may look fully dark between beats. Frames every 10 ms in rest.
+- **Setting:** bank 2 sector 0 (`0x08100000`), 32-byte records (magic, version 1, value and its
+  complement, CRC-32), last record wins, blank or unreadable = on. A read that fails its ECC check is
+  caught (FAULTMASK + BFHFNMIGN) and counts as unreadable. Written only at start-up, before the audio.
+- **Tap split:** the bootloader leaves `0x7A9F11B5` at `0x2001FFF4` after a Tap hold of 50 ms to 3 s;
+  the app reads and clears it first thing in `AppImpl::init`. DaisyBootloader `specs/audrey-bootloader.md`.
+
+**Power estimate (not measured).** About 1 W at the USB input in rest, so above the 0.8 W limit.
+Reasoning: the hardware test drew 0.291 A (1.46 W) with audio, amp and one LED on. Rest stops the
+DSP and idles the CPU with `__WFI()`, but it stays at 480 MHz (VOS0) with every clock, PLL and
+peripheral running, and the 40 WS2812s keep their idle current. ST's figures at VOS3/200 MHz put Sleep
+at about a third of Run; if the same holds at 480 MHz, that saves very roughly 60 to 100 mA at the USB
+input, leaving about 0.19 to 0.23 A (0.95 to 1.15 W). Only the USB meter (test 1.10) can tell.
+**If it is over 0.8 W, the simpler next step** that keeps wake instant is a lower CPU clock in rest
+(VOS3, PLL1 down), which means re-timing TIM5, the UART, I2C and the SysTick for the slower buses
+while PLL3 (SAI) and HSI48 (USB) stay. Anything deeper (Stop mode) wakes slower: Roey's call (3.4).
+
+**Conflicts found between the spec, docs and code.**
+- The Makefile comment promised one build folder per option set, but everything built into `build/`,
+  so switching DEBUG (or SLEEP_TEST) could link stale objects. Fixed: `build-integrated-nodebug/`,
+  `build-integrated/`, `-meter`, `-knobdiag`, `-sleeptest`.
+- 3.2 asks for the power-off order (amp off first); section 7 prefers the amp on. Code follows 7.
+- In `DEBUG=1` builds USB MIDI is off, so the USB MIDI wake (1.2, 1.9) can only be tested in release
+  or `SLEEP_TEST=1` builds without the log.
+
+**Known limits.**
+- If the 480 MHz start fails and the app restarts at 400 MHz (`boost_failed`, rare), that restart
+  runs the bootloader again, which clears the Tap word: a flip on that one start is lost.
+- A full sector (4096 flips) is erased at the next flip: that start-up takes 1 to 2 s longer.
+- Built with GCC 13.2.1 (Ubuntu package), not the Mac's ARM 10.3-2021.10: rebuild the release there.
