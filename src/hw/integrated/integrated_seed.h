@@ -70,6 +70,12 @@ class IntegratedSeed
     // AMP_EN and XSMT off and stops SAI1 first: startup_core.c.)
     void MuteOutputs();
 
+    // DAC soft mute for rest mode (XSMT), with the headphone amp left on: the
+    // amp pops on AMP_EN (pilot board 1, specs/auto-sleep.md 7). Doesn't wait:
+    // the PCM5102A ramps its own volume over 104 samples (2.2 ms at 48 kHz).
+    // Mute only after the output has faded to 0; unmute only after a mute.
+    void SetDacSoftMute(bool mute);
+
     // ST ROM DFU (USB 0483:df11): outputs muted, LEDs off, then a reset. With
     // SW1 held, Q1 holds BOOT0 high through the reset and the ROM loader starts.
     // Without SW1 (e.g. a key press in the test), a flag in DTCM makes the next

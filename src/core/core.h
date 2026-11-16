@@ -108,6 +108,12 @@ public:
   // swell are distinguishable. Reads 0 below kBrightFloor (silence).
   float output_brightness() const { return _output_brightness; }
 
+#ifdef AUDREY_BOARD_INTEGRATED
+  // Peak of the last block's stereo mix after echo, reverb and pump, before the
+  // Output knob: the auto-sleep silence check (specs/auto-sleep.md 3.1)
+  float block_peak() const { return _block_peak; }
+#endif
+
   bool is_droning() const { return _dispatcher.is_stashing(); }
   void set_droning(const bool on) {  
     _dispatcher.set_stashing(on); 
@@ -239,6 +245,9 @@ private:
 
   bool _diverse_timbre;
   bool _auto_pump;
+#ifdef AUDREY_BOARD_INTEGRATED
+  float _block_peak = 0.f;
+#endif
 };
 };
 };

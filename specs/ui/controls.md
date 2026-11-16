@@ -188,6 +188,48 @@ builds (a `DEBUG` build uses USB for the log).
 | CC 3 | `Core::pump()` on every message, whatever the value |
 | Timing clock | detected (`process()` returns true) but not used; the clock is internal only |
 
+## Rest mode (integrated board only)
+
+Added 16 Nov 2026 (branch `auto-sleep`). Spec: [../auto-sleep.md](../auto-sleep.md). Logic in
+`src/hw/integrated/rest_logic.h` (host tests: `make -C tests`), wiring in `app.cpp`
+(`serviceRest`, `processAudioRest`).
+
+**Idle** means none of these for 20 minutes (`rest::kIdleTimeoutMs`; 20 s with `SLEEP_TEST=1`).
+Each one restarts the timer and wakes Audrey from rest:
+
+| Event | Where it is counted | Context |
+|---|---|---|
+| Sound out: peak after echo, reverb and pump, before the Output knob, at or above -60 dBFS | `Core::block_peak()` in `processAudioRest` | audio callback |
+| Sound in: input peak at or above -54 dBFS (the gate's open level) | `processAudioRest` | audio callback |
+| Any plate touched (any MPR121 touch bit, for as long as it is held) | `serviceRest` | main loop |
+| Knob or fader move (`PotMonitor`'s `potMoved` event, not raw ADC noise) | `_process_ui_queue` | main loop |
+| Tap held, side button (SW1) held | `serviceRest` | main loop |
+| Any MIDI message on DIN or USB, clock and active sensing included | `CoreMIDI::process` | TIM5 tick |
+| Sync-in rising edge | `CoreUI::tick` | TIM5 tick |
+
+Each source has its own counter written by one context only (`rest::Activity`), so nothing is lost
+between contexts. The main loop compares them once per pass.
+
+**Entering rest:** the output fades to 0 over 20 ms (started 25 ms before the timeout, so rest has
+begun by 20:00), then the audio callback stops the DSP and reports `muted`; the main loop sets XSMT
+low (the PCM5102A's soft mute) and switches the LEDs to the rest display. **The headphone amp stays
+on** (AMP_EN pops, see [../auto-sleep.md](../auto-sleep.md) section 7). In rest the knobs, their
+smoothing, plates, MIDI, sync, USB and the input check keep running; the main loop idles with
+`__WFI()` between interrupts.
+
+**Waking:** XSMT high, the DSP runs again from the next audio block with a 5 ms fade-in, then the
+LEDs. The waking touch or MIDI note isn't swallowed: it reaches the core in the same main-loop pass
+and plays. A knob moved during rest is picked up by `PotMonitor` and smoothed by `SmoothValue` as
+usual. SW1 held 3 s still enters update mode from rest (pressing it wakes Audrey first).
+
+**Setting:** on as delivered. Hold Tap while switching on and let go before 3 s to flip it
+(holding 3 s is update mode instead, see [../../src/hw/integrated/README.md](../../src/hw/integrated/README.md)).
+The start-up heartbeat shows it: red = on, blue = off ([leds.md](leds.md#heartbeat-behind-the-logo)).
+Stored in flash bank 2 (`rest_setting.cpp`).
+
+**Debug log** (`DEBUG=1`): `auto-sleep: on|off ...` at start-up, `rest: enter (idle N s, last
+activity: ...)` and `rest: wake (source)`.
+
 ## Gotchas
 
 - **Gate out follows the last event**, not the number of held notes: releasing one of two held

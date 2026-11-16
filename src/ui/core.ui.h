@@ -48,6 +48,15 @@ public:
     void process_audio_cb_rate();
     void tick();
 
+#ifdef AUDREY_BOARD_INTEGRATED
+    // Rest mode (specs/auto-sleep.md): every LED off but the one behind the logo,
+    // which beats slowly in blue; a slower LED frame rate
+    void set_resting(const bool on) { _resting = on; }
+    // Start-up heartbeat colour: red = auto-sleep on, blue = off
+    void set_startup_heart_color(const uint32_t color) { _startup_heart_color = color; }
+    static constexpr uint32_t kAutoSleepOffColor = 0x0000ff;
+#endif
+
 private:
     NOCOPY(CoreUI)
 
@@ -240,6 +249,19 @@ private:
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released
     uint16_t _pads_tap_touch = 0; // plates touched while Tap was held, until released
+
+#ifdef AUDREY_BOARD_INTEGRATED
+    void _draw_rest_leds();
+    // Rest heartbeat: the same lub-dub, blue, one beat every 2 s (30 BPM), dim
+    static constexpr uint32_t kRestHeartColor = 0x0000ff;
+    static constexpr float kRestHeartBpm   = 30.f;
+    static constexpr float kRestHeartFloor = 0.05f;
+    static constexpr float kRestHeartPeak  = 0.3f;
+    static constexpr uint32_t kLedFrameMs     = 2;
+    static constexpr uint32_t kRestLedFrameMs = 10;
+    bool _resting = false; // main loop only
+    uint32_t _startup_heart_color = kHeartColor;
+#endif
 };
 
 };

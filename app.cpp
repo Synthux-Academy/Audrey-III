@@ -11,6 +11,10 @@
 #ifdef AUDREY_BOARD_CORE
 #include "hw/core/core_board.h"
 #endif
+#ifdef AUDREY_BOARD_INTEGRATED
+#include "hw/integrated/rest_mode.h"
+#include "hw/integrated/rest_setting.h"
+#endif
 
 #if DEBUG
 
@@ -53,6 +57,20 @@ class AppImpl {
     #endif
     #ifdef AUDREY_BOARD_CORE
     void serviceCoreBoard();
+    #endif
+    #ifdef AUDREY_BOARD_INTEGRATED
+    // Auto-sleep (specs/auto-sleep.md): the setting at start-up, the rest state
+    // in the main loop, the audio side in the callback
+    void initAutoSleep(bool tapped);
+    void serviceRest();
+    void processAudioRest(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size);
+    rest::Machine        _rest;
+    rest::ActivityReader _rest_reader;
+    bool                 _auto_sleep = true;
+    #if DEBUG
+    bool     _auto_sleep_flipped = false;
+    bool     _auto_sleep_saved   = true;
+    #endif
     #endif
     bool _log_enabled;
 
@@ -109,7 +127,14 @@ void AppImpl::init()
 {
     auto sample_rate = 48000;
     auto block_size = 128;
+    #ifdef AUDREY_BOARD_INTEGRATED
+    // The bootloader's Tap word, before anything else runs (rest_setting.h)
+    const bool tapped = rest::TakeTapAtPowerOn();
+    #endif
     _hw.Init(sample_rate, block_size);
+    #ifdef AUDREY_BOARD_INTEGRATED
+    initAutoSleep(tapped); // before the start-up heartbeat, which shows the setting
+    #endif
     auto callback_rate = static_cast<float>(sample_rate) / block_size;
     _core.init(sample_rate, callback_rate);
     _ui.init(sample_rate / block_size);
@@ -134,6 +159,16 @@ void AppImpl::init()
 
     #ifdef METER
     Meter::cpu().load.Init(seed.AudioSampleRate(), seed.AudioBlockSize());
+    #endif
+
+    #ifdef AUDREY_BOARD_INTEGRATED
+    _rest.Start(System::GetNow());
+    #if DEBUG
+    Log::PrintLine("auto-sleep: %s%s%s, rest after %lu s idle", _auto_sleep ? "on" : "off",
+                   _auto_sleep_flipped ? " (flipped by Tap at power-on)" : "",
+                   _auto_sleep_saved ? "" : ", NOT SAVED (flash error)",
+                   static_cast<unsigned long>(rest::kIdleTimeoutMs / 1000));
+    #endif
     #endif
 }
 
@@ -164,6 +199,10 @@ void AppImpl::loop()
         #endif
 
         _ui.process_loop_rate();
+
+        #ifdef AUDREY_BOARD_INTEGRATED
+        serviceRest();
+        #endif
 
         #if defined(KNOB_DIAG) && defined(AUDREY_BOARD_CORE)
         // Diagnostic build only (make ... KNOB_DIAG=1): every 500 ms the 13 knob
@@ -223,9 +262,13 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
     Meter::cpu().load.OnBlockStart();
     #endif
 
+    #ifdef AUDREY_BOARD_INTEGRATED
+    processAudioRest(in, out, size);
+    #else
     _hw.ProcessAnalogControls();
     _ui.process_audio_cb_rate();
     _core.process(in, out, size);
+    #endif
     
     #ifdef METER
     Meter::cpu().load.OnBlockEnd();
@@ -235,6 +278,106 @@ void AppImpl::ProcessAudio(AudioHandle::InputBuffer  in,
 void AppImpl::tick() {
     _ui.tick();
 }
+
+#ifdef AUDREY_BOARD_INTEGRATED
+// The stored setting, flipped when the bootloader saw Tap tapped at power-on
+// (held, then let go before 3 s); the start-up heartbeat shows the result
+void AppImpl::initAutoSleep(const bool tapped)
+{
+    _auto_sleep = rest::LoadAutoSleep();
+    bool saved = true;
+    if (tapped) {
+        _auto_sleep = !_auto_sleep;
+        saved = rest::SaveAutoSleep(_auto_sleep);
+    }
+    #if DEBUG
+    _auto_sleep_flipped = tapped;
+    _auto_sleep_saved   = saved;
+    #else
+    (void)saved;
+    #endif
+    _ui.set_startup_heart_color(_auto_sleep ? 0xff0000 : CoreUI::kAutoSleepOffColor);
+    rest::GetAudio().fade.Init(48000.f);
+}
+
+// Audio callback. The knobs and their smoothing keep running in rest (a knob
+// wakes it and takes its value the normal way), and so does the input check; the
+// DSP stops once the output has faded to 0. Nothing here blocks.
+void AppImpl::processAudioRest(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size)
+{
+    auto& audio    = rest::GetAudio();
+    auto& activity = rest::GetActivity();
+
+    _hw.ProcessAnalogControls();
+    _ui.process_audio_cb_rate();
+
+    if (rest::IsInput(rest::BlockPeak(in[0], in[1], size)))
+        activity.Note(rest::Source::Input);
+
+    const bool to_rest = audio.target_rest;
+    if (to_rest && audio.muted) {
+        for (size_t i = 0; i < size; i++) out[0][i] = out[1][i] = 0.f;
+        return;
+    }
+    audio.muted = false; // waking: the DSP runs again from this block
+
+    _core.process(in, out, size);
+    if (rest::IsSound(_core.block_peak()))
+        activity.Note(rest::Source::Sound);
+
+    auto& fade = audio.fade;
+    if (to_rest || fade.Gain() < 1.f) {
+        for (size_t i = 0; i < size; i++) {
+            const float g = fade.Next(to_rest);
+            out[0][i] *= g;
+            out[1][i] *= g;
+        }
+        if (to_rest && fade.Gain() <= 0.f) audio.muted = true;
+    }
+}
+
+// Main loop: the main-loop events, the rest state, and what it asks of the board
+void AppImpl::serviceRest()
+{
+    using namespace rest;
+    auto& activity = GetActivity();
+    auto& audio    = GetAudio();
+
+    // Held plates, Tap and the side button count for as long as they are held
+    if (_hw.GetMpr121TouchStates() != 0) activity.Note(Source::Touch);
+    if (_hw.GetSwPushState()) activity.Note(Source::Tap);
+    if (_hw.GetBootButtonHeldTime() > 0) activity.Note(Source::SideButton);
+
+    const uint32_t now     = System::GetNow();
+    const Source   source  = _rest_reader.Poll(activity);
+    const uint32_t idle_ms = _rest.Timer().IdleMs(now);
+    const Source   last    = _rest.Timer().LastSource();
+    const uint8_t  actions = _rest.Update(now, source, _auto_sleep, audio.muted);
+
+    // Wake order: DAC unmute, then the fade-in, then the LEDs. The amp stays on.
+    if (actions & kStartFadeOut) audio.target_rest = true;
+    if (actions & kDacMute) _hw.seed.SetDacSoftMute(true);
+    if (actions & kLedsRest) _ui.set_resting(true);
+    if (actions & kDacUnmute) _hw.seed.SetDacSoftMute(false);
+    if (actions & kStartFadeIn) audio.target_rest = false;
+    if (actions & kLedsNormal) _ui.set_resting(false);
+
+    #if DEBUG
+    if (actions & kLogEnter)
+        Log::PrintLine("rest: enter (idle %lu s, last activity: %s)",
+                       static_cast<unsigned long>(idle_ms / 1000), SourceName(last));
+    if (actions & kLogWake)
+        Log::PrintLine("rest: wake (%s)", SourceName(source));
+    #else
+    (void)idle_ms;
+    (void)last;
+    #endif
+
+    // Idle the CPU until the next interrupt: the 1 ms tick, audio, TIM5, USB,
+    // UART, I2C all wake it. SysTick stays above the audio DMA (Init).
+    if (_rest.GetState() == State::Resting) __WFI();
+}
+#endif
 
 #ifdef AUDREY_BOARD_CORE
 // Audrey Core: user LED (heartbeat or blink code), USB clock trim, and every

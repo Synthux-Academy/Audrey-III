@@ -137,6 +137,9 @@ void Core::process(const float* const* in, float** out, size_t size)
     float inL, inR;
 
     for (auto& e : _engines) e.apply_params();
+#ifdef AUDREY_BOARD_INTEGRATED
+    float block_peak = 0.f;
+#endif
 
     for (size_t i = 0; i < size; i++) {
         // Input noise gate: open above the open level, close after the hold once
@@ -197,9 +200,22 @@ void Core::process(const float* const* in, float** out, size_t size)
         // (SoftLimit alone grows again above +-3)
         auto mult = _pump_mult * _out_level_norm;
 
+#ifdef AUDREY_BOARD_INTEGRATED
+        // The auto-sleep silence check (specs/auto-sleep.md 3.1) reads the output
+        // before the Output knob: after echo, reverb, pump and the SoftClip
+        const auto clipped_l = SoftClip(mix_l * kMixGain);
+        const auto clipped_r = SoftClip(mix_r * kMixGain);
+        block_peak = std::max({ block_peak, std::fabs(clipped_l * _pump_mult), std::fabs(clipped_r * _pump_mult) });
+        out[0][i] = clipped_l * mult;
+        out[1][i] = clipped_r * mult;
+#else
         out[0][i] = SoftClip(mix_l * kMixGain) * mult;
         out[1][i] = SoftClip(mix_r * kMixGain) * mult;
+#endif
     }
+#ifdef AUDREY_BOARD_INTEGRATED
+    _block_peak = block_peak;
+#endif
 
     // Once per block - the envelopes are far slower than a block, and this
     // keeps the divide out of the per-sample path.

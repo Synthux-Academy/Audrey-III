@@ -1,6 +1,9 @@
 #include "core.ui.h"
 #include "Utility/dsp.h"
 #include "expose.h"
+#ifdef AUDREY_BOARD_INTEGRATED
+#include "hw/integrated/rest_mode.h"
+#endif
 
 using namespace daisy;
 using namespace infrasonic;
@@ -78,6 +81,17 @@ void CoreUI::process_loop_rate()
         _core.set_reverb_feedback(_verb_feedback);
     }
 
+#ifdef AUDREY_BOARD_INTEGRATED
+    const bool resting = _resting;
+    if(_led_timer.HasPassedMs(resting ? kRestLedFrameMs : kLedFrameMs))
+    {
+        _led_timer.Restart();
+        _hw.leds.Clear();
+        if (resting) _draw_rest_leds();
+        else _draw_leds();
+        _hw.leds.Show();
+    }
+#else
     if(_led_timer.HasPassedMs(2))
     {
         _led_timer.Restart();
@@ -85,6 +99,7 @@ void CoreUI::process_loop_rate()
         _draw_leds();
         _hw.leds.Show();
     }
+#endif
 };
 
 void CoreUI::process_audio_cb_rate()
@@ -101,6 +116,9 @@ void CoreUI::_process_ui_queue()
         if (event.type == UiEventQueue::Event::EventType::potMoved) {
             auto val = event.asPotMoved.newPosition;
             auto id = event.asPotMoved.id;
+            #ifdef AUDREY_BOARD_INTEGRATED
+            rest::GetActivity().Note(rest::Source::Knob); // main loop
+            #endif
             if (id == Hardware::CTRL_PUMP) {
                 _pump_amnt.process(val, !_is_tap_pushed);
                 _pump_size.process(val, _is_tap_pushed);
@@ -311,6 +329,9 @@ void CoreUI::tick()
     auto is_high = _hw.GetGateInputState();
     if (is_high && !was_high) {
         _core.pump();
+        #ifdef AUDREY_BOARD_INTEGRATED
+        rest::GetActivity().Note(rest::Source::Sync); // TIM5 tick: the only writer
+        #endif
     }
     was_high = is_high;
     _midi.process();

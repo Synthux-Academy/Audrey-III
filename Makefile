@@ -37,6 +37,20 @@ ifeq ($(KNOB_DIAG), 1)
 C_DEFS += -DKNOB_DIAG
 endif
 
+# Auto-sleep test build (integrated board only): rest after 20 s idle instead of
+# 20 min. For the release tests in specs/auto-sleep.md; never ship it:
+# make BOARD=integrated SLEEP_TEST=1 (add DEBUG=1 for the "rest:" log lines)
+SLEEP_TEST ?= 0
+ifneq ($(filter-out 0 1,$(SLEEP_TEST)),)
+$(error SLEEP_TEST must be 0 (the default: 20 min) or 1 (test build: 20 s))
+endif
+ifeq ($(SLEEP_TEST), 1)
+ifneq ($(BOARD), integrated)
+$(error SLEEP_TEST=1 is for BOARD=integrated only: the Daisy build has no auto-sleep)
+endif
+C_DEFS += -DSLEEP_TEST=1
+endif
+
 USE_DAISYSP_LGPL = 1
 
 # Project Name
@@ -55,7 +69,9 @@ ifeq ($(BOARD), integrated)
 # power-on, make BOARD=integrated program-boot). Each option set builds in its own folder,
 # so switching METER or DEBUG never reuses objects compiled with other settings:
 # build-integrated-nodebug/ (the default), build-integrated/ (DEBUG=1),
-# build-integrated-meter/ (DEBUG=1 METER=1).
+# build-integrated-meter/ (DEBUG=1 METER=1), with -knobdiag for KNOB_DIAG=1 and
+# -sleeptest for SLEEP_TEST=1, so a test build's objects never end up in a release.
+override BUILD_DIR = build-integrated$(if $(filter 1,$(DEBUG)),,-nodebug)$(if $(filter 1,$(METER)),-meter)$(if $(filter 1,$(KNOB_DIAG)),-knobdiag)$(if $(filter 1,$(SLEEP_TEST)),-sleeptest)
 APP_TYPE = BOOT_NONE
 LDSCRIPT = src/hw/core/core.lds
 # Where DFU hosts see the program: the bootloader maps it to 0x08020000

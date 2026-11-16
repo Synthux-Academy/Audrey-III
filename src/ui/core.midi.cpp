@@ -1,5 +1,8 @@
 #include "core.midi.h"
 #include <algorithm>
+#ifdef AUDREY_BOARD_INTEGRATED
+#include "hw/integrated/rest_mode.h"
+#endif
 
 using namespace synthux::audrey;
 using namespace daisy;
@@ -15,6 +18,9 @@ bool CoreMIDI::process()
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents()) {
         auto event = _hw.midi_uart.PopEvent();
+        #ifdef AUDREY_BOARD_INTEGRATED
+        rest::GetActivity().Note(rest::Source::Midi); // TIM5 tick: the only writer
+        #endif
         has_clock = _process_event(event) || has_clock;
     }
 
@@ -22,6 +28,9 @@ bool CoreMIDI::process()
     _hw.midi_usb.Listen();
     while(_hw.midi_usb.HasEvents()) {
         auto event = _hw.midi_usb.PopEvent();
+        #ifdef AUDREY_BOARD_INTEGRATED
+        rest::GetActivity().Note(rest::Source::Midi);
+        #endif
         _process_event(event);
     }
     #endif
