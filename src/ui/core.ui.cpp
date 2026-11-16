@@ -140,7 +140,7 @@ void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
 {
     switch (control_number) {
         case CoreMIDI::FakeAftertouch: {
-            _core.set_feedback_scale(value * value);
+            _core.set_aftertouch(value * value);
         } break;
         case CoreMIDI::Pump: {
             _core.pump();

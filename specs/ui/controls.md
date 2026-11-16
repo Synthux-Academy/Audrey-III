@@ -183,7 +183,7 @@ builds (a `DEBUG` build uses USB for the log).
 |---|---|
 | Note on | `_trigger_note(note)`: Core note-on (clamped to 16..72, not folded, no octave), gate out high. Velocity is ignored. |
 | Note off | `_release_note(note)` |
-| Channel pressure | global feedback scale: `Core::set_feedback_scale(value²)`, all voices: feedback = knob × value². 1 (the knob) until the first message |
+| Channel pressure | `Core::set_aftertouch(value²)`, all voices: feedback = base + value² × (1 − base), base = knob × pad pressure scale. 0 (no change) until the first message, so the 0 a keyboard sends as a key eases off leaves the notes at the knob |
 | CC 3 | `Core::pump()` on every message, whatever the value |
 | Timing clock | detected (`process()` returns true) but not used; the clock is internal only |
 

@@ -44,10 +44,12 @@ public:
   
   void set_body_norm(const float);
   void set_feedback_norm(const float);
-  // Scales every voice's feedback (MIDI aftertouch): feedback = knob * scale, 1 at start
-  void set_feedback_scale(const float);
-  // Like set_feedback_scale, for the voice(s) that last played this note only (pad
-  // pressure). A voice goes back to 1 (the knob) when it takes another note; a let-go
+  // MIDI aftertouch, 0..1: lifts every voice's feedback from where the knob and pad
+  // pressure put it towards 1, feedback = base + aftertouch * (1 - base). 0 (no lift) at
+  // start, so the keyboard's last 0 leaves the notes at the knob
+  void set_aftertouch(const float);
+  // Scales the feedback of the voice(s) that last played this note only (pad
+  // pressure): feedback = knob * scale. A voice goes back to 1 (the knob) when it takes another note; a let-go
   // note (the drone too) keeps the scale it had.
   void set_note_feedback_scale(const uint8_t note, const float);
   void set_diverse_timbre(const bool);
@@ -195,7 +197,7 @@ private:
   Duck                    _duck;
 
   float _fb_norm;
-  float _fb_scale = 1.f;
+  float _aftertouch = 0.f;
   // Per-voice scale (pad pressure) and the note it was set for
   std::array<float, kVoiceCount> _voice_fb_scale;
   std::array<uint8_t, kVoiceCount> _voice_fb_scale_note;

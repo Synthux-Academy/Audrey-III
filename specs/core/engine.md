@@ -251,6 +251,6 @@ Covered in [core.md](core.md); in short:
   `feedback - 0.0625 i`, but not below `min(feedback, 0.25)` (see [core.md](core.md#diverse-timbre)).
   With body tracking on, a 0.25 offset is one `kBodyPeriods` zone, so the three voices sit on
   neighbouring ratios (for example 1/2, 1 and 2 periods).
-- Feedback per voice = knob × per-voice pad pressure scale × global MIDI aftertouch scale; the
+- Feedback per voice = knob × per-voice pad pressure scale, lifted towards 1 by MIDI aftertouch; the
   release curve follows it.
 - Decay, tune, filters and reverb go to all voices alike.

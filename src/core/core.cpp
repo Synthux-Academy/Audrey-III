@@ -273,9 +273,9 @@ void Core::set_feedback_norm(const float norm)
     _fb_norm = norm;
     _apply_feedback();
 }
-void Core::set_feedback_scale(const float scale)
+void Core::set_aftertouch(const float aftertouch)
 {
-    _fb_scale = scale;
+    _aftertouch = aftertouch;
     _apply_feedback();
 }
 void Core::set_note_feedback_scale(const uint8_t note, const float scale)
@@ -289,7 +289,8 @@ void Core::set_note_feedback_scale(const uint8_t note, const float scale)
 }
 float Core::_voice_feedback_norm(const uint8_t index) const
 {
-    return std::clamp(_fb_norm * _fb_scale * _voice_fb_scale[index], 0.f, 1.f);
+    const auto base = std::clamp(_fb_norm * _voice_fb_scale[index], 0.f, 1.f);
+    return base + _aftertouch * (1.f - base);
 }
 float Core::feedback_norm() const
 {

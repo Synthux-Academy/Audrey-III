@@ -118,10 +118,12 @@ three voices share one feedback; the spread starts above it.
 ## Feedback per voice
 
 ```
-fb_i = clamp(knob * global scale * scale of voice i, 0, 1)    then minus the diverse-timbre shift
+base_i = clamp(knob * scale of voice i, 0, 1)
+fb_i   = base_i + aftertouch * (1 - base_i)    then minus the diverse-timbre shift
 ```
 
-The knob is the most feedback a voice gets; the scales (1 at start) take it down from there.
+Without aftertouch the knob is the most feedback a voice gets; the voice's scale (1 at start) takes it
+down from there. Aftertouch (0 at start) lifts every voice from there towards 1.
 Each voice's release curve is set from its own `fb_i` (after the shift), not the knob. Set from the
 knob, a note released at a low pressed feedback got the knob's steep curve without the loop gain
 to ring through it. Measured on the host (voice feedback 0.3, decay 6 s, pitch 40, 3 s hold), it
@@ -129,7 +131,9 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 ([engine.md](engine.md#envelope)) it takes 6.4 s.
 
 - `set_feedback_norm(knob)`: the knob, all voices.
-- `set_feedback_scale(s)`: global scale (MIDI aftertouch CC), all voices.
+- `set_aftertouch(a)`: MIDI channel pressure, all voices, added on top as above; 0 is no change.
+  It was a global multiplier before: the keyboard's last pressure, 0 once a key eased off, stayed
+  and silenced every note (MIDI, plates, drone) until the next message.
 - `set_note_feedback_scale(note, s)`: pad pressure, applied to the voice(s) whose last note is
   `note`. Only changes are applied.
 - A voice's scale goes back to 1 (the knob) when it takes another note. A released note, the
