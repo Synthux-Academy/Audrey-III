@@ -88,6 +88,9 @@ class Ws2812
     Set(uint8_t idx, uint8_t r, uint8_t g, uint8_t b, float brightness = 1.0f);
     void Set(uint8_t idx, uint32_t color, float brightness = 1.0f);
     void Fill(uint32_t color, float brightness = 1.0f);
+    // What Set() left for an LED: its full-strength colour and its brightness
+    // (before the limit), so a frame can be blended into another (rest mode)
+    void Get(uint8_t idx, uint32_t& color, float& brightness) const;
 
     void Clear();
     void Show();

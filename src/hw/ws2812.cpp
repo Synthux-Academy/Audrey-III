@@ -102,6 +102,19 @@ class Ws2812::Impl
         brightness_[idx]  = brightness * blimit_;
     }
 
+    void Get(uint8_t idx, uint32_t& color, float& brightness) const
+    {
+        if(idx >= num_leds_)
+        {
+            color      = 0;
+            brightness = 0.f;
+            return;
+        }
+        color = (static_cast<uint32_t>(led_data_[idx][0]) << 16)
+                | (static_cast<uint32_t>(led_data_[idx][1]) << 8) | led_data_[idx][2];
+        brightness = brightness_[idx] / (255.f * blimit_);
+    }
+
     void Show();
 
     void SetGamma(float gamma)
@@ -408,6 +421,11 @@ void Ws2812::Set(uint8_t idx, uint32_t color, float brightness)
 {
     color = (color & 0x00FFFFFF);
     Set(idx, color >> 16, color >> 8, color, brightness);
+}
+
+void Ws2812::Get(uint8_t idx, uint32_t& color, float& brightness) const
+{
+    pimpl_->Get(idx, color, brightness);
 }
 
 void Ws2812::Fill(uint32_t color, float brightness)

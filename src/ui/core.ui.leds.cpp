@@ -3,9 +3,45 @@
 #include <cmath>
 #include "expose.h"
 #include "fire.ring.sim.h"
+#include "hw/integrated/rest_logic.h"
 
 using namespace infrasonic;
 using namespace synthux::audrey;
+
+// Falling asleep (integrated board, specs/auto-sleep.md): the last
+// rest::kFallAsleepMs before rest (30 s; 10 s in a SLEEP_TEST=1 build), with its
+// progress p going 0 to 1, from the clock. Every LED crossfades from the normal
+// picture to blue, then they all breathe slowly together, each breath longer and
+// the glow dimmer, until only the LED behind the logo is left, beating the rest
+// heartbeat when rest begins. Levels are LED brightness before the 0.8 cap and
+// the driver's gamma 2.6 (current ~ (level x 0.8)^2.6); below about 0.13
+// (Hardware::GetLedVisibleFloor) an LED is off.
+constexpr uint32_t kFallAsleepColor     = 0x0000ff; // blue, as the rest heartbeat
+constexpr float kFallAsleepCrossfadeMs  = 2000.f;   // normal picture -> blue breath
+// One breath is peak, trough, peak. Its length grows evenly with p from the first
+// to the second value: about 6 breaths in 30 s.
+constexpr float kFallAsleepBreathStartMs = 4000.f;
+constexpr float kFallAsleepBreathEndMs   = 6000.f;
+// Peak of the first breath. The breath starts at its peak, so the crossfade dims
+// down into the first trough. Each trough is the peak x (1 - depth).
+constexpr float kFallAsleepStartLevel  = 0.4f;
+constexpr float kFallAsleepBreathDepth = 0.6f;
+// The glow (both peak and trough) decays as 1 - p^power, to 0 at p = 1. 2 keeps it
+// near full early on and takes it down faster at the end; 1 is a straight line.
+constexpr float kFallAsleepDecayPower = 2.f;
+// The LED behind the logo blends from the breath into the rest heartbeat between
+// these two values of p (smoothstep), so by p = 1 it already shows exactly the
+// rest beat and the hand-off to rest has no jump
+constexpr float kFallAsleepHeartFrom = 0.5f;
+constexpr float kFallAsleepHeartTo   = 0.9f;
+static_assert(kFallAsleepHeartFrom < kFallAsleepHeartTo && kFallAsleepHeartTo <= 1.f, "heart blend range");
+
+// 0 to 1 with zero slope at both ends, clamped
+inline float fall_asleep_ease(const float x)
+{
+    const auto t = std::clamp(x, 0.f, 1.f);
+    return t * t * (3.f - 2.f * t);
+}
 
 inline Color lerp_color(const Color& a, const Color& b, float t)
 {
@@ -217,14 +253,13 @@ void CoreUI::play_startup_heartbeat()
     _val_init_timer.Restart();
 }
 
-// Rest: everything dark but the LED behind the logo, beating the lub-dub in blue
-// once every 2 s between a near-dark floor and a low peak. Timed from the clock,
-// so the slower frame rate doesn't change the beat.
-void CoreUI::_draw_rest_leds()
+// The rest heartbeat at now_ms: the lub-dub, once every 2 s, between kRestHeartFloor
+// and kRestHeartPeak. Timed from the clock, so the slower rest frame rate doesn't
+// change the beat, and falling asleep can blend into exactly what rest then shows.
+float CoreUI::_rest_heart_brightness(const uint32_t now_ms) const
 {
-    using H = Hardware;
     constexpr uint32_t kBeatMs = static_cast<uint32_t>(60000.f / kRestHeartBpm);
-    const auto phase = (daisy::System::GetNow() % kBeatMs) / static_cast<float>(kBeatMs);
+    const auto phase = (now_ms % kBeatMs) / static_cast<float>(kBeatMs);
     auto swell = [](const float t, const float width) {
         if (t <= 0.f || t >= width) return 0.f;
         const auto s = std::sin(PI_F * t / width);
@@ -232,8 +267,63 @@ void CoreUI::_draw_rest_leds()
     };
     const auto shape = std::min(swell(phase, kHeartLubWidth)
                                 + kHeartDubLevel * swell(phase - kHeartDubAt, kHeartDubWidth), 1.f);
-    _hw.leds.Set(H::LED_BOARD + kHeartLed, kRestHeartColor,
-                 kRestHeartFloor + (kRestHeartPeak - kRestHeartFloor) * shape);
+    return kRestHeartFloor + (kRestHeartPeak - kRestHeartFloor) * shape;
+}
+
+// Rest: everything dark but the LED behind the logo, beating the rest heartbeat in blue
+void CoreUI::_draw_rest_leds()
+{
+    _hw.leds.Set(Hardware::LED_BOARD + kHeartLed, kRestHeartColor,
+                 _rest_heart_brightness(daisy::System::GetNow()));
+}
+
+// Falling asleep (constants at the top of this file), every 2 ms frame like the
+// normal picture
+void CoreUI::_draw_falling_asleep_leds()
+{
+    using H = Hardware;
+    const uint32_t now  = daisy::System::GetNow();
+    const float    p    = rest::FallAsleepProgress(_fall_asleep_since, now);
+    const float    t_ms = p * static_cast<float>(rest::kFallAsleepMs);
+
+    // Breaths so far: the integral of 1 / length over time, the length changing
+    // evenly from kFallAsleepBreathStartMs, so the breath slows without a jump
+    constexpr float kGrowth = (kFallAsleepBreathEndMs - kFallAsleepBreathStartMs)
+                              / static_cast<float>(rest::kFallAsleepMs);
+    static_assert(kFallAsleepBreathStartMs > 0.f && kFallAsleepBreathEndMs > 0.f, "breath lengths");
+    const float breaths = kGrowth != 0.f
+                              ? std::log(1.f + kGrowth * t_ms / kFallAsleepBreathStartMs) / kGrowth
+                              : t_ms / kFallAsleepBreathStartMs;
+    const float shape  = 0.5f + 0.5f * std::cos(TWOPI_F * breaths); // 1 at a peak, 0 at a trough
+    const float glow   = kFallAsleepStartLevel * (1.f - std::pow(p, kFallAsleepDecayPower));
+    const float breath = glow * (1.f - kFallAsleepBreathDepth * (1.f - shape));
+    const float heart_mix = fall_asleep_ease((p - kFallAsleepHeartFrom) / (kFallAsleepHeartTo - kFallAsleepHeartFrom));
+    const float heart     = breath + (_rest_heart_brightness(now) - breath) * heart_mix;
+
+    // 0 = the normal picture, 1 = all blue. Until then the normal picture is drawn
+    // (and keeps moving) underneath, and each LED is blended from what it shows.
+    const float fade = fall_asleep_ease(t_ms / kFallAsleepCrossfadeMs);
+    if (fade < 1.f) _draw_leds();
+    const Color blue(kFallAsleepColor);
+    for (uint16_t i = 0; i < H::kNumLeds; i++) {
+        const float level = i == H::LED_BOARD + kHeartLed ? heart : breath;
+        if (fade >= 1.f) {
+            _hw.leds.Set(i, kFallAsleepColor, level);
+            continue;
+        }
+        uint32_t hex;
+        float    bright;
+        _hw.leds.Get(i, hex, bright);
+        const Color from(hex);
+        // Colour x brightness of each, blended, then split back into a full-strength
+        // colour and a brightness for the driver
+        const float r    = from.Red() * bright * (1.f - fade) + blue.Red() * level * fade;
+        const float g    = from.Green() * bright * (1.f - fade) + blue.Green() * level * fade;
+        const float b    = from.Blue() * bright * (1.f - fade) + blue.Blue() * level * fade;
+        const float peak = std::max({ r, g, b });
+        if (peak > 0.f) _hw.leds.Set(i, Color(r / peak, g / peak, b / peak).Hex(), peak);
+        else _hw.leds.Set(i, 0, 0.f);
+    }
 }
 
 void CoreUI::_draw_leds()

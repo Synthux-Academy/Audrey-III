@@ -208,12 +208,14 @@ void CoreUI::process_loop_rate()
         _core.set_reverb_feedback(_verb_feedback);
     }
 
-    const bool resting = _resting;
+    const auto display = _rest_display;
+    const bool resting = display == RestDisplay::Resting;
     if(_led_timer.HasPassedMs(resting ? kRestLedFrameMs : kLedFrameMs))
     {
         _led_timer.Restart();
         _hw.leds.Clear();
         if (resting) _draw_rest_leds();
+        else if (display == RestDisplay::FallingAsleep) _draw_falling_asleep_leds();
         else _draw_leds();
         _hw.leds.Show();
     }
@@ -492,7 +494,20 @@ void CoreUI::_process_switches()
 {
     // Tap button ............................
     const auto now = System::GetNow();
-    const auto is_down = _hw.GetSwPushState();
+    auto is_down = _hw.GetSwPushState();
+    if (_tap_ignored) {
+        // The hold that flipped auto-sleep at power-on: no tap, no Tap shift. Tap
+        // counts again once it has read up for kTapIgnoreReleaseMs, timed from the
+        // first pass here: the switch is only debounced from the main loop on.
+        if (is_down || !_tap_release_timing) {
+            _tap_release_timing = true;
+            _tap_up_since       = now;
+        }
+        else if (now - _tap_up_since >= kTapIgnoreReleaseMs) {
+            _tap_ignored = false;
+        }
+        is_down = false;
+    }
     if (is_down && !_is_tap_down) {
         // Every press taps the tempo, at once
         _core.tap();

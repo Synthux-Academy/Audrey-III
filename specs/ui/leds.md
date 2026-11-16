@@ -163,18 +163,40 @@ start-up the heartbeat is red as always. The Daisy build is unchanged (always re
 
 ## Rest mode (integrated board only)
 
-Added 16 Nov 2026 (branch `auto-sleep`). Spec: [../auto-sleep.md](../auto-sleep.md).
+Added 16 Nov 2026 (branch `auto-sleep`), falling asleep and the brighter beat in round 2 the same
+day. Spec: [../auto-sleep.md](../auto-sleep.md). The main loop picks the display with
+`set_rest_display(Normal | FallingAsleep | Resting)`.
 
+**Falling asleep**, the last 30 s before rest (`rest::kFallAsleepMs`, from 19:30 idle; 10 s from
+10 s idle in a `SLEEP_TEST=1` build), drawn by `_draw_falling_asleep_leds()` every 2 ms. Its
+progress p (0 to 1) and every level come from `System::GetNow()`, not from the frame count. All the
+numbers are named constants at the top of `core.ui.leds.cpp`:
+
+| Constant | Default | What it does |
+|---|---|---|
+| `kFallAsleepCrossfadeMs` | 2000 | Every LED (plates, octave, logo, ring) crossfades from the normal picture to blue. The normal picture keeps being drawn underneath and each LED is blended from what it showed (`Ws2812::Get`), so nothing jumps at the start |
+| `kFallAsleepBreathStartMs`, `kFallAsleepBreathEndMs` | 4000, 6000 | One breath (peak, trough, peak), lengthening evenly with p: about 6 breaths in 30 s, 2 in 10 s |
+| `kFallAsleepStartLevel` | 0.4 | Peak of the first breath (about 5 % LED current). The breath starts at its peak, so the crossfade dims down into the first trough |
+| `kFallAsleepBreathDepth` | 0.6 | Each trough is the peak x (1 - 0.6) |
+| `kFallAsleepDecayPower` | 2 | The glow decays as 1 - p^2, to 0 at p = 1: the plates and ring are last lit about 24.5 s in (6.3 s in the test build) |
+| `kFallAsleepHeartFrom`, `kFallAsleepHeartTo` | 0.5, 0.9 | The logo LED blends from the breath into the rest beat over this part of p, so it is exactly the rest beat by the time rest begins: no jump at the hand-off |
+
+Any activity puts the normal picture back on the next frame (the fire ring and the red heartbeat
+carry on from where they were).
+
+**Rest:**
 - After 20 minutes idle (20 s in a `SLEEP_TEST=1` build) every LED is off except the one behind the
   logo (`kHeartLed`), which beats the same lub-dub shape in **blue** (`kRestHeartColor`), one beat
-  every 2 s (30 BPM, `kRestHeartBpm`), from 0.05 (`kRestHeartFloor`) to 0.3 (`kRestHeartPeak`).
-  These levels are not raised to the visible floor, so between beats it may look fully dark.
-- Drawn by `_draw_rest_leds()`, timed from `System::GetNow()`, so the beat keeps its rate whatever the
-  frame rate. Frames go out every 10 ms in rest (`kRestLedFrameMs`) instead of every 2 ms.
+  every 2 s (30 BPM, `kRestHeartBpm`), from 0.25 (`kRestHeartFloor`, about 1.5 % LED current) to 0.8
+  (`kRestHeartPeak`, about 31 %). Until 16 Nov it was 0.05 to 0.3, which was almost invisible on the
+  board (0.3 is about 2.4 %: current goes with (level x 0.8)^2.6).
+- Drawn by `_draw_rest_leds()` with `_rest_heart_brightness(now)`, the same function falling asleep
+  blends into, timed from `System::GetNow()`, so the beat keeps its rate whatever the frame rate.
+  Frames go out every 10 ms in rest (`kRestLedFrameMs`) instead of every 2 ms.
 - LED power (`LED_EN`) stays on: the centre LED needs it.
 - On wake the normal drawing resumes on the next frame: red heartbeat, plates, ring.
-- Not yet seen on a board: whether the 2-bit dithering flickers at the low rest levels and 100 Hz
-  frames.
+- Not yet seen on a board: falling asleep at all, and whether the 2-bit dithering flickers at its
+  lowest levels.
 
 ## Gotchas
 

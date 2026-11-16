@@ -208,6 +208,14 @@ note and adds no pressure, even if Tap is let go first. The octave plates do not
 with Tap held. The LEDs show body tracking, drone, scale, auto pump, pressure sensitivity and
 mode while Tap is held ([leds.md](leds.md)).
 
+**After a flip at power-on** (integrated board): holding Tap 5 s while switching on flips auto-sleep,
+and the bootloader starts the app with Tap still held. `AppImpl::initAutoSleep` then calls
+`ignore_tap_until_released()`, and `_process_switches()` treats Tap as up (no `Core::tap()`, no
+shift, `_is_tap_pushed` stays false) until it has read up for 50 ms in a row
+(`kTapIgnoreReleaseMs`). That time counts from the first main-loop pass, because the switch is only
+debounced from there and needs 8 ms of passes to see a held Tap. The held Tap still counts as
+activity for the rest timer.
+
 ## Drone mode
 
 `_set_drone_mode(on)` calls `Core::set_droning(on)`; for "on" it then calls `Core::note_on()` and
@@ -354,7 +362,7 @@ Added 16 Nov 2026 (branch `auto-sleep`). Spec: [../auto-sleep.md](../auto-sleep.
 (`serviceRest`, `processAudioRest`).
 
 **Idle** means none of these for 20 minutes (`rest::kIdleTimeoutMs`; 20 s with `SLEEP_TEST=1`).
-Each one restarts the timer and wakes Audrey from rest:
+Each one restarts the timer, ends falling asleep and wakes Audrey from rest:
 
 | Event | Where it is counted | Context |
 |---|---|---|
@@ -369,9 +377,20 @@ Each one restarts the timer and wakes Audrey from rest:
 Each source has its own counter written by one context only (`rest::Activity`), so nothing is lost
 between contexts. The main loop compares them once per pass.
 
+**States** (`rest::Machine`): Awake, FallingAsleep, FadingOut, Resting. The main loop runs it once
+per pass and carries out the actions it returns (`kLedsFallAsleep`, `kStartFadeOut`, `kDacMute`,
+`kLedsRest`, `kDacUnmute`, `kStartFadeIn`, `kLedsNormal`, log bits).
+
+**Falling asleep:** 30 s before the timeout (`rest::kFallAsleepMs`, so at 19:30; 10 s in a
+`SLEEP_TEST=1` build) the LEDs start the falling-asleep display ([leds.md](leds.md#rest-mode-integrated-board-only)).
+Only the LEDs change: the DSP runs and nothing is faded or muted, so any event above returns to
+Awake and the normal picture at once. Auto-sleep off never enters it.
+
 **Entering rest:** the output fades to 0 over 20 ms (started 25 ms before the timeout, so rest has
-begun by 20:00), then the audio callback stops the DSP and reports `muted`; the main loop sets XSMT
-low (the PCM5102A's soft mute) and switches the LEDs to the rest display. **The headphone amp stays
+begun by 20:00; the LEDs stay on the falling-asleep display meanwhile, and an event during the fade
+turns it round and puts the normal picture back), then the audio callback stops the DSP and reports
+`muted`; the main loop sets XSMT low (the PCM5102A's soft mute) and switches the LEDs to the rest
+display. **The headphone amp stays
 on** (AMP_EN pops, see [../auto-sleep.md](../auto-sleep.md) section 7). In rest the knobs, their
 smoothing, plates, MIDI, sync, USB and the input check keep running; the main loop idles with
 `__WFI()` between interrupts.
@@ -381,13 +400,15 @@ LEDs. The waking touch or MIDI note isn't swallowed: it reaches the core in the 
 and plays. A knob moved during rest is picked up by `PotMonitor` and smoothed by `SmoothValue` as
 usual. SW1 held 3 s still enters update mode from rest (pressing it wakes Audrey first).
 
-**Setting:** on as delivered. Hold Tap while switching on and let go before 3 s to flip it
-(holding 3 s is update mode instead, see [../../src/hw/integrated/README.md](../../src/hw/integrated/README.md)).
+**Setting:** on as delivered. Hold Tap while switching on and keep holding for 5 s to flip it: the
+app starts at that moment, with Tap still held (see "After a flip at power-on" above). Letting go
+sooner is update mode instead, see [../../src/hw/integrated/README.md](../../src/hw/integrated/README.md).
 The start-up heartbeat shows it: red = on, blue = off ([leds.md](leds.md#heartbeat-behind-the-logo)).
 Stored in flash bank 2 (`rest_setting.cpp`).
 
-**Debug log** (`DEBUG=1`): `auto-sleep: on|off ...` at start-up, `rest: enter (idle N s, last
-activity: ...)` and `rest: wake (source)`.
+**Debug log** (`DEBUG=1`): `auto-sleep: on|off ...` at start-up, `rest: falling asleep (idle N s,
+last activity: ...)`, `rest: enter (idle N s, last activity: ...)` and `rest: wake (source)`, with
+", was falling asleep" when it hadn't reached rest yet.
 
 ## Gotchas
 

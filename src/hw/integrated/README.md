@@ -26,10 +26,11 @@ flashing the app or the bootloader leaves them alone, a full chip erase resets t
 make program-dfu  # dfu-util -a 0 -s 0x90040000:leave ...
 ```
 
-- **Update mode:** hold SW2 (Tap) while switching on and keep holding for 3 s, or hold SW1 for 3 s
-  while Audrey runs and then release it. (Let go of Tap before 3 s and Audrey starts normally with
-  auto-sleep flipped, see below. This needs the bootloader from DaisyBootloader `auto-sleep`; the
-  older one enters update mode on any Tap hold.) The six plate LEDs glow, then show progress from plate 6 to plate 1 while uploading.
+- **Update mode:** hold SW2 (Tap) while switching on and let go within 5 s, or hold SW1 for 3 s
+  while Audrey runs and then release it. (Keep holding Tap 5 s and Audrey starts with auto-sleep
+  flipped instead, see below. This needs the bootloader from DaisyBootloader `auto-sleep`, as of
+  16 Nov 2026 round 2; the first `auto-sleep` bootloader had it the other way round, 3 s, and Vlad's
+  original enters update mode on any Tap hold.) The six plate LEDs glow, then show progress from plate 6 to plate 1 while uploading.
   The bootloader stays until an upload finishes or the power goes. Always use `:leave`: it's what
   completes the upload, and an image that hasn't been completed doesn't start.
 - `dfu-util` ends with "Error during download get_status" after "File downloaded successfully".
@@ -67,14 +68,26 @@ Added 16 Nov 2026 on branch `auto-sleep`, integrated build only. Spec and releas
 
 - After 20 min with no sound out, no sound in, no touch, knob, button, MIDI or sync, Audrey rests:
   output faded and DAC soft-muted (XSMT), DSP off, CPU idling with `__WFI()`, every LED off except
-  a slow blue heartbeat behind the logo. Any of those events wakes it at once, and the waking note
-  plays. USB stays enumerated.
+  a slow blue heartbeat behind the logo (floor 0.25, peak 0.8 since 16 Nov: the first 0.05/0.3 was
+  almost invisible). Any of those events wakes it at once, and the waking note plays. USB stays
+  enumerated.
+- **Falling asleep** (16 Nov round 2): the 30 s before rest (from 19:30; 10 s in the test build)
+  every LED crossfades to blue and breathes slowly, slower and dimmer, until only the rest beat is
+  left. LEDs only: the sound is untouched, and any activity brings back the normal picture at once.
+  Tuning constants at the top of `src/ui/core.ui.leds.cpp`.
+- **USB in rest:** `IntegratedSeed::Init` clears the OTG FS ULPI clock's sleep enable (RCC
+  AHB1LPENR, on at reset). With the internal FS PHY, OTG stalls in Sleep while it is on; board 1
+  dropped USB about 15 s into rest before this (16 Nov). Not yet re-tested with the fix.
 - **The headphone amp stays on in rest** (AMP_EN pops; the LM4809 draws about 1.4 mA typ, 3 mA max,
   when on: 7 to 15 mW). XSMT alone mutes it.
 - **Tap split at power-on** (needs the new bootloader): hold Tap while switching on, let go before
-  3 s: auto-sleep flips; hold 3 s: update mode. The bootloader times the hold and leaves the word
-  `0x7A9F11B5` at `0x2001FFF4` (next to the boot request word); `rest::TakeTapAtPowerOn()` reads and
-  clears it. The start-up heartbeat is red with auto-sleep on, blue with it off.
+  5 s: update mode; keep holding 5 s: the app starts at that moment, Tap still held, and flips
+  auto-sleep. The bootloader times the hold and leaves the word `0x7A9F11B5` at `0x2001FFF4` (next to
+  the boot request word); `rest::TakeTapAtPowerOn()` reads and clears it, and the UI then ignores Tap
+  until it has been let go (no tap tempo, no Tap functions from that hold). The start-up heartbeat is
+  red with auto-sleep on, blue with it off, shown while the finger is still down. Manual: "On stage,
+  switch auto-sleep off: hold Tap while you switch Audrey on, and keep holding until the start-up
+  beat turns blue (about 5 seconds)."
 - **Setting storage:** internal flash bank 2, sector 0 (`0x08100000`, 128 KB), by register
   (`rest_setting.cpp`), never from the audio callback. 32-byte records (magic, version byte, value
   and its complement, CRC-32) appended in order; the sector is erased only when all 4096 are used

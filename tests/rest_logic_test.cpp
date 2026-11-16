@@ -1,6 +1,7 @@
 // Host tests for the auto-sleep logic (src/hw/integrated/rest_logic.h).
 // Run: make -C tests   (builds and runs both the release and the SLEEP_TEST=1 variant)
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <vector>
@@ -40,6 +41,41 @@ static void TestTimeout()
     CHECK(t.LastSource() == Source::Knob);
 }
 
+// Falling asleep: the last 30 s before rest (10 s in a test build), so it starts at
+// 19:30 (10 s) idle and ends where rest begins
+static void TestFallAsleepTiming()
+{
+#if SLEEP_TEST
+    CHECK(kFallAsleepMs == 10000u);
+    CHECK(kFallAsleepAtMs == 10000u); // test build: from 10 s, rest at 20 s
+#else
+    CHECK(kFallAsleepMs == 30000u);
+    CHECK(kFallAsleepAtMs == (19u * 60u + 30u) * 1000u); // 19:30
+#endif
+    CHECK(kFallAsleepAtMs + kFallAsleepMs == kIdleTimeoutMs);
+    CHECK(kFallAsleepAtMs < kIdleTimeoutMs - kEnterLeadMs);
+    IdleTimer t;
+    t.Reset(5000, Source::Touch);
+    CHECK(!t.FallAsleepDue(5000 + kFallAsleepAtMs - 1));
+    CHECK(t.FallAsleepDue(5000 + kFallAsleepAtMs));
+    CHECK(t.FallAsleepAt() == 5000 + kFallAsleepAtMs);
+    // Across the clock's wrap
+    t.Reset(0xFFFFFFF0u, Source::Knob);
+    CHECK(t.FallAsleepAt() == static_cast<uint32_t>(0xFFFFFFF0u + kFallAsleepAtMs));
+    CHECK(t.FallAsleepDue(t.FallAsleepAt()));
+    CHECK(!t.FallAsleepDue(t.FallAsleepAt() - 1));
+
+    // Progress for the LEDs: 0 to 1 over the phase, from the clock, clamped
+    const uint32_t s = 0xFFFFF000u; // wraps during the phase
+    CHECK(FallAsleepProgress(s, s) == 0.f);
+    CHECK(std::fabs(FallAsleepProgress(s, s + kFallAsleepMs / 2) - 0.5f) < 1e-6f);
+    CHECK(FallAsleepProgress(s, s + kFallAsleepMs - 1) < 1.f);
+    CHECK(FallAsleepProgress(s, s + kFallAsleepMs) == 1.f);
+    CHECK(FallAsleepProgress(s, s + kFallAsleepMs + 123456) == 1.f);
+    // When the fade starts, as the LEDs see it: all but the last 25 ms
+    CHECK(FallAsleepProgress(0, kFallAsleepMs - kEnterLeadMs) > 0.99f);
+}
+
 // Each source resets the timer; nothing else does
 static void TestResetPerSource()
 {
@@ -51,15 +87,17 @@ static void TestResetPerSource()
         Machine        m;
         m.Start(0);
         CHECK(r.Poll(a) == Source::Count);
-        // Just before the fade would start, the event comes in
-        const uint32_t t1 = kIdleTimeoutMs - kEnterLeadMs - 1;
+        // Just before falling asleep would start, the event comes in
+        const uint32_t t1 = kFallAsleepAtMs - 1;
         CHECK(m.Update(t1, r.Poll(a), true, false) == kNone);
         a.Note(src);
         CHECK(m.Update(t1, r.Poll(a), true, false) == kNone);
         CHECK(m.Timer().LastSource() == src);
-        // The full timeout counts again from the event
-        CHECK(m.Update(t1 + kIdleTimeoutMs - kEnterLeadMs - 1, r.Poll(a), true, false) == kNone);
+        // The full time counts again from the event
+        CHECK(m.Update(t1 + kFallAsleepAtMs - 1, r.Poll(a), true, false) == kNone);
         CHECK(m.GetState() == State::Awake);
+        CHECK(m.Update(t1 + kFallAsleepAtMs, r.Poll(a), true, false) == (kLedsFallAsleep | kLogFallAsleep));
+        CHECK(m.GetState() == State::FallingAsleep);
         CHECK(m.Update(t1 + kIdleTimeoutMs - kEnterLeadMs, r.Poll(a), true, false) == kStartFadeOut);
         CHECK(SourceName(src)[0] != '?');
     }
@@ -84,33 +122,115 @@ static void TestMachineCycle()
 {
     Machine m;
     m.Start(0);
-    const uint32_t due = kIdleTimeoutMs - kEnterLeadMs;
-    // Auto-sleep off: never rests, however long
-    CHECK(m.Update(due * 3, Source::Count, false, false) == kNone);
+    const uint32_t fall = kFallAsleepAtMs;
+    const uint32_t due  = kIdleTimeoutMs - kEnterLeadMs;
+    // Auto-sleep off: never falls asleep or rests, however long
+    for(uint32_t t = 0; t <= 3 * kIdleTimeoutMs; t += 250)
+        CHECK(m.Update(t, Source::Count, false, false) == kNone);
     CHECK(m.GetState() == State::Awake);
 
     m.Start(0);
+    CHECK(m.Update(fall - 1, Source::Count, true, false) == kNone);
+    CHECK(m.GetState() == State::Awake);
+    // Falling asleep: the LEDs only, nothing faded or muted
+    CHECK(m.Update(fall, Source::Count, true, false) == (kLedsFallAsleep | kLogFallAsleep));
+    CHECK(m.GetState() == State::FallingAsleep);
+    CHECK(m.Timer().FallAsleepAt() == fall);
+    CHECK(m.Update(fall + 1, Source::Count, true, false) == kNone);
+    CHECK(m.Update(due - 1, Source::Count, true, false) == kNone);
+    CHECK(m.GetState() == State::FallingAsleep);
+    // Then the existing fade, at the same point as before
     CHECK(m.Update(due, Source::Count, true, false) == kStartFadeOut);
     CHECK(m.GetState() == State::FadingOut);
     // Still fading
     CHECK(m.Update(due + 5, Source::Count, true, false) == kNone);
     // Faded: mute, rest display; by the timeout at the latest
-    const uint8_t enter = m.Update(due + kFadeOutMs, Source::Count, true, true);
+    const uint16_t enter = m.Update(due + kFadeOutMs, Source::Count, true, true);
     CHECK(enter == (kDacMute | kLedsRest | kLogEnter));
     CHECK(due + kFadeOutMs <= kIdleTimeoutMs);
     CHECK(m.GetState() == State::Resting);
     CHECK(m.Update(due + 100000, Source::Count, true, true) == kNone);
     // Wake: unmute, fade in, LEDs back
-    const uint8_t wake = m.Update(due + 100001, Source::Touch, true, true);
+    const uint16_t wake = m.Update(due + 100001, Source::Touch, true, true);
     CHECK(wake == (kDacUnmute | kStartFadeIn | kLedsNormal | kLogWake));
     CHECK(m.GetState() == State::Awake);
     CHECK(m.Timer().IdleMs(due + 100001) == 0);
 
-    // Activity during the fade turns it round, the DAC never muted
+    // Activity during the fade turns it round, the DAC never muted, LEDs back
     m.Start(0);
+    CHECK(m.Update(fall, Source::Count, true, false) == (kLedsFallAsleep | kLogFallAsleep));
     CHECK(m.Update(due, Source::Count, true, false) == kStartFadeOut);
-    CHECK(m.Update(due + 3, Source::Sound, true, false) == kStartFadeIn);
+    CHECK(m.Update(due + 3, Source::Sound, true, false) == (kStartFadeIn | kLedsNormal | kLogWake));
     CHECK(m.GetState() == State::Awake);
+
+    // A main loop late by more than the whole phase still goes through it: one pass
+    // falls asleep, the next starts the fade
+    m.Start(0);
+    CHECK(m.Update(due + 10, Source::Count, true, false) == (kLedsFallAsleep | kLogFallAsleep));
+    CHECK(m.Update(due + 11, Source::Count, true, false) == kStartFadeOut);
+    CHECK(m.GetState() == State::FadingOut);
+}
+
+// Any activity while falling asleep: awake again at once, only the LEDs go back
+// (the sound was never faded or muted), and the whole idle time starts over
+static void TestWakeWhileFallingAsleep()
+{
+    const uint32_t intos[] = { 0u, 1u, kFallAsleepMs / 2u, kFallAsleepMs - kEnterLeadMs - 1u };
+    for(size_t i = 0; i < kSourceCount; i++)
+    {
+        const Source src = static_cast<Source>(i);
+        for(const uint32_t into : intos)
+        {
+            Machine m;
+            m.Start(1000);
+            CHECK(m.Update(1000 + kFallAsleepAtMs, Source::Count, true, false)
+                  == (kLedsFallAsleep | kLogFallAsleep));
+            const uint32_t t = 1000 + kFallAsleepAtMs + into;
+            const uint16_t a = m.Update(t, src, true, false);
+            CHECK(a == (kLedsNormal | kLogWake));
+            CHECK((a & (kStartFadeOut | kStartFadeIn | kDacMute | kDacUnmute | kLedsRest)) == 0);
+            CHECK(m.GetState() == State::Awake);
+            CHECK(m.Timer().IdleMs(t) == 0 && m.Timer().LastSource() == src);
+            // Falls asleep again only after the full time from that activity
+            CHECK(m.Update(t + kFallAsleepAtMs - 1, Source::Count, true, false) == kNone);
+            CHECK(m.Update(t + kFallAsleepAtMs, Source::Count, true, false)
+                  == (kLedsFallAsleep | kLogFallAsleep));
+        }
+    }
+    // Auto-sleep off while falling asleep (the UI can't do it, but the machine must
+    // not get stuck): awake, LEDs back
+    Machine m;
+    m.Start(0);
+    CHECK(m.Update(kFallAsleepAtMs, Source::Count, true, false) == (kLedsFallAsleep | kLogFallAsleep));
+    CHECK(m.Update(kFallAsleepAtMs + 1, Source::Count, false, false) == (kLedsNormal | kLogWake));
+    CHECK(m.GetState() == State::Awake);
+}
+
+// The whole way into rest, one main-loop pass every ms, with the audio side
+// reporting muted kFadeOutMs after the fade starts: rest begins by the timeout
+static void TestTimelineIntoRest()
+{
+    Machine  m;
+    uint32_t fell = 0, faded = 0, rested = 0;
+    m.Start(0);
+    for(uint32_t t = 1; t <= kIdleTimeoutMs + 1000 && !rested; t++)
+    {
+        const bool     muted = faded && t >= faded + kFadeOutMs;
+        const uint16_t a     = m.Update(t, Source::Count, true, muted);
+        if(a & kLedsFallAsleep)
+            fell = t;
+        if(a & kStartFadeOut)
+            faded = t;
+        if(a & kLedsRest)
+            rested = t;
+    }
+    CHECK(fell == kFallAsleepAtMs);
+    CHECK(faded == kIdleTimeoutMs - kEnterLeadMs);
+    CHECK(rested != 0 && rested <= kIdleTimeoutMs);
+    CHECK(m.GetState() == State::Resting);
+    std::printf("  falling asleep at %u ms, fade from %u ms, rest at %u ms (timeout %u ms)\n",
+                static_cast<unsigned>(fell), static_cast<unsigned>(faded),
+                static_cast<unsigned>(rested), static_cast<unsigned>(kIdleTimeoutMs));
 }
 
 static void TestSilenceRule()
@@ -235,9 +355,12 @@ static void TestScan()
 int main()
 {
     TestTimeout();
+    TestFallAsleepTiming();
     TestResetPerSource();
     TestReaderTakesAllChanges();
     TestMachineCycle();
+    TestWakeWhileFallingAsleep();
+    TestTimelineIntoRest();
     TestSilenceRule();
     TestFade();
     TestRecords();

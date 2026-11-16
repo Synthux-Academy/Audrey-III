@@ -2,12 +2,14 @@
 
 Copied on 16 Nov 2026 from Roey's Audrey docs (`FIRMWARE-AUTO-SLEEP.md` and section 1 of
 `FIRMWARE-RELEASE-TESTS.md`), so the work on branch `auto-sleep` has its spec in the repo.
-Sections 1-3 and 5 are Roey's spec as written on 21 Oct. Section 4 is updated to this repo.
-Sections 6-9 were added on 16 Nov: Roey's later decisions and facts measured on pilot board 1.
+Sections 1-3 and 5 are Roey's spec as written on 21 Oct (the few later changes are marked and
+explained in section 6). Section 4 is updated to this repo. Sections 6-9 were added on 16 Nov:
+Roey's later decisions and facts measured on pilot board 1.
 
 Written 21 Oct 2026 by Claude (Opus 5.5) for the agent that adds this to the Audrey firmware.
-Owner: Roey. Status: **implemented on branch `auto-sleep` (16 Nov 2026), not yet tested on a board** (section 10). Tests: `Audrey/Docs/FIRMWARE-RELEASE-TESTS.md`
-section 1. Paths are relative to `Audrey/`.
+Owner: Roey. Status: **implemented on branch `auto-sleep`; rest first run on pilot board 1 on 16 Nov
+2026; falling asleep, the brighter rest beat, the 5 s Tap hold and the USB fix not yet run on a board**
+(section 10). Tests: `Audrey/Docs/FIRMWARE-RELEASE-TESTS.md` section 1. Paths are relative to `Audrey/`.
 
 ## 1. Why
 
@@ -53,6 +55,7 @@ Any one of them resets the timer. The timeout is exactly 20 min in release build
 
 - Centre LED: the existing lub-dub shape (`_heartbeat_brightness`) in **blue**, **one beat every
   2 s (30 BPM)** (R), low brightness (floor about 0.05, peak about 0.3)*. All other LEDs off.
+  (16 Nov: floor 0.25, peak 0.8, and a 30 s "falling asleep" before rest; see section 6.)
 - Audio muted without a click: fade the output to 0, set the DAC mute (XSMT) low, then shut the
   headphone amp down (AMP_EN). Use the same order and timing as the silent power-off sequence.
 - Save power wherever wake stays instant (see 3.4): no DSP work, lower the LED frame rate, idle the
@@ -84,7 +87,7 @@ Roey** with the numbers; a deeper sleep with a slower wake is his call.
 
 - **On as delivered** (the regulation requires this).
 - Toggle (R): **hold Tap while switching on** flips the setting. The side button is reserved for
-  update mode, so don't use it.
+  update mode, so don't use it. (16 Nov: hold it 5 s; let go sooner is update mode. Section 6.)
 - Confirmation (R, confirmed 21 Oct): the **start-up heartbeat** (2 beats behind the logo before
   the audio starts) shows the setting at every power-up: **red = auto-sleep on** (as delivered,
   so a new unit starts exactly as today), **blue = auto-sleep off**. Holding Tap at power-up flips
@@ -92,7 +95,8 @@ Roey** with the numbers; a deeper sleep with a slower wake is his call.
   red as always.
 - Saved in flash; survives power-off and firmware updates where possible. Keep a version byte so a
   firmware change can't misread the setting.
-- Manual line: "On stage, switch auto-sleep off: hold Tap while you switch Audrey on."
+- Manual line (updated 16 Nov): "On stage, switch auto-sleep off: hold Tap while you switch Audrey
+  on, and keep holding until the start-up beat turns blue (about 5 seconds)."
 
 ### 3.6 Test build
 
@@ -117,15 +121,30 @@ LED_EN, XSMT, `IntegratedSeed`). UI and LED behaviour follow `specs/ui/leds.md` 
 
 - **Integrated build only.** The Daisy build (`make BOARD=daisy`) must stay byte-identical.
 - **Tap at power-on is split by hold time.** Vlad's bootloader (5-6 Nov) enters update mode when
-  Tap (SW2, PC3) is held at power-on, which clashed with section 3.5. Now:
-  - Hold Tap while switching on, then let go before 3 s: the app starts and flips auto-sleep. The
-    start-up heartbeat shows the new setting (red = on, blue = off), as in 3.5.
-  - Keep holding 3 s: update mode (bootloader), the plate LEDs glow.
-  - Normal starts get no added delay. SW1 held 3 s in the app still enters the bootloader, and SW1
-    held at power-on still starts ST's ROM DFU.
-  - The bootloader times the hold, then passes "Tap was tapped" to the app in a DTCM word next to
-    its boot request word (0x2001FFF0), with its own magic. The app reads and clears it at start-up.
-- The items marked * in sections 3 and 5 keep their defaults.
+  Tap (SW2, PC3) is held at power-on, which clashed with section 3.5. Swapped later on 16 Nov, so
+  the long hold is the one for the stage. Now:
+  - Hold Tap while switching on and let go before 5 s: update mode (bootloader), the plate LEDs glow.
+  - Keep holding 5 s: the app starts at that moment, Tap still held, and flips auto-sleep. The
+    start-up heartbeat shows the new setting (red = on, blue = off), as in 3.5, while the finger is
+    still down. That hold, and letting go of it, is no tap-tempo press and shifts nothing: the app
+    ignores Tap until it has been let go once.
+  - Less than 50 ms down at the first read is a glitch: a normal start. Normal starts get no added
+    delay. A boot request or no valid app means update mode whatever Tap does. SW1 held 3 s in the
+    app still enters the bootloader, and SW1 held at power-on still starts ST's ROM DFU.
+  - The bootloader times the hold, then passes "flip" to the app in a DTCM word next to its boot
+    request word (0x2001FFF0), with its own magic. The app reads and clears it at start-up.
+- **Falling asleep (16 Nov, after the first board test).** Roey: "Before it goes to sleep it should
+  dim down the lights and glow slowly on all LEDs as if it's falling asleep, and after 30 sec it falls
+  asleep completely and the only light is blue in the center." He chose blue. So from 19:30 idle
+  (test build: 10 s) every LED crossfades to blue in about 2 s, then all of them breathe slowly in
+  blue (each breath about 4 s at first, 6 s at the end), dimmer and dimmer, narrowing down to the
+  blue rest beat behind the logo. Rest proper begins by 20:00 (test build: 20 s), as before. Only the
+  LEDs change in those 30 s: the sound is not touched, so any activity brings back the normal picture
+  at once.
+- **Brighter rest beat (16 Nov).** On the board the blue beat was "almost invisible": the driver's
+  0.8 cap and gamma 2.6 made the 0.3 peak about 2.4 % of full LED current. Now floor 0.25 and peak
+  0.8 (about 1.5 % and 31 %), still 30 BPM and blue.
+- The other items marked * in sections 3 and 5 keep their defaults.
 
 ## 7. Facts measured on pilot board 1 (26-27 Oct 2026)
 
@@ -165,7 +184,7 @@ and the **release build** for 1.1, 1.10 and 1.11. Before each test, check that a
 
 | # | Test | Good result |
 |---|---|---|
-| 1.1 | Release build. Stop every sound (drone off, wait for tails), touch nothing, start a timer | Rests between 19:30 and 20:00: all LEDs off, centre LED beats slowly in blue. Never later than 20 min |
+| 1.1 | Release build. Stop every sound (drone off, wait for tails), touch nothing, start a timer | At 19:30 every LED turns blue and breathes slowly, dimmer and dimmer (falling asleep). By 20:00 it rests: all LEDs off, centre LED beats slowly in blue. Never later than 20 min |
 | 1.2 | Wake it with each of these in turn: a plate touch, a knob, the fader, Tap, a MIDI note on the DIN jack, a USB MIDI note, a sync-in pulse, sound into the audio input | Every one wakes it at once. Centre LED back to red heartbeat, other LEDs back |
 | 1.3 | Wake it with a plate touch, listen | That touch plays its note, with no audible delay |
 | 1.4 | Drone mode on, touch nothing for 2 min (test build) | Never rests while the drone sounds |
@@ -175,7 +194,7 @@ and the **release build** for 1.1, 1.10 and 1.11. Before each test, check that a
 | 1.8 | Turn a knob a long way while it rests, then wake it | Value follows the knob without a jump or zipper noise |
 | 1.9 | USB to a computer: let it rest, then send a note from the DAW | The MIDI port stays in the DAW's list, and the note wakes it |
 | 1.10 | USB power meter (release build): note the reading awake and idle, in rest, and with the switch off | Rest ≤ 0.80 W (goal ≤ 0.5 W); off ≤ 0.30 W. Write all three numbers down: they go into the technical file and the manual |
-| 1.11 | Switch on normally, then switch on while holding Tap | Normal start of a new unit: the start-up heartbeat is red (auto-sleep on). With Tap held it is blue (auto-sleep off). Power-cycle without Tap: still blue. Wait 25 min with no sound: never rests. Hold Tap at power-on again: red, and it stays red after a power cycle |
+| 1.11 | Switch on normally, then switch on while holding Tap until the start-up beat shows (about 5 s) | Normal start of a new unit: the start-up heartbeat is red (auto-sleep on). With Tap held it is blue (auto-sleep off). Power-cycle without Tap: still blue. Wait 25 min with no sound: never falls asleep or rests. Hold Tap 5 s at power-on again: red, and it stays red after a power cycle |
 | 1.12 | From rest, hold the side button 3 s | Update mode starts as usual (purple flash) |
 | 1.13 | Switch on normally | Start-up exactly as before on a new unit (red): two beats, then play, and the heartbeat is red while playing. In rest the blue beat is slow (one every 2 s) and the rest of the panel is dark, so it can't be mistaken for the start-up |
 | 1.14 | Turn the Output knob fully down while a drone plays, wait 25 min (test build: 2 min) | Never rests: the drone still counts as sound |
@@ -183,24 +202,31 @@ and the **release build** for 1.1, 1.10 and 1.11. Before each test, check that a
 **Send back:** the three power readings, and the number of any test that failed with what you saw
 or heard.
 
-Added for the Tap split (16 Nov):
+Added for the Tap split, swapped later the same day, and for falling asleep (16 Nov). Needs the
+bootloader from DaisyBootloader `auto-sleep` (`bootloader-integrated.bin`) for 1.15 to 1.17.
 
 | # | Test | Good result |
 |---|---|---|
-| 1.15 | Hold Tap while switching on, let go after about 1 s | Starts normally; the start-up beat shows the flipped setting |
-| 1.16 | Hold Tap while switching on for 4 s | Update mode: the six plate LEDs glow |
+| 1.15 | Hold Tap while switching on, let go after about 1 s (then again after about 4 s) | Update mode: the six plate LEDs glow. Setting unchanged |
+| 1.16 | Hold Tap while switching on and keep holding: the start-up beat appears after about 5 s. Keep holding 2 s more, touch plate 2, then let go of Tap. Then tap Tap in time with a metronome, and try Tap + plate 2 | The beat shows the flipped setting while Tap is still held. The held Tap does nothing: plate 2 just plays its note (no drone toggle), no tempo change, no Tap colours on the plates. Once let go, Tap works as usual (tap tempo, Tap + plate 2 toggles the drone) |
 | 1.17 | Switch on without touching Tap, ten times | Starts with no delay; setting unchanged |
+| 1.18 | Test build: wait for the blue breath (from 10 s idle), then touch a plate; next time turn a knob; next time send a MIDI note | Each one brings the normal picture back at once and plays as usual (no fade-in needed: the sound was never muted). It falls asleep again 10 s after the last activity |
+| 1.19 | Test build, in a dark room: watch the whole way from 10 s to 20 s idle | One movement: the panel turns blue and dims, breathes slowly, fades out, and the blue beat behind the logo is left. No jump or flash when rest begins at 20 s. The rest beat is clearly visible |
 
 ## 10. Implementation status (16 Nov 2026, branch `auto-sleep`)
 
-Built and host-tested in a cloud session; nothing here has run on a board yet.
+First built and host-tested in a cloud session. As of 16 Nov 2026, run on pilot board 1: rest works,
+but the blue beat was almost invisible, and USB dropped off the Mac about 15 s into rest (seen twice).
+Round 2 (same day, built with the Mac's ARM GCC 10.3-2021.10 and host-tested, **not yet run on a
+board**): falling asleep, the brighter rest beat, the 5 s Tap hold, and a fix for the USB drop.
 
 **Where it is.** `src/hw/integrated/rest_logic.h` (idle timer, silence rule, rest state machine,
 fade, setting records; host tests in `tests/`, `make -C tests`), `rest_mode.{h,cpp}` (state shared
 between contexts), `rest_setting.{h,cpp}` (bank 2 flash, the bootloader's Tap word), `app.cpp`
 (`initAutoSleep`, `processAudioRest`, `serviceRest`), hooks in `core.cpp` (`block_peak`),
-`core.midi.cpp`, `core.ui.cpp`, `core.ui.leds.cpp`, `integrated_seed.cpp` (`SetDacSoftMute`). Every
-change outside `src/hw/integrated/` is behind `AUDREY_BOARD_INTEGRATED`; the Daisy build is
+`core.midi.cpp`, `core.ui.cpp`, `core.ui.leds.cpp` (falling asleep, rest beat), `ws2812.{h,cpp}`
+(`Get`, to blend from the normal picture), `integrated_seed.cpp` (`SetDacSoftMute`, USB sleep clock).
+Every change outside `src/hw/integrated/` is behind `AUDREY_BOARD_INTEGRATED`; the Daisy build is
 byte-identical. Behaviour: [ui/controls.md](ui/controls.md#rest-mode-integrated-board-only),
 [ui/leds.md](ui/leds.md#rest-mode-integrated-board-only).
 
@@ -210,21 +236,41 @@ byte-identical. Behaviour: [ui/controls.md](ui/controls.md#rest-mode-integrated-
   amp pops). Cost: the LM4809 draws 1.4 mA typical, 3 mA max, when on (TI datasheet SNAS126F, about
   7 to 15 mW at 5 V), 0.4 uA in shutdown. What LCSC C5125075 really is could not be checked from
   here (lcsc.com is outside this session's network); check the part marking or the LCSC page.
-- **Timing.** The timer is exactly 20 min (`kIdleTimeoutMs` = 1,200,000 ms; host-tested). The fade
-  starts 25 ms before it, so rest has begun by 20:00. On the internal clock (crystal failed, shown on
-  PC7) the millisecond clock is accurate to about 1 %.
+- **Timing.** The timer is exactly 20 min (`kIdleTimeoutMs` = 1,200,000 ms; host-tested). Falling
+  asleep starts `kFallAsleepMs` (30 s; test build 10 s, half the 20 s timeout) before it, at 19:30
+  (`rest::State::FallingAsleep`, LEDs only). The fade starts 25 ms before the timeout, so rest has
+  begun by 20:00. On the internal clock (crystal failed, shown on PC7) the millisecond clock is
+  accurate to about 1 %.
+- **Falling asleep** is drawn from the clock by `_draw_falling_asleep_leds` with the normal 2 ms
+  frames; every number is a named constant at the top of `core.ui.leds.cpp`, to tune after Roey sees
+  it. Defaults: 2 s crossfade from the normal picture (blended LED by LED, so it starts exactly from
+  what was shown), breaths from peak 0.4 with troughs at 40 % of the peak, lengthening from 4 to 6 s
+  (about 6 breaths), the glow decaying as 1 - p^2, so the plates and ring are last lit about 24.5 s
+  in (test build: 6.3 s). The logo LED blends into the rest beat between p = 0.5 and 0.9 and then is
+  the rest beat, which rest draws with the same function: no jump at 20:00 (checked numerically,
+  not yet seen on a board). Any activity, including during the 25 ms fade, puts the normal picture
+  back at once.
 - **2 ms blocks.** The audio block is 128 samples (2.7 ms). The check is a peak, so it gives the same
   answer as 2 ms windows: one sample at or above -60 dBFS counts.
 - **Input** wakes at -54 dBFS on the raw input peak, in rest and awake (the gate's detector is part of
   the DSP, which is off in rest).
 - **Held** plates, Tap and SW1 count for as long as they are held, not just when pressed.
-- **Rest heartbeat** floor 0.05, peak 0.3, not lifted to the LED's visible floor (about 0.13), so it
-  may look fully dark between beats. Frames every 10 ms in rest.
+- **Rest heartbeat** floor 0.25, peak 0.8 (was 0.05 and 0.3 until the board test), both above the
+  LED's visible floor (about 0.13). Frames every 10 ms in rest.
 - **Setting:** bank 2 sector 0 (`0x08100000`), 32-byte records (magic, version 1, value and its
   complement, CRC-32), last record wins, blank or unreadable = on. A read that fails its ECC check is
   caught (FAULTMASK + BFHFNMIGN) and counts as unreadable. Written only at start-up, before the audio.
-- **Tap split:** the bootloader leaves `0x7A9F11B5` at `0x2001FFF4` after a Tap hold of 50 ms to 3 s;
-  the app reads and clears it first thing in `AppImpl::init`. DaisyBootloader `specs/audrey-bootloader.md`.
+- **Tap split:** the bootloader leaves `0x7A9F11B5` at `0x2001FFF4` when Tap is still held at 5 s, and
+  starts the app at that moment; let go after 50 ms to 5 s is update mode. The app reads and clears the
+  word first thing in `AppImpl::init`, and then ignores Tap (`CoreUI::ignore_tap_until_released`)
+  until it has read up for 50 ms in a row, timed from the first main-loop pass, since the switch's
+  debounce only starts there. The held Tap still counts as activity for the idle timer (harmless).
+  DaisyBootloader `specs/audrey-bootloader.md`; its decision is host-tested there (`make -C audrey/tests`).
+- **USB in rest:** with the internal FS PHY, OTG FS stalls in Sleep (rest's `__WFI()`) while its
+  ULPI clock stays enabled in Sleep, a known STM32H7 trap; RCC AHB1LPENR has it enabled at reset and
+  nothing cleared it. `IntegratedSeed::Init` now clears it (`__HAL_RCC_USB2_OTG_FS_ULPI_CLK_SLEEP_DISABLE`)
+  and keeps OTG FS's own clock on in Sleep. Likely cause of the USB drop seen on board 1; not yet
+  re-tested on the board.
 
 **Power estimate (not measured).** About 1 W at the USB input in rest, so above the 0.8 W limit.
 Reasoning: the hardware test drew 0.291 A (1.46 W) with audio, amp and one LED on. Rest stops the
@@ -246,6 +292,8 @@ while PLL3 (SAI) and HSI48 (USB) stay. Anything deeper (Stop mode) wakes slower:
 
 **Known limits.**
 - If the 480 MHz start fails and the app restarts at 400 MHz (`boost_failed`, rare), that restart
-  runs the bootloader again, which clears the Tap word: a flip on that one start is lost.
+  runs the bootloader again, which clears the Tap word, so a flip on that start is lost. Since the
+  5 s hold, Tap is probably still down at that restart: the bootloader times it again, so the flip
+  needs another 5 s, and letting go sooner enters update mode. Not seen on a board.
 - A full sector (4096 flips) is erased at the next flip: that start-up takes 1 to 2 s longer.
-- Built with GCC 13.2.1 (Ubuntu package), not the Mac's ARM 10.3-2021.10: rebuild the release there.
+- Round 1 was built with GCC 13.2.1 (Ubuntu); round 2 binaries are from the Mac's ARM GCC 10.3-2021.10.
