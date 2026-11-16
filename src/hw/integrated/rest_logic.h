@@ -18,11 +18,18 @@ namespace rest {
 
 // 20 minutes without a break in release builds: the regulation's maximum
 // (EU 2023/826), never longer. SLEEP_TEST=1 (test builds only) gives 20 s.
+// Falling asleep takes the last kFallAsleepMs of it: the LEDs dim into a slow
+// blue breath that narrows down to the rest beat (core.ui.leds.cpp), while the
+// sound side stays as it is, so any activity simply ends it. It ends where rest
+// begins, so rest still begins by kIdleTimeoutMs.
 #if SLEEP_TEST
 constexpr uint32_t kIdleTimeoutMs = 20u * 1000u;
+constexpr uint32_t kFallAsleepMs  = kIdleTimeoutMs / 2u; // from 10 s idle
 #else
 constexpr uint32_t kIdleTimeoutMs = 20u * 60u * 1000u;
+constexpr uint32_t kFallAsleepMs  = 30u * 1000u; // from 19:30 idle
 #endif
+constexpr uint32_t kFallAsleepAtMs = kIdleTimeoutMs - kFallAsleepMs;
 
 // The fade to silence starts this much before the timeout, so rest has begun by
 // the time the 20 minutes are up (the fade takes kFadeOutMs)
@@ -30,6 +37,16 @@ constexpr uint32_t kFadeOutMs   = 20u;
 constexpr uint32_t kFadeInMs    = 5u;
 constexpr uint32_t kEnterLeadMs = kFadeOutMs + 5u;
 static_assert(kEnterLeadMs < kIdleTimeoutMs, "timeout too short for the fade");
+static_assert(kFallAsleepMs > kEnterLeadMs && kFallAsleepMs < kIdleTimeoutMs,
+              "falling asleep must start before the fade and after the last activity");
+
+// How far falling asleep has got, 0 at since_ms (IdleTimer::FallAsleepAt) to 1
+// kFallAsleepMs later, when rest is due. From the clock, wrap-safe.
+inline float FallAsleepProgress(uint32_t since_ms, uint32_t now_ms)
+{
+    const uint32_t t = now_ms - since_ms;
+    return t >= kFallAsleepMs ? 1.f : static_cast<float>(t) / static_cast<float>(kFallAsleepMs);
+}
 
 // Output silent: the peak after echo, reverb and pump, before the Output knob,
 // stays below -60 dBFS. The input gate's close level (Core::kGateCloseLevel).
@@ -142,6 +159,10 @@ class IdleTimer
     void     Reset(uint32_t now_ms, Source why) { last_ = now_ms, why_ = why; }
     uint32_t IdleMs(uint32_t now_ms) const { return now_ms - last_; }
     bool     Expired(uint32_t now_ms) const { return IdleMs(now_ms) >= kIdleTimeoutMs; }
+    // Time to start falling asleep (the LEDs), kFallAsleepMs before the timeout
+    bool FallAsleepDue(uint32_t now_ms) const { return IdleMs(now_ms) >= kFallAsleepAtMs; }
+    // When falling asleep starts, or started, on the clock of now_ms
+    uint32_t FallAsleepAt() const { return last_ + kFallAsleepAtMs; }
     // Time to start the fade, so rest has begun at kIdleTimeoutMs
     bool   EnterDue(uint32_t now_ms) const { return IdleMs(now_ms) >= kIdleTimeoutMs - kEnterLeadMs; }
     Source LastSource() const { return why_; }
@@ -156,21 +177,24 @@ class IdleTimer
 enum class State : uint8_t
 {
     Awake,
-    FadingOut, // output fading to 0, DSP still running
-    Resting,   // output 0, XSMT low, DSP off, rest display
+    FallingAsleep, // the LEDs dimming into the rest beat; sound side unchanged
+    FadingOut,     // output fading to 0, DSP still running, LEDs as falling asleep
+    Resting,       // output 0, XSMT low, DSP off, rest display
 };
 
-enum Action : uint8_t
+enum Action : uint16_t
 {
-    kNone          = 0,
-    kStartFadeOut  = 1 << 0, // audio: fade to 0, then report muted
-    kDacMute       = 1 << 1, // XSMT low
-    kDacUnmute     = 1 << 2, // XSMT high (before the fade-in)
-    kStartFadeIn   = 1 << 3, // audio: DSP back on, fade to 1
-    kLedsRest      = 1 << 4,
-    kLedsNormal    = 1 << 5,
-    kLogEnter      = 1 << 6,
-    kLogWake       = 1 << 7,
+    kNone           = 0,
+    kStartFadeOut   = 1 << 0, // audio: fade to 0, then report muted
+    kDacMute        = 1 << 1, // XSMT low
+    kDacUnmute      = 1 << 2, // XSMT high (before the fade-in)
+    kStartFadeIn    = 1 << 3, // audio: DSP back on, fade to 1
+    kLedsRest       = 1 << 4,
+    kLedsNormal     = 1 << 5,
+    kLogEnter       = 1 << 6,
+    kLogWake        = 1 << 7, // back to Awake, from any other state
+    kLedsFallAsleep = 1 << 8, // the falling-asleep display, from Timer().FallAsleepAt()
+    kLogFallAsleep  = 1 << 9,
 };
 
 class Machine
@@ -181,7 +205,7 @@ class Machine
     // Once per main-loop pass. activity: what the ActivityReader saw (Count if
     // nothing); enabled: the auto-sleep setting; out_muted: the audio side has
     // faded to silence and stopped the DSP.
-    uint8_t Update(uint32_t now_ms, Source activity, bool enabled, bool out_muted)
+    uint16_t Update(uint32_t now_ms, Source activity, bool enabled, bool out_muted)
     {
         const bool active = activity != Source::Count;
         if(active)
@@ -190,7 +214,20 @@ class Machine
         switch(state_)
         {
             case State::Awake:
-                if(!active && enabled && timer_.EnterDue(now_ms))
+                if(!active && enabled && timer_.FallAsleepDue(now_ms))
+                {
+                    state_ = State::FallingAsleep;
+                    return kLedsFallAsleep | kLogFallAsleep;
+                }
+                return kNone;
+            case State::FallingAsleep:
+                if(active || !enabled)
+                {
+                    // Nothing was faded or muted: only the LEDs go back
+                    state_ = State::Awake;
+                    return kLedsNormal | kLogWake;
+                }
+                if(timer_.EnterDue(now_ms))
                 {
                     state_ = State::FadingOut;
                     return kStartFadeOut;
@@ -199,9 +236,9 @@ class Machine
             case State::FadingOut:
                 if(active || !enabled)
                 {
-                    // The DAC was never muted: only the fade turns round
+                    // The DAC was never muted: the fade turns round, the LEDs go back
                     state_ = State::Awake;
-                    return kStartFadeIn;
+                    return kStartFadeIn | kLedsNormal | kLogWake;
                 }
                 if(out_muted)
                 {

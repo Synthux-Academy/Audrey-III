@@ -61,7 +61,7 @@ class AppImpl {
     #ifdef AUDREY_BOARD_INTEGRATED
     // Auto-sleep (specs/auto-sleep.md): the setting at start-up, the rest state
     // in the main loop, the audio side in the callback
-    void initAutoSleep(bool tapped);
+    void initAutoSleep(bool flip);
     void serviceRest();
     void processAudioRest(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size);
     rest::Machine        _rest;
@@ -129,11 +129,11 @@ void AppImpl::init()
     auto block_size = 128;
     #ifdef AUDREY_BOARD_INTEGRATED
     // The bootloader's Tap word, before anything else runs (rest_setting.h)
-    const bool tapped = rest::TakeTapAtPowerOn();
+    const bool flip = rest::TakeTapAtPowerOn();
     #endif
     _hw.Init(sample_rate, block_size);
     #ifdef AUDREY_BOARD_INTEGRATED
-    initAutoSleep(tapped); // before the start-up heartbeat, which shows the setting
+    initAutoSleep(flip); // before the start-up heartbeat, which shows the setting
     #endif
     auto callback_rate = static_cast<float>(sample_rate) / block_size;
     _core.init(sample_rate, callback_rate);
@@ -164,9 +164,11 @@ void AppImpl::init()
     #ifdef AUDREY_BOARD_INTEGRATED
     _rest.Start(System::GetNow());
     #if DEBUG
-    Log::PrintLine("auto-sleep: %s%s%s, rest after %lu s idle", _auto_sleep ? "on" : "off",
-                   _auto_sleep_flipped ? " (flipped by Tap at power-on)" : "",
+    Log::PrintLine("auto-sleep: %s%s%s, falling asleep after %lu s idle, rest after %lu s",
+                   _auto_sleep ? "on" : "off",
+                   _auto_sleep_flipped ? " (flipped by Tap held at power-on)" : "",
                    _auto_sleep_saved ? "" : ", NOT SAVED (flash error)",
+                   static_cast<unsigned long>(rest::kFallAsleepAtMs / 1000),
                    static_cast<unsigned long>(rest::kIdleTimeoutMs / 1000));
     #endif
     #endif
@@ -280,18 +282,20 @@ void AppImpl::tick() {
 }
 
 #ifdef AUDREY_BOARD_INTEGRATED
-// The stored setting, flipped when the bootloader saw Tap tapped at power-on
-// (held, then let go before 3 s); the start-up heartbeat shows the result
-void AppImpl::initAutoSleep(const bool tapped)
+// The stored setting, flipped when the bootloader saw Tap held 5 s at power-on;
+// the start-up heartbeat shows the result. The bootloader starts the app at the
+// 5 s mark, with Tap still down, so that hold must not count as a press.
+void AppImpl::initAutoSleep(const bool flip)
 {
     _auto_sleep = rest::LoadAutoSleep();
     bool saved = true;
-    if (tapped) {
+    if (flip) {
         _auto_sleep = !_auto_sleep;
         saved = rest::SaveAutoSleep(_auto_sleep);
+        _ui.ignore_tap_until_released();
     }
     #if DEBUG
-    _auto_sleep_flipped = tapped;
+    _auto_sleep_flipped = flip;
     _auto_sleep_saved   = saved;
     #else
     (void)saved;
@@ -352,25 +356,33 @@ void AppImpl::serviceRest()
     const Source   source  = _rest_reader.Poll(activity);
     const uint32_t idle_ms = _rest.Timer().IdleMs(now);
     const Source   last    = _rest.Timer().LastSource();
-    const uint8_t  actions = _rest.Update(now, source, _auto_sleep, audio.muted);
+    const State    before  = _rest.GetState();
+    const uint16_t actions = _rest.Update(now, source, _auto_sleep, audio.muted);
 
     // Wake order: DAC unmute, then the fade-in, then the LEDs. The amp stays on.
+    using Display = CoreUI::RestDisplay;
+    if (actions & kLedsFallAsleep) _ui.set_rest_display(Display::FallingAsleep, _rest.Timer().FallAsleepAt());
     if (actions & kStartFadeOut) audio.target_rest = true;
     if (actions & kDacMute) _hw.seed.SetDacSoftMute(true);
-    if (actions & kLedsRest) _ui.set_resting(true);
+    if (actions & kLedsRest) _ui.set_rest_display(Display::Resting);
     if (actions & kDacUnmute) _hw.seed.SetDacSoftMute(false);
     if (actions & kStartFadeIn) audio.target_rest = false;
-    if (actions & kLedsNormal) _ui.set_resting(false);
+    if (actions & kLedsNormal) _ui.set_rest_display(Display::Normal);
 
     #if DEBUG
+    if (actions & kLogFallAsleep)
+        Log::PrintLine("rest: falling asleep (idle %lu s, last activity: %s)",
+                       static_cast<unsigned long>(idle_ms / 1000), SourceName(last));
     if (actions & kLogEnter)
         Log::PrintLine("rest: enter (idle %lu s, last activity: %s)",
                        static_cast<unsigned long>(idle_ms / 1000), SourceName(last));
     if (actions & kLogWake)
-        Log::PrintLine("rest: wake (%s)", SourceName(source));
+        Log::PrintLine("rest: wake (%s)%s", SourceName(source),
+                       before == State::Resting ? "" : ", was falling asleep");
     #else
     (void)idle_ms;
     (void)last;
+    (void)before;
     #endif
 
     // Idle the CPU until the next interrupt: the 1 ms tick, audio, TIM5, USB,

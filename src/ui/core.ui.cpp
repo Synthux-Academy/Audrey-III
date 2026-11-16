@@ -82,12 +82,14 @@ void CoreUI::process_loop_rate()
     }
 
 #ifdef AUDREY_BOARD_INTEGRATED
-    const bool resting = _resting;
+    const auto display = _rest_display;
+    const bool resting = display == RestDisplay::Resting;
     if(_led_timer.HasPassedMs(resting ? kRestLedFrameMs : kLedFrameMs))
     {
         _led_timer.Restart();
         _hw.leds.Clear();
         if (resting) _draw_rest_leds();
+        else if (display == RestDisplay::FallingAsleep) _draw_falling_asleep_leds();
         else _draw_leds();
         _hw.leds.Show();
     }
@@ -172,6 +174,22 @@ void CoreUI::_process_switches()
 {
     // Tap button ............................
     auto is_pushed = _hw.GetSwPushState();
+#ifdef AUDREY_BOARD_INTEGRATED
+    if (_tap_ignored) {
+        // The hold that flipped auto-sleep at power-on: no tap, no Tap shift. Tap
+        // counts again once it has read up for kTapIgnoreReleaseMs, timed from the
+        // first pass here: the switch is only debounced from the main loop on.
+        const auto now = System::GetNow();
+        if (is_pushed || !_tap_release_timing) {
+            _tap_release_timing = true;
+            _tap_up_since       = now;
+        }
+        else if (now - _tap_up_since >= kTapIgnoreReleaseMs) {
+            _tap_ignored = false;
+        }
+        is_pushed = false;
+    }
+#endif
     if (is_pushed && !_is_tap_pushed) {
         _core.tap();
     }

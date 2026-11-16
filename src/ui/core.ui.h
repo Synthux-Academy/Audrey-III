@@ -49,12 +49,25 @@ public:
     void tick();
 
 #ifdef AUDREY_BOARD_INTEGRATED
-    // Rest mode (specs/auto-sleep.md): every LED off but the one behind the logo,
-    // which beats slowly in blue; a slower LED frame rate
-    void set_resting(const bool on) { _resting = on; }
+    // Rest mode display (specs/auto-sleep.md), set by the main loop:
+    // - Normal: the usual picture
+    // - FallingAsleep: from since_ms (rest::IdleTimer::FallAsleepAt), every LED
+    //   crossfades to blue and breathes slowly, slower and dimmer, until only the
+    //   rest beat is left when rest is due (since_ms + rest::kFallAsleepMs)
+    // - Resting: every LED off but the one behind the logo, which beats slowly in
+    //   blue; a slower LED frame rate
+    enum class RestDisplay : uint8_t { Normal, FallingAsleep, Resting };
+    void set_rest_display(const RestDisplay display, const uint32_t since_ms = 0)
+    {
+        _rest_display = display;
+        if (display == RestDisplay::FallingAsleep) _fall_asleep_since = since_ms;
+    }
     // Start-up heartbeat colour: red = auto-sleep on, blue = off
     void set_startup_heart_color(const uint32_t color) { _startup_heart_color = color; }
     static constexpr uint32_t kAutoSleepOffColor = 0x0000ff;
+    // Started by Tap held 5 s at power-on (auto-sleep flipped), so Tap may still be
+    // down: that press taps no tempo and shifts nothing until Tap has been let go
+    void ignore_tap_until_released() { _tap_ignored = true; }
 #endif
 
 private:
@@ -252,15 +265,28 @@ private:
 
 #ifdef AUDREY_BOARD_INTEGRATED
     void _draw_rest_leds();
-    // Rest heartbeat: the same lub-dub, blue, one beat every 2 s (30 BPM), dim
+    void _draw_falling_asleep_leds();
+    float _rest_heart_brightness(const uint32_t now_ms) const;
+    // Rest heartbeat: the same lub-dub, blue, one beat every 2 s (30 BPM). LED
+    // current goes with (level x 0.8 cap)^2.6: floor about 1.5 %, peak about 31 %
+    // of full (16 Nov: a 0.3 peak, 2.4 %, was almost invisible on the board)
     static constexpr uint32_t kRestHeartColor = 0x0000ff;
     static constexpr float kRestHeartBpm   = 30.f;
-    static constexpr float kRestHeartFloor = 0.05f;
-    static constexpr float kRestHeartPeak  = 0.3f;
+    static constexpr float kRestHeartFloor = 0.25f;
+    static constexpr float kRestHeartPeak  = 0.8f;
     static constexpr uint32_t kLedFrameMs     = 2;
     static constexpr uint32_t kRestLedFrameMs = 10;
-    bool _resting = false; // main loop only
+    // An ignored Tap (ignore_tap_until_released) counts again once it has read up
+    // this long in a row, timed from the first main-loop pass: longer than the
+    // 8 ms the switch's debounce needs to see a held Tap, and than contact bounce
+    static constexpr uint32_t kTapIgnoreReleaseMs = 50;
+    // Main loop only (set before it starts)
+    RestDisplay _rest_display = RestDisplay::Normal;
+    uint32_t _fall_asleep_since = 0;
     uint32_t _startup_heart_color = kHeartColor;
+    bool _tap_ignored = false;
+    bool _tap_release_timing = false;
+    uint32_t _tap_up_since = 0;
 #endif
 };
 
