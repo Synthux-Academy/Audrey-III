@@ -320,6 +320,10 @@ void IntegratedSeed::Init(bool boost)
         NVIC_SystemReset();
     }
 
+    // OTG FS on the internal PHY stalls in Sleep (rest's __WFI) unless the ULPI clock is off in Sleep
+    __HAL_RCC_USB2_OTG_FS_ULPI_CLK_SLEEP_DISABLE();
+    __HAL_RCC_USB2_OTG_FS_CLK_SLEEP_ENABLE(); // the reset default: OTG FS keeps its clock in Sleep
+
     // 5. The 1 ms tick above the audio. libDaisy puts every DMA stream at
     // priority 0 and SysTick at 0x0E, so when two ticks fell due inside one audio
     // callback (~1.3 ms at 128 samples) one was lost: System::GetNow ran 12.5 %
