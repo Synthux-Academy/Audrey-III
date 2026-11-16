@@ -1,0 +1,192 @@
+# Audrey III: auto-sleep (rest mode)
+
+Copied on 16 Nov 2026 from Roey's Audrey docs (`FIRMWARE-AUTO-SLEEP.md` and section 1 of
+`FIRMWARE-RELEASE-TESTS.md`), so the work on branch `auto-sleep` has its spec in the repo.
+Sections 1-3 and 5 are Roey's spec as written on 21 Oct. Section 4 is updated to this repo.
+Sections 6-9 were added on 16 Nov: Roey's later decisions and facts measured on pilot board 1.
+
+Written 21 Oct 2026 by Claude (Opus 5.5) for the agent that adds this to the Audrey firmware.
+Owner: Roey. Status: **decided, not implemented**. Tests: `Audrey/Docs/FIRMWARE-RELEASE-TESTS.md`
+section 1. Paths are relative to `Audrey/`.
+
+## 1. Why
+
+EU Regulation (EU) 2023/826 (standby and off mode, applies since 9 May 2025) lists musical
+instruments. Unless inappropriate for the intended use, the unit must go to a low-power mode on
+its own within **20 minutes** of not providing its main function. Audrey's main function is making
+sound, so a unit that sounds, or is being played or clocked, must never sleep. That keeps it safe
+on stage. Background: Notion "Audrey technical file", chapter 7.
+
+## 2. Roey's design (decided 21 Oct 2026; don't change without asking)
+
+- **Rest:** after 20 minutes idle, Audrey rests. All LEDs are off except the **centre LED (behind
+  the logo), which beats slowly in blue**.
+- **Wake:** any touch, knob or button, any sound coming in, a MIDI note and similar input bring it
+  straight back. The centre LED returns to its normal **red** heartbeat and everything else
+  resumes as before.
+
+## 3. Behaviour (Roey's choices of 21 Oct are marked R; the rest are Claude's defaults, marked *)
+
+### 3.1 Idle = all of these for 20 minutes without a break
+
+- Output silent (R, confirmed 21 Oct): the peak of the stereo mix **after echo, reverb and pump
+  but before the Output knob** stays below **−60 dBFS** (0.001) for the whole 20 minutes. Any
+  2 ms block above it restarts the timer. A drone, a long reverb or an echo tail counts as sound,
+  so drone mode never sleeps, and a drone with the Output knob turned down doesn't either.
+  −60 dBFS is the input gate's close level (`kGateCloseLevel`), so input and output use one
+  definition of silence. With nothing plugged in, the gate keeps the codec hiss (about −81 dBFS)
+  out, so an idle unit sits far below the line. Measure in the firmware, not through the codec.
+- No plate touch (any MPR121 touch bit).
+- No knob or fader move beyond the noise band (use the existing knob-change detection, not raw
+  ADC noise).
+- No Tap press and no side-button press.
+- No MIDI message on DIN or USB, **including MIDI clock and active sensing**, so a clocked rig
+  never sleeps.
+- No sync-in pulse.
+- No audio at the input above the noise gate's open level (−54 dBFS, `kGateOpenLevel`): the
+  gate opening is the wake and reset event.
+
+Any one of them resets the timer. The timeout is exactly 20 min in release builds; never longer
+(the regulation's maximum).
+
+### 3.2 In rest
+
+- Centre LED: the existing lub-dub shape (`_heartbeat_brightness`) in **blue**, **one beat every
+  2 s (30 BPM)** (R), low brightness (floor about 0.05, peak about 0.3)*. All other LEDs off.
+- Audio muted without a click: fade the output to 0, set the DAC mute (XSMT) low, then shut the
+  headphone amp down (AMP_EN). Use the same order and timing as the silent power-off sequence.
+- Save power wherever wake stays instant (see 3.4): no DSP work, lower the LED frame rate, idle the
+  CPU between interrupts. Keep USB enumerated so USB MIDI still wakes it and the computer keeps the
+  port.
+- Keep the patch, the drone state and the knob pick-up state. No reboot.
+
+### 3.3 Wake
+
+- Any idle-breaking event from 3.1 wakes it.
+- Order: amp on, DAC unmute, fade in, centre LED back to red heartbeat, other LEDs resume.
+- **The waking touch or MIDI note plays** (don't swallow it), with no audible delay (< 20 ms
+  target)*.
+- A knob moved during rest takes its new value the normal way, without a jump or zipper.
+- Update mode (side button held 3 s) still works from rest.
+
+### 3.4 Power targets (measured at the USB input)
+
+| State | Limit | Note |
+|---|---|---|
+| Rest with the blue centre LED | **≤ 0.80 W** (160 mA at 5 V) | Limit for standby with a status display. Goal ≤ 0.5 W |
+| Switch off | ≤ 0.30 W | The mechanical switch should give about 0 W |
+
+The centre LED needs LED power (LED_EN) on, so all 40 LEDs' idle current and the LED supply's own
+losses count. Measure early. **If rest can't reach 0.8 W with instant wake, stop and report to
+Roey** with the numbers; a deeper sleep with a slower wake is his call.
+
+### 3.5 Setting: auto-sleep on or off
+
+- **On as delivered** (the regulation requires this).
+- Toggle (R): **hold Tap while switching on** flips the setting. The side button is reserved for
+  update mode, so don't use it.
+- Confirmation (R, confirmed 21 Oct): the **start-up heartbeat** (2 beats behind the logo before
+  the audio starts) shows the setting at every power-up: **red = auto-sleep on** (as delivered,
+  so a new unit starts exactly as today), **blue = auto-sleep off**. Holding Tap at power-up flips
+  the setting, and that start-up already shows the new colour. After the start-up the heartbeat is
+  red as always.
+- Saved in flash; survives power-off and firmware updates where possible. Keep a version byte so a
+  firmware change can't misread the setting.
+- Manual line: "On stage, switch auto-sleep off: hold Tap while you switch Audrey on."
+
+### 3.6 Test build
+
+A build flag `SLEEP_TEST=1` sets the timeout to 20 s, for testing only. Release builds must not
+contain it. Print the state changes in the debug build (`rest: enter (reason)`,
+`rest: wake (source)`).
+
+## 4. Where it goes in the code
+
+This repo, branch `auto-sleep` (from `dev` 1bfaa5b). Board layer: `src/hw/integrated/` (AMP_EN,
+LED_EN, XSMT, `IntegratedSeed`). UI and LED behaviour follow `specs/ui/leds.md` (heartbeat) and
+`specs/ui/controls.md` (events). When it's done, add a "Rest mode" section to both. The Tap split
+(section 6) also changes the Audrey bootloader: `Synthux-Academy/DaisyBootloader`, branch
+`auto-sleep` (from `audrey-iii` fbceadf), `audrey/` and `specs/audrey-bootloader.md`.
+
+## 5. Open (ask Roey)
+
+- The items still marked *: the rest heartbeat's brightness and the wake-latency target. Use the
+  defaults unless Roey changes them.
+
+## 6. Decisions since the spec (Roey, 16 Nov 2026)
+
+- **Integrated build only.** The Daisy build (`make BOARD=daisy`) must stay byte-identical.
+- **Tap at power-on is split by hold time.** Vlad's bootloader (5-6 Nov) enters update mode when
+  Tap (SW2, PC3) is held at power-on, which clashed with section 3.5. Now:
+  - Hold Tap while switching on, then let go before 3 s: the app starts and flips auto-sleep. The
+    start-up heartbeat shows the new setting (red = on, blue = off), as in 3.5.
+  - Keep holding 3 s: update mode (bootloader), the plate LEDs glow.
+  - Normal starts get no added delay. SW1 held 3 s in the app still enters the bootloader, and SW1
+    held at power-on still starts ST's ROM DFU.
+  - The bootloader times the hold, then passes "Tap was tapped" to the app in a DTCM word next to
+    its boot request word (0x2001FFF0), with its own magic. The app reads and clears it at start-up.
+- The items marked * in sections 3 and 5 keep their defaults.
+
+## 7. Facts measured on pilot board 1 (26-27 Oct 2026)
+
+- **The headphone amp pops on AMP_EN.** LM4809 shutdown, recorded from J9 into a line input:
+  amp off -12.5 dBFS (as high as a full-scale peak), amp on -41.7 dBFS. Into 32 ohm headphones it
+  is faint. Roey accepted it only for switch-off. Rest is entered and left often, and release test
+  1.7 asks for no click, so the preferred rest path keeps AMP_EN high and silences the output with
+  a fade to zero, then the PCM5102A soft mute (XSMT low). Weigh that against the LM4809's quiescent
+  current (from its datasheet; check what LCSC part C5125075 really is).
+- **Current at the USB input:** 32 mA with a blank processor; 0.291 A with the hardware test
+  running audio, amp on, one LED; 0.394 A for Audrey with every LED at the 80 % cap. The running
+  processor (480 MHz, VOS0) and the analog side dominate. The centre LED needs LED_EN, so the idle
+  current of all 40 WS2812s counts in rest.
+- **The 1 ms tick:** `IntegratedSeed::Init` puts SAI1's DMA streams at NVIC priority 1 and SysTick at
+  0 (commit 006415f). Keep it so when the main loop starts using `__WFI()`.
+- **LED current is cap^2.6** (the driver's gamma comes after the brightness cap).
+
+## 8. Implementation notes
+
+- **Where the setting lives.** No QSPI on this board ("Settings stores nothing"). Use internal flash
+  bank 2 (0x08100000-0x081FFFFF, unused): app and bootloader are in bank 1, so bank-2 erase and
+  program don't stall code fetches. One 128 KB sector, 32-byte flash-word records with a version
+  byte, appended in order, erased only when full. `libdaisy.a` is built for STM32H750, whose HAL
+  flash calls reject these addresses, so drive the bank-2 registers directly (KEYR2, CR2, SR2,
+  CCR2), as `audrey/dfu_flash.cpp` does for bank 1. Never from the audio callback. A blank or
+  unreadable record means ON.
+- **Power in rest** (target 0.8 W at the USB input, goal 0.5 W): no DSP work, `__WFI()` in the
+  main loop, a slower LED frame rate. Keep the PCM1808 input, SAI, USB, MPR121 polling, knob
+  scanning, DIN MIDI and sync input running, since each can wake it. Lower the CPU clock in rest
+  only if SAI (PLL3), USB (HSI48 + CRS) and the tick priorities are clearly unaffected. The real
+  draw is measured on hardware afterwards.
+
+## 9. Release tests (from `FIRMWARE-RELEASE-TESTS.md` section 1)
+
+Spec: `Audrey/Docs/FIRMWARE-AUTO-SLEEP.md`. Use the **test build** (20 s timeout) for 1.2 to 1.9,
+and the **release build** for 1.1, 1.10 and 1.11. Before each test, check that auto-sleep is on.
+
+| # | Test | Good result |
+|---|---|---|
+| 1.1 | Release build. Stop every sound (drone off, wait for tails), touch nothing, start a timer | Rests between 19:30 and 20:00: all LEDs off, centre LED beats slowly in blue. Never later than 20 min |
+| 1.2 | Wake it with each of these in turn: a plate touch, a knob, the fader, Tap, a MIDI note on the DIN jack, a USB MIDI note, a sync-in pulse, sound into the audio input | Every one wakes it at once. Centre LED back to red heartbeat, other LEDs back |
+| 1.3 | Wake it with a plate touch, listen | That touch plays its note, with no audible delay |
+| 1.4 | Drone mode on, touch nothing for 2 min (test build) | Never rests while the drone sounds |
+| 1.5 | Long reverb or echo tail, hands off | Doesn't rest until the tail is gone |
+| 1.6 | MIDI clock running from the sequencer, no notes, hands off | Never rests |
+| 1.7 | Headphones at high volume and a line into an interface. Enter rest and wake 5 times | No click, thump or pop going in or out |
+| 1.8 | Turn a knob a long way while it rests, then wake it | Value follows the knob without a jump or zipper noise |
+| 1.9 | USB to a computer: let it rest, then send a note from the DAW | The MIDI port stays in the DAW's list, and the note wakes it |
+| 1.10 | USB power meter (release build): note the reading awake and idle, in rest, and with the switch off | Rest ≤ 0.80 W (goal ≤ 0.5 W); off ≤ 0.30 W. Write all three numbers down: they go into the technical file and the manual |
+| 1.11 | Switch on normally, then switch on while holding Tap | Normal start of a new unit: the start-up heartbeat is red (auto-sleep on). With Tap held it is blue (auto-sleep off). Power-cycle without Tap: still blue. Wait 25 min with no sound: never rests. Hold Tap at power-on again: red, and it stays red after a power cycle |
+| 1.12 | From rest, hold the side button 3 s | Update mode starts as usual (purple flash) |
+| 1.13 | Switch on normally | Start-up exactly as before on a new unit (red): two beats, then play, and the heartbeat is red while playing. In rest the blue beat is slow (one every 2 s) and the rest of the panel is dark, so it can't be mistaken for the start-up |
+| 1.14 | Turn the Output knob fully down while a drone plays, wait 25 min (test build: 2 min) | Never rests: the drone still counts as sound |
+
+**Send back:** the three power readings, and the number of any test that failed with what you saw
+or heard.
+
+Added for the Tap split (16 Nov):
+
+| # | Test | Good result |
+|---|---|---|
+| 1.15 | Hold Tap while switching on, let go after about 1 s | Starts normally; the start-up beat shows the flipped setting |
+| 1.16 | Hold Tap while switching on for 4 s | Update mode: the six plate LEDs glow |
+| 1.17 | Switch on without touching Tap, ten times | Starts with no delay; setting unchanged |
