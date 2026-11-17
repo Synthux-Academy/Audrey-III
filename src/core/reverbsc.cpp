@@ -47,7 +47,9 @@ static const float kReverbParams[kReverbScLines][4]
 
 static int DelayLineMaxSamples(float sr, float i_pitch_mod, int n);
 static const float kOutputGain = 0.35;
-static const float kJpScale    = 0.25;
+// Junction scattering 2/N keeps the line network lossless, so the decay is
+// set by feedback_ and the damping filter alone (stock: 0.25 for 8 lines).
+static const float kJpScale    = 2.0f / (float)kReverbScLines;
 
 /* Lookup table replacing cosf() in the damping filter coefficient calc
    below; that calc only runs when lpfreq_ changes, but avoiding cosf keeps

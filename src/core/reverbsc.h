@@ -12,8 +12,11 @@ https://opensource.org/license/lgpl-2-1/
 //   - delay storage sized for those 6 lines at 48kHz instead of the stock 98936
 //   - delay storage in a buffer the owner provides (placed in a chosen
 //     internal RAM region) instead of an array inside the object
-// Everything else (junction-pressure network, per-line random modulation,
-// damping filter) is unchanged from upstream.
+//   - junction scaling 2/kReverbScLines (upstream hard-codes 0.25 = 2/8;
+//     kept at 0.25 with 6 lines the network loses energy every pass and
+//     the tail is much shorter than the feedback setting implies)
+// Everything else (per-line random modulation, damping filter) is unchanged
+// from upstream.
 
 #pragma once
 #ifndef INFS_REVERBSC_H
