@@ -131,7 +131,11 @@ private:
 
   static constexpr uint8_t kVoiceCount = 3;
 
-  static constexpr float kMixGain       = 0.5f; // -6dB
+  // The voices are summed at 1/3 so three of them don't overrun the bus
+  static constexpr float kVoiceGain     = 1.f / kVoiceCount;
+  // Into the output SoftClip (linear-ish to about +-1, holds at +-1 from +-3):
+  // sets one voice's output level, the same as before the 1/3 voice gain
+  static constexpr float kMixGain       = 1.33f;
   static constexpr float kBodyShift     = 0.25f;
   static constexpr float kFeedbackShift = 0.0625f;
   // Diverse timbre never pulls a voice's feedback below this (or below its own

@@ -27,11 +27,13 @@ in L/R --> noise gate --> x input level --+--> voice 0 --+
                                           +--> voice 1 --+--> sum (unity) --+--> output_level() tap
                                           +--> voice 2 --+                   |
                                                                              v
+                                                                           x 1/3
+                                                                             |
                                            echo (send = knob^2, wet/dry 50/50)
                                                                              |
-                                                       pump (duck) x output level x 0.5
+                                                                 SoftClip(x 1.33)
                                                                              |
-                                                                        SoftLimit --> out L/R
+                                                  pump (duck) x output level --> out L/R
 ```
 
 Per sample, in `Core::process()`:
@@ -41,16 +43,21 @@ Per sample, in `Core::process()`:
    (`kGateCloseLevel` 0.001). The gain fades in over 2 ms and out over 80 ms. It exists so the
    codec's hiss (about -81 dBFS) doesn't feed the voices when nothing is plugged in.
 2. **Input level.** `fmap(norm, 0, 4, EXP)`, so the knob goes from silence to +12 dB.
-3. **Voices.** Each engine gets the same stereo input. Outputs are summed at unity. A per-voice
+3. **Voices.** Each engine gets the same stereo input. Outputs are summed at unity for the taps,
+   then scaled by `kVoiceGain` (1/3) for the bus, so three voices don't overrun it. A per-voice
    peak follower (10 ms up, 150 ms down) feeds `note_level()`.
-4. **Taps.** `output_level()` follows the sum before echo, pump and output level (80 ms up, 350 ms
+4. **Taps.** `output_level()` follows the unity sum (before the 1/3) before echo, pump and output level (80 ms up, 350 ms
    down). Brightness is measured on the summed `post_distortion()` of the voices: a one-pole split
    at 1 kHz, `hf_env / total_env`, 0 below 0.004. See [Taps](#taps).
 5. **Echo.** Stereo `EchoDelay` (tape-style, band-passed at 800 Hz, soft-clipped in its
    feedback), up to 1 s (`kMaxEchoDelaySec`), 16-bit in internal RAM. Send = `norm²`. Its output is full-wet and blended
    `0.5 * (dry + wet)`, so the dry signal is always at half level, echo or not.
 6. **Pump** (`Duck`), multiplied in after the echo. See [Pump](#pump-and-clock).
-7. **Output.** `SoftLimit(mix) * 0.5 * output_level`, with output level = `norm²`.
+7. **Output.** `SoftClip(mix * kMixGain) * pump * output_level`, with `kMixGain` 1.33 and output
+   level = `norm²`. `SoftClip` is close to linear up to about ±1 and holds at ±1 from ±3, so the
+   output never passes full scale. Measured on the host at full output level: one voice dry peaks
+   about -10.7 dBFS, three voices dry about -2 dBFS. With the reverb send up the voices themselves
+   run hot (the reverb in the loop peaks about 12 dB over its RMS), so the clip is reached.
 
 `_swap_pump` would move the pump before the echo, so the echoes aren't ducked. Nothing calls
 `swap_pump()` at the moment.

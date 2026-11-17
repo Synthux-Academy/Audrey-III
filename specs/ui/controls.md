@@ -46,7 +46,7 @@ doesn't jump the other parameter.
 | Knob | Tap up | Tap held |
 |---|---|---|
 | `CTRL_PUMP` | pump amount → `Core::set_pump_amnt_norm` | pump length → `Core::set_pump_duration_norm` |
-| `CTRL_VERB_SEND` | reverb send → the `CTRL_VERB_SEND` `SmoothValue` → `Core::set_reverb_send_norm` | reverb decay: feedback `0.85 + 0.15 * value` (`kReverbFeedbackMin`..`kReverbFeedbackMax`) → `Core::set_reverb_feedback` |
+| `CTRL_VERB_SEND` | reverb send → the `CTRL_VERB_SEND` `SmoothValue` → `Core::set_reverb_send_norm` | reverb decay: feedback `0.85 + 0.06 * value` (`kReverbFeedbackMin`..`kReverbFeedbackMax`) → `Core::set_reverb_feedback` |
 
 **Tune snapping.** The tune knob has no second job, no `MValue`: with Tap held, each knob move sets
 the tune to the nearest white note (`_snap_tune_norm`, `kTuneWhiteNotes`): -12 -10 -8 -7 -5 -3 -1
@@ -59,8 +59,9 @@ continuously again from wherever the snapped note was.
 `MValue`s are applied in the main loop (`apply()` / `value()`), not at the audio rate. Power-up
 values: pump amount from the knob, pump length 0.5, reverb send from the knob (both read 100 ms
 after `init()`), reverb feedback 0.85 (`kReverbFeedbackStart`, the bottom of its range, so Tap +
-reverb picks it up with the knob fully down). At 1 the reverb tail doesn't decay: with the send up
-a released voice keeps sounding from its reverb.
+reverb picks it up with the knob fully down). The top is 0.91: the reverb is lossless
+and sits in each voice's loop, so above about 0.92 a held note with the send up builds up without
+bound.
 
 ## Plates
 

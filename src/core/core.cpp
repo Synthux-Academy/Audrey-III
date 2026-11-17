@@ -160,7 +160,6 @@ void Core::process(const float* const* in, float** out, size_t size)
         for (size_t e = 0; e < kVoiceCount; e++) {
             float el = 0.f, er = 0.f;
             _engines[e].process(inL, inR, el, er);
-            // Voice 0 sits at unity; the secondary voices fold in via the gain.
             mix_l += el;
             mix_r += er;
             follow(_voice_level[e], std::max(std::fabs(el), std::fabs(er)), _voice_attack_kof, _voice_decay_kof);
@@ -180,6 +179,10 @@ void Core::process(const float* const* in, float** out, size_t size)
         follow(_total_env, std::fabs(post_distortion), _bright_attack_kof, _bright_decay_kof);
         follow(_hf_env, std::fabs(post_distortion - _hf_split_state), _bright_attack_kof, _bright_decay_kof);
 
+        // The taps above read the unity sum (LED scaling); the bus takes 1/3
+        mix_l *= kVoiceGain;
+        mix_r *= kVoiceGain;
+
         _pump_mult = _duck.process();
         // ---> Echo delay on the mixed signal (end of the chain).
         // EchoDelay is full-wet; blend it 50/50 with the dry mix.
@@ -190,10 +193,12 @@ void Core::process(const float* const* in, float** out, size_t size)
 
         // Inversed pump: unity at rest, mix ducked toward (1 - _pump_amnt) on
         // the attack, slowly restored over the decay.
-        auto mult = kMixGain * _pump_mult * _out_level_norm;
+        // SoftClip holds at +-1, so the output never passes full scale
+        // (SoftLimit alone grows again above +-3)
+        auto mult = _pump_mult * _out_level_norm;
 
-        out[0][i] = SoftLimit(mix_l) * mult;
-        out[1][i] = SoftLimit(mix_r) * mult;
+        out[0][i] = SoftClip(mix_l * kMixGain) * mult;
+        out[1][i] = SoftClip(mix_r * kMixGain) * mult;
     }
 
     // Once per block - the envelopes are far slower than a block, and this
