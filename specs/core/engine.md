@@ -68,7 +68,9 @@ Step by step, as in `Engine::process()`:
 8. **Reverb in the loop.** `ReverbSc`; `samp -= (samp - verb) * verb_mix_`, a wet/dry crossfade,
    so the reverb tail is fed back too. It's a local fork of DaisySP's (`src/core/reverbsc.*`): 6
    lines with linear interpolation instead of 8 with cubic, junction scaling 2/6 so the network
-   stays lossless (RT60 about 2.3 s at feedback 0.85, 7 s at 0.95, LP 12 kHz).
+   stays lossless (RT60 about 2.3 s at feedback 0.85, 7 s at 0.95, LP 12 kHz). No gain after the
+   crossfade: the wet signal already runs hotter than the dry (resonance peaks about 12 dB over its
+   RMS), so the old `1 + verb_mix_ * 0.5` make-up gain was dropped.
 9. **Feedback write.** `fb_delay.Write(samp * gain)`, where `gain = fb_gain_ * duck` (with input
    ducking on, the input ducks the loop gain, see [Input ducking](#input-ducking)) through a per-sample one-pole
    (`smooth_loop_gain_`, 5 ms). That smooths the block-rate steps of `fb_gain_` and jumps in the

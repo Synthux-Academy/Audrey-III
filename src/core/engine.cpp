@@ -236,9 +236,6 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   verb_.Process(sampL, sampR, &verbL, &verbR);
   sampL -= (sampL - verbL) * verb_mix_;
   sampR -= (sampR - verbR) * verb_mix_;
-  auto comp = 1.f + verb_mix_ * .5f; //+3.5dB compensation
-  sampL *= comp;
-  sampR *= comp;
 
   // ---> Resonator feedback
 
