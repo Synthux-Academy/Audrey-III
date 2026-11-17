@@ -14,7 +14,7 @@ void Engine::init(const float sample_rate, const float callback_rate, const Buff
   smooth_tune_.init(callback_rate, kParamSmoothSec);
   smooth_tune_.reset(tune_);
   smooth_fb_gain_.init(callback_rate, kFeedbackSmoothSec);
-  smooth_body_.init(callback_rate, kBodySmoothSec);
+  smooth_body_.init(callback_rate, kBodyFreeSmoothSec);
   smooth_body_.reset(fb_delay_samp_);
   smooth_body_periods_.init(callback_rate, kBodySmoothSec);
   smooth_body_periods_.reset(kBodyPeriods[body_periods_index_]);
@@ -94,7 +94,7 @@ void Engine::set_glide_sec(const float sec)
 {
   smooth_note_.set_time(sec > 0.f ? sec : kPitchSmoothSec);
   smooth_fb_gain_.set_time(sec > 0.f ? sec : kFeedbackSmoothSec);
-  smooth_body_.set_time(sec > 0.f ? sec : kBodySmoothSec);
+  smooth_body_.set_time(sec > 0.f ? sec : kBodyFreeSmoothSec);
   smooth_body_periods_.set_time(sec > 0.f ? sec : kBodySmoothSec);
 }
 void Engine::set_pitch_key(const float key)

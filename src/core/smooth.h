@@ -40,6 +40,12 @@ public:
         if (!_rising) _kof = _decay_kof;
     }
 
+    // Same time up and down
+    void set_time(const float time_s, const bool settle = true) {
+        set_attack_time(time_s, settle);
+        set_decay_time(time_s, settle);
+    }
+
     float process(const float target_value) {
         auto diff = target_value - _value;
         if (!_is_smoothing && std::abs(diff) < .002f) return _value;

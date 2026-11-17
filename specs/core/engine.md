@@ -86,7 +86,7 @@ All `_norm` inputs are 0..1.
 | `set_pitch_key(key)` | MIDI note `pitch_`; per block `mtof(clamp(pitch + tune, 16, 72))`, both smoothed | `EaseInSmoother` in **semitones**, follows the glide time |
 | `set_tune_norm(n)` | `tune_`, ±12 semitones (`kTuneRangeSemi`) added to the key | `OnePoleSmoother`, 20 ms, its own path: never glides |
 | `set_feedback_norm(n)` | loop gain `-28 dB .. +12 dB` (`fmap`, linear in dB); stretches the decay; the input crossfade stage follows the gain in use | gain: `EaseInSmoother` (in linear gain, not dB) per block, then a 5 ms one-pole per sample together with the ducking; crossfade stage: from the smoothed gain, then a 5 ms one-pole per sample |
-| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; the 4864-sample line holds all of it. With body tracking on, the knob's zone picks a share of the note's period instead (see [Body tracking](#body-tracking)) | `EaseInSmoother` in samples, per block |
+| `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; the 4864-sample line holds all of it. With body tracking on, the knob's zone picks a share of the note's period instead (see [Body tracking](#body-tracking)) | one-pole in samples, per block (80 ms; the UI already glides the knob over 1 s) |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
 | `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 | none |
@@ -180,13 +180,13 @@ ducking existed.
 
 ## Glide
 
-`set_glide_sec(sec)` sets three smoothers at once, and they stay set until it's called again:
+`set_glide_sec(sec)` sets four smoothers at once, and they stay set until it's called again:
 
 | | `sec > 0` | `sec = 0` (defaults) |
 |---|---|---|
 | Pitch, the note only (`EaseInSmoother`, semitones) | ease-in ramp over `sec` | 20 ms ramp (`kPitchSmoothSec`) |
 | Feedback gain (`EaseInSmoother`) | ease-in ramp over `sec` | 20 ms ramp (`kFeedbackSmoothSec`) |
-| Body delay (`EaseInSmoother`, samples) | ease-in ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
+| Body delay (`OnePoleSmoother`, samples) | one-pole settling in `sec` | settles in 80 ms (`kBodyFreeSmoothSec`) |
 | Tracked body ratio (`EaseInSmoother`, periods) | ease-in ramp over `sec` | 0.92 s ramp (`kBodySmoothSec`) |
 
 `Core` calls it on every note-on, before `set_pitch_key()`: `kGlideSec` (1 s) if the voice is still

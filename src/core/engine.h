@@ -105,7 +105,11 @@ class Engine {
         // Default smoothing (no glide): pitch, feedback and body ramp times
         static constexpr float kPitchSmoothSec    = .02f;
         static constexpr float kFeedbackSmoothSec = .02f;
-        static constexpr float kBodySmoothSec     = .92f;
+        static constexpr float kBodySmoothSec     = .92f; // tracked ratio, tracking on/off
+        // Free body (the knob's time): a one-pole, settling in this time. Short, as the
+        // UI already glides the knob over 1 s; an ease-in ramp here stalled at the start
+        // of each ramp while the knob turned, so the body moved in ~1 s steps.
+        static constexpr float kBodyFreeSmoothSec = .08f;
         static constexpr float kAttackSec      = .01f;
         static constexpr float kQuickReleaseSec = .3f;
         // RMS follower on post_distortion_ (time constant): how far the loop has built
@@ -165,7 +169,7 @@ class Engine {
         synthux::EaseInSmoother  smooth_note_; // in semitones, so glides ease in evenly in pitch
         synthux::OnePoleSmoother smooth_tune_; // in semitones
         synthux::EaseInSmoother  smooth_fb_gain_;
-        synthux::EaseInSmoother  smooth_body_; // in samples
+        synthux::OnePoleSmoother smooth_body_; // in samples
         synthux::EaseInSmoother  smooth_body_periods_; // tracked body, in string periods
         synthux::OnePoleSmoother smooth_body_tracking_; // 0 free body, 1 tracked
         synthux::OnePoleSmoother smooth_decay_;
