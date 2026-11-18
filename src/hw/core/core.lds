@@ -3,7 +3,7 @@
  * SDRAM, no QSPI. (Written for the Audrey Core module, which used the same
  * platform.)
  *
- * Based on libDaisy core/STM32H750IB_flash.lds and the app's alt_sram.lds.
+ * Based on libDaisy core/STM32H750IB_flash.lds and the Daisy build's alt_sram.lds.
  * Changes and why:
  *  - FLASH 896 KB from 0x08020000: bank 1 after the bootloader's 128 KB sector.
  *    The image is ~150 KB; staying out of bank 2 avoids the ROM loader's bank-2
@@ -15,9 +15,8 @@
  *    src/hw/core/core_board.cpp), not from flash through the 16 KB I-cache.
  *  - .bss stays in AXI SRAM as on the Daisy (DMA-reachable). DMA buffers stay in
  *    the first 32 KB of D2 (.sram1_bss, non-cacheable through libDaisy's MPU setup).
- *  - The delay lines (src/core/core.cpp) sit in .dtcmram_bss, .axi_bss, .d2_bss
- *    and .d3_bss through src/hw/mem_sections.h. MEM_ITCM maps to .axi_bss here,
- *    because ITCM holds the audio code.
+ *  - The delay lines (src/core/core.cpp): the echo and feedback lines in .bss,
+ *    the reverbs in .d2_bss (src/hw/mem_sections.h).
  *  - Heap: a fixed 8 KB in DTCM with a limit (_sbrk in core_board.cpp).
  *  - Stack: the rest of DTCM, at least 16 KB (checked below), painted at start-up.
  */
@@ -191,14 +190,6 @@ SECTIONS
 
 	PROVIDE(end = .);
 
-	.axi_bss (NOLOAD) :
-	{
-		. = ALIGN(8);
-		*(.axi_bss)
-		*(.axi_bss*)
-		. = ALIGN(8);
-	} > SRAM
-
 	/* ---------------------------------------------------------------- D2 SRAM */
 	.sram1_bss (NOLOAD) :
 	{
@@ -224,15 +215,7 @@ SECTIONS
 		PROVIDE(__d2_bss_end__ = _ed2_bss);
 	} > RAM_D2
 
-	/* ---------------------------------------------------------------- D3 SRAM */
-	.d3_bss (NOLOAD) :
-	{
-		. = ALIGN(8);
-		*(.d3_bss)
-		*(.d3_bss*)
-		. = ALIGN(8);
-	} > RAM_D3
-
+	/* ---------------------------------------------------------------- Backup SRAM */
 	.backup_sram (NOLOAD) :
 	{
 		. = ALIGN(4);

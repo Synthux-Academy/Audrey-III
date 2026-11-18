@@ -14,35 +14,21 @@ using namespace synthux::audrey;
 using namespace daisysp;
 using infrasonic::FeedbackSynth::Engine;
 
-// Delay storage, all in internal RAM (regions in hw/mem_sections.h): the
-// reverbs and feedback lines are float, the echo 16-bit. The regions are close
-// to full, so a bigger buffer fails to link:
-//   D2 SRAM   echo L, voices 1 and 2 reverb        260,352 of 262,144 bytes
-//   AXI SRAM  echo R (plain .bss)                   96,000, the heap gets the rest
-//   DTCM      voice 0 reverb                        82,176, the stack gets the rest
-//   ITCM      voice 0 feedback L + R, voice 1 L     58,368 of 65,504
-//   D3 SRAM4  voice 1 feedback R, voice 2 L + R     58,368 of 65,536
+// Delay storage, all in internal RAM: the reverbs and feedback lines are float,
+// the echo 16-bit. The reverbs fill D2 SRAM (hw/mem_sections.h), everything
+// else is plain .bss in AXI SRAM:
+//   AXI SRAM  echo L + R and the voices' feedback lines (308,736 bytes); with
+//             the rest of .bss 494,224 of 524,288
+//   D2 SRAM   the voices' reverbs                       246,528 of 262,144
 namespace {
     constexpr size_t kFeedbackSamples = Engine::kMaxFeedbackDelaySamp;
     constexpr size_t kReverbSamples   = daisysp::kReverbScLoFiBufSamples;
     constexpr size_t kEchoSamples     = Core::kMaxEchoDelaySamp;
+    constexpr size_t kVoices          = 3; // Core::kVoiceCount, checked in init()
 
-    MEM_D2   int16_t echo_l_mem[kEchoSamples];
-             int16_t echo_r_mem[kEchoSamples];
-    MEM_DTCM float   voice0_reverb[kReverbSamples];
-    MEM_D2   float   voice1_reverb[kReverbSamples];
-    MEM_D2   float   voice2_reverb[kReverbSamples];
-    MEM_ITCM float   voice0_feedback[2][kFeedbackSamples];
-    MEM_ITCM float   voice1_feedback_l[kFeedbackSamples];
-    MEM_D3   float   voice1_feedback_r[kFeedbackSamples];
-    MEM_D3   float   voice2_feedback[2][kFeedbackSamples];
-
-    int16_t* const kEchoBuffers[] = { echo_l_mem, echo_r_mem };
-    const Engine::Buffers kVoiceBuffers[] = {
-        { { voice0_feedback[0], voice0_feedback[1] }, voice0_reverb },
-        { { voice1_feedback_l,  voice1_feedback_r  }, voice1_reverb },
-        { { voice2_feedback[0], voice2_feedback[1] }, voice2_reverb },
-    };
+           int16_t echo_mem[2][kEchoSamples];
+           float   voice_feedback[kVoices][2][kFeedbackSamples];
+    MEM_D2 float   voice_reverb[kVoices][kReverbSamples];
 
     // Peak follower: rises at the attack rate, falls at the decay rate. Kept
     // separate from OnePoleSmoother, whose snap-to-target deadzone is meant
@@ -73,16 +59,17 @@ _auto_pump          { true }
 void Core::init(const float sample_rate, const float callback_rate) {
     _voice_fb_scale.fill(1.f);
     _voice_fb_scale_note.fill(0xff);
-    static_assert(std::size(kVoiceBuffers) == kVoiceCount, "one set of delay buffers per voice");
+    static_assert(kVoices == kVoiceCount, "one set of delay buffers per voice");
     for (size_t i = 0; i < kVoiceCount; i++) {
-        _engines[i].init(sample_rate, callback_rate, kVoiceBuffers[i]);
+        const Engine::Buffers buffers { { voice_feedback[i][0], voice_feedback[i][1] }, voice_reverb[i] };
+        _engines[i].init(sample_rate, callback_rate, buffers);
         _engines[i].set_stereo_bias(i % 2);
     }
 
     // Stereo echo on the mixed output
     for (size_t ch = 0; ch < 2; ch++) {
         auto& echo = _echo_delay[ch];
-        echo.Init(sample_rate, kEchoBuffers[ch]);
+        echo.Init(sample_rate, echo_mem[ch]);
         echo.SetDelayTime(kMaxEchoDelaySec, true);
         echo.SetFeedback(0.5f);
         echo.SetLagTime(0.5f);

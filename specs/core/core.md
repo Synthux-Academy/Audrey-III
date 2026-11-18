@@ -199,20 +199,17 @@ What the UI reads, all lock-free:
 ## Memory
 
 Nothing uses SDRAM. All delay storage is in static buffers in internal RAM, declared at the top of
-`core.cpp` (most with the section macros from
-[src/hw/mem_sections.h](../../src/hw/mem_sections.h)) and passed to the engines and the echo in
-`init()`. The reverbs and the voices' feedback lines are float; the echo is 16-bit.
+`core.cpp` and passed to the engines and the echo in `init()`. The reverbs and the voices' feedback
+lines are float; the echo is 16-bit.
 
 | Region | Holds | Used of available (bytes) |
 |---|---|---|
-| D2 SRAM (cached) | echo L (48,000 samples), voices 1 and 2 reverb | 260,352 of 262,144 |
-| AXI SRAM (plain `.bss`) | echo R | 96,000; about 54K stays free for the heap |
-| DTCM | voice 0 reverb | 82,176; the stack gets the other ~47K |
-| ITCM | voice 0 feedback L + R, voice 1 feedback L | 58,368 of 65,504 |
-| D3 SRAM4 (cached) | voice 1 feedback R, voice 2 feedback L + R | 58,368 of 65,536 |
+| AXI SRAM (plain `.bss`, cached) | echo L + R (48,000 samples each), the voices' feedback lines, the rest of `.bss` | 494,224 of 524,288 |
+| D2 SRAM (`MEM_D2`, cached) | the voices' reverbs | 246,528 of 262,144 |
 
-The regions are close to full, so a bigger buffer fails to link. The linker script also fails if
-DTCM keeps less than 16K for the stack.
+`MEM_D2` is in [src/hw/mem_sections.h](../../src/hw/mem_sections.h); that section isn't cleared at
+start-up, while `.bss` is. Both regions are close to full, so a bigger buffer fails to link. DTCM
+holds only `.data`, the 8K heap and the stack, and ITCM holds the audio code.
 
 The echo's 16-bit lines ([src/core/delayline16.h](../../src/core/delayline16.h), `S16<4>`)
 saturate at ±4 and round to nearest; one step is about −78 dB below 1.0. They hold the input plus

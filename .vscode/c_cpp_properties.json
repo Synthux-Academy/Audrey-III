@@ -12,7 +12,7 @@
                 "__arm__",
                 "ARM_MATH_CM7",
                 "USE_DAISYSP_LGPL",
-                "STM32H750xx"
+                "STM32H743xx"
             ],
             "includePath": [
                 "${workspaceFolder}/src/**",
@@ -47,7 +47,7 @@
                 "__arm__",
                 "ARM_MATH_CM7",
                 "USE_DAISYSP_LGPL",
-                "STM32H750xx"
+                "STM32H743xx"
             ],
             "includePath": [
                 "${workspaceFolder}/src/**",

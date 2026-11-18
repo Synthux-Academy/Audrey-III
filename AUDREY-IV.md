@@ -11,6 +11,11 @@ Contents: [Build and flash](#build-and-flash) Â· [Hardware map](#hardware-map) Â
 
 ## Build and flash
 
+The Daisy build described here was removed in Nov 2026. The firmware now targets only the
+integrated board (STM32H743, program in internal flash); build, flash and log as in
+[src/hw/integrated/README.md](src/hw/integrated/README.md). The Daisy pin names in the hardware
+map below are from this first prototype.
+
 **Submodules.** `lib/libDaisy` is the Infrasonic fork pinned by `dev` (dcd20e1). `lib/DaisySP` needs
 its own `DaisySP-LGPL` submodule, because the Makefile sets `USE_DAISYSP_LGPL = 1`.
 

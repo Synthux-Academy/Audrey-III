@@ -7,11 +7,7 @@
 #include "daisy_seed.h"
 #include "sr_165.h"
 #include "ws2812.h"
-#if defined(AUDREY_BOARD_INTEGRATED)
 #include "hw/integrated/integrated_seed.h"
-#elif defined(AUDREY_BOARD_CORE)
-#include "hw/core/core_seed.h"
-#endif
 
 namespace synthux {
 class Hardware {
@@ -123,25 +119,9 @@ class Hardware {
     //       implementing enumerated pad logic internal to hw class
     inline uint16_t GetMpr121TouchStates() { return _pad_state; }
 
-    inline bool GetSwitchA() const
-    {
-        return _switch_a.Pressed();
-    }
-
-    inline bool GetSwitchB() const
-    {
-        return _switch_b.Pressed();
-    }
-
     // Left public for easy direct handle access
     // but all core peripherals are initialized by this class
-#if defined(AUDREY_BOARD_INTEGRATED)
-    IntegratedSeed seed; // Audrey integrated board: src/hw/integrated/integrated_seed.h
-#elif defined(AUDREY_BOARD_CORE)
-    CoreSeed seed; // Audrey Core module: src/hw/core/core_seed.h
-#else
-    daisy::DaisySeed seed;
-#endif
+    IntegratedSeed seed; // src/hw/integrated/integrated_seed.h
 
     // Using device class directly, maybe easier
     // to wrap inside a helper for color/index management etc
@@ -198,12 +178,8 @@ class Hardware {
     daisy::Switch swPush_;
     daisy::Switch boot_btn_;
 
-    daisy::Switch _switch_a;
-    daisy::Switch _switch_b;
-
     daisy::GPIO gate_in_;
     daisy::GPIO gate_out_;
-    daisy::GPIO led_enable_;
 
     Hardware(const Hardware& a)            = delete;
     Hardware& operator=(const Hardware& a) = delete;

@@ -1360,8 +1360,7 @@ void SAI4_IRQHandler()                __attribute__ ((weak, alias ("Default_Hand
 void WAKEUP_PIN_IRQHandler()          __attribute__ ((weak, alias ("Default_Handler")));
 #endif
 
-#ifdef AUDREY_BOARD_INTEGRATED
-// Audrey integrated board: on a fault, switch the audio outputs off before
+// On a fault, switch the audio outputs off before
 // anything else. libDaisy's HardFault_Handler stops at a BKPT, which without a
 // debugger locks the CPU up with every pin as it was: the headphone amp would
 // stay on while SAI1's circular DMA replays its last buffers as a buzz until
@@ -1383,24 +1382,16 @@ void __attribute__((naked, noreturn)) Integrated_FaultHandler()
 		"dsb                     \n"
 		"b     HardFault_Handler \n");
 }
-#endif
 
 void * g_pfnVectors[0xa6] __attribute__ ((section (".isr_vector"), used)) = 
 {
 	&_vector_sp, /* core.lds. The real stack top is loaded by Reset_Handler */
 	&Reset_Handler,
 	&NMI_Handler,
-#ifdef AUDREY_BOARD_INTEGRATED
 	&Integrated_FaultHandler, /* HardFault: outputs off first, then libDaisy's handler */
 	&Integrated_FaultHandler, /* MemManage */
 	&Integrated_FaultHandler, /* BusFault */
 	&Integrated_FaultHandler, /* UsageFault */
-#else
-	&HardFault_Handler,
-	&MemManage_Handler,
-	&BusFault_Handler,
-	&UsageFault_Handler,
-#endif
 	NULL,
 	NULL,
 	NULL,

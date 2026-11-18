@@ -1,22 +1,24 @@
-# Audrey integrated board (`make BOARD=integrated`)
+# Audrey integrated board
 
 The Audrey main board with the processor on it instead of a Daisy: STM32H743VIT6, PCM1808 ADC,
-PCM5102A DAC, no SDRAM, no QSPI flash. The sound code (`src/core`, `src/ui`) is the same as the
-Daisy build; this folder holds the pins and the board class.
+PCM5102A DAC, no SDRAM, no QSPI flash. It's the only target: the Daisy build was removed in Nov
+2026. This folder holds the pins and the board class.
 
 ## Build and flash
 
 ```sh
-make BOARD=integrated              # release: no log, USB MIDI on -> build-integrated-nodebug/
-make BOARD=integrated DEBUG=1      # log on USB, no USB MIDI      -> build-integrated/
+make                  # release: no log, USB MIDI on
+make DEBUG=1          # log on USB, no USB MIDI
 ```
+
+Both build into `build/`, so run `make clean` when switching between them.
 
 The program goes to internal flash at 0x08020000 through the Audrey bootloader, which holds
 0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader-integrated.bin`). DFU hosts
 see that region at 0x90040000, where a Daisy keeps its app, so https://flash.daisy.audio/ works too:
 
 ```sh
-make BOARD=integrated program-dfu  # dfu-util -a 0 -s 0x90040000:leave ...
+make program-dfu  # dfu-util -a 0 -s 0x90040000:leave ...
 ```
 
 - **Update mode:** hold SW2 (Tap) while switching on, or hold SW1 for 3 s while Audrey runs and then
@@ -27,7 +29,7 @@ make BOARD=integrated program-dfu  # dfu-util -a 0 -s 0x90040000:leave ...
   That's normal with `:leave`: the chip restarts before it answers.
 - **ST's ROM DFU (recovery, and the first flash of the bootloader):** hold SW1 (the side button next
   to USB-C) while switching on. That always works, whatever is in flash:
-  `make BOARD=integrated program-boot`. A board with the app still at 0x08000000 needs this once,
+  `make program-boot`. A board with the app still at 0x08000000 needs this once,
   then `program-dfu`.
 
 ### With an ST-Link (recommended for development)
@@ -37,7 +39,7 @@ The STLINK-V3MINI (the usual Daisy debugger) plugs in with its 14-pin cable, red
 (marked "1"). No button needed, whatever state the firmware is in, blank chip included:
 
 ```sh
-make BOARD=integrated program      # libDaisy's OpenOCD recipe: flash the ELF, verify, reset (the app only)
+make program      # libDaisy's OpenOCD recipe: flash the ELF, verify, reset (the app only)
 ```
 
 The bootloader itself: `make program` in DaisyBootloader `audrey/`. It also gives breakpoints and stepping (e.g. VS Code Cortex-Debug), the crash location after a
@@ -49,7 +51,7 @@ Without SW1 or an ST-Link a board has no way in once its firmware is broken: as 
 (ST AN2606) the H743 doesn't fall back to its ROM loader on blank flash, so BOOT0 (SW1, or TP22
 bridged to 3.3 V at power-on) or SWD is needed.
 
-## What differs from the Daisy build
+## Board support
 
 - `integrated_pins.h`: every pin, with the net it must reach (checked against the board netlist).
 - `IntegratedSeed`: clocks (falls back to the internal oscillator if the 16 MHz crystal fails),
@@ -57,8 +59,8 @@ bridged to 3.3 V at power-on) or SWD is needed.
   mode.
 - `src/hw/core/`: flash linker script (at 0x08020000), start-up, stack/heap/USB-clock support. The audio code runs
   from ITCM.
-- `src/hw/mem_sections.h`: `MEM_ITCM` buffers go to AXI SRAM on this board, because ITCM holds the
-  audio code here.
+- Delay lines: plain `.bss` in AXI SRAM, plus the reverbs in D2 SRAM through
+  `src/hw/mem_sections.h` (layout in `specs/core/core.md`, Memory).
 - No QSPI flash, so `Settings` stores nothing.
 
 ## Known issues (pilot board 1, 26-27 Oct 2026)
@@ -67,7 +69,7 @@ bridged to 3.3 V at power-on) or SWD is needed.
   blocking after its first two packets reach the host (`Logger::TransmitSync`, a `while` loop). If
   the computer then stops reading the USB port, the next log line hangs the main loop: knobs, plates,
   LEDs and SW1 stop, while the audio interrupt keeps playing with the last settings. Use the release
-  build unless a terminal stays open. The Daisy's debug builds behave the same way.
+  build unless a terminal stays open.
 - **Fixed (27 Oct): the millisecond clock (`System::GetNow`) ran about 12.5 % slow under Audrey's
   load.** libDaisy puts every DMA stream at NVIC priority 0 and SysTick at 0x0E. The audio callback
   (128 samples, about 48 % CPU) runs for about 1.3 ms inside SAI1's DMA interrupt, so when two
@@ -84,26 +86,10 @@ bridged to 3.3 V at power-on) or SWD is needed.
   1.5 % of full current, and the LEDs looked very dim on a plain USB port or a USB-A charger. 80 % is
   about 56 %. Measured on board 1 at 80 %, ring pink-white, all pad LEDs on, audio at 100 %: 0.394 A
   for the whole board, under the 0.5 A of a USB 2 port. The CC reading stays (`UsbOfferFromCc`);
-  only the caps changed. The Daisy build keeps its 20 %/80 % (`hardware.cpp`), with the same gamma
-  effect.
-
-## The Daisy build (for Vlad)
-
-Not changed here: the Daisy build is byte-identical (d240d08d…). It has the same priorities, so it
-loses ticks too whenever its audio callback runs longer than 1 ms (about 37 % CPU at 128 samples).
-To check: turn PUMP up and tap SW2 along with a 120 BPM metronome; if the pumping runs ahead, ticks
-are lost. Or compare `System::GetNow()` with a stopwatch over a minute. The same four lines right
-after `seed.Init(true)` in `Hardware::Init` (`src/hw/hardware.cpp`) fix it:
-
-```cpp
-HAL_NVIC_SetPriority(DMA1_Stream0_IRQn, 1, 0); // SAI1 block A
-HAL_NVIC_SetPriority(DMA1_Stream1_IRQn, 1, 0); // SAI1 block B
-HAL_NVIC_SetPriority(SysTick_IRQn, 0, 0);
-uwTickPrio = 0; // HAL_InitTick re-applies this after a clock change
-```
+  only the caps changed.
 
 ## Diagnostics
 
-`make BOARD=integrated DEBUG=1 METER=1 KNOB_DIAG=1` logs, every 500 ms, the 13 knob values (x1000,
+`make DEBUG=1 METER=1 KNOB_DIAG=1` logs, every 500 ms, the 13 knob values (x1000,
 `AnalogControlId` order), the CPU load, and the main-loop and audio-block rates. Keep a terminal
 reading the port (see the first known issue).
