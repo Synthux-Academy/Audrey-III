@@ -24,7 +24,7 @@ using infrasonic::FeedbackSynth::Engine;
 //   D3 SRAM4  voice 1 feedback R, voice 2 L + R     58,368 of 65,536
 namespace {
     constexpr size_t kFeedbackSamples = Engine::kMaxFeedbackDelaySamp;
-    constexpr size_t kReverbSamples   = synthux::kReverbScBufSamples;
+    constexpr size_t kReverbSamples   = daisysp::kReverbScLoFiBufSamples;
     constexpr size_t kEchoSamples     = Core::kMaxEchoDelaySamp;
 
     MEM_D2   int16_t echo_l_mem[kEchoSamples];
