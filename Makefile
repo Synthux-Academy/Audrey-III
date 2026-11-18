@@ -70,7 +70,6 @@ CPP_SOURCES = \
 	$(wildcard src/core/*.cpp) \
 	$(wildcard src/hw/*.cpp) \
 	$(wildcard src/ui/*.cpp) \
-	$(wildcard src/memory/*.cpp) \
 	$(wildcard src/hw/core/*.cpp) \
 	$(wildcard src/hw/integrated/*.cpp)
 

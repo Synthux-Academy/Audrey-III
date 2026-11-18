@@ -5,7 +5,6 @@
 
 #include "infrasonic.utils.h"
 #include "daisy_seed.h"
-#include "sr_165.h"
 #include "ws2812.h"
 #include "hw/integrated/integrated_seed.h"
 

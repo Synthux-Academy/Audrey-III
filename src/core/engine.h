@@ -4,7 +4,7 @@
 #include <memory>
 #include <daisysp.h>
 #include "biquad.h"
-#include "KarplusString.h"
+#include "karplus.h"
 #include "nocopy.h"
 #include "smooth.h"
 #include "fb.env.h"

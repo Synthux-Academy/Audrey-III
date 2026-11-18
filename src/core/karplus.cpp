@@ -1,5 +1,5 @@
 #include <cmath>
-#include "KarplusString.h"
+#include "karplus.h"
 #include <stdlib.h>
 
 using namespace infrasonic;
