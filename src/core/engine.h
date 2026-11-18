@@ -4,7 +4,6 @@
 #include <memory>
 #include <daisysp.h>
 #include "biquad.h"
-#include "reverbsc.h"
 #include "KarplusString.h"
 #include "nocopy.h"
 #include "smooth.h"
@@ -187,7 +186,7 @@ class Engine {
         LPF12 fb_lpf_;
         HPF12 fb_hpf_;
 
-        synthux::ReverbSc verb_;
+        daisysp::ReverbScLoFi verb_;
 
         using FbDelayLine = DeLine<float, kMaxFeedbackDelaySamp>;
         FbDelayLine fb_delayline_[2];
