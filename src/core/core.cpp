@@ -332,7 +332,7 @@ void Core::set_reverb_feedback(const float feedback)
 
 void Core::set_echo_fb_norm(const float norm)
 {
-    for (auto& echo : _echo_delay) echo.SetFeedback(norm);
+    for (auto& echo : _echo_delay) echo.SetFeedback(norm * kMaxEchoFeedback);
 }
 void Core::set_echo_send_norm(const float norm)
 {

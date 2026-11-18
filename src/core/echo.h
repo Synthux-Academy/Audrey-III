@@ -77,7 +77,10 @@ class EchoDelay {
             out = delayLine_.Read();
             out = bpf_.Process(out);
             out = daisysp::SoftClip(out);
-            delayLine_.Write(out * feedback_ + in);
+            // The input is soft-clipped too: the bus can peak well above 1 (hot
+            // voices with reverb), which overflowed the 16-bit line's range and
+            // clipped it hard
+            delayLine_.Write(out * feedback_ + daisysp::SoftClip(in));
             return out;
         }
 
@@ -95,9 +98,11 @@ class EchoDelay {
 
         float feedback_;
 
-        // Holds the input plus the soft-clipped (<= 1) output times the
-        // feedback (<= 1), so +-4 is plenty of headroom
-        DelayLine16<MaxLength, 4> delayLine_;
+        // Holds the soft-clipped input (<= 1) plus the soft-clipped output
+        // (<= 1) times the feedback (<= 0.95 from Core; keep it below 1), so
+        // it stays within +-1.95 and +-2 never saturates. One step is about
+        // -84 dB below 1.0.
+        DelayLine16<MaxLength, 2> delayLine_;
         BPF12 bpf_;
 };
 

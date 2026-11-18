@@ -49,8 +49,8 @@ Per sample, in `Core::process()`:
 4. **Taps.** `output_level()` follows the unity sum (before the 1/3) before echo, pump and output level (80 ms up, 350 ms
    down). Brightness is measured on the summed `post_distortion()` of the voices: a one-pole split
    at 1 kHz, `hf_env / total_env`, 0 below 0.004. See [Taps](#taps).
-5. **Echo.** Stereo `EchoDelay` (tape-style, band-passed at 800 Hz, soft-clipped in its
-   feedback), up to 1 s (`kMaxEchoDelaySec`), 16-bit in internal RAM. Send = `norm²`. Its output is full-wet and blended
+5. **Echo.** Stereo `EchoDelay` (tape-style, band-passed at 800 Hz, its input and its feedback
+   both soft-clipped), up to 1 s (`kMaxEchoDelaySec`), 16-bit in internal RAM. Send = `norm²`. Its output is full-wet and blended
    `0.5 * (dry + wet)`, so the dry signal is always at half level, echo or not.
 6. **Pump** (`Duck`), multiplied in after the echo. See [Pump](#pump-and-clock).
 7. **Output.** `SoftClip(mix * kMixGain) * pump * output_level`, with `kMixGain` 1.33 and output
@@ -160,7 +160,7 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 | `toggle_input_ducking()`, `is_input_ducking()` | input ducking of the feedback gain, all voices alike, off at start ([engine.md](engine.md#input-ducking)) |
 | `toggle_body_tracking()`, `is_body_tracking()` | body follows each voice's note period, all voices alike, off at start ([engine.md](engine.md#body-tracking)) |
 | `set_echo_send_norm(n)` | send `n²` |
-| `set_echo_fb_norm(n)` | echo feedback, raw (not smoothed in the echo) |
+| `set_echo_fb_norm(n)` | echo feedback `n * kMaxEchoFeedback` (0.95, so old repeats fade instead of piling up at the clip); not smoothed in the echo |
 | `set_echo_speed_norm(n)` | delay time `0.05 .. 1 s` over `n²`; the echo glides with a 0.5 s lag |
 | `set_input_level_norm`, `set_output_level_norm` | see the signal path |
 | `set_pump_amnt_norm`, `set_pump_duration_norm`, `toggle_auto_pump()` | see below |
@@ -211,9 +211,11 @@ lines are float; the echo is 16-bit.
 start-up, while `.bss` is. Both regions are close to full, so a bigger buffer fails to link. DTCM
 holds only `.data`, the 8K heap and the stack, and ITCM holds the audio code.
 
-The echo's 16-bit lines ([src/core/delayline16.h](../../src/core/delayline16.h), `S16<4>`)
-saturate at ±4 and round to nearest; one step is about −78 dB below 1.0. They hold the input plus
-the soft-clipped output times a feedback of at most 1.
+The echo's 16-bit lines ([src/core/delayline16.h](../../src/core/delayline16.h), `S16<2>`)
+saturate at ±2 and round to nearest; one step is about −84 dB below 1.0. They hold the
+soft-clipped input plus the soft-clipped output times a feedback of at most 0.95, so they stay
+within ±1.95 and never saturate; a feedback of 1 or more would. (Before the input was clipped,
+the range was ±4 and the bus with hot voices and reverb overflowed it on up to 19% of samples.)
 
 The echo length is what fits: 1 s, down from 5 s when it was in SDRAM. `kMaxEchoDelaySec` sets
 both the buffer and the top of the speed knob.

@@ -136,6 +136,9 @@ private:
   // Into the output SoftClip (linear-ish to about +-1, holds at +-1 from +-3):
   // sets one voice's output level, the same as before the 1/3 voice gain
   static constexpr float kMixGain       = 1.33f;
+  // Echo feedback at the top of the knob: below 1 so old repeats fade out
+  // instead of piling up until the echo sits at its clip
+  static constexpr float kMaxEchoFeedback = 0.95f;
   static constexpr float kBodyShift     = 0.25f;
   static constexpr float kFeedbackShift = 0.0625f;
   // Diverse timbre never pulls a voice's feedback below this (or below its own
