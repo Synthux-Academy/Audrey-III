@@ -191,6 +191,17 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
     }
     _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kStatusLedBrightness);
 
+    // show_setting_beats: two beats in the start-up colour, then the usual beat
+    if (_setting_beats) {
+        const auto beats = (daisy::System::GetNow() - _setting_beats_since) * 0.001f * kStartupBpm / 60.f;
+        if (beats < kStartupBeats) {
+            _hw.leds.Set(H::LED_BOARD + kHeartLed, _startup_heart_color, _heartbeat_brightness(beats - std::floor(beats), 1.f));
+            return;
+        }
+        _setting_beats = false;
+        _heart_phase   = 0.f; // the usual beat follows on
+    }
+
     // Feedback sets the heart rate and how deep it beats: at rest it barely moves
     const auto bpm      = kHeartBpmMin + (kHeartBpmMax - kHeartBpmMin) * feedback;
     const auto depth    = kHeartIdleDepth + (1.f - kHeartIdleDepth) * feedback;
@@ -231,13 +242,15 @@ float CoreUI::_heartbeat_brightness(const float phase, const float depth) const
     return floor + (peak - floor) * shape * depth;
 }
 
-void CoreUI::play_startup_heartbeat()
+void CoreUI::play_startup_heartbeat(const std::function<bool()>& flipped)
 {
     using namespace daisy;
     using H = Hardware;
-    const auto start = System::GetNow();
+    auto start = System::GetNow();
     auto beats = 0.f;
     while (beats < kStartupBeats) {
+        // Auto-sleep just flipped (plate 1 let go): two beats again, in the new colour
+        if (flipped()) start = System::GetNow();
         beats = (System::GetNow() - start) * 0.001f * kStartupBpm / 60.f;
         _hw.leds.Clear();
         // Full depth: the two startup beats should read clearly
@@ -251,6 +264,12 @@ void CoreUI::play_startup_heartbeat()
     _heart_phase = 0.f; // the next beat follows on as the audio starts
     // The knobs are read in the audio callback: take their start values once it has run
     _val_init_timer.Restart();
+}
+
+void CoreUI::show_setting_beats()
+{
+    _setting_beats       = true;
+    _setting_beats_since = daisy::System::GetNow();
 }
 
 // The rest heartbeat at now_ms: the lub-dub, once every 2 s, between kRestHeartFloor

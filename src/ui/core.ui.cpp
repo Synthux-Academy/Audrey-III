@@ -494,20 +494,7 @@ void CoreUI::_process_switches()
 {
     // Tap button ............................
     const auto now = System::GetNow();
-    auto is_down = _hw.GetSwPushState();
-    if (_tap_ignored) {
-        // The hold that flipped auto-sleep at power-on: no tap, no Tap shift. Tap
-        // counts again once it has read up for kTapIgnoreReleaseMs, timed from the
-        // first pass here: the switch is only debounced from the main loop on.
-        if (is_down || !_tap_release_timing) {
-            _tap_release_timing = true;
-            _tap_up_since       = now;
-        }
-        else if (now - _tap_up_since >= kTapIgnoreReleaseMs) {
-            _tap_ignored = false;
-        }
-        is_down = false;
-    }
+    const auto is_down = _hw.GetSwPushState();
     if (is_down && !_is_tap_down) {
         // Every press taps the tempo, at once
         _core.tap();

@@ -358,6 +358,16 @@ bool Hardware::_SetupPads()
            && _Mpr121ReadBurst(kMprRegEcr, &ecr, 1) && ecr == kMprEcrRun;
 }
 
+bool Hardware::ReadPadLevels(uint16_t (&levels)[kNumPads])
+{
+    if (!_pads_running || static_cast<int32_t>(System::GetNow() - _pads_ready_at) < 0) return false;
+    uint8_t raw[kNumPads * 2]; // ELE0-7 filtered data, from 0x04, low byte first
+    if (!_Mpr121ReadBurst(0x04, raw, sizeof(raw))) return false;
+    for (uint16_t i = 0; i < kNumPads; i++)
+        levels[i] = static_cast<uint16_t>((raw[i * 2 + 1] & 0x03) << 8) | raw[i * 2];
+    return true;
+}
+
 void Hardware::RecalibratePads()
 {
     _Mpr121Write(kMprRegEcr, 0x00);

@@ -389,5 +389,212 @@ ScanResult ScanRecords(size_t count, ReadFn read)
     return r;
 }
 
+// --- Plate 1 held while switching on, then let go: flips the setting (3.5) ---
+//
+// The MPR121 calibrates every plate as it starts, so a finger already on plate 1
+// at power-on reads as no touch at all. Letting go then raises that plate's
+// reading (its filtered electrode data, 0-1023) well above where it was when the
+// check began, and it stays up: the reading doesn't follow the chip's baseline.
+// An untouched plate stays where it was (board 1 and a production board, 18 Nov
+// 2026: 0 counts of change over 10 s), and a touch that starts after the check
+// began lowers the reading, then brings it back. So the first reading is the
+// reference, and a flip is plate 1 risen by kPlateLetGoRise or more for
+// kPlateLetGoReadings readings in a row, while the median of the other plates has
+// risen by less than kPlateOthersMaxRise (most of them haven't moved: a shift of
+// the whole faceplate isn't a let-go), within kPlateCheckMs of Begin.
+//
+// What it rises by is how much finger the chip saw when it calibrated. On the
+// board a finger that only touched lightly at switch-on and then pressed harder
+// rose just 20-25 counts when let go (2 of 6 tries); a firm one 120-220. So once
+// the start-up beats are over (BeatsOver), a plate 1 pressed kPlatePressedBy or
+// more below its reference asks for the chip to be calibrated again, as the
+// finger is now, and the next reading becomes the new reference. That happens
+// once, before the audio starts, so a press made after the beats (playing) never
+// gets calibrated in and its release can't flip anything.
+constexpr size_t   kPlates             = 8; // Hardware::kNumPads
+constexpr size_t   kFlipPlate          = 0; // plate 1 (pad 0), the right-most
+constexpr uint32_t kPlateCheckMs       = 10u * 1000u;
+constexpr uint32_t kPlateReadEveryMs   = 10u;
+constexpr int32_t  kPlateLetGoRise     = 60;
+constexpr int32_t  kPlateOthersMaxRise = kPlateLetGoRise / 2;
+constexpr uint8_t  kPlateLetGoReadings = 3;
+constexpr int32_t  kPlatePressedBy     = 12; // as Hardware::kPadTouchThreshold
+
+class PlateCheck
+{
+  public:
+    enum class Action : uint8_t
+    {
+        None,
+        Recalibrate, // calibrate the chip again now, then call Recalibrated()
+        Flip,        // once: flip the setting
+    };
+
+    // At start-up, before the chip has settled: the check ends kPlateCheckMs later
+    void Begin(uint32_t now_ms)
+    {
+        state_         = State::Waiting;
+        started_       = false;
+        beats_over_    = false;
+        recal_checked_ = false;
+        due_now_       = false;
+        recals_        = 0;
+        begin_ms_      = now_ms;
+        last_ms_       = now_ms;
+        run_           = 0;
+        rise_          = 0;
+        others_        = 0;
+        peak_rise_     = 0;
+        peak_others_   = 0;
+        pressed_by_    = 0;
+        recal_ms_      = 0;
+        flip_ms_       = 0;
+    }
+
+    // Still to be fed readings (waiting for a reference, or watching)
+    bool Open() const { return state_ == State::Waiting || state_ == State::Watching; }
+    // Open, and kPlateReadEveryMs since the last Update (or asked for at once)
+    bool ReadingDue(uint32_t now_ms) const
+    {
+        return Open() && (due_now_ || now_ms - last_ms_ >= kPlateReadEveryMs);
+    }
+
+    // The start-up beats are over: the next Update, due at once, may ask for the
+    // one recalibration (see above)
+    void BeatsOver()
+    {
+        beats_over_ = true;
+        due_now_    = true;
+    }
+
+    // The chip was calibrated again, as asked: the next reading, due at once, is
+    // the new reference for every plate
+    void Recalibrated()
+    {
+        state_   = State::Waiting;
+        run_     = 0;
+        due_now_ = true;
+        recals_++;
+    }
+
+    // One reading of every plate, or nullptr when none could be had (the chip not
+    // set up or not settled yet, or a failed read). setup_stamp changes whenever
+    // the chip is set up again (after a reset, e.g. a static shock): its
+    // calibration changed, so later readings don't compare and the check ends.
+    Action Update(uint32_t now_ms, const uint16_t* levels, uint32_t setup_stamp)
+    {
+        if(!Open())
+            return Action::None;
+        last_ms_ = now_ms;
+        due_now_ = false;
+        if(now_ms - begin_ms_ >= kPlateCheckMs
+           || (state_ == State::Watching && setup_stamp != stamp_))
+        {
+            state_ = State::Done;
+            return Action::None;
+        }
+        if(levels == nullptr)
+            return Action::None;
+        if(state_ == State::Waiting)
+        {
+            for(size_t i = 0; i < kPlates; i++)
+                start_[i] = levels[i];
+            stamp_   = setup_stamp;
+            started_ = true;
+            state_   = State::Watching;
+            return Action::None;
+        }
+        int32_t others[kPlates - 1];
+        size_t  n = 0;
+        for(size_t i = 0; i < kPlates; i++)
+            if(i != kFlipPlate)
+                others[n++] = RiseOf(levels, i);
+        rise_        = RiseOf(levels, kFlipPlate);
+        others_      = Median(others);
+        peak_rise_   = rise_ > peak_rise_ ? rise_ : peak_rise_;
+        peak_others_ = others_ > peak_others_ ? others_ : peak_others_;
+        const bool let_go = rise_ >= kPlateLetGoRise && others_ < kPlateOthersMaxRise;
+        run_              = let_go ? run_ + 1 : 0;
+        if(run_ >= kPlateLetGoReadings)
+        {
+            state_   = State::Flipped;
+            flip_ms_ = now_ms - begin_ms_;
+            return Action::Flip;
+        }
+        if(beats_over_ && !recal_checked_)
+        {
+            recal_checked_ = true;
+            if(rise_ <= -kPlatePressedBy)
+            {
+                pressed_by_ = -rise_;
+                recal_ms_   = now_ms - begin_ms_;
+                return Action::Recalibrate;
+            }
+        }
+        return Action::None;
+    }
+
+    // For the log
+    bool     Started() const { return started_; } // a reference was taken
+    bool     Watching() const { return state_ == State::Watching; }
+    bool     Flipped() const { return state_ == State::Flipped; }
+    uint32_t BeganAt() const { return begin_ms_; }
+    uint32_t FlipMs() const { return flip_ms_; }
+    uint8_t  Recalibrations() const { return recals_; }
+    int32_t  PressedBy() const { return pressed_by_; } // when the recalibration was asked
+    uint32_t RecalMs() const { return recal_ms_; }
+    int32_t  Rise() const { return rise_; }          // plate 1, last reading
+    int32_t  OthersRise() const { return others_; }  // the others' median, last reading
+    int32_t  PeakRise() const { return peak_rise_; } // highest so far
+    int32_t  PeakOthersRise() const { return peak_others_; }
+    uint16_t StartLevel(size_t i) const { return i < kPlates ? start_[i] : 0; }
+
+  private:
+    enum class State : uint8_t
+    {
+        Idle,     // before Begin
+        Waiting,  // for a reference
+        Watching, // for the let-go
+        Flipped,
+        Done,     // time up, or the chip was set up again
+    };
+
+    int32_t RiseOf(const uint16_t* levels, size_t i) const
+    {
+        return static_cast<int32_t>(levels[i]) - static_cast<int32_t>(start_[i]);
+    }
+    // Sorts v in place
+    static int32_t Median(int32_t (&v)[kPlates - 1])
+    {
+        for(size_t i = 1; i < kPlates - 1; i++)
+            for(size_t j = i; j > 0 && v[j - 1] > v[j]; j--)
+            {
+                const int32_t t = v[j];
+                v[j]            = v[j - 1];
+                v[j - 1]        = t;
+            }
+        return v[(kPlates - 1) / 2];
+    }
+
+    State    state_         = State::Idle;
+    bool     started_       = false;
+    bool     beats_over_    = false;
+    bool     recal_checked_ = false;
+    bool     due_now_       = false;
+    uint8_t  recals_        = 0;
+    uint32_t begin_ms_      = 0;
+    uint32_t last_ms_       = 0;
+    uint32_t stamp_         = 0;
+    uint32_t recal_ms_      = 0;
+    uint32_t flip_ms_       = 0;
+    uint16_t start_[kPlates] {};
+    uint8_t  run_         = 0;
+    int32_t  rise_        = 0;
+    int32_t  others_      = 0;
+    int32_t  peak_rise_   = 0;
+    int32_t  peak_others_ = 0;
+    int32_t  pressed_by_  = 0;
+};
+
 } // namespace rest
 } // namespace synthux

@@ -54,17 +54,24 @@ class AppImpl {
     void logDebugInfo();
     #endif
     void serviceCoreBoard();
-    // Auto-sleep (specs/auto-sleep.md): the setting at start-up, the rest state
-    // in the main loop, the audio side in the callback
-    void initAutoSleep(bool flip);
+    // Auto-sleep (specs/auto-sleep.md): the setting at start-up and its flip by
+    // plate 1 held while switching on, the rest state in the main loop, the audio
+    // side in the callback
+    void initAutoSleep();
+    bool servicePlateCheck();
+    void flipAutoSleep();
     void serviceRest();
     void processAudioRest(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size);
     rest::Machine        _rest;
     rest::ActivityReader _rest_reader;
+    rest::PlateCheck     _plate_check;
     bool                 _auto_sleep = true;
     #if DEBUG
-    bool     _auto_sleep_flipped = false;
-    bool     _auto_sleep_saved   = true;
+    void     tracePlateCheck(uint32_t now);
+    void     logPlateCheck(uint32_t now);
+    bool     _auto_sleep_saved = true;
+    bool     _plate_logged     = false;
+    uint32_t _plate_trace_ms   = 0;
     #endif
     bool _log_enabled;
 
@@ -121,10 +128,9 @@ void AppImpl::init()
 {
     auto sample_rate = 48000;
     auto block_size = 128;
-    // The bootloader's Tap word, before anything else runs (rest_setting.h)
-    const bool flip = rest::TakeTapAtPowerOn();
     _hw.Init(sample_rate, block_size);
-    initAutoSleep(flip); // before the start-up heartbeat, which shows the setting
+    initAutoSleep(); // before the start-up heartbeat, which shows the setting
+    _plate_check.Begin(System::GetNow()); // plate 1 held while switching on?
     auto callback_rate = static_cast<float>(sample_rate) / block_size;
     _core.init(sample_rate, callback_rate);
     // Before the UI, which takes its defaults from the settings
@@ -145,7 +151,12 @@ void AppImpl::init()
     auto& seed = _hw.seed;
     seed.SetAudioSampleRate(SaiHandle::Config::SampleRate::SAI_48KHZ);
     seed.SetAudioBlockSize(block_size);
-    _ui.play_startup_heartbeat();
+    // A let-go of plate 1 during the beats flips auto-sleep at once
+    _ui.play_startup_heartbeat([this] { return servicePlateCheck(); });
+    // Plate 1 still held, and pressed harder than at power-on: calibrated again
+    // now, before the audio starts (rest::PlateCheck::BeatsOver)
+    _plate_check.BeatsOver();
+    if (servicePlateCheck()) _ui.show_setting_beats();
     seed.StartAudio(AudioCallback);
 
     #ifdef METER
@@ -154,10 +165,11 @@ void AppImpl::init()
 
     _rest.Start(System::GetNow());
     #if DEBUG
-    Log::PrintLine("auto-sleep: %s%s%s, falling asleep after %lu s idle, rest after %lu s",
+    Log::PrintLine("auto-sleep: %s%s, falling asleep after %lu s idle, rest after %lu s",
                    _auto_sleep ? "on" : "off",
-                   _auto_sleep_flipped ? " (flipped by Tap held at power-on)" : "",
-                   _auto_sleep_saved ? "" : ", NOT SAVED (flash error)",
+                   _plate_check.Flipped() ? (_auto_sleep_saved ? " (flipped by plate 1)"
+                                                               : " (flipped by plate 1, NOT SAVED: flash error)")
+                                          : "",
                    static_cast<unsigned long>(rest::kFallAsleepAtMs / 1000),
                    static_cast<unsigned long>(rest::kIdleTimeoutMs / 1000));
     #endif
@@ -185,6 +197,11 @@ void AppImpl::loop()
         _usb_transfer.process();
         #endif
 
+        // Plate 1 let go after the start-up beats: the logo shows the new setting
+        if (servicePlateCheck()) _ui.show_setting_beats();
+        #if DEBUG
+        logPlateCheck(System::GetNow());
+        #endif
         serviceRest();
 
         #if defined(KNOB_DIAG)
@@ -256,27 +273,104 @@ void AppImpl::tick() {
     _ui.tick();
 }
 
-// The stored setting, flipped when the bootloader saw Tap held 5 s at power-on;
-// the start-up heartbeat shows the result. The bootloader starts the app at the
-// 5 s mark, with Tap still down, so that hold must not count as a press.
-void AppImpl::initAutoSleep(const bool flip)
+// The stored setting; the start-up heartbeat shows it
+void AppImpl::initAutoSleep()
 {
     _auto_sleep = rest::LoadAutoSleep();
-    bool saved = true;
-    if (flip) {
-        _auto_sleep = !_auto_sleep;
-        saved = rest::SaveAutoSleep(_auto_sleep);
-        _ui.ignore_tap_until_released();
-    }
+    _ui.set_startup_heart_color(_auto_sleep ? CoreUI::kAutoSleepOnColor : CoreUI::kAutoSleepOffColor);
+    rest::GetAudio().fade.Init(48000.f);
+}
+
+// Plate 1 held while switching on, then let go (specs/auto-sleep.md 3.5,
+// rest::PlateCheck): read every kPlateReadEveryMs from the start-up beats on,
+// until kPlateCheckMs after start. True once, when it has just flipped the setting.
+bool AppImpl::servicePlateCheck()
+{
+    static_assert(rest::kPlates == Hardware::kNumPads, "the check reads every plate");
+    const uint32_t now = System::GetNow();
+    if (!_plate_check.ReadingDue(now)) return false;
+    using Action = rest::PlateCheck::Action;
+    uint16_t     levels[Hardware::kNumPads];
+    const bool   read   = _hw.ReadPadLevels(levels);
+    const Action action = _plate_check.Update(now, read ? levels : nullptr, _hw.GetPadSetupStamp());
     #if DEBUG
-    _auto_sleep_flipped = flip;
-    _auto_sleep_saved   = saved;
+    if (read) tracePlateCheck(now);
+    #endif
+    if (action == Action::Recalibrate) {
+        // Pressed harder than when the chip calibrated it at power-on: calibrate it
+        // as it is now, so letting go rises clearly (and the harder press stops
+        // counting as a touch)
+        _hw.RecalibratePads();
+        _plate_check.Recalibrated();
+        #if DEBUG
+        Log::PrintLine("plate check: plate 1 pressed %ld below its reference at the end of the beats: chip calibrated again",
+                       static_cast<long>(_plate_check.PressedBy()));
+        #endif
+        return false;
+    }
+    if (action != Action::Flip) return false;
+    flipAutoSleep();
+    // The chip calibrated plate 1 with the finger on it: once more without, so
+    // the plate plays at once (otherwise it is deaf until its baseline catches up)
+    _hw.RecalibratePads();
+    rest::GetActivity().Note(rest::Source::Touch);
+    return true;
+}
+
+void AppImpl::flipAutoSleep()
+{
+    _auto_sleep      = !_auto_sleep;
+    const bool saved = rest::SaveAutoSleep(_auto_sleep);
+    _ui.set_startup_heart_color(_auto_sleep ? CoreUI::kAutoSleepOnColor : CoreUI::kAutoSleepOffColor);
+    #if DEBUG
+    _auto_sleep_saved = saved;
     #else
     (void)saved;
     #endif
-    _ui.set_startup_heart_color(_auto_sleep ? 0xff0000 : CoreUI::kAutoSleepOffColor);
-    rest::GetAudio().fade.Init(48000.f);
 }
+
+#if DEBUG
+// Bench build: plate 1's rise every 100 ms while the check watches (from the start
+// levels, in counts of the chip's 0-1023 reading). Lines from before a terminal
+// reads the log may be dropped.
+void AppImpl::tracePlateCheck(const uint32_t now)
+{
+    const auto& c = _plate_check;
+    if (!c.Watching() || now - _plate_trace_ms < 100) return;
+    _plate_trace_ms = now;
+    Log::PrintLine("plate check %5lu ms: plate 1 %ld, others' median %ld",
+                   static_cast<unsigned long>(now - c.BeganAt()), static_cast<long>(c.Rise()),
+                   static_cast<long>(c.OthersRise()));
+}
+
+// Main loop: the result, once the check's time is up (a terminal is reading by then)
+void AppImpl::logPlateCheck(const uint32_t now)
+{
+    const auto& c = _plate_check;
+    if (_plate_logged || c.Open() || now - c.BeganAt() < rest::kPlateCheckMs) return;
+    _plate_logged = true;
+    if (!c.Started()) {
+        Log::PrintLine("plate check: no plate readings (faceplate not answering?)");
+        return;
+    }
+    Log::PrintLine("plate check: %s levels %u %u %u %u %u %u %u %u",
+                   c.Recalibrations() ? "reference (after the recalibration)" : "start",
+                   c.StartLevel(0), c.StartLevel(1), c.StartLevel(2), c.StartLevel(3),
+                   c.StartLevel(4), c.StartLevel(5), c.StartLevel(6), c.StartLevel(7));
+    if (c.Recalibrations())
+        Log::PrintLine("plate check: recalibrated at %lu ms (plate 1 was pressed %ld below its first reference)",
+                       static_cast<unsigned long>(c.RecalMs()), static_cast<long>(c.PressedBy()));
+    if (c.Flipped())
+        Log::PrintLine("plate check: FLIPPED at %lu ms (plate 1 rose %ld, others' median %ld): auto-sleep %s%s",
+                       static_cast<unsigned long>(c.FlipMs()), static_cast<long>(c.Rise()),
+                       static_cast<long>(c.OthersRise()), _auto_sleep ? "on" : "off",
+                       _auto_sleep_saved ? "" : ", NOT SAVED (flash error)");
+    else
+        Log::PrintLine("plate check: no flip (plate 1 rose at most %ld, others' median at most %ld; flip from %ld)",
+                       static_cast<long>(c.PeakRise()), static_cast<long>(c.PeakOthersRise()),
+                       static_cast<long>(rest::kPlateLetGoRise));
+}
+#endif
 
 // Audio callback. The knobs and their smoothing keep running in rest (a knob
 // wakes it and takes its value the normal way), and so does the input check; the

@@ -23,10 +23,6 @@ constexpr uint32_t kSectorSize  = 0x20000u;
 constexpr uint32_t kSectorIndex = 0; // SNB within bank 2
 constexpr size_t   kRecords     = kSectorSize / kRecordBytes;
 
-// Shared with the bootloader (audrey/boot_layout.h): above _estack (core.lds)
-constexpr uint32_t kTapFlagAddr  = 0x2001FFF4u;
-constexpr uint32_t kTapFlagMagic = 0x7A9F11B5u;
-
 void Unlock()
 {
     if(FLASH->CR2 & FLASH_CR_LOCK)
@@ -159,14 +155,6 @@ bool SaveAutoSleep(bool on)
     uint8_t rec[kRecordBytes];
     EncodeRecord(on, rec);
     return ProgramWord(r.next_free, rec);
-}
-
-bool TakeTapAtPowerOn()
-{
-    volatile uint32_t* flag = reinterpret_cast<volatile uint32_t*>(kTapFlagAddr);
-    const bool         tap  = *flag == kTapFlagMagic;
-    *flag                   = 0;
-    return tap;
 }
 
 } // namespace rest

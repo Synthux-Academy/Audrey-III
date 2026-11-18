@@ -41,8 +41,10 @@ public:
     };
 
     void init(const float audio_cb_rate);
-    // Blocking: the startup heartbeat, before the audio starts
-    void play_startup_heartbeat();
+    // Blocking: the startup heartbeat, before the audio starts. flipped() is asked
+    // every frame; once it returns true (auto-sleep was just flipped and the
+    // start-up colour set to match), the two beats start again, in the new colour.
+    void play_startup_heartbeat(const std::function<bool()>& flipped);
     void process_loop_rate();
     void process_audio_cb_rate();
     void tick();
@@ -71,10 +73,11 @@ public:
     }
     // Start-up heartbeat colour: red = auto-sleep on, blue = off
     void set_startup_heart_color(const uint32_t color) { _startup_heart_color = color; }
+    static constexpr uint32_t kAutoSleepOnColor  = 0xff0000;
     static constexpr uint32_t kAutoSleepOffColor = 0x0000ff;
-    // Started by Tap held 5 s at power-on (auto-sleep flipped), so Tap may still be
-    // down: that press taps no tempo and shifts nothing until Tap has been let go
-    void ignore_tap_until_released() { _tap_ignored = true; }
+    // Auto-sleep flipped after the start-up beats (plate 1 let go late): the logo
+    // beats twice more in the start-up colour, as at start-up, then as usual
+    void show_setting_beats();
 
 private:
     NOCOPY(CoreUI)
@@ -378,17 +381,12 @@ private:
     static constexpr float kRestHeartPeak  = 0.8f;
     static constexpr uint32_t kLedFrameMs     = 2;
     static constexpr uint32_t kRestLedFrameMs = 10;
-    // An ignored Tap (ignore_tap_until_released) counts again once it has read up
-    // this long in a row, timed from the first main-loop pass: longer than the
-    // 8 ms the switch's debounce needs to see a held Tap, and than contact bounce
-    static constexpr uint32_t kTapIgnoreReleaseMs = 50;
     // Main loop only (set before it starts)
     RestDisplay _rest_display = RestDisplay::Normal;
     uint32_t _fall_asleep_since = 0;
     uint32_t _startup_heart_color = kHeartColor;
-    bool _tap_ignored = false;
-    bool _tap_release_timing = false;
-    uint32_t _tap_up_since = 0;
+    bool _setting_beats = false; // show_setting_beats, until its two beats are done
+    uint32_t _setting_beats_since = 0;
 };
 
 };

@@ -32,7 +32,7 @@ endif
 
 # Auto-sleep test build: rest after 20 s idle instead of 20 min. For the release
 # tests in specs/auto-sleep.md; never ship it: make SLEEP_TEST=1 (add DEBUG=1 for
-# the "rest:" log lines)
+# the "rest:" and "plate check" log lines)
 SLEEP_TEST ?= 0
 ifneq ($(filter-out 0 1,$(SLEEP_TEST)),)
 $(error SLEEP_TEST must be 0 (the default: 20 min) or 1 (test build: 20 s))

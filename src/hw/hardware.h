@@ -103,6 +103,15 @@ class Hardware {
     void SetOnPadTouch(std::function<void(uint16_t)> on_touch) { _on_pad_touch = on_touch; };
     void SetOnPadRelease(std::function<void(uint16_t)> on_release) { _on_pad_release = on_release; };
 
+    // Every plate's filtered reading (MPR121 electrode data, 0-1023), for the
+    // power-on plate check (rest::PlateCheck, specs/auto-sleep.md 3.5). False while
+    // the chip isn't running or hasn't settled since its last set-up, or when the
+    // read fails. No touch handling, so it may run before the UI does. Blocking
+    // I2C, main loop only.
+    bool ReadPadLevels(uint16_t (&levels)[kNumPads]);
+    // Changes whenever the chip is set up again (after a reset or a failed start)
+    uint32_t GetPadSetupStamp() const { return _pads_ready_at; }
+
     // 0.0 .. 1.0
     bool IsPadTouched(uint16_t pad) const { return (_pad_state & (1 << pad)) != 0; }
     float GetPadPressure(uint16_t pad) const { return pad < kNumPads ? _pad_pressure[pad] : 0.0f; }
