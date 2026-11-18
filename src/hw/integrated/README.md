@@ -136,8 +136,9 @@ Added 16 Nov 2026 on branch `auto-sleep`, integrated build only. Spec and releas
 
 ## The Daisy build (for Vlad)
 
-Not changed here: the integrated work leaves the Daisy build byte-identical (963b10f3… with the
-Mac's ARM GCC 10.3-2021.10, as of 16 Nov 2026; the hash depends on the compiler). It has the same priorities, so it
+Not changed here: the integrated work leaves the Daisy build byte-identical to `dev`'s (8e7b76e8… with
+the Mac's ARM GCC 10.3-2021.10 for `dev` d9088b0, as of 18 Nov 2026; 963b10f3… for 1bfaa5b; the hash depends
+on the compiler and changes with every DSP commit). It has the same priorities, so it
 loses ticks too whenever its audio callback runs longer than 1 ms (about 37 % CPU at 128 samples).
 To check: turn PUMP up and tap SW2 along with a 120 BPM metronome; if the pumping runs ahead, ticks
 are lost. Or compare `System::GetNow()` with a stopwatch over a minute. The same four lines right
