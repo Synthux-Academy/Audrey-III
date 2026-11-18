@@ -352,6 +352,337 @@ static void TestScan()
     CHECK(r.on && r.next_free == 8 && r.used == 8);
 }
 
+// Plate check (3.5): one reading of the 8 plates, plate 1 (kFlipPlate) first.
+// Every plate reads 700 when it was calibrated (auto-configuration's target).
+constexpr auto kActNone  = PlateCheck::Action::None;
+constexpr auto kActFlip  = PlateCheck::Action::Flip;
+constexpr auto kActRecal = PlateCheck::Action::Recalibrate;
+struct Plates
+{
+    uint16_t v[kPlates];
+    explicit Plates(uint16_t level = 700)
+    {
+        for(auto& x : v)
+            x = level;
+    }
+    Plates& Set(size_t i, int level)
+    {
+        v[i] = static_cast<uint16_t>(level);
+        return *this;
+    }
+};
+
+static void TestPlateCheckNormalStart()
+{
+    PlateCheck c;
+    CHECK(!c.Open() && !c.ReadingDue(1000)); // before Begin
+    c.Begin(100);
+    CHECK(c.Open() && !c.Started());
+    CHECK(kActNone == c.Update(110, nullptr, 1)); // the chip hasn't settled: no reading
+    CHECK(c.Open() && !c.Started());
+    Plates p;
+    CHECK(kActNone == c.Update(300, p.v, 1)); // the reference
+    CHECK(c.Started() && c.Watching());
+    // A few counts of noise for the whole check: no flip
+    uint32_t t = 310;
+    for(int i = 0; t < 100 + kPlateCheckMs; i++, t += kPlateReadEveryMs)
+    {
+        Plates q;
+        q.Set(kFlipPlate, 700 + (i % 7) - 3).Set(3, 700 + (i % 3));
+        CHECK(kActNone == c.Update(t, q.v, 1));
+    }
+    CHECK(c.Open());
+    CHECK(kActNone == c.Update(100 + kPlateCheckMs, p.v, 1)); // time up
+    CHECK(!c.Open() && !c.Flipped() && c.Started());
+    CHECK(c.PeakRise() == 3);
+}
+
+static void TestPlateCheckLetGo()
+{
+    // Held while switching on: the chip calibrated plate 1 with the finger on, so
+    // it reads like the others until the finger goes
+    PlateCheck c;
+    c.Begin(0);
+    Plates held;
+    CHECK(kActNone == c.Update(250, held.v, 7));
+    for(uint32_t t = 260; t < 1750; t += 10)
+        CHECK(kActNone == c.Update(t, held.v, 7));
+    // Let go: plate 1 jumps 150 and stays there. The third reading flips, once.
+    Plates up;
+    up.Set(kFlipPlate, 850);
+    CHECK(kActNone == c.Update(1750, up.v, 7));
+    CHECK(kActNone == c.Update(1760, up.v, 7));
+    CHECK(kActFlip == c.Update(1770, up.v, 7));
+    CHECK(c.Flipped() && !c.Open() && c.FlipMs() == 1770);
+    CHECK(!c.ReadingDue(2000));
+    CHECK(kActNone == c.Update(1780, up.v, 7));
+    CHECK(c.PeakRise() == 150 && c.PeakOthersRise() == 0);
+}
+
+static void TestPlateCheckTouchAfterStart()
+{
+    // A touch that starts after the reference lowers plate 1, then lets it come
+    // back to where it was: playing isn't a let-go
+    PlateCheck c;
+    c.Begin(0);
+    Plates p;
+    c.Update(250, p.v, 1);
+    Plates touched;
+    touched.Set(kFlipPlate, 560);
+    for(uint32_t t = 260; t < 2000; t += 10)
+        CHECK(kActNone == c.Update(t, touched.v, 1));
+    Plates back;
+    back.Set(kFlipPlate, 702);
+    for(uint32_t t = 2000; t < 4000; t += 10)
+        CHECK(kActNone == c.Update(t, back.v, 1));
+    CHECK(c.Open() && !c.Flipped());
+}
+
+static void TestPlateCheckRejects()
+{
+    // The whole faceplate reads higher (a cable plugged in, say): no flip
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates all(780);
+        for(uint32_t t = 260; t < 1000; t += 10)
+            CHECK(kActNone == c.Update(t, all.v, 1));
+        CHECK(!c.Flipped());
+    }
+    // Up for two readings only, twice: a glitch, no flip
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates up;
+        up.Set(kFlipPlate, 900);
+        CHECK(kActNone == c.Update(260, up.v, 1));
+        CHECK(kActNone == c.Update(270, up.v, 1));
+        CHECK(kActNone == c.Update(280, p.v, 1));
+        CHECK(kActNone == c.Update(290, up.v, 1));
+        CHECK(kActNone == c.Update(300, up.v, 1));
+        CHECK(!c.Flipped());
+    }
+    // One count short of kPlateLetGoRise: no flip
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates up;
+        up.Set(kFlipPlate, 700 + kPlateLetGoRise - 1);
+        for(uint32_t t = 260; t < 1000; t += 10)
+            CHECK(kActNone == c.Update(t, up.v, 1));
+        CHECK(!c.Flipped());
+    }
+    // Two neighbours rise with it (the hand rested on them too): still a flip,
+    // most plates haven't moved
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates up;
+        up.Set(kFlipPlate, 850).Set(1, 760).Set(2, 740);
+        CHECK(kActNone == c.Update(260, up.v, 1));
+        CHECK(kActNone == c.Update(270, up.v, 1));
+        CHECK(kActFlip == c.Update(280, up.v, 1));
+    }
+    // The chip was set up again after the reference (a reset): the check ends
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates up;
+        up.Set(kFlipPlate, 850);
+        CHECK(kActNone == c.Update(260, up.v, 2));
+        CHECK(!c.Open() && !c.Flipped());
+    }
+    // Let go after the check's time: no flip
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        for(uint32_t t = 260; t < kPlateCheckMs; t += 10)
+            CHECK(kActNone == c.Update(t, p.v, 1));
+        Plates up;
+        up.Set(kFlipPlate, 850);
+        for(uint32_t t = kPlateCheckMs; t < kPlateCheckMs + 50; t += 10)
+            CHECK(kActNone == c.Update(t, up.v, 1));
+        CHECK(!c.Open() && !c.Flipped());
+    }
+    // No readings at all (the faceplate doesn't answer): ends with the time
+    {
+        PlateCheck c;
+        c.Begin(5);
+        for(uint32_t t = 15; t < kPlateCheckMs + 20; t += 10)
+            CHECK(kActNone == c.Update(t, nullptr, 0));
+        CHECK(!c.Open() && !c.Started() && !c.Flipped());
+    }
+}
+
+static void TestPlateCheckTiming()
+{
+    PlateCheck c;
+    c.Begin(0xFFFFFFF0u); // wraps with System::GetNow after 49 days
+    CHECK(!c.ReadingDue(0xFFFFFFF0u + kPlateReadEveryMs - 1));
+    CHECK(c.ReadingDue(0xFFFFFFF0u + kPlateReadEveryMs));
+    Plates p;
+    c.Update(0x100u, p.v, 1); // 272 ms after Begin, across the wrap
+    CHECK(c.Watching());
+    CHECK(!c.ReadingDue(0x100u + kPlateReadEveryMs - 1));
+    Plates up;
+    up.Set(kFlipPlate, 800);
+    CHECK(kActNone == c.Update(0x10Au, up.v, 1));
+    CHECK(kActNone == c.Update(0x114u, up.v, 1));
+    CHECK(kActFlip == c.Update(0x11Eu, up.v, 1));
+    CHECK(c.FlipMs() == 0x11Eu + 0x10u);
+}
+
+static void TestPlateCheckLightStart()
+{
+    // Seen on the board: a light touch when the chip calibrated (reference 700),
+    // pressed harder during the beats (down to 600). Without the recalibration the
+    // let-go only gets back to 720 (+20), too little to flip.
+    PlateCheck c;
+    c.Begin(0);
+    Plates light;
+    CHECK(kActNone == c.Update(250, light.v, 1));
+    Plates pressed;
+    pressed.Set(kFlipPlate, 600);
+    for(uint32_t t = 260; t < 2000; t += 10)
+        CHECK(kActNone == c.Update(t, pressed.v, 1));
+    CHECK(c.Recalibrations() == 0);
+    c.BeatsOver();
+    CHECK(c.ReadingDue(2001)); // at once
+    CHECK(kActRecal == c.Update(2001, pressed.v, 1));
+    CHECK(c.PressedBy() == 100 && c.RecalMs() == 2001);
+    c.Recalibrated();
+    CHECK(c.Open() && c.ReadingDue(2001) && c.Recalibrations() == 1);
+    // Calibrated with the finger as it is now, plate 1 reads 700 again
+    Plates recal;
+    CHECK(kActNone == c.Update(2090, recal.v, 1)); // the new reference
+    CHECK(c.Watching());
+    for(uint32_t t = 2100; t < 3400; t += 10)
+        CHECK(kActNone == c.Update(t, recal.v, 1));
+    // Let go: up to 840, well above the new reference
+    Plates up;
+    up.Set(kFlipPlate, 840);
+    CHECK(kActNone == c.Update(3400, up.v, 1));
+    CHECK(kActNone == c.Update(3410, up.v, 1));
+    CHECK(kActFlip == c.Update(3420, up.v, 1));
+    CHECK(c.Flipped() && c.FlipMs() == 3420);
+    // The same let-go without the recalibration: +20 from the first reference
+    PlateCheck d;
+    d.Begin(0);
+    d.Update(250, light.v, 1);
+    for(uint32_t t = 260; t < 3400; t += 10)
+        d.Update(t, pressed.v, 1);
+    Plates back;
+    back.Set(kFlipPlate, 720);
+    for(uint32_t t = 3400; t < 4000; t += 10)
+        CHECK(kActNone == d.Update(t, back.v, 1));
+    CHECK(!d.Flipped());
+}
+
+static void TestPlateCheckRecalOnce()
+{
+    // Not pressed at the end of the beats: no recalibration, then or later. A
+    // touch while playing, after the beats, is never calibrated in, so letting
+    // go of it flips nothing.
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates slight;
+        slight.Set(kFlipPlate, 700 - kPlatePressedBy + 1);
+        c.BeatsOver();
+        CHECK(kActNone == c.Update(2001, slight.v, 1));
+        Plates touched;
+        touched.Set(kFlipPlate, 550);
+        for(uint32_t t = 2010; t < 4000; t += 10)
+            CHECK(kActNone == c.Update(t, touched.v, 1));
+        for(uint32_t t = 4000; t < 6000; t += 10)
+            CHECK(kActNone == c.Update(t, p.v, 1));
+        CHECK(c.Recalibrations() == 0 && !c.Flipped());
+    }
+    // Pressed: one recalibration, and none after it however hard it is pressed
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates pressed;
+        pressed.Set(kFlipPlate, 700 - kPlatePressedBy);
+        c.BeatsOver();
+        CHECK(kActRecal == c.Update(2001, pressed.v, 1));
+        c.Recalibrated();
+        CHECK(kActNone == c.Update(2090, p.v, 1)); // the new reference
+        Plates harder;
+        harder.Set(kFlipPlate, 500);
+        for(uint32_t t = 2100; t < 4000; t += 10)
+            CHECK(kActNone == c.Update(t, harder.v, 1));
+        CHECK(c.Recalibrations() == 1 && c.Open());
+    }
+    // Before the beats are over, pressing harder asks for nothing
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates pressed;
+        pressed.Set(kFlipPlate, 600);
+        for(uint32_t t = 260; t < 2000; t += 10)
+            CHECK(kActNone == c.Update(t, pressed.v, 1));
+        CHECK(c.Recalibrations() == 0);
+    }
+    // A finger put on during the beats and still there when they end is
+    // calibrated in like one held at switch-on: its release flips (accepted:
+    // nothing sounds during the beats, so it isn't playing)
+    {
+        PlateCheck c;
+        c.Begin(0);
+        Plates p;
+        c.Update(250, p.v, 1);
+        Plates touched;
+        touched.Set(kFlipPlate, 560);
+        for(uint32_t t = 1000; t < 2000; t += 10)
+            CHECK(kActNone == c.Update(t, touched.v, 1));
+        c.BeatsOver();
+        CHECK(kActRecal == c.Update(2001, touched.v, 1));
+        c.Recalibrated();
+        CHECK(kActNone == c.Update(2090, p.v, 1));
+        Plates up;
+        up.Set(kFlipPlate, 840);
+        CHECK(kActNone == c.Update(3000, up.v, 1));
+        CHECK(kActNone == c.Update(3010, up.v, 1));
+        CHECK(kActFlip == c.Update(3020, up.v, 1));
+    }
+}
+
+static void TestPlateCheckLetGoDuringBeats()
+{
+    // A firm finger let go during the beats flips at once; the end of the beats
+    // then changes nothing
+    PlateCheck c;
+    c.Begin(0);
+    Plates p;
+    c.Update(250, p.v, 1);
+    Plates up;
+    up.Set(kFlipPlate, 900);
+    CHECK(kActNone == c.Update(1000, up.v, 1));
+    CHECK(kActNone == c.Update(1010, up.v, 1));
+    CHECK(kActFlip == c.Update(1020, up.v, 1));
+    c.BeatsOver();
+    CHECK(!c.ReadingDue(1030) && !c.Open() && c.Recalibrations() == 0);
+}
+
 int main()
 {
     TestTimeout();
@@ -365,6 +696,14 @@ int main()
     TestFade();
     TestRecords();
     TestScan();
+    TestPlateCheckNormalStart();
+    TestPlateCheckLetGo();
+    TestPlateCheckTouchAfterStart();
+    TestPlateCheckRejects();
+    TestPlateCheckTiming();
+    TestPlateCheckLightStart();
+    TestPlateCheckRecalOnce();
+    TestPlateCheckLetGoDuringBeats();
     std::printf("%s (SLEEP_TEST=%d, timeout %u ms): %d failure(s)\n", failures ? "FAILED" : "passed",
                 SLEEP_TEST, static_cast<unsigned>(kIdleTimeoutMs), failures);
     return failures ? 1 : 0;

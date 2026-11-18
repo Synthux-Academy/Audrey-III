@@ -179,6 +179,19 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
     }
     _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kStatusLedBrightness);
 
+#ifdef AUDREY_BOARD_INTEGRATED
+    // show_setting_beats: two beats in the start-up colour, then the usual beat
+    if (_setting_beats) {
+        const auto beats = (daisy::System::GetNow() - _setting_beats_since) * 0.001f * kStartupBpm / 60.f;
+        if (beats < kStartupBeats) {
+            _hw.leds.Set(H::LED_BOARD + kHeartLed, _startup_heart_color, _heartbeat_brightness(beats - std::floor(beats), 1.f));
+            return;
+        }
+        _setting_beats = false;
+        _heart_phase   = 0.f; // the usual beat follows on
+    }
+#endif
+
     // Feedback sets the heart rate and how deep it beats: at rest it barely moves
     const auto bpm      = kHeartBpmMin + (kHeartBpmMax - kHeartBpmMin) * feedback;
     const auto depth    = kHeartIdleDepth + (1.f - kHeartIdleDepth) * feedback;
@@ -204,13 +217,25 @@ float CoreUI::_heartbeat_brightness(const float phase, const float depth) const
     return floor + (peak - floor) * shape * depth;
 }
 
+#ifdef AUDREY_BOARD_INTEGRATED
+void CoreUI::play_startup_heartbeat(const std::function<bool()>& flipped)
+#else
 void CoreUI::play_startup_heartbeat()
+#endif
 {
     using namespace daisy;
     using H = Hardware;
+#ifdef AUDREY_BOARD_INTEGRATED
+    auto start = System::GetNow();
+#else
     const auto start = System::GetNow();
+#endif
     auto beats = 0.f;
     while (beats < kStartupBeats) {
+#ifdef AUDREY_BOARD_INTEGRATED
+        // Auto-sleep just flipped (plate 1 let go): two beats again, in the new colour
+        if (flipped()) start = System::GetNow();
+#endif
         beats = (System::GetNow() - start) * 0.001f * kStartupBpm / 60.f;
         _hw.leds.Clear();
         // Full depth: the two startup beats should read clearly
@@ -231,6 +256,12 @@ void CoreUI::play_startup_heartbeat()
 }
 
 #ifdef AUDREY_BOARD_INTEGRATED
+void CoreUI::show_setting_beats()
+{
+    _setting_beats       = true;
+    _setting_beats_since = daisy::System::GetNow();
+}
+
 // The rest heartbeat at now_ms: the lub-dub, once every 2 s, between kRestHeartFloor
 // and kRestHeartPeak. Timed from the clock, so the slower rest frame rate doesn't
 // change the beat, and falling asleep can blend into exactly what rest then shows.
