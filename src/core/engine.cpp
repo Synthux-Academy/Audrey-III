@@ -234,6 +234,10 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   // ---> Feedback reverb
 
   verb_.Process(sampL, sampR, &verbL, &verbR);
+  // The reverb's resonances peak far above its RMS on a held tone; soft-clip
+  // the wet so they don't run the voice (and the bus) hot
+  verbL = kVerbClip * daisysp::SoftClip(verbL / kVerbClip);
+  verbR = kVerbClip * daisysp::SoftClip(verbR / kVerbClip);
   sampL -= (sampL - verbL) * verb_mix_;
   sampR -= (sampR - verbR) * verb_mix_;
 

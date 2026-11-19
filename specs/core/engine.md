@@ -70,7 +70,10 @@ Step by step, as in `Engine::process()`:
    lines with linear interpolation instead of 8 with cubic, junction scaling 2/6 so the network
    stays lossless (RT60 about 2.3 s at feedback 0.85, 7 s at 0.95, LP 12 kHz). No gain after the
    crossfade: the wet signal already runs hotter than the dry (resonance peaks about 12 dB over its
-   RMS), so the old `1 + verb_mix_ * 0.5` make-up gain was dropped.
+   RMS), so the old `1 + verb_mix_ * 0.5` make-up gain was dropped. The wet is soft-clipped before
+   the crossfade, `kVerbClip * SoftClip(wet / kVerbClip)` with `kVerbClip` 2: on the host, a held
+   note at send 0.82 / feedback 0.91 peaked +14.5 dB without it and +6 dB with it, RMS 2.5 dB lower,
+   tail length unchanged.
 9. **Feedback write.** `fb_delay.Write(samp * gain)`, where `gain = fb_gain_ * duck` (with input
    ducking on, the input ducks the loop gain, see [Input ducking](#input-ducking)) through a per-sample one-pole
    (`smooth_loop_gain_`, 5 ms). That smooths the block-rate steps of `fb_gain_` and jumps in the

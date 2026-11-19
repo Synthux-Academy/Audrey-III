@@ -109,6 +109,11 @@ class Engine {
         // UI already glides the knob over 1 s; an ease-in ramp here stalled at the start
         // of each ramp while the knob turned, so the body moved in ~1 s steps.
         static constexpr float kBodyFreeSmoothSec = .08f;
+        // Ceiling of the reverb wet's soft clip (kVerbClip * SoftClip(wet / kVerbClip)):
+        // close to linear up to about kVerbClip / 3 above the dry level, holds at kVerbClip.
+        // Measured on the host: 2 cuts a held note's reverb peaks from +14.5 to +6 dB with
+        // the RMS 2.5 dB down and the tail unchanged; 1 took 4-5 dB off the RMS.
+        static constexpr float kVerbClip       = 2.f;
         static constexpr float kAttackSec      = .01f;
         static constexpr float kQuickReleaseSec = .3f;
         // RMS follower on post_distortion_ (time constant): how far the loop has built

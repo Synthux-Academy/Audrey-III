@@ -56,9 +56,9 @@ Per sample, in `Core::process()`:
 7. **Output.** `SoftClip(mix * kMixGain) * pump * output_level`, with `kMixGain` 1.33 and output
    level = `norm²`. `SoftClip` is close to linear up to about ±1 and holds at ±1 from ±3, so the
    output never passes full scale. Measured on the host at full output level: one voice dry peaks
-   about -10.7 dBFS, three voices dry about -2 dBFS. With the reverb send up the voices themselves
-   run hot (the reverb in the loop peaks about 12 dB over its RMS), so three voices with reverb still
-   reach the clip on peaks.
+   about -10.7 dBFS, three voices dry about -2 dBFS. With the reverb send up, the soft clip on the
+   reverb's wet inside each voice keeps its peaks down: three voices at send 0.82 / feedback 0.91
+   spend about 1% of samples in the output clip zone (20% without it).
 
 `_swap_pump` would move the pump before the echo, so the echoes aren't ducked. Nothing calls
 `swap_pump()` at the moment.
