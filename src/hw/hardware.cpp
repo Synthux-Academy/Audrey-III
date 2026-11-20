@@ -87,7 +87,15 @@ void Hardware::Init(float sr, size_t blocksize)
     // ignores Show while a frame is on its way.
     for(const uint32_t start = System::GetNow(); System::GetNow() - start < 5;)
         leds.Show();
+    // Then the data line rests low while LED power comes on and settles, and only
+    // then the black frames follow. With frames going out back to back as the rail
+    // rose, the first LEDs on the chain (plates 1 and 2) flashed a random colour
+    // for a moment at every switch-on and after every install (Roey, 18 Nov 2026).
+    // 2 ms: the last frame (40 LEDs, 1.2 ms) has gone and the line has been low for
+    // longer than the LEDs' reset gap; 10 ms: the load switch and the LEDs are up.
+    System::Delay(2);
     seed.SetLedPower(true);
+    System::Delay(10);
     for(const uint32_t start = System::GetNow(); System::GetNow() - start < 30;)
         leds.Show();
 
