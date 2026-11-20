@@ -208,13 +208,13 @@ note and adds no pressure, even if Tap is let go first. The octave plates do not
 with Tap held. The LEDs show body tracking, drone, scale, auto pump, pressure sensitivity and
 mode while Tap is held ([leds.md](leds.md)).
 
-**After a flip at power-on** (integrated board): holding Tap 5 s while switching on flips auto-sleep,
-and the bootloader starts the app with Tap still held. `AppImpl::initAutoSleep` then calls
-`ignore_tap_until_released()`, and `_process_switches()` treats Tap as up (no `Core::tap()`, no
-shift, `_is_tap_pushed` stays false) until it has read up for 50 ms in a row
-(`kTapIgnoreReleaseMs`). That time counts from the first main-loop pass, because the switch is only
-debounced from there and needs 8 ms of passes to see a held Tap. The held Tap still counts as
-activity for the rest timer.
+**Plate 1 at power-on** (auto-sleep flip, 18 Nov 2026): a finger already on plate 1 when Audrey
+starts is calibrated into the touch chip, so it plays nothing. Letting go flips auto-sleep
+(`AppImpl::servicePlateCheck`, `rest::PlateCheck`), and the chip is calibrated again
+(`Hardware::RecalibratePads`), so plate 1 plays at once. If plate 1 is pressed harder at the end of
+the start-up beats than at switch-on, the chip is calibrated again then, before the audio starts,
+so that press plays no note either. Tap at power-on is the bootloader's (update mode); the app
+never starts with a held Tap.
 
 ## Drone mode
 
@@ -400,15 +400,19 @@ LEDs. The waking touch or MIDI note isn't swallowed: it reaches the core in the 
 and plays. A knob moved during rest is picked up by `PotMonitor` and smoothed by `SmoothValue` as
 usual. SW1 held 3 s still enters update mode from rest (pressing it wakes Audrey first).
 
-**Setting:** on as delivered. Hold Tap while switching on and keep holding for 5 s to flip it: the
-app starts at that moment, with Tap still held (see "After a flip at power-on" above). Letting go
-sooner is update mode instead, see [../../src/hw/integrated/README.md](../../src/hw/integrated/README.md).
-The start-up heartbeat shows it: red = on, blue = off ([leds.md](leds.md#heartbeat-behind-the-logo)).
-Stored in flash bank 2 (`rest_setting.cpp`).
+**Setting:** on as delivered. To flip it, hold plate 1 (the right-most plate) while switching on and
+let go after the two start-up beats: the logo then beats twice in the new colour (see "Plate 1 at
+power-on" above). Only a let-go within 10 s of switching on counts, from a finger that was there
+when the chip calibrated; a touch while playing comes back to where it started and never flips it.
+The start-up heartbeat shows the setting at every power-up: red = on, blue = off
+([leds.md](leds.md#heartbeat-behind-the-logo)). Stored in flash bank 2 (`rest_setting.cpp`).
 
 **Debug log** (`DEBUG=1`): `auto-sleep: on|off ...` at start-up, `rest: falling asleep (idle N s,
 last activity: ...)`, `rest: enter (idle N s, last activity: ...)` and `rest: wake (source)`, with
-", was falling asleep" when it hadn't reached rest yet.
+", was falling asleep" when it hadn't reached rest yet. The plate check prints plate 1's rise every
+100 ms for its first 10 s (`plate check N ms: plate 1 X, others' median Y`, counts of the chip's
+0-1023 reading) and then one result line (the start levels, a recalibration if any, then FLIPPED or
+no flip). Lines from before a terminal reads the port can be dropped.
 
 ## Gotchas
 

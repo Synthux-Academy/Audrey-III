@@ -157,9 +157,11 @@ audio starts): two beats at 60 BPM at full depth, all other LEDs off. It then re
 timer so the knob values are taken once the audio has run (see
 [controls.md](controls.md#drone-mode)).
 
-On the integrated board the start-up beats show the auto-sleep setting: **red = on** (as
-delivered), **blue = off** (`set_startup_heart_color`, from `AppImpl::initAutoSleep`). After the
-start-up the heartbeat is red as always. The Daisy build is unchanged (always red).
+The start-up beats show the auto-sleep setting: **red = on** (as delivered), **blue = off**
+(`set_startup_heart_color`, from `AppImpl::initAutoSleep`). When plate 1 is let go during the beats
+(the flip, [controls.md](controls.md#rest-mode-integrated-board-only)), they start again: two beats
+in the new colour. A let-go after the beats gets the same two beats over the normal picture
+(`CoreUI::show_setting_beats`). After that the heartbeat is red as always.
 
 ## Rest mode (integrated board only)
 

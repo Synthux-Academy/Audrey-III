@@ -7,10 +7,10 @@ PCM5102A DAC, no SDRAM, no QSPI flash. It's the only target: the Daisy build was
 ## Build and flash
 
 ```sh
-make                  # release: no log, USB MIDI on    -> build-integrated-nodebug/
-make DEBUG=1          # log on USB, no USB MIDI         -> build-integrated/
-make SLEEP_TEST=1     # test build: rest after 20 s     -> build-integrated-nodebug-sleeptest/
-make -C tests         # host tests of the auto-sleep logic (no board needed)
+make                # release: no log, USB MIDI on -> build-integrated-nodebug/
+make DEBUG=1        # log on USB, no USB MIDI      -> build-integrated/
+make SLEEP_TEST=1   # test build: rest after 20 s  -> build-integrated-nodebug-sleeptest/
+make -C tests       # host tests of the auto-sleep logic (no board needed)
 ```
 
 Each option set builds in its own folder (since 16 Nov 2026; before that everything shared
@@ -26,11 +26,11 @@ flashing the app or the bootloader leaves them alone, a full chip erase resets t
 make program-dfu  # dfu-util -a 0 -s 0x90040000:leave ...
 ```
 
-- **Update mode:** hold SW2 (Tap) while switching on and let go within 5 s, or hold SW1 for 3 s
-  while Audrey runs and then release it. (Keep holding Tap 5 s and Audrey starts with auto-sleep
-  flipped instead, see below. This needs the bootloader from DaisyBootloader `auto-sleep`, as of
-  16 Nov 2026 round 2; the first `auto-sleep` bootloader had it the other way round, 3 s, and Vlad's
-  original enters update mode on any Tap hold.) The six plate LEDs glow, then show progress from plate 6 to plate 1 while uploading.
+- **Update mode:** hold SW2 (Tap) while switching on, or hold SW1 for 3 s while Audrey runs and
+  then release it. That is all Tap does at power-on (Vlad's bootloader, DaisyBootloader
+  `audrey-iii`; the 16 Nov `auto-sleep` bootloader with a timed Tap hold is no longer used, as of
+  18 Nov 2026: auto-sleep is flipped with plate 1, see below). The six plate LEDs glow, then show
+  progress from plate 6 to plate 1 while uploading.
   The bootloader stays until an upload finishes or the power goes. Always use `:leave`: it's what
   completes the upload, and an image that hasn't been completed doesn't start.
 - `dfu-util` ends with "Error during download get_status" after "File downloaded successfully".
@@ -61,7 +61,7 @@ bridged to 3.3 V at power-on) or SWD is needed.
 
 ## Auto-sleep (rest mode)
 
-Added 16 Nov 2026 on branch `auto-sleep`, integrated build only. Spec and release tests:
+Added 16 Nov 2026 on branch `auto-sleep`. Spec and release tests:
 [specs/auto-sleep.md](../../../specs/auto-sleep.md); behaviour in
 [specs/ui/controls.md](../../../specs/ui/controls.md#rest-mode-integrated-board-only) and
 [specs/ui/leds.md](../../../specs/ui/leds.md#rest-mode-integrated-board-only).
@@ -80,14 +80,17 @@ Added 16 Nov 2026 on branch `auto-sleep`, integrated build only. Spec and releas
   dropped USB about 15 s into rest before this (16 Nov). Not yet re-tested with the fix.
 - **The headphone amp stays on in rest** (AMP_EN pops; the LM4809 draws about 1.4 mA typ, 3 mA max,
   when on: 7 to 15 mW). XSMT alone mutes it.
-- **Tap split at power-on** (needs the new bootloader): hold Tap while switching on, let go before
-  5 s: update mode; keep holding 5 s: the app starts at that moment, Tap still held, and flips
-  auto-sleep. The bootloader times the hold and leaves the word `0x7A9F11B5` at `0x2001FFF4` (next to
-  the boot request word); `rest::TakeTapAtPowerOn()` reads and clears it, and the UI then ignores Tap
-  until it has been let go (no tap tempo, no Tap functions from that hold). The start-up heartbeat is
-  red with auto-sleep on, blue with it off, shown while the finger is still down. Manual: "On stage,
-  switch auto-sleep off: hold Tap while you switch Audrey on, and keep holding until the start-up
-  beat turns blue (about 5 seconds)."
+- **Auto-sleep on or off: plate 1 held while switching on** (Roey, 18 Nov 2026; it was a 5 s Tap
+  hold before). Hold the right-most plate, switch on, let go after the two start-up beats: the logo
+  beats twice in the new colour, red = on, blue = off. The touch chip calibrates with the finger
+  on, so the let-go shows as plate 1 reading 60+ counts above its first reading (`rest::PlateCheck`,
+  `rest_logic.h`, host-tested). If plate 1 is pressed harder at the end of the beats than at
+  switch-on, the chip is calibrated again first: a light touch at switch-on otherwise rose only
+  20-25 when let go. Only within 10 s of start, never from playing (a release comes back to the
+  reference). Tap at power-on is update mode only: Vlad's bootloader from `dev`
+  (`bootloader-integrated.bin`, ecb1c311...), no custom bootloader needed. Manual: "To switch
+  auto-sleep off, hold the right-most plate while you switch Audrey on, and let go after the two
+  beats. The logo beats blue. Do it again to switch it back on (red)."
 - **Setting storage:** internal flash bank 2, sector 0 (`0x08100000`, 128 KB), by register
   (`rest_setting.cpp`), never from the audio callback. 32-byte records (magic, version byte, value
   and its complement, CRC-32) appended in order; the sector is erased only when all 4096 are used
@@ -134,6 +137,13 @@ Added 16 Nov 2026 on branch `auto-sleep`, integrated build only. Spec and releas
   about 56 %. Measured on board 1 at 80 %, ring pink-white, all pad LEDs on, audio at 100 %: 0.394 A
   for the whole board, under the 0.5 A of a USB 2 port. The CC reading stays (`UsbOfferFromCc`);
   only the caps changed.
+- **Changed (18 Nov): LED start-up with the data line quiet around LED power.** Roey saw plates 1
+  and 2, the first two LEDs on the chain, flash a random colour (green, purple) for a moment at
+  switch-on and right after an install. Black still goes out before LED power (for a quick off-on,
+  when the LEDs remember their colours); then the line rests low 2 ms, LED power comes on, 10 ms
+  more, then 30 ms of black (`Hardware::Init`). On a production board since 18 Nov (56b5c0c1), **not
+  yet looked at on a unit** (release test 1.20 in `specs/auto-sleep.md`). If the flash stays, it is
+  the LEDs' own power-up, and the next board revision should look at the LED data line.
 
 ## Diagnostics
 
