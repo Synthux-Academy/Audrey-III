@@ -25,6 +25,10 @@ float value() {
   return _value; 
 }
 
+// The value without taking it: value() also clears apply(), so a reader such as
+// the manual link must use this or the change never reaches the core
+float peek() const { return _value; }
+
 void set(const float value, const bool apply = true) {
   _is_tracking = false;
   _is_active = false;

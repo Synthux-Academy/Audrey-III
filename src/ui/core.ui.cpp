@@ -14,6 +14,7 @@ _hw                 { hw },
 _core               { core },
 _midi               { hw, core },
 _settings           { settings },
+_link               { hw.midi_usb },
 _led_clusters       { },
 _leds_loaded        { false }
 {};
@@ -43,6 +44,9 @@ void CoreUI::init(const float audio_cb_rate) {
     _midi.set_on_note_on(std::bind(&CoreUI::_on_midi_note_on, this, _1, _2));
     _midi.set_on_note_off(std::bind(&CoreUI::_on_midi_note_off, this, _1));
     _midi.set_on_cc(std::bind(&CoreUI::_on_midi_cc, this, _1, _2));
+    _midi.set_on_usb_sysex([this](const uint8_t* data, const size_t length) {
+        _link.on_sysex(data, length, System::GetNow());
+    });
 
     _pad_notes.fill(kNoPadNote);
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
@@ -167,6 +171,35 @@ void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
         } break;
         default: break;
     }
+}
+
+// Manual link: every control's value for the interactive manual, at tick rate
+// (src/ui/manual.link.h, ids in specs/ui/controls.md)
+void CoreUI::_fill_link_values(ManualLink::Values& v)
+{
+    using L = ManualLink;
+    const auto to_14 = [](const float x) {
+        return static_cast<uint16_t>(std::clamp(x, 0.f, 1.f) * L::kMax + .5f);
+    };
+    for (uint16_t i = 0; i < Hardware::CTRL_LAST; i++) {
+        v[L::kIdKnobs + i] = to_14(_hw.GetAnalogControlValue(static_cast<Hardware::AnalogControlId>(i)));
+    }
+    for (uint16_t pad = 0; pad < Hardware::kNumPads; pad++) {
+        v[L::kIdPlateTouched + pad]  = _hw.IsPadTouched(pad) ? 1 : 0;
+        v[L::kIdPlatePressure + pad] = to_14(_hw.GetPadPressure(pad));
+    }
+    v[L::kIdTap]         = _is_tap_pushed ? 1 : 0;
+    v[L::kIdBackButton]  = _hw.GetBootButtonHeldTime() > 0 ? 1 : 0;
+    v[L::kIdScale]       = _scale;
+    v[L::kIdOctave]      = static_cast<uint16_t>(_octave + kMaxOctaveShift);
+    v[L::kIdDrone]       = _core.is_droning() ? 1 : 0;
+    v[L::kIdAutoPump]    = _core.is_auto_pumping() ? 1 : 0;
+    v[L::kIdSensitivity] = _pad_sensitivity;
+    v[L::kIdDucking]     = _core.is_input_ducking() ? 1 : 0;
+    v[L::kIdBodyTrack]   = _core.is_body_tracking() ? 1 : 0;
+    v[L::kIdReverbTime]  = to_14(_verb_decay.peek());
+    v[L::kIdPumpLength]  = to_14(_pump_size.peek());
+    v[L::kIdTempo]       = static_cast<uint16_t>(std::clamp(_core.bpm() * 10.f + .5f, 0.f, 16383.f));
 }
 
 // Button ....................................
@@ -337,5 +370,11 @@ void CoreUI::tick()
     }
     was_high = is_high;
     _midi.process();
+    // The manual link reports here, where MIDI is parsed and sent from
+    const auto now = System::GetNow();
+    if (_link.report_due(now)) {
+        _fill_link_values(_link_values);
+        _link.report(_link_values);
+    }
     _core.tick();
 }

@@ -195,6 +195,52 @@ builds (a `DEBUG` build uses USB for the log).
 | Channel pressure | `Core::set_aftertouch(value²)`, all voices: feedback = base + value² × (1 − base), base = knob × pad pressure scale. 0 (no change) until the first message, so the 0 a keyboard sends as a key eases off leaves the notes at the knob |
 | CC 3 | `Core::pump()` on every message, whatever the value |
 | Timing clock | detected (`process()` returns true) but not used; the clock is internal only |
+| SysEx (USB only) | the manual link, below; SysEx from the MIDI jack is ignored |
+
+Audrey sends no MIDI of its own, except the manual link's replies on USB. On USB it is named
+"Audrey III" (`USBD_PRODUCT_STRING_FS` in `main.cpp`) once libDaisy lets the app name its
+internal port; until then it keeps libDaisy's "Daisy Seed Built In". That libDaisy change, and
+outgoing SysEx keeping its F7 in the last USB packet, are one small patch to bleeptools/libDaisy
+(sent to Vlad on 20 Nov 2026).
+
+### Manual link
+
+The interactive manual (synthux.academy/audrey/manual, Chrome or Edge) talks to Audrey over USB
+MIDI with SysEx: it shows the firmware version, follows the knobs, plates and settings on its
+drawing, and can ask for update mode. `ManualLink` (`src/ui/manual.link.h`), at tick rate.
+
+- **Framing**: `F0 7D 'S' 'X' 01 <command> <data> F7`. 0x7D is MIDI's non-commercial ID, a
+  placeholder until Synthux registers one (change `kMfr` here and in the manual together); 01 is
+  Audrey III. Protocol 1.
+- **Identity**: MIDI's standard identity request `F0 7E <any> 06 01 F7` gets
+  `F0 7E 7F 06 02 7D 01 00 03 00 <major> <minor> <patch> 00 F7` (family 1 Synthux instruments,
+  member 3 Audrey III), from `kFirmwareVersion` in `src/version.h`. Firmware without the link
+  doesn't answer: the manual reads that as "older than 1.0".
+- **Page to Audrey**: `01` hello, which the page repeats every 2 s; `02` goodbye; `10 'U' 'P' 'D'`
+  update mode, which does what the 3 s back-button hold does (`app.cpp`).
+- **Audrey to page**: every hello gets `20 <protocol> <major> <minor> <patch>`, then the value of
+  every control in `21` messages: `(id, value >> 7, value & 0x7F)` triples, at most 32 a message.
+  After that, what changes, every 33 ms at most: knobs and pressures once they move 24 of 16383
+  (the multiplexed knobs wander about 12) or reach either end; everything else on any change.
+- **Off**: nothing is sent before a hello. The reports stop on goodbye, or 5 s after the last
+  hello (the tab closed, the cable pulled), so music software never gets them. USB only.
+
+| Id | Control | Value |
+|---|---|---|
+| 0-12 | knobs and fader, `Hardware::AnalogControlId` order: Feed, Feedback, Body, High pass, Abyss, Tune, Pump, Low pass, Volume, Speed, Send, Repeats, Decay | position 0..16383 (raw, not the Tap pick-up value) |
+| 16-23 | plate 1-8 touched | 0 or 1 |
+| 24-31 | plate 1-8 pressure | 0..16383 (`Hardware::GetPadPressure`) |
+| 32 | Tap held | 0 or 1 |
+| 33 | back button held | 0 or 1 |
+| 40 | scale | 0 minor, 1 dorian, 2 mixolydian |
+| 41 | octave | 0..4 for -2..+2 |
+| 42-46 | drone, auto pump, pressure sensitivity (0 low, 1 mid, 2 high), input ducking, body tracking | 0 or 1, or the index |
+| 47 | reverb time (Tap + Abyss) | 0..16383 over feedback 0.85..0.91 |
+| 48 | pump length (Tap + Pump) | 0..16383 |
+| 49 | tempo | BPM × 10 |
+
+Ids 13-15, 34-39 and 50 up are free; auto-sleep (on its branch) would take 50 (setting) and 51
+(asleep). Add new ids at the end, never renumber: the manual in the field reads these.
 
 ## Rest mode (integrated board only)
 
@@ -259,3 +305,5 @@ last activity: ...)`, `rest: enter (idle N s, last activity: ...)` and `rest: wa
   because `CoreUI` lives in a static `AppImpl`.
 - `Settings` is passed in and read in `AppImpl::init()`, but the UI doesn't use it yet.
 - The MIDI handlers are marked "placeholder" in the code: MIDI notes bypass the scale and octave.
+- **`MValue::value()` clears `apply()`.** Anything that only reads a Tap pick-up value (the manual
+  link) must use `peek()`, or the change it read never reaches the core.

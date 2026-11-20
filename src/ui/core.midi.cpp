@@ -28,6 +28,12 @@ bool CoreMIDI::process()
     _hw.midi_usb.Listen();
     while(_hw.midi_usb.HasEvents()) {
         auto event = _hw.midi_usb.PopEvent();
+        if (event.type == MidiMessageType::SystemCommon && event.sc_type == SystemExclusive) {
+            // The manual link isn't playing: an open manual tab saying hello every
+            // 2 s mustn't keep Audrey from resting
+            if (_on_usb_sysex) _on_usb_sysex(event.sysex_data, event.sysex_message_len);
+            continue;
+        }
         #ifdef AUDREY_BOARD_INTEGRATED
         rest::GetActivity().Note(rest::Source::Midi);
         #endif

@@ -35,6 +35,7 @@ public:
   void reset();
 
   void tap() { _tempo.tap(); }
+  float bpm() const { return _tempo.bpm(); }
   void tick();
 
   void set_decay_norm(const float);
