@@ -22,6 +22,10 @@ bool CoreMIDI::process()
     _hw.midi_usb.Listen();
     while(_hw.midi_usb.HasEvents()) {
         auto event = _hw.midi_usb.PopEvent();
+        if (event.type == MidiMessageType::SystemCommon && event.sc_type == SystemExclusive) {
+            if (_on_usb_sysex) _on_usb_sysex(event.sysex_data, event.sysex_message_len);
+            continue;
+        }
         _process_event(event);
     }
     #endif

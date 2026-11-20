@@ -32,6 +32,11 @@ public:
     {
         _on_cc = on_cc;
     }
+    // SysEx from USB only (the manual link), without its F0 and F7
+    void set_on_usb_sysex(std::function<void(const uint8_t* data, const size_t length)> on_usb_sysex)
+    {
+        _on_usb_sysex = on_usb_sysex;
+    }
 
 private:
     bool _process_event(daisy::MidiEvent&);
@@ -39,6 +44,7 @@ private:
     std::function<void(const uint8_t note, const uint8_t velocity)> _on_note_on;
     std::function<void(const uint8_t note)> _on_note_off;
     std::function<void(const uint8_t control_number, const float value)> _on_cc;
+    std::function<void(const uint8_t* data, const size_t length)> _on_usb_sysex;
 
     Hardware& _hw;
     Core&     _core;
