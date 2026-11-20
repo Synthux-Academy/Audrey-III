@@ -12,6 +12,7 @@
 #include "hw/hardware.h"
 #include "core/core.h"
 #include "core.midi.h"
+#include "manual.link.h"
 #include "nocopy.h"
 #include "mvalue.h"
 #include "led.ring.h"
@@ -45,6 +46,8 @@ public:
     void process_loop_rate();
     void process_audio_cb_rate();
     void tick();
+    // The manual asked over USB for update mode (the manual link)
+    bool update_mode_requested() const { return _link.update_mode_requested(); }
 
     CoreMIDI& midi() { return _midi; }
 
@@ -236,6 +239,7 @@ private:
     void _process_midi_ccs();
     void _apply_midi_cc(const uint8_t control_number, const uint8_t value);
     void _stop_notes(const bool quickly);
+    void _fill_link_values(ManualLink::Values&);
 
     void _on_pad_touch(const uint16_t);
     void _on_pad_release(const uint16_t);
@@ -274,6 +278,8 @@ private:
     Core&       _core;
     CoreMIDI    _midi;
     Settings&   _settings;
+    ManualLink  _link;
+    ManualLink::Values _link_values {};
 
     synthux::MValue _pump_amnt;
     synthux::MValue _pump_length;

@@ -59,6 +59,7 @@ public:
     // USB transfer mode (src/transfer/usb.transfer.*) /////////////////
     // Off while the port is CDC: process() then leaves USB MIDI alone
     void set_usb_enabled(const bool on) { _usb_enabled = on; }
+    bool usb_enabled() const { return _usb_enabled; }
     // The SysEx enter request arrived over USB MIDI (set in tick(), taken in the main loop)
     bool take_transfer_request()
     {
@@ -93,6 +94,11 @@ public:
     {
         _on_cc = on_cc;
     }
+    // SysEx from USB only (the manual link), without its F0 and F7
+    void set_on_usb_sysex(std::function<void(const uint8_t* data, const size_t length)> on_usb_sysex)
+    {
+        _on_usb_sysex = on_usb_sysex;
+    }
 
 private:
     bool _is_processable(const daisy::MidiEvent&) const;
@@ -103,6 +109,7 @@ private:
     std::function<void(const uint8_t control_number, const uint8_t value)> _on_cc;
     std::function<void(const uint8_t note, const uint8_t pressure)> _on_poly_aftertouch;
     std::function<void(const int16_t value)> _on_pitch_bend;
+    std::function<void(const uint8_t* data, const size_t length)> _on_usb_sysex;
 
     Hardware& _hw;
     Core&     _core;

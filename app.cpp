@@ -139,8 +139,9 @@ void AppImpl::init()
 void AppImpl::loop()
 {
     while(true) {
-        // If boot button held for 3s, reset into bootloader mode for update
-        if (_hw.GetBootButtonHeldTime() >= 3000)
+        // If boot button held for 3s, or the manual asked over USB (the manual
+        // link), reset into bootloader mode for update
+        if (_hw.GetBootButtonHeldTime() >= 3000 || _ui.update_mode_requested())
         {
             // Amp off, DAC muted, LEDs dark, then the Audrey bootloader once
             // SW1 is released

@@ -69,6 +69,10 @@ void CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb, SysRea
                 && usb_transfer::sysex::is_enter(transfer::kSysExSignature, event.sysex_data, event.sysex_message_len)) {
                 _transfer_requested = true;
             }
+            // Any other SysEx from USB: the manual link's (it ignores what isn't its own)
+            else if (is_usb && event.sc_type == SystemCommonType::SystemExclusive && _on_usb_sysex) {
+                _on_usb_sysex(event.sysex_data, event.sysex_message_len);
+            }
         } break;
         case MidiMessageType::SystemRealTime: {
             if (event.srt_type == SystemRealTimeType::TimingClock) {
