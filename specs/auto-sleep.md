@@ -242,7 +242,8 @@ normal play. Tap at power-on entered update mode with Vlad's bootloader, falling
 and rest at 20 s (test build), and the debug log's USB stayed up through 106 s of rest (the ULPI
 fix). Roey then saw plates 1 and 2 (the first LEDs on the chain) flash a random colour for a moment
 at switch-on and after an install; the LED start-up change for it (black, the line quiet for 2 ms,
-LED power on, 10 ms, black) is on that board (56b5c0c1) but not yet looked at. On 20 Nov `dev` up
+LED power on, 10 ms, black) has not been on a unit yet: once written by a waiting script into the
+update mode the test station had opened, it was replaced by the station's install the same day. On 20 Nov `dev` up
 to 480cb21 was merged in (Vlad's "integrated only" cleanup removed the board switches, so the
 auto-sleep code lost its `#ifdef`s; soft clips in echo and reverb): builds and host tests pass, not
 yet run on a board.

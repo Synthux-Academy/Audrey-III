@@ -141,8 +141,8 @@ Added 16 Nov 2026 on branch `auto-sleep`. Spec and release tests:
   and 2, the first two LEDs on the chain, flash a random colour (green, purple) for a moment at
   switch-on and right after an install. Black still goes out before LED power (for a quick off-on,
   when the LEDs remember their colours); then the line rests low 2 ms, LED power comes on, 10 ms
-  more, then 30 ms of black (`Hardware::Init`). On a production board since 18 Nov (56b5c0c1), **not
-  yet looked at on a unit** (release test 1.20 in `specs/auto-sleep.md`). If the flash stays, it is
+  more, then 30 ms of black (`Hardware::Init`). **Not yet looked at on a unit** (release test 1.20
+  in `specs/auto-sleep.md`). If the flash stays, it is
   the LEDs' own power-up, and the next board revision should look at the LED data line.
 
 ## Diagnostics
