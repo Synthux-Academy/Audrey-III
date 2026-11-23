@@ -42,14 +42,14 @@ DAISYSP_DIR = lib/DaisySP
 CMSIS_DSP_SRC_DIR = ${LIBDAISY_DIR}/Drivers/CMSIS-DSP/Source
 
 # Program in internal flash at 0x08020000, flashed through the Audrey bootloader
-# (make program-dfu). bootloader-integrated.bin is built from
+# (make program-dfu). bootloader.bin is built from
 # DaisyBootloader/audrey and goes to 0x08000000 through ST's ROM DFU (hold SW1 at
 # power-on, make program-boot).
 APP_TYPE = BOOT_NONE
 LDSCRIPT = src/hw/core/core.lds
 # Where DFU hosts see the program: the bootloader maps it to 0x08020000
 FLASH_ADDRESS = 0x90040000
-BOOT_BIN = bootloader-integrated.bin
+BOOT_BIN = bootloader.bin
 
 # Bare-metal firmware has no OS loader enforcing W^X on ELF program
 # headers, so the RWX LOAD segment warning (binutils >= 2.39) is cosmetic.
