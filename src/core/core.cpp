@@ -72,7 +72,7 @@ void Core::init(const float sample_rate, const float callback_rate) {
         echo.Init(sample_rate, echo_mem[ch]);
         echo.SetDelayTime(kMaxEchoDelaySec, true);
         echo.SetFeedback(0.5f);
-        echo.SetLagTime(0.5f);
+        echo.SetLagTime(kEchoSpeedLagSec);
     }
 
     // Route the voice-stealing Driver onto the engines. Each voice index owns
@@ -340,8 +340,12 @@ void Core::set_echo_send_norm(const float norm)
 }
 void Core::set_echo_speed_norm(const float norm)
 {
-    auto exp_norm = infrasonic::map(norm * norm, 0.f, 1.f, .05f, kMaxEchoDelaySec);
+    auto exp_norm = infrasonic::map(norm * norm, 0.f, 1.f, kMinEchoDelaySec, kMaxEchoDelaySec);
     for (auto& echo : _echo_delay) echo.SetDelayTime(exp_norm);
+}
+void Core::set_echo_speed_lag(const float sec)
+{
+    for (auto& echo : _echo_delay) echo.SetLagTime(sec);
 }
 
 void Core::set_input_level_norm(const float norm)

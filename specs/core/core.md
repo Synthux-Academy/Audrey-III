@@ -161,7 +161,8 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 | `toggle_body_tracking()`, `is_body_tracking()` | body follows each voice's note period, all voices alike, off at start ([engine.md](engine.md#body-tracking)) |
 | `set_echo_send_norm(n)` | send `n²` |
 | `set_echo_fb_norm(n)` | echo feedback `n * kMaxEchoFeedback` (0.95, so old repeats fade instead of piling up at the clip); not smoothed in the echo |
-| `set_echo_speed_norm(n)` | delay time `0.05 .. 1 s` over `n²`; the echo glides with a 0.5 s lag |
+| `set_echo_speed_norm(n)` | delay time `0.05 .. 1 s` (`kMinEchoDelaySec` .. `kMaxEchoDelaySec`) over `n²`; the echo glides with a 0.5 s lag (`kEchoSpeedLagSec`) |
+| `set_echo_speed_lag(sec)` | how long the echo glides to a new time; the UI sets 20 ms for clock divisions |
 | `set_input_level_norm`, `set_output_level_norm` | see the signal path |
 | `set_pump_amnt_norm`, `set_pump_duration_norm`, `toggle_auto_pump()` | see below |
 | `set_pitch_key(key)` | sets every voice's pitch directly; not used by the UI |
@@ -194,6 +195,7 @@ What the UI reads, all lock-free:
 | `output_brightness()` | share of energy above 1 kHz, post-overdrive and pre-filter; separates "harsh" from "loud" |
 | `feedback_norm()` | feedback in use, knob scaled by pressure |
 | `pump_gain()` | current duck gain |
+| `tempo_bpm()` | clock tempo; the UI's echo divisions follow it |
 | `active_notes_count()`, `is_droning()` | dispatcher state |
 
 ## Memory

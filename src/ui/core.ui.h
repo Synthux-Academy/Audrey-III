@@ -68,6 +68,22 @@ private:
 
     static constexpr bool kDroneAtStart = false;
 
+    // Tap + echo speed knob picks the echo time as a division of the clock, in bars
+    // (4 quarter notes), knob zones low to high. It follows the tempo until the knob
+    // moves without Tap. Times outside the echo's range are held at its ends.
+    // A division snaps to its time (kEchoDivisionLagSec); the knob alone glides
+    // (Core::kEchoSpeedLagSec).
+    static constexpr std::array<float, kNumNotePads> kEchoDivisions = {
+        1.f / 16.f, 
+        1.f / 8.f, 
+        3.f / 16.f, // 1/8.
+        1.f / 4.f, 
+        3.f / 8.f,  // 1/4.
+        1.f / 2.f
+    };
+    static constexpr int8_t kNoEchoDivision = -1;
+    static constexpr float kEchoDivisionLagSec = .02f;
+
     // Tap + tune knob snaps the tune to these, in semitones: the white notes from C
     // an octave down to C an octave up, tune 0 being C
     static constexpr std::array<int8_t, 15> kTuneWhiteNotes = {
@@ -130,6 +146,10 @@ private:
     static constexpr std::array<uint32_t, 2> kPumpingColors = { 0x0000ff, 0xff00ff };
     // Body tracking off, on: shown under plate 1 while Tap is held
     static constexpr std::array<uint32_t, 2> kBodyTrackColors = { 0x0000ff, 0x00ff00 };
+    // Echo division, shown on the plate LEDs (1/16 leftmost) while Tap is held, once
+    // the speed knob has moved; red when the time is held at the echo's range
+    static constexpr uint32_t kEchoDivisionColor       = 0xffffff;
+    static constexpr uint32_t kEchoDivisionCappedColor = 0xff0000;
     static constexpr float kStatusLedBrightness = 0.5f;
 
     // Heartbeat on the LED behind the logo, faster with more feedback
@@ -183,6 +203,8 @@ private:
     float _snap_tune_norm(const float) const;
     uint8_t _octave_note(const uint8_t) const;
     void _set_drone_mode(const bool);
+    float _echo_division_sec() const;
+    void _apply_echo_division();
 
     void _trigger_note(const uint8_t);
     void _release_note(const uint8_t);
@@ -237,6 +259,9 @@ private:
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released
     uint16_t _pads_tap_touch = 0; // plates touched while Tap was held, until released
+    int8_t _echo_division = kNoEchoDivision; // index in kEchoDivisions, or the knob sets the time
+    float _echo_division_bpm = 0.f; // tempo the echo time was last set for
+    bool _show_echo_division = false; // speed knob moved with Tap held, until Tap is let go
 };
 
 };

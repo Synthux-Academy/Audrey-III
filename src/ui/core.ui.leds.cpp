@@ -123,7 +123,18 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
         }
         _hw.leds.Set(H::LED_BOARD + kPadLed[pad], pad_color, level);
     }
-    if (_is_tap_pushed) {
+    if (_is_tap_pushed && _show_echo_division) {
+        // Only the selected division, 1/16 on the leftmost plate
+        const auto sec = _echo_division_sec();
+        const auto capped = sec < Core::kMinEchoDelaySec || sec > Core::kMaxEchoDelaySec;
+        const auto lit = kNumNotePads - 1 - _echo_division;
+        for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
+            _hw.leds.Set(H::LED_BOARD + kPadLed[pad],
+                         capped ? kEchoDivisionCappedColor : kEchoDivisionColor,
+                         pad == lit ? kStatusLedBrightness : 0.f);
+        }
+    }
+    else if (_is_tap_pushed) {
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadBodyTrack],
                      kBodyTrackColors[_core.is_body_tracking()], kStatusLedBrightness);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadDrone], kDroneLedColor,

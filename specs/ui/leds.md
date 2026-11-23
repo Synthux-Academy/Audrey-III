@@ -98,11 +98,19 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 | Plate 1, Tap held | body tracking | blue off, green on (`kBodyTrackColors`) |
 | Plate 2, Tap held | drone mode | white when on, off when off (`kDroneLedColor`) |
 | Plate 3, Tap held | scale | yellow major, cyan dorian, orange mixolydian (`kScaleColors`) |
+| Plate 4, Tap held | auto pump | blue off, magenta on (`kPumpingColors`) |
 | Plate 5, Tap held | pressure sensitivity | red low, yellow mid, green high (`kSensitivityColors`) |
 | Plate 6, Tap held | input ducking | blue off, magenta on (`kDuckingColors`) |
 
-Status LEDs use `kStatusLedBrightness` (0.5). While Tap is held, plates 1, 2, 3, 5 and 6 show status
+Status LEDs use `kStatusLedBrightness` (0.5). While Tap is held, plates 1–6 show status
 instead of their note glow.
+
+**Echo division.** Once the speed knob moves with Tap held (`_show_echo_division`, cleared when Tap
+is let go), the six plate LEDs show the echo division instead of the status above: only the
+selected one is lit, 1/16 on the leftmost plate (plate 6) up to 1/2 on plate 1. White
+(`kEchoDivisionColor`), or red (`kEchoDivisionCappedColor`) when that division at the current
+tempo falls outside the echo's 0.05..1 s and is held at its end
+([controls.md](controls.md#tap-shifted-knobs)).
 
 ## Heartbeat (behind the logo)
 

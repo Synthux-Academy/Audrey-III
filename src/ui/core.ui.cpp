@@ -70,6 +70,11 @@ void CoreUI::process_loop_rate()
     _process_ui_queue();
     _process_switches();
 
+    // A division follows the tempo
+    if (_echo_division != kNoEchoDivision && _core.tempo_bpm() != _echo_division_bpm) {
+        _apply_echo_division();
+    }
+
     if (_pump_amnt.apply()) _core.set_pump_amnt_norm(_pump_amnt.value());
     if (_pump_size.apply()) _core.set_pump_duration_norm(_pump_size.value());
     if (_verb_send.apply()) _values[Hardware::CTRL_VERB_SEND].set(_verb_send.value());
@@ -117,6 +122,21 @@ void CoreUI::_process_ui_queue()
                 _values[id].reset(snapped);
                 _values[id].set(snapped);
             }
+            else if (id == Hardware::CTRL_DLY_SPEED) {
+                if (_is_tap_pushed) {
+                    // Tap held: the knob's zone picks a clock division
+                    const int count = kEchoDivisions.size();
+                    _echo_division = static_cast<int8_t>(std::clamp(static_cast<int>(val * count), 0, count - 1));
+                    _show_echo_division = true;
+                    _core.set_echo_speed_lag(kEchoDivisionLagSec);
+                    _apply_echo_division();
+                }
+                else {
+                    _core.set_echo_speed_lag(Core::kEchoSpeedLagSec);
+                    _echo_division = kNoEchoDivision;
+                    _values[id].set(val);
+                }
+            }
             else {
                 _values[id].set(val);
             }
@@ -157,7 +177,26 @@ void CoreUI::_process_switches()
     if (is_pushed && !_is_tap_pushed) {
         _core.tap();
     }
+    if (!is_pushed) _show_echo_division = false;
     _is_tap_pushed = is_pushed;
+}
+
+// Echo time of the selected division at the current tempo, before capping
+float CoreUI::_echo_division_sec() const
+{
+    return kEchoDivisions[_echo_division] * 4.f * 60.f / _core.tempo_bpm();
+}
+
+// Sets the echo to the selected division, held within the echo's range, through the
+// speed knob's value (the inverse of Core::set_echo_speed_norm). It skips the knob's
+// glide, so only the echo's short lag smooths the jump.
+void CoreUI::_apply_echo_division()
+{
+    _echo_division_bpm = _core.tempo_bpm();
+    const auto sec = std::clamp(_echo_division_sec(), Core::kMinEchoDelaySec, Core::kMaxEchoDelaySec);
+    const auto norm = std::sqrt((sec - Core::kMinEchoDelaySec) / (Core::kMaxEchoDelaySec - Core::kMinEchoDelaySec));
+    _values[Hardware::CTRL_DLY_SPEED].reset(norm);
+    _values[Hardware::CTRL_DLY_SPEED].set(norm);
 }
 
 // Drone mode is toggled with Tap + plate 2 (Audrey IV has no drone switch).

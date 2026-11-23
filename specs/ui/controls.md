@@ -29,7 +29,7 @@ audio callback rate, 375 Hz) whose handler calls the Core setter every callback.
 | `CTRL_FDBACK` | `set_feedback_norm` | 0.05 s |
 | `CTRL_HIGH_PASS`, `CTRL_LOW_PASS` | `set_hpf_norm`, `set_lpf_norm` | 0.05 s |
 | `CTRL_DLY_SEND`, `CTRL_DLY_REPS` | `set_echo_send_norm`, `set_echo_fb_norm` | 0.05 s |
-| `CTRL_DLY_SPEED` | `set_echo_speed_norm` | 0.1 s |
+| `CTRL_DLY_SPEED` | `set_echo_speed_norm`; clock divisions with Tap held (below) | 0.1 s |
 | `CTRL_FADER` | `set_decay_norm` | 0.05 s |
 | `CTRL_INPUT`, `CTRL_OUTPUT` | `set_input_level_norm`, `set_output_level_norm` | 0.05 s |
 | `CTRL_VERB_SEND` | see Tap-shifted knobs | |
@@ -55,6 +55,22 @@ are by nearest semitone, so each is 1.5 to 2 semitones of knob travel. The step 
 `SmoothValue` glide (`reset()` then `set()`); the engine's 20 ms tune smoothing keeps it from
 clicking. Letting go of Tap changes nothing until the knob moves; then it follows the knob
 continuously again from wherever the snapped note was.
+
+**Echo divisions.** With Tap held, a speed knob move picks a clock division for the echo time
+from the knob's zone (sixths of its travel, low to high): 1/16, 1/8, dotted 1/8, 1/4, dotted
+1/4, 1/2 (`kEchoDivisions`, in bars of 4 quarters). Time = division × 4 × 60 / `Core::tempo_bpm()`,
+held within the echo's range (`Core::kMinEchoDelaySec` 0.05 s .. `kMaxEchoDelaySec` 1 s). The top
+two fit only from 90 BPM (dotted 1/4) and 120 BPM (1/2); below that they're held at 1 s. 1/16
+never reaches the bottom (it would take 300 BPM; the tempo tops out at 250).
+
+The division snaps: `_apply_echo_division` writes the inverse of `set_echo_speed_norm` into the
+speed knob's `SmoothValue` with `reset()` then `set()`, skipping its 0.1 s glide, and the move sets
+the echo's lag to 20 ms (`kEchoDivisionLagSec`, `Core::set_echo_speed_lag`) instead of 0.5 s
+(`Core::kEchoSpeedLagSec`). The division stays after Tap is let go and follows the tempo: the main
+loop re-applies it whenever the tempo changes (`_echo_division_bpm`), also with the 20 ms lag. The
+next knob move without Tap ends it (`kNoEchoDivision`), puts the lag back to 0.5 s, and the knob
+sets the time directly again, gliding from the division's time to its position (no pick-up). The plate LEDs show the division
+from the first knob move with Tap held until Tap is let go ([leds.md](leds.md#status-leds)).
 
 `MValue`s are applied in the main loop (`apply()` / `value()`), not at the audio rate. Power-up
 values: pump amount from the knob, pump length 0.5, reverb send from the knob (both read 100 ms
@@ -141,7 +157,7 @@ from half press.
 ## Tap button (SW2)
 
 - **Press**: `Core::tap()` (tap tempo, on the press edge).
-- **Held**: shifts the pump and reverb knobs, snaps the tune knob to white notes (above), and
+- **Held**: shifts the pump and reverb knobs, sets the echo speed in clock divisions, snaps the tune knob to white notes (above), and
   turns plates into functions:
 
 | Tap + plate | Pad | Action |

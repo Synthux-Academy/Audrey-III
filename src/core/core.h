@@ -25,6 +25,10 @@ public:
   // memory map is in core.cpp)
   static constexpr float  kMaxEchoDelaySec  = 1.f;
   static constexpr size_t kMaxEchoDelaySamp = 48000;
+  // Shortest echo, at the bottom of the speed knob
+  static constexpr float  kMinEchoDelaySec  = .05f;
+  // How long the echo glides to a new delay time, at power-up
+  static constexpr float  kEchoSpeedLagSec  = .5f;
 
   Core();
   ~Core() {};
@@ -35,6 +39,8 @@ public:
   void reset();
 
   void tap() { _tempo.tap(); }
+  // Clock tempo, set by tapping
+  float tempo_bpm() const { return _tempo.bpm(); }
   void tick();
 
   void set_decay_norm(const float);
@@ -70,6 +76,7 @@ public:
   void set_echo_fb_norm(const float);
   void set_echo_send_norm(const float);
   void set_echo_speed_norm(const float);
+  void set_echo_speed_lag(const float);
   
   void set_input_level_norm(const float);
   void set_output_level_norm(const float);
