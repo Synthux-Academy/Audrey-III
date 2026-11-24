@@ -1,4 +1,5 @@
 #include "core.midi.h"
+#include "config.h"
 #include <algorithm>
 
 using namespace synthux::audrey;
@@ -9,20 +10,30 @@ _hw   { hw },
 _core { core }
 {}
 
+bool is_processable_event(daisy::MidiEvent& event) {
+    return event.type == MidiMessageType::SystemRealTime 
+    || kMIDIChannel == kMIDIChannelAll
+    || event.channel == kMIDIChannel;
+}
+
 bool CoreMIDI::process()
 {
     auto has_clock = false;
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents()) {
         auto event = _hw.midi_uart.PopEvent();
-        has_clock = _process_event(event) || has_clock;
+        if (is_processable_event(event)) {
+            has_clock = _process_event(event) || has_clock;
+        }
     }
 
     #ifndef DEBUG
     _hw.midi_usb.Listen();
     while(_hw.midi_usb.HasEvents()) {
         auto event = _hw.midi_usb.PopEvent();
-        _process_event(event);
+        if (is_processable_event(event)) {
+            _process_event(event);
+        }
     }
     #endif
 

@@ -238,6 +238,8 @@ private:
 
     std::array<SmoothValue, Hardware::CTRL_LAST> _values;
 
+    daisy::StopwatchTimer _external_clock_timer;
+
     LEDRing _ring;
     daisy::StopwatchTimer _led_timer;
     std::array<Cluster, kMaxFireClusters> _led_clusters;

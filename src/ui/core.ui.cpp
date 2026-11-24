@@ -1,5 +1,6 @@
 #include "core.ui.h"
 #include "Utility/dsp.h"
+#include "config.h"
 #include "expose.h"
 
 using namespace daisy;
@@ -51,6 +52,8 @@ void CoreUI::init(const float audio_cb_rate) {
     _verb_decay.set((kReverbFeedbackStart - kReverbFeedbackMin) / (kReverbFeedbackMax - kReverbFeedbackMin));
     _let_go_peak_kof = 1.f / (kLetGoPeakSec * sr);
     _val_init_timer.Init();
+
+    _external_clock_timer.Init();
 };
 
 void CoreUI::process_loop_rate() 
@@ -81,6 +84,10 @@ void CoreUI::process_loop_rate()
     if (_verb_decay.apply()) {
         _verb_feedback = kReverbFeedbackMin + (kReverbFeedbackMax - kReverbFeedbackMin) * _verb_decay.value();
         _core.set_reverb_feedback(_verb_feedback);
+    }
+
+    if (_external_clock_timer.HasPassedMs(150)) {
+        _core.set_external_clock(false);
     }
 
     if(_led_timer.HasPassedMs(2))
@@ -352,6 +359,10 @@ void CoreUI::tick()
         _core.pump();
     }
     was_high = is_high;
-    _midi.process();
-    _core.tick();
+    auto has_clock = _midi.process();
+    if (kUseMIDIClockWhenAvailable && has_clock) {
+        _core.set_external_clock(true);
+        _external_clock_timer.Restart();
+    }
+    _core.tick(has_clock);
 }

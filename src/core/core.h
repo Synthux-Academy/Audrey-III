@@ -41,7 +41,8 @@ public:
   void tap() { _tempo.tap(); }
   // Clock tempo, set by tapping
   float tempo_bpm() const { return _tempo.bpm(); }
-  void tick();
+  void tick(const bool external);
+  void set_external_clock(const bool on) { _clock.SetExternalClock(on); }
 
   void set_decay_norm(const float);
 

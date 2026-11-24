@@ -115,6 +115,7 @@ void Core::init(const float sample_rate, const float callback_rate) {
 
     using namespace std::placeholders;
     auto on_clock = std::bind(&Core::_on_clock_tick, this, _1);
+    _clock.SetPPQNIn(24);
     _clock.SetTempo(_tempo.bpm());
     _clock.SetOnTick(on_clock);
     _clock.Run();
@@ -206,10 +207,10 @@ void Core::pump()
     _duck.trigger();
 }
 
-void Core::tick() 
+void Core::tick(const bool external) 
 { 
-    _clock.Tick(false);
-    _clock.SetTempo(_tempo.bpm());
+    _clock.Tick(external);
+    if (!external) _clock.SetTempo(_tempo.bpm());
 }
 
 void Core::_on_clock_tick(const bool external_tick)
