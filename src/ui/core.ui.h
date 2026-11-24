@@ -71,8 +71,8 @@ private:
     // Tap + echo speed knob picks the echo time as a division of the clock, in bars
     // (4 quarter notes), knob zones low to high. It follows the tempo until the knob
     // moves without Tap. Times outside the echo's range are held at its ends.
-    // A division snaps to its time (kEchoDivisionLagSec); the knob alone glides
-    // (Core::kEchoSpeedLagSec).
+    // A division crossfades to its time (Core::set_echo_speed_jumps); the knob alone
+    // glides.
     static constexpr std::array<float, kNumNotePads> kEchoDivisions = {
         1.f / 16.f, 
         1.f / 8.f, 
@@ -82,7 +82,6 @@ private:
         1.f / 2.f
     };
     static constexpr int8_t kNoEchoDivision = -1;
-    static constexpr float kEchoDivisionLagSec = .02f;
 
     // Tap + tune knob snaps the tune to these, in semitones: the white notes from C
     // an octave down to C an octave up, tune 0 being C

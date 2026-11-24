@@ -135,11 +135,11 @@ void CoreUI::_process_ui_queue()
                     const int count = kEchoDivisions.size();
                     _echo_division = static_cast<int8_t>(std::clamp(static_cast<int>(val * count), 0, count - 1));
                     _show_echo_division = true;
-                    _core.set_echo_speed_lag(kEchoDivisionLagSec);
+                    _core.set_echo_speed_jumps(true);
                     _apply_echo_division();
                 }
                 else {
-                    _core.set_echo_speed_lag(Core::kEchoSpeedLagSec);
+                    _core.set_echo_speed_jumps(false);
                     _echo_division = kNoEchoDivision;
                     _values[id].set(val);
                 }
@@ -196,7 +196,7 @@ float CoreUI::_echo_division_sec() const
 
 // Sets the echo to the selected division, held within the echo's range, through the
 // speed knob's value (the inverse of Core::set_echo_speed_norm). It skips the knob's
-// glide, so only the echo's short lag smooths the jump.
+// glide, so the echo gets the new time in one step and crossfades to it.
 void CoreUI::_apply_echo_division()
 {
     _echo_division_bpm = _core.tempo_bpm();

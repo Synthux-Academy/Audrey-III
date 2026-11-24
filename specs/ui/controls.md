@@ -63,13 +63,16 @@ held within the echo's range (`Core::kMinEchoDelaySec` 0.05 s .. `kMaxEchoDelayS
 two fit only from 90 BPM (dotted 1/4) and 120 BPM (1/2); below that they're held at 1 s. 1/16
 never reaches the bottom (it would take 300 BPM; the tempo tops out at 250).
 
-The division snaps: `_apply_echo_division` writes the inverse of `set_echo_speed_norm` into the
-speed knob's `SmoothValue` with `reset()` then `set()`, skipping its 0.1 s glide, and the move sets
-the echo's lag to 20 ms (`kEchoDivisionLagSec`, `Core::set_echo_speed_lag`) instead of 0.5 s
-(`Core::kEchoSpeedLagSec`). The division stays after Tap is let go and follows the tempo: the main
-loop re-applies it whenever the tempo changes (`_echo_division_bpm`), also with the 20 ms lag. The
-next knob move without Tap ends it (`kNoEchoDivision`), puts the lag back to 0.5 s, and the knob
-sets the time directly again, gliding from the division's time to its position (no pick-up). The plate LEDs show the division
+The division crossfades in: the move turns on `Core::set_echo_speed_jumps(true)`, and
+`_apply_echo_division` writes the inverse of `set_echo_speed_norm` into the speed knob's
+`SmoothValue` with `reset()` then `set()`, skipping its 0.1 s glide, so Core gets the new time in
+one step and the echo crossfades to it over 30 ms instead of gliding
+([../core/core.md](../core/core.md#signal-path)). A glide swept the read head across the buffer, a
+pitch-shifted squeal the feedback then repeated. The division stays after Tap is let go and
+follows the tempo: the main loop re-applies it whenever the tempo changes (`_echo_division_bpm`),
+also crossfading. The next knob move without Tap ends it (`kNoEchoDivision`), turns jumps off, and
+the knob sets the time directly again, gliding over 0.5 s from the division's time to its position
+(no pick-up). The plate LEDs show the division
 from the first knob move with Tap held until Tap is let go ([leds.md](leds.md#status-leds)).
 
 `MValue`s are applied in the main loop (`apply()` / `value()`), not at the audio rate. Power-up

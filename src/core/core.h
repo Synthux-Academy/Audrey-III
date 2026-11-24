@@ -27,8 +27,10 @@ public:
   static constexpr size_t kMaxEchoDelaySamp = 48000;
   // Shortest echo, at the bottom of the speed knob
   static constexpr float  kMinEchoDelaySec  = .05f;
-  // How long the echo glides to a new delay time, at power-up
+  // How long the echo glides to a new delay time
   static constexpr float  kEchoSpeedLagSec  = .5f;
+  // How long a jump to a new delay time crossfades (set_echo_speed_jumps)
+  static constexpr float  kEchoJumpFadeSec  = .03f;
 
   Core();
   ~Core() {};
@@ -77,7 +79,8 @@ public:
   void set_echo_fb_norm(const float);
   void set_echo_send_norm(const float);
   void set_echo_speed_norm(const float);
-  void set_echo_speed_lag(const float);
+  // On: a new speed crossfades to its time instead of gliding (clock divisions)
+  void set_echo_speed_jumps(const bool on) { _echo_speed_jumps = on; }
   
   void set_input_level_norm(const float);
   void set_output_level_norm(const float);
@@ -204,6 +207,7 @@ private:
   using EchoDelay = infrasonic::EchoDelay<kMaxEchoDelaySamp>;
   EchoDelay    _echo_delay[2];
   float        _echo_send = 0.f;
+  bool         _echo_speed_jumps = false;
 
   bleeptools::SynClock    _clock;
   Tempo                   _tempo;

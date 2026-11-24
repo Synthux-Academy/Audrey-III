@@ -50,7 +50,14 @@ Per sample, in `Core::process()`:
    down). Brightness is measured on the summed `post_distortion()` of the voices: a one-pole split
    at 1 kHz, `hf_env / total_env`, 0 below 0.004. See [Taps](#taps).
 5. **Echo.** Stereo `EchoDelay` (tape-style, band-passed at 800 Hz, its input and its feedback
-   both soft-clipped), up to 1 s (`kMaxEchoDelaySec`), 16-bit in internal RAM. Send = `norm²`. Its output is full-wet and blended
+   both soft-clipped), up to 1 s (`kMaxEchoDelaySec`), 16-bit in internal RAM. A new delay time
+   either glides (one-pole, 0.5 s), sweeping the read head like tape, or with
+   `set_echo_speed_jumps` on, jumps: `EchoDelay::JumpDelayTime` reads the old and new positions at
+   once and crossfades linearly over 30 ms, before the band-pass, so the wet out and the feedback
+   both get the crossfade and there's no sweep. A jump asked for during a crossfade waits for it
+   to end; only the latest counts. On the host (500 Hz tone, feedback 0.7, 0.25 → 0.375 s), the
+   residual a 500 Hz fit can't explain was −21 dB with a jump, −21.4 dB with no change, and
+   −6.8 dB with a 20 ms glide. Send = `norm²`. Its output is full-wet and blended
    `0.5 * (dry + wet)`, so the dry signal is always at half level, echo or not.
 6. **Pump** (`Duck`), multiplied in after the echo. See [Pump](#pump-and-clock).
 7. **Output.** `SoftClip(mix * kMixGain) * pump * output_level`, with `kMixGain` 1.33 and output
@@ -162,7 +169,7 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 | `set_echo_send_norm(n)` | send `n²` |
 | `set_echo_fb_norm(n)` | echo feedback `n * kMaxEchoFeedback` (0.95, so old repeats fade instead of piling up at the clip); not smoothed in the echo |
 | `set_echo_speed_norm(n)` | delay time `0.05 .. 1 s` (`kMinEchoDelaySec` .. `kMaxEchoDelaySec`) over `n²`; the echo glides with a 0.5 s lag (`kEchoSpeedLagSec`) |
-| `set_echo_speed_lag(sec)` | how long the echo glides to a new time; the UI sets 20 ms for clock divisions |
+| `set_echo_speed_jumps(on)` | on: a new speed crossfades to its time over 30 ms (`kEchoJumpFadeSec`) instead of gliding; the UI turns it on for clock divisions |
 | `set_input_level_norm`, `set_output_level_norm` | see the signal path |
 | `set_pump_amnt_norm`, `set_pump_duration_norm`, `toggle_auto_pump()` | see below |
 | `set_pitch_key(key)` | sets every voice's pitch directly; not used by the UI |
