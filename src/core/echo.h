@@ -66,7 +66,8 @@ class EchoDelay {
         }
 
         /**
-         * @brief Move to a new delay time by crossfading from the old read position to
+         * @brief 
+         * Move to a new delay time by crossfading from the old read position to
          * the new one, instead of gliding there. A glide sweeps the read head across the
          * buffer, a pitch-shifted squeal that the feedback then repeats; the crossfade
          * has no sweep. A jump asked for during a crossfade starts once it ends, and
