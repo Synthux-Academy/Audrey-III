@@ -207,12 +207,18 @@ void Core::pump()
     _duck.trigger();
 }
 
+void Core::set_external_clock(const bool on) { 
+    if (on == _clock.ExternalClock()) return;
+    _clock.Stop();
+    _clock.SetExternalClock(on); 
+    if (!on) _clock.SetTempo(1);
+    _clock.Run();
+}
 void Core::tick(const bool external) 
 { 
+    if (!_clock.ExternalClock()) _clock.SetTempo(_tempo.bpm());
     _clock.Tick(external);
-    if (!external) _clock.SetTempo(_tempo.bpm());
 }
-
 void Core::_on_clock_tick(const bool external_tick)
 {
     const float quarter_sec = 60.0f / _clock.Tempo();

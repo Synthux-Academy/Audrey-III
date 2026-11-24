@@ -76,7 +76,7 @@ void CoreUI::process_loop_rate()
     // A division follows the tempo
     if (_echo_division != kNoEchoDivision && _core.tempo_bpm() != _echo_division_bpm) {
         _apply_echo_division();
-    }
+    } 
 
     if (_pump_amnt.apply()) _core.set_pump_amnt_norm(_pump_amnt.value());
     if (_pump_size.apply()) _core.set_pump_duration_norm(_pump_size.value());

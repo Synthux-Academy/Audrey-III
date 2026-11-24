@@ -19,6 +19,7 @@ bool is_processable_event(daisy::MidiEvent& event) {
 bool CoreMIDI::process()
 {
     auto has_clock = false;
+    
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents()) {
         auto event = _hw.midi_uart.PopEvent();
@@ -32,7 +33,7 @@ bool CoreMIDI::process()
     while(_hw.midi_usb.HasEvents()) {
         auto event = _hw.midi_usb.PopEvent();
         if (is_processable_event(event)) {
-            _process_event(event);
+            has_clock = _process_event(event) || has_clock;
         }
     }
     #endif
