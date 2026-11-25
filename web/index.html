@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audrey Manager</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  /* The look of Spotykach Manager (Spotykach web/index.html), copied so both manager pages
+     look the same: colours, header, status, buttons, banners, info bar, sections, settings grid */
+  :root {
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --surface-2: #eeece7;
+    --text: #1d1c1a;
+    --muted: #6d6a64;
+    --border: #d9d6cf;
+    --accent: #1d1c1a;
+    --accent-text: #ffffff;
+    --error-bg: #fde8e6;
+    --error-text: #8a1c12;
+    --note-bg: #eef2fb;
+    --note-text: #23365f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514;
+      --surface: #1f1f1d;
+      --surface-2: #2a2a27;
+      --text: #ecebe7;
+      --muted: #9b988f;
+      --border: #3a3935;
+      --accent: #ecebe7;
+      --accent-text: #151514;
+      --error-bg: #3d1d1a;
+      --error-text: #ffb4aa;
+      --note-bg: #1d2533;
+      --note-text: #b9c9ea;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .01em; }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+  .dot.on { background: #2fbf4a; }
+  .dot.wait { background: #e0a100; }
+  button {
+    font: inherit;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button.link { border: none; background: transparent; padding: 0; color: var(--muted); text-decoration: underline; }
+  button:disabled { opacity: .45; cursor: default; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .info {
+    display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center;
+    margin: 16px 0; padding: 12px 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .info .label { color: var(--muted); margin-right: 6px; }
+  .banner { margin: 12px 0; padding: 10px 14px; border-radius: 8px; display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
+  .banner.error { background: var(--error-bg); color: var(--error-text); }
+  .banner.note { background: var(--note-bg); color: var(--note-text); }
+  .banner button { background: transparent; border: none; color: inherit; padding: 0 4px; }
+  .banner #copy-diagnostics { margin-left: auto; text-decoration: underline; white-space: nowrap; }
+  .hidden { display: none !important; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+  .placeholder { color: var(--muted); padding: 48px 0; text-align: center; }
+  section.panel { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border); }
+  section.panel.first { margin-top: 8px; padding-top: 0; border-top: none; }
+  .section-head { margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; }
+  .section-head h2 { font-size: 16px; margin: 0 0 2px; }
+  .section-head .hint { color: var(--muted); font-size: 12px; }
+  .settings-grid {
+    display: grid;
+    grid-template-columns: minmax(120px, 180px) minmax(0, 1fr) auto;
+    gap: 10px 16px;
+    align-items: center;
+  }
+  .settings-grid .row-label { color: var(--muted); }
+  .settings-grid .sub { grid-column: 2 / -1; color: var(--muted); font-size: 12px; margin-top: -6px; }
+  select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  select:disabled { opacity: .45; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  input[type=checkbox], input[type=radio] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+  .segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .segmented label { position: relative; padding: 4px 10px; cursor: pointer; border-left: 1px solid var(--border); }
+  .segmented label:first-child { border-left: none; }
+  .segmented input { position: absolute; opacity: 0; pointer-events: none; }
+  .segmented label:has(input:checked) { background: var(--accent); color: var(--accent-text); }
+  .segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .segmented label:has(input:disabled) { cursor: default; opacity: .45; }
+  .footer { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 16px; }
+  .message { color: var(--muted); }
+  @media (max-width: 560px) {
+    .settings-grid { grid-template-columns: minmax(0, 1fr) auto; }
+    .settings-grid .row-label { grid-column: 1 / -1; margin-bottom: -6px; }
+    .settings-grid .sub { grid-column: 1 / -1; }
+  }
+
+  /* Audrey's own: the scale cards */
+  .scales { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .scale {
+    padding: 12px 14px; border-radius: 8px; background: var(--surface);
+    border: 1px solid var(--border); border-left: 4px solid var(--slot);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .scale-head { display: flex; align-items: center; gap: 8px; }
+  .scale-head .title { font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+  .scale-head .remove { padding: 0 6px; border: none; background: transparent; color: var(--muted); }
+  .scale-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scale-row .label { color: var(--muted); min-width: 64px; }
+  .scale-row select.template { flex: 1; min-width: 0; }
+  .steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .steps .plate { color: var(--muted); font-size: 11px; text-align: center; }
+  .steps .plate.first { color: var(--text); }
+  .steps .step { display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: center; }
+  .steps .step select { padding: 4px 2px; text-align: center; }
+  .steps .step select.root { font-weight: 600; border-color: var(--slot); }
+  .steps .fixed { padding: 5px 0; border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); }
+  .steps .note { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .scale .custom { color: var(--muted); font-size: 12px; }
+  .add-scale {
+    min-height: 120px; border: 1px dashed var(--border); border-radius: 8px;
+    background: transparent; color: var(--muted);
+  }
+</style>
+<!-- audrey-transfer imports the shared protocol package by name: usb-transfer/ is the
+     lib/usb-transfer submodule's js/ (a symlink here) -->
+<script type="importmap">
+{ "imports": { "@synthuxacademy/usb-transfer": "./usb-transfer/index.js" } }
+</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Audrey Manager</h1>
+    <div class="status"><span class="dot" id="dot"></span><span id="state">Disconnected</span></div>
+    <div class="actions">
+      <button class="primary" id="connect">Connect</button>
+      <button class="primary hidden" id="authorize">Authorise Audrey serial port</button>
+      <button id="exit" disabled>Disconnect</button>
+    </div>
+  </header>
+
+  <div class="banner error hidden" id="error"><span id="error-text"></span><button id="copy-diagnostics" class="hidden">Copy diagnostics</button><button id="error-close" aria-label="Dismiss">✕</button></div>
+  <div class="banner note hidden" id="note"><span id="note-text"></span></div>
+
+  <section class="info hidden" id="info">
+    <span><span class="label">Firmware</span><span id="fw"></span></span>
+    <span><span class="label">Protocol</span><span id="proto"></span></span>
+  </section>
+
+  <div class="placeholder" id="placeholder">Connect to Audrey to edit its scales and settings.<br>
+    Audrey keeps playing while connected; only its USB MIDI pauses.</div>
+
+  <section class="panel first hidden" id="scales-section">
+    <div class="section-head">
+      <div>
+        <h2>Scales</h2>
+        <div class="hint">Audrey uses them as soon as they're saved, and keeps them when it's switched off.
+          Tap + plate 3 switches between them. Audrey starts with the Power-up one.</div>
+      </div>
+      <button class="link" id="restore-scales" title="Set the factory scales; Save to Audrey stores them">Factory</button>
+    </div>
+    <div class="scales" id="scales"></div>
+  </section>
+
+  <section class="panel hidden" id="settings-section">
+    <div class="section-head">
+      <div>
+        <h2>Settings</h2>
+        <div class="hint">Audrey uses them as soon as they're saved, and keeps them when it's switched off.</div>
+      </div>
+    </div>
+    <div class="settings-grid" id="settings-grid"></div>
+  </section>
+
+  <div class="footer hidden" id="footer">
+    <div class="actions">
+      <button id="revert">Revert</button>
+      <button class="primary" id="save">Save to Audrey</button>
+    </div>
+    <span class="message" id="message"></span>
+    <button class="link" id="restore-all" title="Set every factory value; Save to Audrey stores them">All factory settings</button>
+  </div>
+</main>
+
+<script>
+// ES modules don't load from file:// pages, so the module below wouldn't run
+if (location.protocol === "file:") {
+  document.getElementById("connect").disabled = true;
+  document.getElementById("error-text").textContent =
+    "Open this page through a web server, browsers don't load its script from a file. "
+    + "In the repository run: python3 -m http.server -d web 8000, then open http://localhost:8000";
+  document.getElementById("error").classList.remove("hidden");
+}
+</script>
+<script type="module">
+import {
+  DEVICE, connect, authorizePort, isSupported, NeedsAuthorizationError, GROUP, MAX_SCALES, SENSITIVITIES, SLOT_COLORS, NOTE_NAMES, INTERVAL_NAMES, TEMPLATES,
+  BLOB_SIZE, scaleNotes, scaleShape, findTemplate, noteName, sameSettings,
+} from "./audrey-transfer/index.js";
+
+const $ = id => document.getElementById(id);
+const clone = settings => ({ ...settings, scales: settings.scales.map(s => [...s]) });
+
+const ui = {
+  saved: null,    // the settings on Audrey
+  values: null,   // the settings on the page
+  factory: null,  // the firmware's factory settings
+  busy: "",       // what's running, shown as the message
+};
+
+// Connection ////////////////////////////////////////////////////////////////
+/*
+Connect / Authorise / Disconnect, the status line, the banners and "Copy diagnostics", as on
+Spotykach Manager. The page keeps its own data: onConnected loads it (a throw disconnects and
+shows the error), onDisconnected drops it, onChange renders after every state change.
+*/
+function createManager({ onConnected, onDisconnected, onChange, confirmLeave, connectedText, noSelectionHint }) {
+  let link = null;
+  let info = null;
+  let steps = [];
+  let stepsStart = 0;
+
+  function setState(text, dot) {
+    $("state").textContent = text;
+    $("dot").className = "dot" + (dot ? " " + dot : "");
+  }
+  function showError(message, withDiagnostics = false) {
+    $("error-text").textContent = message;
+    $("copy-diagnostics").textContent = "Copy diagnostics";
+    $("copy-diagnostics").classList.toggle("hidden", !withDiagnostics);
+    $("error").classList.remove("hidden");
+  }
+  function clearError() { $("error").classList.add("hidden"); }
+  function showNote(message) {
+    $("note-text").textContent = message || "";
+    $("note").classList.toggle("hidden", !message);
+  }
+
+  // Connection steps, for "Copy diagnostics"
+  function step(line) {
+    steps.push(`+${((performance.now() - stepsStart) / 1000).toFixed(2)}s ${line}`);
+    console.log("[audrey]", line);
+  }
+  async function copyDiagnostics() {
+    await navigator.clipboard.writeText([navigator.userAgent, ...steps].join("\n"));
+    $("copy-diagnostics").textContent = "Copied";
+  }
+
+  function updateButtons() {
+    $("connect").classList.toggle("hidden", !!link || !$("authorize").classList.contains("hidden"));
+    $("exit").disabled = !link;
+  }
+  function changed() {
+    updateButtons();
+    onChange();
+  }
+
+  async function connected(connection) {
+    connection.link.onclose = error => lost(error);
+    link = connection.link;
+    info = connection.info;
+    try {
+      await onConnected(connection);
+    } catch (e) {
+      step(`error: ${e.message}`);
+      await disconnectQuietly();
+      setState("Disconnected", "");
+      showError(e.message, true);
+      changed();
+      return;
+    }
+    setState(connectedText, "on");
+    changed();
+  }
+
+  function lost(error) {
+    const wasConnected = !!link;
+    link = null;
+    info = null;
+    onDisconnected(error || null);
+    setState("Disconnected", "");
+    if (wasConnected && error) showError(error.message + " The device may have left transfer mode.");
+    changed();
+  }
+
+  async function disconnectQuietly() {
+    const current = link;
+    link = null;
+    info = null;
+    onDisconnected(null);
+    if (current) {
+      current.onclose = null;
+      await current.close();
+    }
+  }
+
+  async function onConnect() {
+    clearError();
+    showNote("");
+    $("connect").disabled = true;
+    setState("Switching to transfer mode…", "wait");
+    steps = [];
+    stepsStart = performance.now();
+    try {
+      await connected(await connect({ onStep: step }));
+    } catch (e) {
+      if (e instanceof NeedsAuthorizationError) {
+        // First use, and the Connect click no longer counts as a gesture: ask for another click
+        setState("Waiting for permission…", "wait");
+        $("authorize").classList.remove("hidden");
+        showNote(e.message);
+        changed();
+        return;
+      }
+      step(`error: ${e.message}`);
+      await disconnectQuietly();
+      setState("Disconnected", "");
+      showError(e.message, true);
+      changed();
+    } finally {
+      $("connect").disabled = false;
+    }
+  }
+
+  async function onAuthorize() {
+    clearError();
+    try {
+      const connection = await authorizePort({ onStep: step });
+      $("authorize").classList.add("hidden");
+      showNote("");
+      await connected(connection);
+    } catch (e) {
+      if (e.name === "NotFoundError") {
+        // Picker closed without a selection: the device keeps waiting in transfer mode for a minute
+        showError(`No port selected. Click “${$("authorize").textContent}” to try again within a minute, or ${noSelectionHint}.`);
+        return;
+      }
+      step(`error: ${e.message}`);
+      showError(e.message, true);
+      $("authorize").classList.add("hidden");
+      await disconnectQuietly();
+      setState("Disconnected", "");
+      changed();
+    }
+  }
+
+  async function exit() {
+    const current = link;
+    if (!current || !confirmLeave()) return;
+    $("exit").disabled = true;
+    link = null;
+    info = null;
+    onDisconnected(null);
+    await current.exit();
+    setState("Disconnected", "");
+    changed();
+  }
+
+  $("connect").onclick = onConnect;
+  $("authorize").onclick = onAuthorize;
+  $("exit").onclick = exit;
+  $("error-close").onclick = clearError;
+  $("copy-diagnostics").onclick = copyDiagnostics;
+  window.addEventListener("beforeunload", () => { if (link) link.exit(); });
+
+  const isLinux = /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent);
+  if (!isSupported()) {
+    $("connect").disabled = true;
+    showError("This page needs Web Serial and Web MIDI. Please use a Chromium-based browser (Chrome, Edge, Opera) on macOS, Windows or Linux.");
+  } else if (isLinux) {
+    showNote("Linux: Web Serial needs your user in the 'dialout' group (or 'uucp' on Arch).");
+  }
+  // Not onChange: the page doesn't hold the manager yet, it renders once this returns
+  updateButtons();
+
+  return {
+    get link() { return link; },
+    get info() { return info; },
+    showError, clearError, showNote,
+  };
+}
+
+const manager = createManager({
+  connectedText: "Connected — transfer mode, still playing",
+  onConnected: async ({ link, info }) => {
+    if (info.blobSize !== BLOB_SIZE) throw new Error(`This page doesn't know the settings of firmware ${info.firmware}. Update the page.`);
+    ui.saved = await link.getSettings();
+    ui.factory = await link.getFactory();
+    ui.values = clone(ui.saved);
+  },
+  onDisconnected: () => { ui.saved = ui.values = ui.factory = null; ui.busy = ""; },
+  onChange: render,
+  confirmLeave: () => !isDirty() || confirm("The settings have unsaved changes. Disconnect anyway?"),
+  noSelectionHint: "unplug Audrey's USB to leave transfer mode",
+});
+
+const isDirty = () => !!ui.values && !sameSettings(ui.values, ui.saved);
+const editable = () => !!manager.link && !!ui.values && !ui.busy;
+
+function edit(change) {
+  if (!editable()) return;
+  change(ui.values);
+  render();
+}
+
+// Scales ////////////////////////////////////////////////////////////////////
+
+function option(value, text, selected, disabled = false) {
+  const o = new Option(text, String(value), selected, selected);
+  o.disabled = disabled;
+  return o;
+}
+
+function renderScale(notes, index) {
+  const v = ui.values;
+  const on = editable();
+  const shape = scaleShape(notes);
+  const card = document.createElement("div");
+  card.className = "scale";
+  card.style.setProperty("--slot", SLOT_COLORS[index]);
+
+  // Slot, power-up, remove
+  const head = document.createElement("div");
+  head.className = "scale-head";
+  head.innerHTML = `<span class="title"><span class="swatch"></span></span><label class="check"><input type="radio" name="power-up"> Power-up</label><button class="remove" aria-label="Remove scale">✕</button>`;
+  head.querySelector(".swatch").style.background = SLOT_COLORS[index];
+  head.querySelector(".title").append(`Scale ${index + 1}`);
+  const powerUp = head.querySelector("input");
+  powerUp.checked = v.defaultScale === index;
+  powerUp.disabled = !on;
+  powerUp.onchange = () => edit(s => { s.defaultScale = index; });
+  const remove = head.querySelector(".remove");
+  remove.title = "Remove scale";
+  remove.disabled = !on || v.scales.length <= 1;
+  remove.onclick = () => edit(s => {
+    s.scales.splice(index, 1);
+    if (s.defaultScale > index || s.defaultScale >= s.scales.length) s.defaultScale = Math.max(0, s.defaultScale - 1);
+  });
+  card.append(head);
+
+  // Template
+  const templateRow = document.createElement("div");
+  templateRow.className = "scale-row";
+  templateRow.innerHTML = `<span class="label">Template</span>`;
+  const template = document.createElement("select");
+  template.className = "template";
+  template.setAttribute("aria-label", `Scale ${index + 1} template`);
+  const matched = shape ? findTemplate(shape.steps) : null;
+  if (!matched) template.append(option("", "Custom", true, true));
+  TEMPLATES.forEach((t, i) => template.append(option(i, t.name, t === matched)));
+  template.disabled = !on;
+  template.onchange = () => edit(s => {
+    const root = shape ? shape.root : notes[0] % 12;
+    s.scales[index] = scaleNotes(root, TEMPLATES[Number(template.value)].steps);
+  });
+  templateRow.append(template);
+  card.append(templateRow);
+
+  if (!shape) {
+    // Set some other way: shown, and replaced by picking a template
+    const custom = document.createElement("div");
+    custom.className = "custom";
+    custom.textContent = `${notes.map(noteName).join(" ")}: not a root, four steps and the octave root. Pick a template to edit it.`;
+    card.append(custom);
+    return card;
+  }
+
+  // Steps: plate 6 (the root, C to B) to plate 1 (the octave root, follows it)
+  const steps = document.createElement("div");
+  steps.className = "steps";
+  for (let i = 0; i < 6; i++) {
+    const plate = document.createElement("div");
+    plate.className = i === 0 ? "plate first" : "plate";
+    plate.textContent = i === 0 ? "Root · 6" : `Plate ${6 - i}`;
+    steps.append(plate);
+  }
+  notes.forEach((note, i) => {
+    const step = document.createElement("div");
+    step.className = "step";
+    if (i === 0) {
+      const root = document.createElement("select");
+      root.className = "root";
+      root.setAttribute("aria-label", `Scale ${index + 1} root, plate 6`);
+      NOTE_NAMES.forEach((name, pc) => root.append(option(pc, name, pc === shape.root)));
+      root.disabled = !on;
+      root.onchange = () => edit(s => { s.scales[index] = scaleNotes(Number(root.value), shape.steps); });
+      step.append(root);
+    } else if (i === 5) {
+      const fixed = document.createElement("div");
+      fixed.className = "fixed";
+      fixed.textContent = "Octave";
+      fixed.title = "The root an octave up";
+      step.append(fixed);
+    } else {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", `Scale ${index + 1}, plate ${6 - i}`);
+      const others = shape.steps.filter((_, j) => j !== i - 1);
+      for (let semi = 1; semi <= 11; semi++) {
+        select.append(option(semi, INTERVAL_NAMES[semi], semi === shape.steps[i - 1], others.includes(semi)));
+      }
+      select.disabled = !on;
+      // Steps stay rising: a step moved past another one swaps places with it
+      select.onchange = () => edit(s => {
+        const next = [...others, Number(select.value)].sort((a, b) => a - b);
+        s.scales[index] = scaleNotes(shape.root, next);
+      });
+      step.append(select);
+    }
+    const name = document.createElement("div");
+    name.className = "note";
+    name.textContent = noteName(note);
+    step.append(name);
+    steps.append(step);
+  });
+  card.append(steps);
+  return card;
+}
+
+function renderScales() {
+  const box = $("scales");
+  box.replaceChildren(...ui.values.scales.map(renderScale));
+  if (ui.values.scales.length < MAX_SCALES) {
+    const add = document.createElement("button");
+    add.className = "add-scale";
+    add.textContent = "+ Add scale";
+    add.disabled = !editable();
+    add.onclick = () => edit(s => {
+      const n = s.scales.length;
+      s.scales.push(ui.factory.scales[n] ? [...ui.factory.scales[n]] : scaleNotes(0, TEMPLATES[0].steps));
+    });
+    box.append(add);
+  }
+}
+
+// Settings //////////////////////////////////////////////////////////////////
+
+const SETTINGS = [
+  {
+    label: "Pressure at power-up", group: GROUP.pressure, key: "sensitivity",
+    sub: "How far pressing a plate raises the feedback, up to the knob. Tap + plate 5 changes it while playing.",
+    build(control) {
+      const group = document.createElement("div");
+      group.className = "segmented";
+      group.setAttribute("role", "radiogroup");
+      group.setAttribute("aria-label", this.label);
+      const inputs = SENSITIVITIES.map((text, value) => {
+        const label = document.createElement("label");
+        const input = document.createElement("input");
+        input.type = "radio";
+        input.name = "sensitivity";
+        input.onchange = () => { if (input.checked) edit(s => { s.sensitivity = value; }); };
+        label.append(input, text);
+        group.append(label);
+        return input;
+      });
+      control.set = v => inputs.forEach((input, i) => { input.checked = i === v; });
+      control.enable = on => inputs.forEach(input => { input.disabled = !on; });
+      return group;
+    },
+  },
+  {
+    label: "MIDI channel", group: GROUP.midiChannel, key: "midiChannel",
+    sub: "Notes, CCs and channel pressure on other channels are ignored.",
+    build(control) {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", this.label);
+      select.append(new Option("All", "0"));
+      for (let ch = 1; ch <= 16; ch++) select.append(new Option(String(ch), String(ch)));
+      select.onchange = () => edit(s => { s.midiChannel = Number(select.value); });
+      control.set = v => { select.value = String(v); };
+      control.enable = on => { select.disabled = !on; };
+      return select;
+    },
+  },
+  {
+    label: "MIDI clock", group: GROUP.clockSync, key: "clockSync",
+    sub: "Tempo, auto pump and echo divisions follow the clock, and go back to the tapped tempo when it stops.",
+    build(control) {
+      const label = document.createElement("label");
+      label.className = "check";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.onchange = () => edit(s => { s.clockSync = input.checked; });
+      label.append(input, "Follow a MIDI clock when one arrives");
+      control.set = v => { input.checked = !!v; };
+      control.enable = on => { input.disabled = !on; };
+      return label;
+    },
+  },
+];
+
+const controls = []; // { row, set(v), enable(on), restore }
+
+function buildSettings() {
+  const grid = $("settings-grid");
+  const cell = (className, text) => {
+    const el = document.createElement("div");
+    el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  };
+  for (const row of SETTINGS) {
+    const control = { row };
+    const wrap = cell("");
+    wrap.append(row.build(control));
+    const restore = document.createElement("button");
+    restore.className = "link";
+    restore.textContent = "Factory";
+    restore.title = `Set the factory ${row.label.toLowerCase()}; Save to Audrey stores it`;
+    restore.onclick = () => resetGroup(row.group);
+    control.restore = restore;
+    grid.append(cell("row-label", row.label), wrap, restore);
+    if (row.sub) grid.append(cell("sub", row.sub));
+    controls.push(control);
+  }
+}
+
+// Saving ////////////////////////////////////////////////////////////////////
+
+// Takes the group's values from `from`, keeping the page's other values
+function mergeGroup(values, from, group) {
+  const out = clone(values);
+  if (group & GROUP.scales) { out.scales = from.scales.map(s => [...s]); out.defaultScale = from.defaultScale; }
+  if (group & GROUP.midiChannel) out.midiChannel = from.midiChannel;
+  if (group & GROUP.pressure) out.sensitivity = from.sensitivity;
+  if (group & GROUP.clockSync) out.clockSync = from.clockSync;
+  return out;
+}
+
+async function store(phase, work, done) {
+  if (!editable()) return;
+  manager.clearError();
+  manager.showNote("");
+  ui.busy = phase;
+  render();
+  try {
+    const { settings, stored } = await work(manager.link);
+    done(settings);
+    if (stored) manager.showNote("Saved. Audrey uses the new settings now.");
+    else manager.showError(DEVICE.statusText[6]);
+  } catch (e) {
+    manager.showError(`Not saved: ${e.message}`);
+  } finally {
+    ui.busy = "";
+    render();
+  }
+}
+
+function save() {
+  return store("Saving…", link => link.setSettings(ui.values), settings => {
+    ui.saved = settings;
+    ui.values = clone(settings);
+  });
+}
+
+// Factory links only change the page; Save to Audrey stores them (Revert takes them back)
+function resetGroup(group) {
+  edit(() => { ui.values = mergeGroup(ui.values, ui.factory, group); });
+}
+
+// Rendering /////////////////////////////////////////////////////////////////
+
+function render() {
+  const connected = !!manager.link && !!ui.values;
+  $("info").classList.toggle("hidden", !connected);
+  $("placeholder").classList.toggle("hidden", !!manager.link);
+  for (const id of ["scales-section", "settings-section", "footer"]) $(id).classList.toggle("hidden", !connected);
+  if (!connected) return;
+
+  const info = manager.info;
+  $("fw").textContent = info.firmware || "unknown";
+  $("proto").textContent = `${info.protoMajor}.${info.protoMinor}`;
+
+  renderScales();
+  const on = editable();
+  for (const control of controls) {
+    control.set(ui.values[control.row.key]);
+    control.enable(on);
+    control.restore.disabled = !on;
+  }
+  $("restore-scales").disabled = !on;
+  $("restore-all").disabled = !on;
+  const dirty = isDirty();
+  $("save").disabled = !on || !dirty;
+  $("revert").disabled = !on || !dirty;
+  $("message").textContent = ui.busy || (dirty ? "Unsaved changes." : "");
+}
+
+$("save").onclick = save;
+$("revert").onclick = () => { ui.values = clone(ui.saved); render(); };
+$("restore-scales").onclick = () => resetGroup(GROUP.scales);
+$("restore-all").onclick = () => resetGroup(GROUP.all);
+buildSettings();
+render();
+</script>
+</body>
+</html>

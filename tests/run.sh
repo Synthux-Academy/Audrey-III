@@ -1,6 +1,6 @@
 #!/bin/sh
 # Host tests for the settings (specs/settings.md): src/settings.cpp on RAM flash, then
-# src/transfer/service.cpp against lib/usb-transfer's JS client.
+# src/transfer/service.cpp against lib/usb-transfer's JS client and web/audrey-transfer.
 # Needs a C++17 compiler and Node 20+, and the lib/usb-transfer submodule.
 set -e
 cd "$(dirname "$0")"
@@ -16,4 +16,8 @@ $OUT/settings
 
 echo "# transfer"
 $CXX $FLAGS -o $OUT/harness harness.cpp ../src/settings.cpp ../src/transfer/service.cpp $USB_TRANSFER/cpp/usb_transfer/*.cpp
-HARNESS=$PWD/$OUT/harness node --test transfer.test.mjs
+# web/audrey-transfer imports the shared package by name, as the page does through its import
+# map: Node finds it through node_modules/ (git-ignored)
+mkdir -p ../node_modules/@synthuxacademy
+ln -sfn ../../lib/usb-transfer/js ../node_modules/@synthuxacademy/usb-transfer
+HARNESS=$PWD/$OUT/harness node --test transfer.test.mjs audrey-transfer.test.mjs

@@ -1,7 +1,7 @@
 # Settings
 
-Status: firmware side implemented and tested on the host (`tests/run.sh`); not yet tried on the
-board. The web page comes next.
+Status: firmware side and web page implemented and tested on the host (`tests/run.sh`); not yet
+tried on the board. The page is [web.md](web.md).
 
 User settings that a web page reads and changes over USB, stored in the MCU's internal flash.
 The transport is the shared USB transfer library (`lib/usb-transfer`, a submodule of
@@ -13,7 +13,7 @@ what Audrey builds on it.
 | Setting | Values | Factory | Restore |
 |---|---|---|---|
 | Scales | 1–3 scales of 6 MIDI notes each, 16..72 | the three built-in scales (below) | factory scales and default scale |
-| Default scale | index of a defined scale | 1 (C dorian) | with the scales |
+| Default scale | index of a defined scale | 0 (C minor pentatonic) | with the scales |
 | MIDI channel | 0 = all, 1–16 | `kMIDIChannel` (all) | factory channel |
 | MIDI clock sync | off, on | `kUseMIDIClockWhenAvailable` (on) | factory clock sync |
 | Default pressure sensitivity | 0 low, 1 mid, 2 high (`kPressureSensitivity`) | 1 (mid) | factory sensitivity |
@@ -26,9 +26,12 @@ Factory scales, `Settings::kFactoryScales` (plate 6 to plate 1, low to high):
 
 | Slot | Scale | Notes | LED colour under plate 3 |
 |---|---|---|---|
-| 0 | C minor | 24 27 31 32 34 36 | amber `0xffc000` |
-| 1 | C dorian | 24 27 31 33 36 41 | cyan `0x00ffff` |
-| 2 | C mixolydian | 24 28 31 34 38 41 | orange `0xff5000` |
+| 0 | C minor pentatonic | 24 27 29 31 34 36 | amber `0xffc000` |
+| 1 | C kumoi: minor 3rd, major 6th, the dorian colour | 24 26 27 31 33 36 | cyan `0x00ffff` |
+| 2 | C dominant pentatonic: major 3rd, minor 7th, the mixolydian colour | 24 26 28 31 34 36 | orange `0xff5000` |
+
+They have the shape the web page's editor writes (root C1–B1, four steps, the octave root), so
+"restore factory" gives scales it can edit. The firmware itself takes any 6 notes in range.
 
 - A scale is 6 notes, one per note plate, from plate 6 (pad 5) to plate 1 (pad 0). Any order is
   allowed; the drone plays the plate-6 note (slot note 0), as now.
@@ -237,6 +240,3 @@ Not covered on the host: `SettingsFlash` and the bus fault path, `USBTransfer`, 
 `CoreUI::apply_settings`. To check on the board: a save survives a power cycle; Tap + plate 3
 with 1 and 2 scales; the channel filter; transfer mode entered and left while playing.
 
-## Open
-
-- Web page and its JS package (`audrey-transfer`, on `@synthuxacademy/usb-transfer`): a later step.

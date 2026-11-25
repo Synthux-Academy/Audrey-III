@@ -260,7 +260,7 @@ private:
     uint8_t _pad_sensitivity = 1; // index in kPressureSensitivity, the settings' default at power-up
     std::array<Settings::Scale, Settings::kMaxScales> _scales = Settings::kFactoryScales;
     uint8_t _scale_count = Settings::kMaxScales;
-    uint8_t _scale = 1; // index in _scales, the settings' default at power-up
+    uint8_t _scale = 0; // index in _scales, the settings' default at power-up
     volatile bool _clock_sync = kUseMIDIClockWhenAvailable; // follow a MIDI clock when one arrives
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;

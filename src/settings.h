@@ -26,11 +26,13 @@ public:
 
     using Scale = std::array<uint8_t, kScaleNotes>;
 
-    // Factory scales, plate 6 to plate 1, low to high
+    // Factory scales, plate 6 to plate 1, low to high: pentatonic, root + 4 steps +
+    // the octave root, from C1, as the web page's editor writes them (web/audrey-transfer
+    // TEMPLATES). Slot 0 is the power-up one.
     static constexpr std::array<Scale, kMaxScales> kFactoryScales = {{
-        { 24, 27, 31, 32, 34, 36 }, // C minor
-        { 24, 27, 31, 33, 36, 41 }, // C dorian
-        { 24, 28, 31, 34, 38, 41 }, // C mixolydian
+        { 24, 27, 29, 31, 34, 36 }, // C minor pentatonic
+        { 24, 26, 27, 31, 33, 36 }, // C kumoi: minor 3rd, major 6th (dorian colour)
+        { 24, 26, 28, 31, 34, 36 }, // C dominant pentatonic: major 3rd, minor 7th (mixolydian colour)
     }};
 
     // RESTORE mask bits
@@ -47,7 +49,7 @@ public:
         static constexpr uint8_t kLayoutVersion = 1;
 
         uint8_t scale_count   = kMaxScales;
-        uint8_t default_scale = 1;
+        uint8_t default_scale = 0;
         uint8_t midi_channel  = kChannelAll; // 0 = all, 1..16
         uint8_t sensitivity   = 1;
         bool    clock_sync    = true;

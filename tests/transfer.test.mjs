@@ -3,14 +3,8 @@
 // shared client from lib/usb-transfer. Run through run.sh.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { startHarness, withFlash } from "./harness.mjs";
 import { defineDevice, Link, DeviceError, STATUS } from "../lib/usb-transfer/js/index.js";
-
-const HARNESS = process.env.HARNESS;
-assert.ok(HARNESS, "HARNESS must point to the built harness, use run.sh");
 
 const CMD = { get: 0x10, getFactory: 0x11, set: 0x12, restore: 0x13 };
 const INVALID_SETTINGS = 5;
@@ -53,57 +47,23 @@ function encode({ defaultScale = 0, midiChannel = 0, sensitivity = 1, clockSync 
 const blobOf = reply => reply.subarray(4, 4 + BLOB_SIZE);
 
 const FACTORY = {
-  layout: 1, defaultScale: 1, midiChannel: 0, sensitivity: 1, clockSync: true,
-  scales: [[24, 27, 31, 32, 34, 36], [24, 27, 31, 33, 36, 41], [24, 28, 31, 34, 38, 41]],
+  layout: 1, defaultScale: 0, midiChannel: 0, sensitivity: 1, clockSync: true,
+  scales: [[24, 27, 29, 31, 34, 36], [24, 26, 27, 31, 33, 36], [24, 26, 28, 31, 34, 36]],
 };
 
 const USER = { defaultScale: 1, midiChannel: 10, sensitivity: 2, clockSync: false, scales: [[36, 39, 43, 46, 48, 51], [40, 44, 47, 52, 56, 59]] };
 
 /* Starts the harness on a flash file (one run = one power cycle) and says HELLO. */
 async function startDevice(flashFile, env = {}) {
-  const child = spawn(HARNESS, [], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, FLASH_FILE: flashFile, ...env } });
-  let stderr = "";
-  child.stderr.on("data", d => { stderr += d; });
-  const exited = new Promise(resolve => child.on("exit", code => resolve(code)));
-
-  const queue = [];
-  let wake = null;
-  let ended = false;
-  child.stdout.on("data", d => { queue.push(new Uint8Array(d)); wake?.(); });
-  child.stdout.on("end", () => { ended = true; wake?.(); });
-  const port = {
-    async open() {},
-    async close() {},
-    readable: {
-      getReader: () => ({
-        async read() {
-          while (!queue.length && !ended) await new Promise(resolve => { wake = resolve; });
-          return queue.length ? { value: queue.shift(), done: false } : { done: true };
-        },
-        async cancel() {},
-        releaseLock() {},
-      }),
-    },
-    writable: { getWriter: () => ({ write: bytes => child.stdin.write(Buffer.from(bytes)), releaseLock() {} }) },
-  };
-
-  const link = await Link.open(port, AUDREY);
+  const harness = startHarness(flashFile, env);
+  const link = await Link.open(harness.port, AUDREY);
   const info = await link.hello();
   return {
     link, info,
     async stop() {
       if (!link.closed) await link.exit();
-      const code = await exited;
-      assert.equal(code, 0, `harness exited with ${code}: ${stderr}`);
-      return Number(/applied (\d+)/.exec(stderr)?.[1]);
+      return harness.exited();
     },
-  };
-}
-
-function withFlash(body) {
-  return async () => {
-    const dir = mkdtempSync(join(tmpdir(), "audrey-flash-"));
-    try { await body(join(dir, "flash.bin")); } finally { rmSync(dir, { recursive: true, force: true }); }
   };
 }
 

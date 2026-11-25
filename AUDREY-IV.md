@@ -102,9 +102,9 @@ through J4.
 ## How the instrument behaves
 
 **Plates.**
-- **Plates 6 → 1 (left to right)** play the scale low to high, degrees 1-3-5-7-9-11 from C1:
-  C major (24, 28, 31, 35, 38, 41), C dorian (24, 27, 31, 34, 38, 41, the power-up scale) or
-  C mixolydian (24, 28, 31, 34, 38, 41). Tap + plate 3 picks the next scale.
+- **Plates 6 → 1 (left to right)** play the scale low to high, from C1:
+  one of up to three scales from the settings; factory C minor pentatonic (power-up), C kumoi and
+  C dominant pentatonic ([specs/settings.md](specs/settings.md)). Tap + plate 3 picks the next scale.
 - **Pressure** on a note plate raises the feedback of that plate's voice. A touch alone reads
   about 0.2 and leaves the knob's value; pressing beyond that raises it smoothly from the knob,
   by up to the depth at a full press (capped at full feedback). The depth is 0.3, 0.75 or 1.2 (Tap + plate 5). With the knob below about 9 o'clock it rises over about 1.5 s and, on let-go, falls
@@ -238,7 +238,7 @@ held. It starts at 0.87 at power-up, the old decay knob's maximum.
 | Pressure scale (plate delta for 0 and full) | `src/hw/hardware.h` `kPadPressureStart`, `kPadPressureFull` | 8 / 130, linear |
 | Pad settle, check interval | `src/hw/hardware.h` `kPadSettleMs`, `kPadCheckIntervalMs` | 200 ms, 1000 ms |
 | Brightness caps | `src/hw/hardware.cpp` `kLedLimitUsbPort`, `kLedLimitCharger` | 0.2, 0.8 |
-| Scales | `src/ui/core.ui.h` `kScales`, `_scale` | C major / dorian / mixolydian, degrees 1-3-5-7-9-11 from 24; dorian at power-up |
+| Scales | `src/settings.h` `kFactoryScales`, `CoreUI::_scales`, `_scale` | 1–3 from the settings; factory pentatonic from 24, slot 0 at power-up |
 | Octave range | `src/ui/core.ui.h` `kMaxOctaveShift` | 2 |
 | Drone at power-up | `src/ui/core.ui.h` `kDroneAtStart` | true |
 | Reverb decay (feedback) | `src/ui/core.ui.h` `kReverbFeedbackMin`, `kReverbFeedbackMax`, `kReverbFeedbackStart` | 0.5–0.9, 0.87 at power-up |

@@ -102,9 +102,9 @@ the hardware also recovers from chip resets (see AUDREY-IV.md, "Touch robustness
 
   | Slot | Scale | Notes |
   |---|---|---|
-  | 0 | C minor | 24, 27, 31, 32, 34, 36 |
-  | 1 | C dorian (power-up) | 24, 27, 31, 33, 36, 41 |
-  | 2 | C mixolydian | 24, 28, 31, 34, 38, 41 |
+  | 0 | C minor pentatonic (power-up) | 24, 27, 29, 31, 34, 36 |
+  | 1 | C kumoi | 24, 26, 27, 31, 33, 36 |
+  | 2 | C dominant pentatonic | 24, 26, 28, 31, 34, 36 |
 
   Tap + plate 3 picks the next defined one (nothing with one scale). Notes already sounding
   aren't changed; a plate's release still ends the note it started. Saved settings apply at once

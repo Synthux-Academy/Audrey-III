@@ -6,3 +6,4 @@ build
 *.mmon
 build-*
 tests/build
+node_modules

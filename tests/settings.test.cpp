@@ -53,10 +53,10 @@ static void settle(Settings& settings)
 
 int main()
 {
-    test("factory values: the built-in scales, dorian, mid, config.h's MIDI defaults", [] {
+    test("factory values: the built-in scales, minor pentatonic at power-up, mid, config.h's MIDI defaults", [] {
         auto f = Data::factory();
         CHECK(f.scale_count == 3);
-        CHECK(f.default_scale == 1);
+        CHECK(f.default_scale == 0);
         CHECK(f.scales == Settings::kFactoryScales);
         CHECK(f.sensitivity == 1);
         CHECK(f.midi_channel == (kMIDIChannel == kMIDIChannelAll ? 0 : kMIDIChannel + 1));
@@ -154,7 +154,7 @@ int main()
         CHECK(settings.data().midi_channel == f.midi_channel);
         CHECK(settings.data().scales[0] == user.scales[0] && settings.data().sensitivity == user.sensitivity);
         CHECK(settings.restore(Settings::kGroupScales) == Result::ok);
-        CHECK(settings.data().scale_count == 3 && settings.data().scales == f.scales && settings.data().default_scale == 1);
+        CHECK(settings.data().scale_count == 3 && settings.data().scales == f.scales && settings.data().default_scale == 0);
         CHECK(settings.data().sensitivity == user.sensitivity && settings.data().clock_sync == user.clock_sync);
         CHECK(settings.restore(Settings::kGroupPressure | Settings::kGroupClockSync) == Result::ok);
         CHECK(settings.data() == f);

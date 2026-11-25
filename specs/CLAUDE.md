@@ -11,6 +11,7 @@ Build, flashing, the hardware map and bring-up notes are in [AUDREY-IV.md](../AU
 | [core/core.md](core/core.md) | `src/core/core.*`: signal path, voice allocation, drone mode, per-voice feedback, echo, pump and clock, taps |
 | [ui/controls.md](ui/controls.md) | `src/ui/core.ui.cpp`, `core.midi.*`: knobs, plates, notes and octave, pressure, Tap combos, drone start, gate jacks, MIDI |
 | [ui/leds.md](ui/leds.md) | `src/ui/core.ui.leds.cpp`, `fire.ring.sim.*`: the LED chain, fire ring, plate LEDs, status LEDs, heartbeat |
+| [web.md](web.md) | `web/`: Audrey Manager, the settings page (scales editor, pentatonic templates), styled like Spotykach Manager |
 | [settings.md](settings.md) | `src/settings.*`, `src/hw/settings.flash.*`, `src/transfer/`: user settings (scales, default pressure, MIDI channel, clock sync) in flash bank 2, edited from a web page over USB; host tests in `tests/` |
 
 ## Layers
