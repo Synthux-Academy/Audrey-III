@@ -54,7 +54,33 @@ void CoreUI::init(const float audio_cb_rate) {
     _val_init_timer.Init();
 
     _external_clock_timer.Init();
+
+    _load_settings(_settings.data());
 };
+
+// Engine range the settings validate notes against
+static_assert(Settings::kMinNote == infrasonic::FeedbackSynth::Engine::kMinPitch);
+static_assert(Settings::kMaxNote == infrasonic::FeedbackSynth::Engine::kMaxPitch);
+
+void CoreUI::_load_settings(const Settings::Data& data)
+{
+    _scales = data.scales;
+    _scale_count = data.scale_count;
+    _midi.set_channel(data.midi_channel);
+    _clock_sync = data.clock_sync;
+    _scale = data.default_scale;
+    _pad_sensitivity = data.sensitivity;
+}
+
+void CoreUI::apply_settings(const Settings::Data& now, const Settings::Data& before)
+{
+    const auto scale = _scale;
+    const auto sensitivity = _pad_sensitivity;
+    _load_settings(now);
+    // The current values stay unless their default changed (or the slot went away)
+    if (now.default_scale == before.default_scale && scale < _scale_count) _scale = scale;
+    if (now.sensitivity == before.sensitivity) _pad_sensitivity = sensitivity;
+}
 
 void CoreUI::process_loop_rate() 
 {
@@ -213,7 +239,7 @@ void CoreUI::_set_drone_mode(const bool on)
 {
     _core.set_droning(on);
     if (on) {
-        auto note = _octave_note(kScales[_scale][0]);
+        auto note = _octave_note(_scales[_scale][0]);
         _core.note_on(note);
         _core.note_off(note);
         _pad_notes[5] = note;
@@ -263,7 +289,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
                 _set_drone_mode(!_core.is_droning());
                 break;
             case kTapPadScale:
-                _scale = (_scale + 1) % kScales.size();
+                _scale = (_scale + 1) % _scale_count;
                 break;
             case kTapPadAutoPump:
                 _core.toggle_auto_pump();
@@ -288,7 +314,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
     auto index = _pad_note_index(pad);
     if (index == kNoNote) return;
     // Remember the note: the release must match it even if the octave changed meanwhile
-    auto note = _octave_note(kScales[_scale][index]);
+    auto note = _octave_note(_scales[_scale][index]);
     _pad_notes[pad] = note;
     // The press starts from 0: a touch alone gives the voice no feedback
     _pads_pressure_peak[pad] = 0.f;
@@ -360,7 +386,7 @@ void CoreUI::tick()
     }
     was_high = is_high;
     auto has_clock = _midi.process();
-    if (kUseMIDIClockWhenAvailable && has_clock) {
+    if (_clock_sync && has_clock) {
         _core.set_external_clock(true);
         _external_clock_timer.Restart();
     }

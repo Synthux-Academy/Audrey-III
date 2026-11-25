@@ -129,6 +129,10 @@ class Hardware {
     daisy::MidiUartHandler midi_uart;
     daisy::MidiUsbHandler midi_usb;
 
+    // USB MIDI on the internal port, stopped and restarted around USB transfer mode
+    void StartUsbMidi();
+    void StopUsbMidi();
+
   private:
     static constexpr uint8_t kMpr121Addr = 0x5A;
     static constexpr uint32_t kPadScanIntervalMs = 4;

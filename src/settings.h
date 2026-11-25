@@ -1,38 +1,136 @@
 #pragma once
 
-#include "hw/hardware.h"
+#include <cstdint>
+#include <cstddef>
+#include <array>
+
+#include "config.h"
 #include "nocopy.h"
 
 namespace synthux {
 namespace audrey {
 
+/*
+User settings, edited from a web page over USB (src/transfer) and kept in internal
+flash as a log of records (specs/settings.md). Free of hardware: the flash comes in
+through Settings::Flash, so the host tests run it on RAM.
+*/
 class Settings {
 public:
-    static constexpr uint8_t kDataVersion = 5;
+    static constexpr size_t  kMaxScales    = 3;
+    static constexpr size_t  kScaleNotes   = 6; // one per note plate, plate 6 first
+    static constexpr uint8_t kMinNote      = 16; // the engine's range (static_assert in core.ui.cpp)
+    static constexpr uint8_t kMaxNote      = 72;
+    static constexpr uint8_t kNumSensitivities = 3; // low, mid, high
+    static constexpr uint8_t kChannelAll   = 0; // the setting's "all"; 1..16 otherwise
+
+    using Scale = std::array<uint8_t, kScaleNotes>;
+
+    // Factory scales, plate 6 to plate 1, low to high
+    static constexpr std::array<Scale, kMaxScales> kFactoryScales = {{
+        { 24, 27, 31, 32, 34, 36 }, // C minor
+        { 24, 27, 31, 33, 36, 41 }, // C dorian
+        { 24, 28, 31, 34, 38, 41 }, // C mixolydian
+    }};
+
+    // RESTORE mask bits
+    enum Group: uint8_t {
+        kGroupScales      = 1 << 0, // scales and default scale
+        kGroupMidiChannel = 1 << 1,
+        kGroupPressure    = 1 << 2,
+        kGroupClockSync   = 1 << 3,
+        kGroupAll         = 0x0F
+    };
+
+    struct Data {
+        static constexpr size_t  kSize          = 32; // packed, as stored and sent
+        static constexpr uint8_t kLayoutVersion = 1;
+
+        uint8_t scale_count   = kMaxScales;
+        uint8_t default_scale = 1;
+        uint8_t midi_channel  = kChannelAll; // 0 = all, 1..16
+        uint8_t sensitivity   = 1;
+        bool    clock_sync    = true;
+        std::array<Scale, kMaxScales> scales = kFactoryScales;
+
+        static Data factory();
+        bool is_valid() const;
+        void pack(uint8_t* out) const;
+        // false if the bytes aren't a valid blob of this layout
+        static bool unpack(const uint8_t* in, Data& out);
+
+        bool operator==(const Data& other) const;
+        bool operator!=(const Data& other) const { return !(*this == other); }
+    };
+
+    /*
+    Two 128 KB sectors of flash, written in 32-byte flash words, each once between erases.
+    Offsets are from the start of the first sector.
+    */
+    class Flash {
+    public:
+        static constexpr size_t kSectorSize = 128 * 1024;
+        static constexpr size_t kNumSectors = 2;
+        static constexpr size_t kWordSize   = 32;
+
+        virtual ~Flash() = default;
+        // false if the read hit an ECC error (a word whose programming was cut short)
+        virtual bool read(uint32_t offset, void* out, size_t size) = 0;
+        // Whole flash words at a word boundary; false on a programming error
+        virtual bool program(uint32_t offset, const void* data, size_t size) = 0;
+        virtual void start_erase(uint8_t sector) = 0;
+        // Erase still running. Once it stops, erase_ok() tells how it went.
+        virtual bool is_erasing() = 0;
+        virtual bool erase_ok() = 0;
+    };
+
+    enum class Result: uint8_t { ok, invalid, storage_error };
+
+    static constexpr size_t   kRecordSize     = 64;
+    static constexpr size_t   kSlotsPerSector = Flash::kSectorSize / kRecordSize;
+    static constexpr uint32_t kRecordMagic    = 0x54535541; // "AUST"
+    static constexpr uint32_t kEraseWaitMs    = 6000;
 
     Settings() = default;
     ~Settings() = default;
 
-    struct Data {
-        Data() = default;
-        ~Data() = default;
+    // now_ms: a millisecond clock, for the erase wait in save()
+    void init(Flash* flash, uint32_t (*now_ms)());
+    // Start-up: the newest valid record, or factory settings
+    void read();
+    const Data& data() const { return _data; }
 
-        uint8_t version = 1;
+    /*
+    Stores new settings as a record and reads it back. Blocks while a sector erase is
+    running (at most a few seconds, rare). On storage_error the settings in RAM are the
+    new ones anyway; invalid changes nothing.
+    */
+    Result save(const Data&);
+    // Sets the groups in the mask to factory and saves; invalid for 0 or unknown bits
+    Result restore(uint8_t mask);
+    // Main loop: runs a pending sector erase in the background
+    void process();
 
-        bool operator != (const Data& other) const { return true; }
-    };
-
-    // The board has no QSPI flash: nothing is stored. Data is empty today, so
-    // nothing is lost; give it a home in internal flash if it ever holds settings.
-    void init(Hardware&) {}
-    inline bool is_user_defined() { return false; }
-    inline Data& data() { return _data; }
-    void read() {}
-    bool write() { return false; }
+    // For tests and diagnostics
+    uint8_t  active_sector() const { return _active; }
+    size_t   next_slot() const { return _next_slot; }
+    uint32_t sequence() const { return _seq; }
 
 private:
     NOCOPY(Settings)
-    Data _data;
+
+    bool _write_record(uint8_t sector, size_t slot);
+    bool _wait_erase();
+    void _start_pending_erase();
+
+    Flash*   _flash = nullptr;
+    uint32_t (*_now_ms)() = nullptr;
+    Data     _data;
+    uint8_t  _active = 0;
+    size_t   _next_slot = 0;
+    uint32_t _seq = 0;
+    std::array<bool, Flash::kNumSectors> _dirty {}; // needs an erase before it's written
+    int8_t   _erasing = -1; // sector being erased
 };
 
 };

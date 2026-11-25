@@ -4,6 +4,8 @@
 
 #include "infrasonic.utils.h"
 #include "settings.h"
+#include "hw/settings.flash.h"
+#include "transfer/usb.transfer.h"
 #include "hw/hardware.h"
 #include "ui/core.ui.h"
 #include "core/core.h"
@@ -56,6 +58,10 @@ class AppImpl {
     CoreUI      _ui;
     Hardware    _hw;
     Settings    _settings;
+    SettingsFlash _settings_flash;
+    #ifndef DEBUG
+    USBTransfer _usb_transfer { _hw, _ui, _settings };
+    #endif
 };
 
 };
@@ -104,7 +110,13 @@ void AppImpl::init()
     _hw.Init(sample_rate, block_size);
     auto callback_rate = static_cast<float>(sample_rate) / block_size;
     _core.init(sample_rate, callback_rate);
+    // Before the UI, which takes its defaults from the settings
+    _settings.init(&_settings_flash, [] { return System::GetNow(); });
+    _settings.read();
     _ui.init(sample_rate / block_size);
+    #ifndef DEBUG
+    _usb_transfer.init();
+    #endif
 
     #if DEBUG
     Log::StartLog(false);
@@ -118,9 +130,6 @@ void AppImpl::init()
     seed.SetAudioBlockSize(block_size);
     _ui.play_startup_heartbeat();
     seed.StartAudio(AudioCallback);
-
-    _settings.init(_hw);
-    _settings.read();
 
     #ifdef METER
     Meter::cpu().load.Init(seed.AudioSampleRate(), seed.AudioBlockSize());
@@ -143,6 +152,10 @@ void AppImpl::loop()
         serviceCoreBoard();
 
         _ui.process_loop_rate();
+        _settings.process();
+        #ifndef DEBUG
+        _usb_transfer.process();
+        #endif
 
         #if defined(KNOB_DIAG)
         // Diagnostic build only (make ... KNOB_DIAG=1): every 500 ms the 13 knob

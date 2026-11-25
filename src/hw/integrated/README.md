@@ -15,7 +15,9 @@ Both build into `build/`, so run `make clean` when switching between them.
 
 The program goes to internal flash at 0x08020000 through the Audrey bootloader, which holds
 0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader-integrated.bin`). DFU hosts
-see that region at 0x90040000, where a Daisy keeps its app, so https://flash.daisy.audio/ works too:
+see that region at 0x90040000, where a Daisy keeps its app, so https://flash.daisy.audio/ works too.
+User settings live in flash bank 2 (0x08100000, [specs/settings.md](../../../specs/settings.md)):
+flashing the app or the bootloader leaves them alone, a full chip erase resets them to factory.
 
 ```sh
 make program-dfu  # dfu-util -a 0 -s 0x90040000:leave ...

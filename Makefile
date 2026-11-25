@@ -58,7 +58,11 @@ ifneq ($(shell arm-none-eabi-ld --help 2>/dev/null | grep -c no-warn-rwx-segment
 LDFLAGS += -Wl,--no-warn-rwx-segments
 endif
 
-C_INCLUDES = -Isrc/ -Ilib/
+USB_TRANSFER_DIR = lib/usb-transfer/cpp
+
+# link.cpp reads the USB CDC class state (patched class, as libDaisy builds it)
+C_INCLUDES = -Isrc/ -Ilib/ -I$(USB_TRANSFER_DIR) \
+	-I$(LIBDAISY_DIR)/Middlewares/Patched/ST/STM32_USB_Device_Library/Class/CDC/Inc
 C_USR_FLAGS = -ffast-math -funroll-loops
 # The log runs on the MCU's own USB port (PA11/PA12)
 C_DEFS += -DINFS_LOG_TARGET=daisy::LOGGER_INTERNAL
@@ -67,7 +71,10 @@ C_DEFS += -DMINI_AUDREY_BUILD
 CPP_SOURCES = \
 	main.cpp \
 	app.cpp \
+	src/settings.cpp \
 	$(wildcard src/core/*.cpp) \
+	$(wildcard src/transfer/*.cpp) \
+	$(wildcard $(USB_TRANSFER_DIR)/usb_transfer/*.cpp) \
 	$(wildcard src/hw/*.cpp) \
 	$(wildcard src/ui/*.cpp) \
 	$(wildcard src/hw/core/*.cpp) \

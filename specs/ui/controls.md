@@ -96,18 +96,19 @@ the hardware also recovers from chip resets (see AUDREY-IV.md, "Touch robustness
 
 ### Notes
 
-- **Scale** `kScales[_scale]`, low to high from plate 6 to plate 1 (left to right).
-  `_pad_note_index(pad) = 5 - pad`. Each scale is its mode's degrees 1-3-5-7-9-11 from C1 (MIDI
-  24), so the 3rd and 7th tell the modes apart:
+- **Scale** `_scales[_scale]`, low to high from plate 6 to plate 1 (left to right).
+  `_pad_note_index(pad) = 5 - pad`. The 1–3 scales (`_scale_count`) and the power-up one come from
+  the settings ([../settings.md](../settings.md)); factory (`Settings::kFactoryScales`):
 
-  | Index | Scale | Notes |
+  | Slot | Scale | Notes |
   |---|---|---|
-  | 0 | C major | 24, 28, 31, 35, 38, 41 |
-  | 1 | C dorian (power-up) | 24, 27, 31, 34, 38, 41 |
+  | 0 | C minor | 24, 27, 31, 32, 34, 36 |
+  | 1 | C dorian (power-up) | 24, 27, 31, 33, 36, 41 |
   | 2 | C mixolydian | 24, 28, 31, 34, 38, 41 |
 
-  Tap + plate 3 picks the next one. Notes already sounding aren't changed; a plate's release
-  still ends the note it started.
+  Tap + plate 3 picks the next defined one (nothing with one scale). Notes already sounding
+  aren't changed; a plate's release still ends the note it started. Saved settings apply at once
+  (`apply_settings`, [../settings.md](../settings.md#how-settings-apply)).
 - **Octave** `_octave` is -2..+2, ±12 semitones each. `_octave_note()` folds a note outside the
   engine's range (16..72) back an octave at a time, so every plate sounds; at the extremes two
   plates can land on the same pitch.
@@ -152,8 +153,8 @@ feedback knob as its top.
 ### Pressure sensitivity
 
 The plates' sensitivity is fixed; the level sets how much pressure moves the feedback:
-`kPressureSensitivity = { 0.6, 1, 2 }` (low, mid, high), index `_pad_sensitivity`, mid at
-power-up, cycled with Tap + plate 5. A full press gives 0.6 / 1 / 2 times the knob, capped at the
+`kPressureSensitivity = { 0.6, 1, 2 }` (low, mid, high), index `_pad_sensitivity`, at power-up
+the settings' default (factory mid), cycled with Tap + plate 5. A full press gives 0.6 / 1 / 2 times the knob, capped at the
 knob: on low a full press reaches 60% of the knob, on mid exactly the knob, on high the knob
 from half press.
 
@@ -167,7 +168,7 @@ from half press.
 |---|---|---|
 | 1 ("mode") | `kTapPadBodyTrack` (0) | body tracking on/off (`Core::toggle_body_tracking`) |
 | 2 | `kTapPadDrone` (1) | drone mode on/off |
-| 3 | `kTapPadScale` (2) | next scale (major → dorian → mixolydian) |
+| 3 | `kTapPadScale` (2) | next scale slot, of the defined ones |
 | 4 | `kTapPadAutoPump` (3) | auto pump on/off (`Core::toggle_auto_pump`) |
 | 5 | `kTapPadSensitivity` (4) | next pressure sensitivity (low → mid → high) |
 | 6 (lowest note) | `kTapPadDucking` (5) | input ducking on/off (`Core::toggle_input_ducking`) |
@@ -179,7 +180,7 @@ with Tap held. The LEDs show body tracking, drone, scale, pressure sensitivity a
 ## Drone mode
 
 `_set_drone_mode(on)` calls `Core::set_droning(on)`; for "on" it then calls `Core::note_on()` and
-`Core::note_off()` directly with the lowest note at the current octave (`_octave_note(kScales[_scale][0])`),
+`Core::note_off()` directly with the lowest note at the current octave (`_octave_note(_scales[_scale][0])`),
 and stores it in `_pad_notes[5]`, so plate 6's LED follows the drone. The release
 stashes the voice, so the drone sounds, both at power-up (`kDroneAtStart`, 100 ms after `init`) and
 on Tap + plate 2.
@@ -197,7 +198,10 @@ Drone behaviour itself (stashing, glide) is in [../core/core.md](../core/core.md
 ## MIDI
 
 `CoreMIDI::process()` runs in `tick()`. It reads UART MIDI always, and USB MIDI only in non-`DEBUG`
-builds (a `DEBUG` build uses USB for the log).
+builds (a `DEBUG` build uses USB for the log) and outside USB transfer mode.
+
+**Channel**: from the settings, 0 (all, factory) or 1–16. Channel messages on another channel are
+dropped; real-time and system common messages always pass (`_is_processable`).
 
 | Message | Action |
 |---|---|
@@ -205,7 +209,8 @@ builds (a `DEBUG` build uses USB for the log).
 | Note off | `_release_note(note)` |
 | Channel pressure | `Core::set_aftertouch(value²)`, all voices: feedback = base + value² × (1 − base), base = knob × pad pressure scale. 0 (no change) until the first message, so the 0 a keyboard sends as a key eases off leaves the notes at the knob |
 | CC 3 | `Core::pump()` on every message, whatever the value |
-| Timing clock | detected (`process()` returns true) but not used; the clock is internal only |
+| Timing clock | with clock sync on (settings, factory on): Core follows it (`set_external_clock(true)`), back to the internal clock 150 ms after the last one ([../settings.md](../settings.md#how-settings-apply)). Off: ignored |
+| SysEx, USB only | the enter request of USB transfer mode ([../settings.md](../settings.md#usb-transfer)) |
 
 ## Gotchas
 
@@ -213,5 +218,4 @@ builds (a `DEBUG` build uses USB for the log).
   plates sets it low.
 - **`_is_tap_pushed` and `_val_init` aren't initialised** in the constructor; they're false only
   because `CoreUI` lives in a static `AppImpl`.
-- `Settings` is passed in and read in `AppImpl::init()`, but the UI doesn't use it yet.
 - The MIDI handlers are marked "placeholder" in the code: MIDI notes bypass the scale and octave.

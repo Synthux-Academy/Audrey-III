@@ -181,13 +181,24 @@ void Hardware::Init(float sr, size_t blocksize)
     
     // --- USB MIDI ---
     #ifndef DEBUG
+    StartUsbMidi();
+    #endif
+}
+
+void Hardware::StartUsbMidi()
+{
     MidiUsbHandler::Config midi_usb_cfg;
     // USB is the MCU's internal full-speed port (PA11/PA12)
     midi_usb_cfg.transport_config.periph = MidiUsbTransport::Config::Periph::INTERNAL;
     midi_usb.Init(midi_usb_cfg);
     core_board::UsbInternalNoVbus();
     midi_usb.StartReceive();
-    #endif
+}
+
+void Hardware::StopUsbMidi()
+{
+    UsbHandle usb;
+    usb.DeInit(UsbHandle::FS_INTERNAL);
 }
 
 void Hardware::StartAdcs()

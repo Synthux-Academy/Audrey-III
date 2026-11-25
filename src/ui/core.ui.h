@@ -45,6 +45,12 @@ public:
     void process_audio_cb_rate();
     void tick();
 
+    CoreMIDI& midi() { return _midi; }
+
+    // A save from the web page (main loop): new scales and MIDI settings at once; the
+    // current scale or sensitivity follows its default if that changed
+    void apply_settings(const Settings::Data& now, const Settings::Data& before);
+
 private:
     NOCOPY(CoreUI)
 
@@ -89,14 +95,10 @@ private:
         -12, -10, -8, -7, -5, -3, -1, 0, 2, 4, 5, 7, 9, 11, 12
     };
 
-    // Scales, low to high, played left to right on the window plates: the mode's
-    // degrees 1-3-5-7-9-11 from C1, so the 3rd and 7th tell the modes apart.
-    // Cycled with Tap + plate 3.
-    static constexpr std::array<std::array<uint8_t, kNumNotePads>, 3> kScales = {{
-        { 24, 27, 31, 32, 34, 36 }, // C minor
-        { 24, 27, 31, 33, 36, 41 }, // C dorian
-        { 24, 28, 31, 34, 38, 41 }, // C mixolydian
-    }};
+    // Scales, low to high, played left to right on the window plates, come from the
+    // settings (Settings::kFactoryScales unless the user changed them). Tap + plate 3
+    // cycles through the defined ones.
+    static_assert(Settings::kScaleNotes == kNumNotePads);
 
     // Audrey IV has no reverb decay knob: Tap + reverb knob sets the reverb feedback
     // over this range, from the engine's default at power-up. The reverb is lossless
@@ -116,7 +118,7 @@ private:
     // constant, so the press dropping as the finger lifts doesn't cut its tail; on
     // let-go it keeps what it had.
     static constexpr float kPadTouchPressure = 0.2f;
-    static constexpr std::array<float, 3> kPressureSensitivity = { .6f, 1.f, 2.f };
+    static constexpr std::array<float, Settings::kNumSensitivities> kPressureSensitivity = { .6f, 1.f, 2.f };
     static constexpr float kLetGoPeakSec = 0.2f;
 
     // Board LEDs: one under each note plate (plates 1-6), one between plates 7 and 8
@@ -135,10 +137,10 @@ private:
     };
     // Drone on: shown under plate 2 while Tap is held (off when drone is off)
     static constexpr uint32_t kDroneLedColor = 0xffffff;
-    // Scale major, dorian, mixolydian: shown under plate 3 while Tap is held
-    static constexpr std::array<uint32_t, kScales.size()> kScaleColors = { 0xffc000, 0x00ffff, 0xff5000 };
+    // Scale slot 0, 1, 2 (whatever scale is in it): shown under plate 3 while Tap is held
+    static constexpr std::array<uint32_t, Settings::kMaxScales> kScaleColors = { 0xffc000, 0x00ffff, 0xff5000 };
     // Pressure sensitivity low, mid, high: shown under plate 5 while Tap is held
-    static constexpr std::array<uint32_t, 3> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
+    static constexpr std::array<uint32_t, Settings::kNumSensitivities> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
     // Input ducking off, on: shown under plate 6 while Tap is held
     static constexpr std::array<uint32_t, 2> kDuckingColors = { 0x0000ff, 0xff00ff };
     // Auto pump off, on: shown under plate 4 while Tap is held
@@ -208,6 +210,7 @@ private:
     void _trigger_note(const uint8_t);
     void _release_note(const uint8_t);
     bool _is_the_drone_note() const;
+    void _load_settings(const Settings::Data&);
 
     void _draw_leds();
     void _draw_board_leds(const infrasonic::Color& ring_color);
@@ -254,8 +257,11 @@ private:
     float _let_go_peak_kof;
     int8_t _octave = 0;
     float _heart_phase = 0.f; // 0..1 within the current beat
-    uint8_t _pad_sensitivity = 1; // index in kPressureSensitivity, mid at power-up
-    uint8_t _scale = 1; // index in kScales, dorian at power-up
+    uint8_t _pad_sensitivity = 1; // index in kPressureSensitivity, the settings' default at power-up
+    std::array<Settings::Scale, Settings::kMaxScales> _scales = Settings::kFactoryScales;
+    uint8_t _scale_count = Settings::kMaxScales;
+    uint8_t _scale = 1; // index in _scales, the settings' default at power-up
+    volatile bool _clock_sync = kUseMIDIClockWhenAvailable; // follow a MIDI clock when one arrives
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released

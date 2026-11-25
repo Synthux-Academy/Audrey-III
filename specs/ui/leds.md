@@ -97,7 +97,7 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 | Octave (index 7) | `_octave` | -2 red, -1 orange, 0 white, +1 yellow, +2 green (`kOctaveColors`) |
 | Plate 1, Tap held | body tracking | blue off, green on (`kBodyTrackColors`) |
 | Plate 2, Tap held | drone mode | white when on, off when off (`kDroneLedColor`) |
-| Plate 3, Tap held | scale | yellow major, cyan dorian, orange mixolydian (`kScaleColors`) |
+| Plate 3, Tap held | scale slot | yellow 0, cyan 1, orange 2, whatever scale is in it (`kScaleColors`); factory C minor, C dorian, C mixolydian |
 | Plate 4, Tap held | auto pump | blue off, magenta on (`kPumpingColors`) |
 | Plate 5, Tap held | pressure sensitivity | red low, yellow mid, green high (`kSensitivityColors`) |
 | Plate 6, Tap held | input ducking | blue off, magenta on (`kDuckingColors`) |

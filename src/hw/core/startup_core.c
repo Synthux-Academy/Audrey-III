@@ -1212,7 +1212,8 @@ void __attribute__ ((weak)) WAKEUP_PIN_IRQHandler()
 void NMI_Handler()                    __attribute__ ((weak, alias ("Default_Handler")));
 void HardFault_Handler()              __attribute__ ((weak, alias ("Default_Handler")));
 void MemManage_Handler()              __attribute__ ((weak, alias ("Default_Handler")));
-void BusFault_Handler()               __attribute__ ((weak, alias ("Default_Handler")));
+/* src/hw/settings.flash.cpp defines it: guarded flash reads, the rest goes on to Integrated_FaultHandler */
+void BusFault_Handler()               __attribute__ ((weak, alias ("Integrated_FaultHandler")));
 void UsageFault_Handler()             __attribute__ ((weak, alias ("Default_Handler")));
 void SVC_Handler()                    __attribute__ ((weak, alias ("Default_Handler")));
 void DebugMon_Handler()               __attribute__ ((weak, alias ("Default_Handler")));
@@ -1390,7 +1391,7 @@ void * g_pfnVectors[0xa6] __attribute__ ((section (".isr_vector"), used)) =
 	&NMI_Handler,
 	&Integrated_FaultHandler, /* HardFault: outputs off first, then libDaisy's handler */
 	&Integrated_FaultHandler, /* MemManage */
-	&Integrated_FaultHandler, /* BusFault */
+	&BusFault_Handler, /* BusFault: Integrated_FaultHandler unless overridden */
 	&Integrated_FaultHandler, /* UsageFault */
 	NULL,
 	NULL,

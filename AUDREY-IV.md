@@ -17,10 +17,11 @@ integrated board (STM32H743, program in internal flash); build, flash and log as
 map below are from this first prototype.
 
 **Submodules.** `lib/libDaisy` is the Infrasonic fork pinned by `dev` (dcd20e1). `lib/DaisySP` needs
-its own `DaisySP-LGPL` submodule, because the Makefile sets `USE_DAISYSP_LGPL = 1`.
+its own `DaisySP-LGPL` submodule, because the Makefile sets `USE_DAISYSP_LGPL = 1`. `lib/usb-transfer`
+is the USB settings transport ([specs/settings.md](specs/settings.md)).
 
 ```sh
-git submodule update --init lib/libDaisy lib/DaisySP
+git submodule update --init lib/libDaisy lib/DaisySP lib/usb-transfer
 git -C lib/libDaisy submodule update --init --depth 1 \
     Drivers/CMSIS-DSP Drivers/CMSIS-Device/ST/STM32H7xx Drivers/CMSIS_5 \
     Drivers/STM32H7xx_HAL_Driver Middlewares/ST/STM32_USB_Device_Library   # googletest not needed

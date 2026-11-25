@@ -11,7 +11,7 @@ Build, flashing, the hardware map and bring-up notes are in [AUDREY-IV.md](../AU
 | [core/core.md](core/core.md) | `src/core/core.*`: signal path, voice allocation, drone mode, per-voice feedback, echo, pump and clock, taps |
 | [ui/controls.md](ui/controls.md) | `src/ui/core.ui.cpp`, `core.midi.*`: knobs, plates, notes and octave, pressure, Tap combos, drone start, gate jacks, MIDI |
 | [ui/leds.md](ui/leds.md) | `src/ui/core.ui.leds.cpp`, `fire.ring.sim.*`: the LED chain, fire ring, plate LEDs, status LEDs, heartbeat |
-| [settings.md](settings.md) | **Draft, not implemented.** User settings (scales, MIDI channel, default pressure) in internal flash, edited from a web page over USB |
+| [settings.md](settings.md) | `src/settings.*`, `src/hw/settings.flash.*`, `src/transfer/`: user settings (scales, default pressure, MIDI channel, clock sync) in flash bank 2, edited from a web page over USB; host tests in `tests/` |
 
 ## Layers
 
@@ -30,7 +30,7 @@ The UI only calls Core setters and reads Core taps; Core never calls the UI.
 |---|---|---|
 | Audio callback, 128 samples at 48 kHz | `AppImpl::ProcessAudio` | reads ADCs, `CoreUI::process_audio_cb_rate()` (knob smoothing, pad pressure), `Core::process()` |
 | TIM5 interrupt | `AppImpl::tick` → `CoreUI::tick()` | gate input, MIDI, `Core::tick()` (clock) |
-| Main loop | `AppImpl::loop` → `CoreUI::process_loop_rate()` | pads, buttons, knob events, notes, LEDs |
+| Main loop | `AppImpl::loop` → `CoreUI::process_loop_rate()`, `Settings::process()`, `USBTransfer::process()` | pads, buttons, knob events, notes, LEDs; settings flash erase; USB transfer mode |
 
 There's no locking between them; shared values are plain word-sized writes.
 
@@ -46,7 +46,8 @@ There's no locking between them; shared values are plain word-sized writes.
 
 ## Start-up
 
-`AppImpl::init()`: hardware, `Core::init()`, `CoreUI::init()`, tick timer, startup heartbeat on the
+`AppImpl::init()`: hardware, `Core::init()`, settings read from flash, `CoreUI::init()` (takes its
+defaults from them), tick timer, startup heartbeat on the
 LEDs, audio start. 100 ms after `CoreUI::init()`, the main loop reads the pump and reverb knobs
 (their values are picked up, not tracked from 0) and turns drone mode on, which plays and releases
 the lowest scale note so the drone sounds.

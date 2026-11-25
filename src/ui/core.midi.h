@@ -20,6 +20,24 @@ public:
 
     bool process(); // returns true if there's clock
 
+    // 0 = all, 1..16 (Settings::Data::midi_channel). Channel messages on other
+    // channels are dropped; system messages always pass.
+    void set_channel(const uint8_t channel) { _channel = channel; }
+
+    // USB transfer mode (src/transfer/usb.transfer.*) /////////////////
+    // Off while the port is CDC: process() then leaves USB MIDI alone
+    void set_usb_enabled(const bool on) { _usb_enabled = on; }
+    // The SysEx enter request arrived over USB MIDI (set in tick(), taken in the main loop)
+    bool take_transfer_request()
+    {
+        auto is_requested = _transfer_requested;
+        _transfer_requested = false;
+        return is_requested;
+    }
+    // The reply to the enter request goes out from the next process()
+    void reply_transfer(const uint8_t status) { _transfer_reply = status; }
+    bool is_transfer_reply_pending() const { return _transfer_reply >= 0; }
+
     void set_on_note_on(std::function<void(const uint8_t note, const uint8_t velocity)> on_note_on)
     {
         _on_note_on = on_note_on;
@@ -34,7 +52,8 @@ public:
     }
 
 private:
-    bool _process_event(daisy::MidiEvent&);
+    bool _is_processable(const daisy::MidiEvent&) const;
+    bool _process_event(daisy::MidiEvent&, const bool is_usb);
 
     std::function<void(const uint8_t note, const uint8_t velocity)> _on_note_on;
     std::function<void(const uint8_t note)> _on_note_off;
@@ -42,6 +61,11 @@ private:
 
     Hardware& _hw;
     Core&     _core;
+
+    volatile uint8_t _channel { 0 };
+    volatile bool    _usb_enabled { true };
+    volatile bool    _transfer_requested { false };
+    volatile int16_t _transfer_reply { -1 };
 };
 
 };
