@@ -123,7 +123,17 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
         }
         _hw.leds.Set(H::LED_BOARD + kPadLed[pad], pad_color, level);
     }
-    if (_is_tap_pushed && _show_echo_division) {
+    if (_is_tap_pushed && _knob_choice != KnobChoice::none && !_knob_choice_timer.HasPassedMs(kKnobChoiceShowMs)) {
+        // Tap + input / body knob: the left three plates (6-4) for off, the right three
+        // (1-3) for on, in the setting's colour
+        const auto on = _knob_choice_on(_knob_choice);
+        const auto color = _knob_choice == KnobChoice::input_ducking ? kDuckingColors[on] : kBodyTrackColors[on];
+        for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
+            const auto lit = on ? pad < kNumNotePads / 2 : pad >= kNumNotePads / 2;
+            _hw.leds.Set(H::LED_BOARD + kPadLed[pad], color, lit ? kStatusLedBrightness : 0.f);
+        }
+    }
+    else if (_is_tap_pushed && _show_echo_division) {
         // Only the selected division, 1/16 on the leftmost plate
         const auto sec = _echo_division_sec();
         const auto capped = sec < Core::kMinEchoDelaySec || sec > Core::kMaxEchoDelaySec;
@@ -135,8 +145,6 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
         }
     }
     else if (_is_tap_pushed) {
-        _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadBodyTrack],
-                     kBodyTrackColors[_core.is_body_tracking()], kStatusLedBrightness);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadDrone], kDroneLedColor,
                      _core.is_droning() ? kStatusLedBrightness : 0.f);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadScale],
@@ -145,8 +153,6 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
                      kSensitivityColors[_pad_sensitivity], kStatusLedBrightness);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadAutoPump],
                      kPumpingColors[_core.is_auto_pumping()], kStatusLedBrightness);
-        _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadDucking],
-                     kDuckingColors[_core.is_input_ducking()], kStatusLedBrightness);
     }
     _hw.leds.Set(H::LED_BOARD + kOctaveLed, kOctaveColors[_octave + kMaxOctaveShift], kStatusLedBrightness);
 

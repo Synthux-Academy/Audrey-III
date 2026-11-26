@@ -17,6 +17,8 @@ what Audrey builds on it.
 | MIDI channel | 0 = all, 1–16 | `kMIDIChannel` (all) | factory channel |
 | MIDI clock sync | off, on | `kUseMIDIClockWhenAvailable` (on) | factory clock sync |
 | Default pressure sensitivity | 0 low, 1 mid, 2 high (`kPressureSensitivity`) | 1 (mid) | factory sensitivity |
+| Body tracking at power-up (protocol 1.1) | off, on | off | factory body tracking |
+| Input ducking at power-up (protocol 1.1) | off, on | off | factory input ducking |
 
 "Restore defaults" resets all of them. The factory MIDI values are the constants in
 [src/config.h](../src/config.h), which stay as the factory defaults; the code reads the settings
@@ -40,8 +42,9 @@ They have the shape the web page's editor writes (root C1–B1, four steps, the 
 - The colours belong to the slots, not to the scales: a user scale in slot 0 shows amber.
 - Scale names aren't stored on the device; the web page may keep its own.
 
-The defaults are the power-up state. Tap + plate 3 (next scale) and Tap + plate 5 (next
-sensitivity) still change the current values while playing, and those changes aren't saved.
+The defaults are the power-up state. Tap + plate 3 (next scale), Tap + plate 5 (next
+sensitivity), Tap + body knob (body tracking) and Tap + input knob (input ducking) still change
+the current values while playing, and those changes aren't saved.
 
 ## How settings apply
 
@@ -57,7 +60,8 @@ sensitivity) still change the current values while playing, and those changes ar
     still ends the note its touch started (`_pad_notes`).
   - If the default scale changed, or the current slot no longer exists, the current scale becomes
     the default one.
-  - If the default sensitivity changed, the current sensitivity becomes it.
+  - If the default sensitivity changed, the current sensitivity becomes it. The same for body
+    tracking and input ducking.
   - The drone, if on, keeps its note until it's restarted.
 - **MIDI channel:** `CoreMIDI::_is_processable` drops channel messages (note on/off, CC, channel
   pressure) whose channel doesn't match; 0 (all) lets everything through. It applies to UART and
@@ -143,10 +147,15 @@ The same 32 bytes are stored and sent over USB:
  3  u8   MIDI channel, 0 = all, 1..16
  4  u8   default pressure sensitivity, 0..2
  5  u8   MIDI clock sync, 0 off, 1 on
- 6  2    reserved, 0
+ 6  u8   body tracking at power-up, 0 off, 1 on (protocol 1.1)
+ 7  u8   input ducking at power-up, 0 off, 1 on (protocol 1.1)
  8  18   scales: 3 x 6 notes, slot 0 first, plate 6 first; slots >= count are 0
 26  6    reserved, 0
 ```
+
+Protocol 1.1 added bytes 6 and 7, reserved and 0 in 1.0. 0 is "off", their factory value, so a
+record stored by 1.0 firmware reads the same under 1.1, and the blob's layout version stays 1. A
+host must check HELLO's minor version: 1.0 firmware rejects a blob with either byte set.
 
 A blob is valid when every field is in range and the reserved bytes are 0. An invalid blob
 received over USB is rejected with `invalid_settings` and nothing changes. A layout version this
@@ -188,12 +197,12 @@ chunking; the buffers are sized for a 64-byte payload.
 
 | Command | Code | Request | Reply |
 |---|---|---|---|
-| HELLO | 0x01 | | status, protocol major (1), minor (0), reserved, blob size u16 (32), 2 reserved, firmware version `kVersion` (config.h): 16 bytes NUL-padded ASCII; 24 bytes |
+| HELLO | 0x01 | | status, protocol major (1), minor (1), reserved, blob size u16 (32), 2 reserved, firmware version `kVersion` (config.h): 16 bytes NUL-padded ASCII; 24 bytes |
 | PING, EXIT | 0x02, 0x7F | as in the shared protocol | |
 | GET | 0x10 | | status, 3 reserved, current blob |
 | GET_FACTORY | 0x11 | | status, 3 reserved, factory blob |
 | SET | 0x12 | blob | status, 3 reserved, the blob in use |
-| RESTORE | 0x13 | mask u8: bit 0 scales and default scale, bit 1 MIDI channel, bit 2 pressure, bit 3 MIDI clock sync; 0x0F all | status, 3 reserved, the blob in use |
+| RESTORE | 0x13 | mask u8: bit 0 scales and default scale, bit 1 MIDI channel, bit 2 pressure, bit 3 MIDI clock sync, bit 4 body tracking, bit 5 input ducking (bits 4–5 from protocol 1.1); 0x3F all | status, 3 reserved, the blob in use |
 
 HELLO follows the shared convention (major and minor right after the status). The other replies
 put the blob at offset 4, as the shared protocol aligns data.

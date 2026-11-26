@@ -35,7 +35,7 @@ export {
 
 /** Protocol version this module speaks. */
 export const PROTO_MAJOR = 1;
-export const PROTO_MINOR = 0;
+export const PROTO_MINOR = 1; // 1.1: bodyTracking and inputDucking
 
 export const CMD = Object.freeze({
   get: 0x10,
@@ -60,7 +60,9 @@ export const GROUP = Object.freeze({
   midiChannel: 1 << 1,
   pressure: 1 << 2,
   clockSync: 1 << 3,
-  all: 0x0F,
+  bodyTracking: 1 << 4, // protocol 1.1
+  inputDucking: 1 << 5, // protocol 1.1
+  all: 0x3F,
 });
 
 // Settings ///////////////////////////////////////////////////////////////////
@@ -87,6 +89,10 @@ export const SLOT_COLORS = Object.freeze(["#ffc000", "#00ffff", "#ff5000"]);
  *   midiChannel: 0 = all, 1–16
  *   sensitivity: power-up pressure sensitivity, 0–2
  *   clockSync: follow a MIDI clock
+ *   bodyTracking: power-up body tracking (Tap + body knob)
+ *   inputDucking: power-up input ducking (Tap + input knob)
+ * Protocol 1.0 firmware has no bodyTracking / inputDucking: they read false, and must stay
+ * false when written to it (its blob has 0 there).
  */
 export function decodeSettings(blob) {
   if (blob.length < BLOB_SIZE) throw new Error(`Settings are ${blob.length} bytes, expected ${BLOB_SIZE}.`);
@@ -96,7 +102,10 @@ export function decodeSettings(blob) {
   for (let s = 0; s < count && s < MAX_SCALES; s++) {
     scales.push([...blob.subarray(SCALES_AT + s * SCALE_NOTES, SCALES_AT + (s + 1) * SCALE_NOTES)]);
   }
-  return { scales, defaultScale: blob[2], midiChannel: blob[3], sensitivity: blob[4], clockSync: blob[5] === 1 };
+  return {
+    scales, defaultScale: blob[2], midiChannel: blob[3], sensitivity: blob[4], clockSync: blob[5] === 1,
+    bodyTracking: blob[6] === 1, inputDucking: blob[7] === 1,
+  };
 }
 
 export function encodeSettings(settings) {
@@ -109,6 +118,8 @@ export function encodeSettings(settings) {
   blob[3] = settings.midiChannel;
   blob[4] = settings.sensitivity;
   blob[5] = settings.clockSync ? 1 : 0;
+  blob[6] = settings.bodyTracking ? 1 : 0;
+  blob[7] = settings.inputDucking ? 1 : 0;
   settings.scales.forEach((notes, s) => blob.set(notes, SCALES_AT + s * SCALE_NOTES));
   return blob;
 }

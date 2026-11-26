@@ -48,7 +48,7 @@ test("templates: unique, pentatonic, inside the octave", () => {
 });
 
 test("settings blob: round trip and the firmware's checks", () => {
-  const settings = { scales: [scaleNotes(9, TEMPLATES[3].steps)], defaultScale: 0, midiChannel: 16, sensitivity: 2, clockSync: false };
+  const settings = { scales: [scaleNotes(9, TEMPLATES[3].steps)], defaultScale: 0, midiChannel: 16, sensitivity: 2, clockSync: false, bodyTracking: true, inputDucking: false };
   const blob = encodeSettings(settings);
   assert.equal(blob.length, BLOB_SIZE);
   assert.deepEqual(decodeSettings(blob), settings);
@@ -77,6 +77,8 @@ test("an edited scale is stored and read back after a power cycle", withFlash(as
   settings.midiChannel = 3;
   settings.sensitivity = 0;
   settings.clockSync = false;
+  settings.bodyTracking = true;
+  settings.inputDucking = true;
   const result = await device.link.setSettings(settings);
   assert.ok(result.stored);
   assert.deepEqual(result.settings, settings);
@@ -90,7 +92,7 @@ test("an edited scale is stored and read back after a power cycle", withFlash(as
 test("restore: one group, then all", withFlash(async flash => {
   const device = await open(flash);
   const factory = await device.link.getFactory();
-  const edited = { ...factory, scales: [scaleNotes(2, TEMPLATES[4].steps)], defaultScale: 0, midiChannel: 7, clockSync: false };
+  const edited = { ...factory, scales: [scaleNotes(2, TEMPLATES[4].steps)], defaultScale: 0, midiChannel: 7, clockSync: false, inputDucking: true };
   await device.link.setSettings(edited);
   let { settings, stored } = await device.link.restore(GROUP.scales);
   assert.ok(stored);

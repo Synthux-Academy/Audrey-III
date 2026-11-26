@@ -18,7 +18,7 @@ using usb_transfer::frame_size;
 using usb_transfer::kFirstDeviceStatus;
 
 static constexpr uint8_t kProtoMajor = 1;
-static constexpr uint8_t kProtoMinor = 0;
+static constexpr uint8_t kProtoMinor = 1; // 1.1: body tracking and input ducking in the blob
 
 static constexpr uint8_t kMagic[2] = { 'A', 'U' };
 static constexpr auto kSysExSignature = usb_transfer::sysex::signature('A', 'U');

@@ -29,10 +29,13 @@ function decode(blob) {
   const count = blob[1];
   const scales = [];
   for (let s = 0; s < count; s++) scales.push([...blob.subarray(8 + s * 6, 14 + s * 6)]);
-  return { layout: blob[0], defaultScale: blob[2], midiChannel: blob[3], sensitivity: blob[4], clockSync: !!blob[5], scales };
+  return {
+    layout: blob[0], defaultScale: blob[2], midiChannel: blob[3], sensitivity: blob[4], clockSync: !!blob[5],
+    bodyTracking: !!blob[6], inputDucking: !!blob[7], scales,
+  };
 }
 
-function encode({ defaultScale = 0, midiChannel = 0, sensitivity = 1, clockSync = true, scales }) {
+function encode({ defaultScale = 0, midiChannel = 0, sensitivity = 1, clockSync = true, bodyTracking = false, inputDucking = false, scales }) {
   const blob = new Uint8Array(BLOB_SIZE);
   blob[0] = 1;
   blob[1] = scales.length;
@@ -40,6 +43,8 @@ function encode({ defaultScale = 0, midiChannel = 0, sensitivity = 1, clockSync 
   blob[3] = midiChannel;
   blob[4] = sensitivity;
   blob[5] = clockSync ? 1 : 0;
+  blob[6] = bodyTracking ? 1 : 0;
+  blob[7] = inputDucking ? 1 : 0;
   scales.forEach((notes, s) => blob.set(notes, 8 + s * 6));
   return blob;
 }
@@ -47,11 +52,11 @@ function encode({ defaultScale = 0, midiChannel = 0, sensitivity = 1, clockSync 
 const blobOf = reply => reply.subarray(4, 4 + BLOB_SIZE);
 
 const FACTORY = {
-  layout: 1, defaultScale: 0, midiChannel: 0, sensitivity: 1, clockSync: true,
+  layout: 1, defaultScale: 0, midiChannel: 0, sensitivity: 1, clockSync: true, bodyTracking: false, inputDucking: false,
   scales: [[24, 27, 29, 31, 34, 36], [24, 26, 27, 31, 33, 36], [24, 26, 28, 31, 34, 36]],
 };
 
-const USER = { defaultScale: 1, midiChannel: 10, sensitivity: 2, clockSync: false, scales: [[36, 39, 43, 46, 48, 51], [40, 44, 47, 52, 56, 59]] };
+const USER = { defaultScale: 1, midiChannel: 10, sensitivity: 2, clockSync: false, bodyTracking: true, inputDucking: true, scales: [[36, 39, 43, 46, 48, 51], [40, 44, 47, 52, 56, 59]] };
 
 /* Starts the harness on a flash file (one run = one power cycle) and says HELLO. */
 async function startDevice(flashFile, env = {}) {
@@ -70,7 +75,7 @@ async function startDevice(flashFile, env = {}) {
 test("hello: protocol 1.0, blob size, firmware version", withFlash(async flash => {
   const device = await startDevice(flash);
   assert.equal(device.info.protoMajor, 1);
-  assert.equal(device.info.protoMinor, 0);
+  assert.equal(device.info.protoMinor, 1);
   assert.equal(device.info.blobSize, BLOB_SIZE);
   assert.match(device.info.firmware, /^\d+\.\d+\.\d+/);
   await device.stop();
@@ -134,16 +139,22 @@ test("restore: per group and all, stored", withFlash(async flash => {
   now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x04])))); // pressure
   assert.equal(now.sensitivity, FACTORY.sensitivity);
   now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x08])))); // clock sync
+  assert.equal(now.clockSync, FACTORY.clockSync);
+  assert.equal(now.bodyTracking, true);
+  now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x10])))); // body tracking
+  assert.equal(now.bodyTracking, false);
+  assert.equal(now.inputDucking, true);
+  now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x20])))); // input ducking
   assert.deepEqual(now, FACTORY);
 
   await link.request(CMD.set, encode(USER));
-  assert.deepEqual(decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x0F])))), FACTORY);
+  assert.deepEqual(decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x3F])))), FACTORY);
 
   const status = s => e => e instanceof DeviceError && e.status === s;
   await assert.rejects(link.request(CMD.restore, new Uint8Array([0x00])), status(INVALID_SETTINGS));
-  await assert.rejects(link.request(CMD.restore, new Uint8Array([0x10])), status(INVALID_SETTINGS));
+  await assert.rejects(link.request(CMD.restore, new Uint8Array([0x40])), status(INVALID_SETTINGS));
   await assert.rejects(link.request(CMD.restore, new Uint8Array(0)), status(STATUS.badArg));
-  assert.equal(await device.stop(), 7);
+  assert.equal(await device.stop(), 9);
 
   device = await startDevice(flash);
   assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), FACTORY);

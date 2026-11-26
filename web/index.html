@@ -592,19 +592,31 @@ const SETTINGS = [
   {
     label: "MIDI clock", group: GROUP.clockSync, key: "clockSync",
     sub: "Tempo, auto pump and echo divisions follow the clock, and go back to the tapped tempo when it stops.",
-    build(control) {
-      const label = document.createElement("label");
-      label.className = "check";
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.onchange = () => edit(s => { s.clockSync = input.checked; });
-      label.append(input, "Follow a MIDI clock when one arrives");
-      control.set = v => { input.checked = !!v; };
-      control.enable = on => { input.disabled = !on; };
-      return label;
-    },
+    build(control) { return checkbox(control, this.key, "Follow a MIDI clock when one arrives"); },
+  },
+  {
+    label: "Body tracking at power-up", group: GROUP.bodyTracking, key: "bodyTracking", minProto: 1,
+    sub: "Each voice's body follows its note, so the scale stays clear with a short body. Tap + body knob switches it while playing: left half off, right half on.",
+    build(control) { return checkbox(control, this.key, "On"); },
+  },
+  {
+    label: "Input ducking at power-up", group: GROUP.inputDucking, key: "inputDucking", minProto: 1,
+    sub: "A loud audio input pushes the voices' feedback down, so it doesn't pile up in the loop. Tap + input knob switches it while playing: left half off, right half on.",
+    build(control) { return checkbox(control, this.key, "On"); },
   },
 ];
+
+function checkbox(control, key, text) {
+  const label = document.createElement("label");
+  label.className = "check";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.onchange = () => edit(s => { s[key] = input.checked; });
+  label.append(input, text);
+  control.set = v => { input.checked = !!v; };
+  control.enable = on => { input.disabled = !on; };
+  return label;
+}
 
 const controls = []; // { row, set(v), enable(on), restore }
 
@@ -626,8 +638,9 @@ function buildSettings() {
     restore.title = `Set the factory ${row.label.toLowerCase()}; Save to Audrey stores it`;
     restore.onclick = () => resetGroup(row.group);
     control.restore = restore;
-    grid.append(cell("row-label", row.label), wrap, restore);
-    if (row.sub) grid.append(cell("sub", row.sub));
+    control.cells = [cell("row-label", row.label), wrap, restore];
+    if (row.sub) control.cells.push(cell("sub", row.sub));
+    grid.append(...control.cells);
     controls.push(control);
   }
 }
@@ -641,6 +654,8 @@ function mergeGroup(values, from, group) {
   if (group & GROUP.midiChannel) out.midiChannel = from.midiChannel;
   if (group & GROUP.pressure) out.sensitivity = from.sensitivity;
   if (group & GROUP.clockSync) out.clockSync = from.clockSync;
+  if (group & GROUP.bodyTracking) out.bodyTracking = from.bodyTracking;
+  if (group & GROUP.inputDucking) out.inputDucking = from.inputDucking;
   return out;
 }
 
@@ -691,6 +706,9 @@ function render() {
   renderScales();
   const on = editable();
   for (const control of controls) {
+    // A row the firmware doesn't have yet (protocol 1.0) stays hidden, its value false
+    const supported = !control.row.minProto || info.protoMinor >= control.row.minProto;
+    control.cells.forEach(c => c.classList.toggle("hidden", !supported));
     control.set(ui.values[control.row.key]);
     control.enable(on);
     control.restore.disabled = !on;

@@ -41,7 +41,9 @@ public:
         kGroupMidiChannel = 1 << 1,
         kGroupPressure    = 1 << 2,
         kGroupClockSync   = 1 << 3,
-        kGroupAll         = 0x0F
+        kGroupBodyTracking = 1 << 4,
+        kGroupInputDucking = 1 << 5,
+        kGroupAll         = 0x3F
     };
 
     struct Data {
@@ -53,6 +55,8 @@ public:
         uint8_t midi_channel  = kChannelAll; // 0 = all, 1..16
         uint8_t sensitivity   = 1;
         bool    clock_sync    = true;
+        bool    body_tracking = false; // power-up state of Tap + body knob
+        bool    input_ducking = false; // power-up state of Tap + input knob
         std::array<Scale, kMaxScales> scales = kFactoryScales;
 
         static Data factory();

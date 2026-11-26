@@ -49,6 +49,9 @@ void CoreUI::init(const float audio_cb_rate) {
     _pump_amnt.set(0.f);
     _pump_size.set(.5f);
     _verb_send.set(0.f, false);
+    _input_level.set(0.f, false);
+    _body.set(0.f, false);
+    _knob_choice_timer.Init();
     _verb_decay.set((kReverbFeedbackStart - kReverbFeedbackMin) / (kReverbFeedbackMax - kReverbFeedbackMin));
     _let_go_peak_kof = 1.f / (kLetGoPeakSec * sr);
     _val_init_timer.Init();
@@ -62,6 +65,25 @@ void CoreUI::init(const float audio_cb_rate) {
 static_assert(Settings::kMinNote == infrasonic::FeedbackSynth::Engine::kMinPitch);
 static_assert(Settings::kMaxNote == infrasonic::FeedbackSynth::Engine::kMaxPitch);
 
+// Tap + input / body knob: lower half off, upper half on; near the middle the state
+// stays as it is, so a knob resting there doesn't flicker between the two
+void CoreUI::_knob_choice_moved(const KnobChoice choice, const float knob)
+{
+    const auto was_on = _knob_choice_on(choice);
+    const auto on = was_on ? knob > 0.5f - kKnobChoiceHysteresis : knob >= 0.5f + kKnobChoiceHysteresis;
+    if (on != was_on) {
+        if (choice == KnobChoice::input_ducking) _core.set_input_ducking(on);
+        else _core.set_body_tracking(on);
+    }
+    _knob_choice = choice;
+    _knob_choice_timer.Restart();
+}
+
+bool CoreUI::_knob_choice_on(const KnobChoice choice) const
+{
+    return choice == KnobChoice::input_ducking ? _core.is_input_ducking() : _core.is_body_tracking();
+}
+
 void CoreUI::_load_settings(const Settings::Data& data)
 {
     _scales = data.scales;
@@ -70,16 +92,22 @@ void CoreUI::_load_settings(const Settings::Data& data)
     _clock_sync = data.clock_sync;
     _scale = data.default_scale;
     _pad_sensitivity = data.sensitivity;
+    _core.set_body_tracking(data.body_tracking);
+    _core.set_input_ducking(data.input_ducking);
 }
 
 void CoreUI::apply_settings(const Settings::Data& now, const Settings::Data& before)
 {
     const auto scale = _scale;
     const auto sensitivity = _pad_sensitivity;
+    const auto body_tracking = _core.is_body_tracking();
+    const auto input_ducking = _core.is_input_ducking();
     _load_settings(now);
     // The current values stay unless their default changed (or the slot went away)
     if (now.default_scale == before.default_scale && scale < _scale_count) _scale = scale;
     if (now.sensitivity == before.sensitivity) _pad_sensitivity = sensitivity;
+    if (now.body_tracking == before.body_tracking) _core.set_body_tracking(body_tracking);
+    if (now.input_ducking == before.input_ducking) _core.set_input_ducking(input_ducking);
 }
 
 void CoreUI::process_loop_rate() 
@@ -87,6 +115,8 @@ void CoreUI::process_loop_rate()
     if (!_val_init && _val_init_timer.HasPassedMs(100)) {
         _pump_amnt.set(_hw.GetAnalogControlValue(Hardware::CTRL_PUMP));
         _verb_send.set(_hw.GetAnalogControlValue(Hardware::CTRL_VERB_SEND));
+        _input_level.set(_hw.GetAnalogControlValue(Hardware::CTRL_INPUT));
+        _body.set(_hw.GetAnalogControlValue(Hardware::CTRL_BODY));
         _set_drone_mode(kDroneAtStart);
         
         _val_init = true;
@@ -107,6 +137,8 @@ void CoreUI::process_loop_rate()
     if (_pump_amnt.apply()) _core.set_pump_amnt_norm(_pump_amnt.value());
     if (_pump_size.apply()) _core.set_pump_duration_norm(_pump_size.value());
     if (_verb_send.apply()) _values[Hardware::CTRL_VERB_SEND].set(_verb_send.value());
+    if (_input_level.apply()) _values[Hardware::CTRL_INPUT].set(_input_level.value());
+    if (_body.apply()) _values[Hardware::CTRL_BODY].set(_body.value());
     if (_verb_decay.apply()) {
         _verb_feedback = kReverbFeedbackMin + (kReverbFeedbackMax - kReverbFeedbackMin) * _verb_decay.value();
         _core.set_reverb_feedback(_verb_feedback);
@@ -148,6 +180,15 @@ void CoreUI::_process_ui_queue()
                 _verb_send.process(val, !_is_tap_pushed);
                 _verb_decay.process(val, _is_tap_pushed);
             }
+            else if (id == Hardware::CTRL_INPUT || id == Hardware::CTRL_BODY) {
+                // Tap held: the knob's half switches input ducking / body tracking. Its own
+                // job picks up again once the knob passes its value.
+                const auto is_input = id == Hardware::CTRL_INPUT;
+                (is_input ? _input_level : _body).process(val, !_is_tap_pushed);
+                if (_is_tap_pushed) {
+                    _knob_choice_moved(is_input ? KnobChoice::input_ducking : KnobChoice::body_tracking, val);
+                }
+            }
             else if (id == Hardware::CTRL_FREQ && _is_tap_pushed) {
                 // Tap held: the tune steps to the nearest white note, at once rather
                 // than over the knob's glide; it stays there until the knob moves again
@@ -161,6 +202,7 @@ void CoreUI::_process_ui_queue()
                     const int count = kEchoDivisions.size();
                     _echo_division = static_cast<int8_t>(std::clamp(static_cast<int>(val * count), 0, count - 1));
                     _show_echo_division = true;
+                    _knob_choice = KnobChoice::none;
                     _core.set_echo_speed_jumps(true);
                     _apply_echo_division();
                 }
@@ -210,7 +252,10 @@ void CoreUI::_process_switches()
     if (is_pushed && !_is_tap_pushed) {
         _core.tap();
     }
-    if (!is_pushed) _show_echo_division = false;
+    if (!is_pushed) {
+        _show_echo_division = false;
+        _knob_choice = KnobChoice::none;
+    }
     _is_tap_pushed = is_pushed;
 }
 
@@ -282,9 +327,6 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
         // even if Tap is let go first
         _pads_tap_touch |= 1 << pad;
         switch (pad) {
-            case kTapPadBodyTrack:
-                _core.toggle_body_tracking();
-                break;
             case kTapPadDrone:
                 _set_drone_mode(!_core.is_droning());
                 break;
@@ -296,9 +338,6 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
                 break;
             case kTapPadSensitivity:
                 _pad_sensitivity = (_pad_sensitivity + 1) % kPressureSensitivity.size();
-                break;
-            case kTapPadDucking:
-                _core.toggle_input_ducking();
                 break;
             default: break;
         }

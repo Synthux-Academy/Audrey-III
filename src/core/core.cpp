@@ -384,15 +384,13 @@ void Core::toggle_auto_pump()
     if (!_auto_pump) _apply_pump_duration();
 }
 
-void Core::toggle_input_ducking()
+void Core::set_input_ducking(const bool on)
 {
-    const auto on = !is_input_ducking();
     for (auto& e : _engines) e.set_input_ducking(on);
 }
 
-void Core::toggle_body_tracking()
+void Core::set_body_tracking(const bool on)
 {
-    const auto on = !is_body_tracking();
     for (auto& e : _engines) e.set_body_tracking(on);
 }
 

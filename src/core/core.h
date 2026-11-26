@@ -63,10 +63,10 @@ public:
   void set_note_feedback_scale(const uint8_t note, const float);
   void set_diverse_timbre(const bool);
   // The input level ducks each voice's feedback gain
-  void toggle_input_ducking();
+  void set_input_ducking(const bool on);
   bool is_input_ducking() const { return _engines[0].is_input_ducking(); }
   // Each voice's body follows its note's period, so the scale stays audible at short body
-  void toggle_body_tracking();
+  void set_body_tracking(const bool on);
   bool is_body_tracking() const { return _engines[0].is_body_tracking(); }
   
   void set_hpf_norm(const float);

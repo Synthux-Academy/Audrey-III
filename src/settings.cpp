@@ -13,8 +13,9 @@ using usb_transfer::put_u32;
 /*
 Blob, 32 bytes:
  0 layout version, 1 scale count, 2 default scale, 3 MIDI channel (0 all, 1..16),
- 4 sensitivity, 5 clock sync, 6..7 reserved, 8..25 scales (3 x 6), 26..31 reserved.
-Slots past the scale count are 0.
+ 4 sensitivity, 5 clock sync, 6 body tracking, 7 input ducking (protocol 1.1; reserved
+ and 0 before, which is "off", their factory value), 8..25 scales (3 x 6), 26..31
+ reserved. Slots past the scale count are 0.
 */
 static constexpr size_t kScalesAt = 8;
 
@@ -49,6 +50,8 @@ void Settings::Data::pack(uint8_t* out) const
     out[3] = midi_channel;
     out[4] = sensitivity;
     out[5] = clock_sync ? 1 : 0;
+    out[6] = body_tracking ? 1 : 0;
+    out[7] = input_ducking ? 1 : 0;
     for (size_t s = 0; s < scale_count && s < kMaxScales; s++) {
         std::memcpy(&out[kScalesAt + s * kScaleNotes], scales[s].data(), kScaleNotes);
     }
@@ -56,8 +59,7 @@ void Settings::Data::pack(uint8_t* out) const
 
 bool Settings::Data::unpack(const uint8_t* in, Data& out)
 {
-    if (in[0] != kLayoutVersion || in[5] > 1) return false;
-    for (size_t i: { 6, 7 }) if (in[i]) return false;
+    if (in[0] != kLayoutVersion || in[5] > 1 || in[6] > 1 || in[7] > 1) return false;
     for (size_t i = kScalesAt + kMaxScales * kScaleNotes; i < kSize; i++) if (in[i]) return false;
 
     Data d;
@@ -66,6 +68,8 @@ bool Settings::Data::unpack(const uint8_t* in, Data& out)
     d.midi_channel = in[3];
     d.sensitivity = in[4];
     d.clock_sync = in[5] == 1;
+    d.body_tracking = in[6] == 1;
+    d.input_ducking = in[7] == 1;
     if (d.scale_count < 1 || d.scale_count > kMaxScales) return false;
     for (size_t s = 0; s < kMaxScales; s++) {
         const auto* src = &in[kScalesAt + s * kScaleNotes];
@@ -208,6 +212,8 @@ Settings::Result Settings::restore(const uint8_t mask)
     if (mask & kGroupMidiChannel) d.midi_channel = factory.midi_channel;
     if (mask & kGroupPressure) d.sensitivity = factory.sensitivity;
     if (mask & kGroupClockSync) d.clock_sync = factory.clock_sync;
+    if (mask & kGroupBodyTracking) d.body_tracking = factory.body_tracking;
+    if (mask & kGroupInputDucking) d.input_ducking = factory.input_ducking;
     return save(d);
 }
 

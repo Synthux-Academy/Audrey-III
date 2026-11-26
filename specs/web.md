@@ -59,7 +59,9 @@ firmware's `kScaleColors`).
 
 ## Settings
 
-Pressure at power-up (Low / Mid / High), MIDI channel (All, 1–16), MIDI clock (follow / not).
+Pressure at power-up (Low / Mid / High), MIDI channel (All, 1–16), MIDI clock (follow / not),
+body tracking at power-up and input ducking at power-up (on / off). The last two need protocol 1.1
+(HELLO's minor version): with 1.0 firmware their rows are hidden and they stay off.
 
 ## Saving
 

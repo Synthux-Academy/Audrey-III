@@ -72,9 +72,9 @@ project folder.
 | RV2 | A5 (D20) | `CTRL_PUMP` | pump (with Tap held: pump length) |
 | RV6 | mux X2 | `CTRL_VERB_SEND` | reverb (with Tap held: reverb decay) |
 | RV7 | mux X1 | `CTRL_FDBACK` | feedback amount |
-| RV9 | mux X5 | `CTRL_BODY` | body |
+| RV9 | mux X5 | `CTRL_BODY` | body (with Tap held: body tracking, left half off, right half on) |
 | RV11 | mux X6 | `CTRL_HIGH_PASS` | HPF |
-| RV12 | mux X3 | `CTRL_INPUT` | input feed |
+| RV12 | mux X3 | `CTRL_INPUT` | input feed (with Tap held: input ducking, left half off, right half on) |
 | RV14 | A12 (D31) | `CTRL_LOW_PASS` | LPF |
 | RV15 | A8 (D23) | `CTRL_OUTPUT` | output volume |
 | RV16 | A3 (D18) | `CTRL_DLY_SEND` | delay send |
@@ -84,7 +84,9 @@ project folder.
 
 There is no reverb decay knob, so `CTRL_VERB_DECAY` is gone (see [Changes](#changes-against-dev)).
 Reverb decay and pump length share their knob with Tap: each value picks up once the knob passes
-it, so nothing jumps when Tap is pressed or let go.
+it, so nothing jumps when Tap is pressed or let go. Body and input level pick up the same way
+after Tap; with Tap held those two knobs switch body tracking and input ducking, shown on the plate
+LEDs while the knob moves (left three plates off, right three on).
 
 **Touch.** An MPR121 sits on the faceplate at 0x5A, on I2C1 (SCL D11, SDA D12, 400 kHz), connected
 through J4.

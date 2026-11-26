@@ -95,15 +95,20 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 | LED | Shows | Colours |
 |---|---|---|
 | Octave (index 7) | `_octave` | -2 red, -1 orange, 0 white, +1 yellow, +2 green (`kOctaveColors`) |
-| Plate 1, Tap held | body tracking | blue off, green on (`kBodyTrackColors`) |
 | Plate 2, Tap held | drone mode | white when on, off when off (`kDroneLedColor`) |
 | Plate 3, Tap held | scale slot | yellow 0, cyan 1, orange 2, whatever scale is in it (`kScaleColors`); factory C minor pentatonic, C kumoi, C dominant pentatonic |
 | Plate 4, Tap held | auto pump | blue off, magenta on (`kPumpingColors`) |
 | Plate 5, Tap held | pressure sensitivity | red low, yellow mid, green high (`kSensitivityColors`) |
-| Plate 6, Tap held | input ducking | blue off, magenta on (`kDuckingColors`) |
 
 Status LEDs use `kStatusLedBrightness` (0.5). While Tap is held, plates 1–6 show status
-instead of their note glow.
+instead of their note glow (plates 1 and 6 dark).
+
+**Body tracking and input ducking.** While the body or input knob moves with Tap held, and for 0.5 s
+(`kKnobChoiceShowMs`) after its last move, the six plate LEDs show the state instead: the left
+three (plates 6–4) lit for off, the right three (plates 1–3) for on. Body tracking blue off, green
+on (`kBodyTrackColors`); input ducking blue off, magenta on (`kDuckingColors`). A move of the echo
+speed knob takes over from it; letting go of Tap ends it
+([controls.md](controls.md#tap-shifted-knobs)).
 
 **Echo division.** Once the speed knob moves with Tap held (`_show_echo_division`, cleared when Tap
 is let go), the six plate LEDs show the echo division instead of the status above: only the

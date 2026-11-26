@@ -32,6 +32,8 @@ static Data user_data(uint8_t seed)
     d.midi_channel = 1 + seed % 16;
     d.sensitivity = seed % 3;
     d.clock_sync = seed % 2;
+    d.body_tracking = seed % 3 == 1;
+    d.input_ducking = seed % 5 != 0;
     for (size_t s = 0; s < 2; s++)
         for (size_t n = 0; n < Settings::kScaleNotes; n++)
             d.scales[s][n] = 30 + (seed + s * 7 + n * 3) % 40;
@@ -61,6 +63,7 @@ int main()
         CHECK(f.sensitivity == 1);
         CHECK(f.midi_channel == (kMIDIChannel == kMIDIChannelAll ? 0 : kMIDIChannel + 1));
         CHECK(f.clock_sync == kUseMIDIClockWhenAvailable);
+        CHECK(!f.body_tracking && !f.input_ducking);
         CHECK(f.is_valid());
     });
 
@@ -70,6 +73,7 @@ int main()
         d.pack(blob);
         CHECK(blob[0] == 1 && blob[1] == 2 && blob[2] == 1 && blob[3] == d.midi_channel);
         CHECK(blob[4] == d.sensitivity && blob[5] == d.clock_sync);
+        CHECK(blob[6] == d.body_tracking && blob[7] == d.input_ducking);
         CHECK(blob[8] == d.scales[0][0] && blob[14] == d.scales[1][0]);
         for (size_t i = 20; i < Data::kSize; i++) CHECK(blob[i] == 0);
         Data back;
@@ -94,7 +98,9 @@ int main()
         CHECK(rejects(3, 17));     // channel
         CHECK(rejects(4, 3));      // sensitivity
         CHECK(rejects(5, 2));      // clock sync
-        CHECK(rejects(6, 1));      // reserved
+        CHECK(rejects(6, 2));      // body tracking
+        CHECK(rejects(7, 2));      // input ducking
+        CHECK(rejects(26, 1));     // reserved
         CHECK(rejects(8, 15));     // below the engine's range
         CHECK(rejects(25, 73));    // above it
         CHECK(rejects(31, 1));     // reserved
@@ -156,13 +162,18 @@ int main()
         CHECK(settings.restore(Settings::kGroupScales) == Result::ok);
         CHECK(settings.data().scale_count == 3 && settings.data().scales == f.scales && settings.data().default_scale == 0);
         CHECK(settings.data().sensitivity == user.sensitivity && settings.data().clock_sync == user.clock_sync);
+        CHECK(settings.data().body_tracking == user.body_tracking && settings.data().input_ducking == user.input_ducking);
+        CHECK(settings.restore(Settings::kGroupBodyTracking) == Result::ok);
+        CHECK(!settings.data().body_tracking && settings.data().input_ducking == user.input_ducking);
+        CHECK(settings.restore(Settings::kGroupInputDucking) == Result::ok);
+        CHECK(!settings.data().input_ducking);
         CHECK(settings.restore(Settings::kGroupPressure | Settings::kGroupClockSync) == Result::ok);
         CHECK(settings.data() == f);
         settings.save(user);
         CHECK(settings.restore(Settings::kGroupAll) == Result::ok);
         CHECK(settings.data() == f);
         CHECK(settings.restore(0) == Result::invalid);
-        CHECK(settings.restore(0x10) == Result::invalid);
+        CHECK(settings.restore(0x40) == Result::invalid);
         Settings again;
         boot(again, flash);
         CHECK(again.data() == f);
