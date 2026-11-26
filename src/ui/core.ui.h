@@ -163,6 +163,16 @@ private:
     static constexpr uint32_t kEchoDivisionColor       = 0xffffff;
     static constexpr uint32_t kEchoDivisionCappedColor = 0xff0000;
     static constexpr float kStatusLedBrightness = 0.5f;
+    // Pump, attack (Tap + pump), reverb send, reverb feedback (Tap + reverb): while the
+    // knob moves (and kValueShowMs after), the ring shows the value as a white segment
+    // from the start of the ring instead of the fire. A value the
+    // knob hasn't picked up yet adds a red segment from it to the knob, breathing, with
+    // a point at the knob (as on Spotykach's rings).
+    static constexpr uint32_t kValueShowMs          = 1000;
+    static constexpr uint32_t kValueColor           = 0xffffff;
+    static constexpr uint32_t kValueDeviationColor  = 0xff0000;
+    static constexpr float    kValueBrightness      = 0.6f;
+    static constexpr float    kValueBreatheSec      = 1.5f;
 
     // Heartbeat on the LED behind the logo, faster with more feedback
     static constexpr uint16_t kHeartLed = 2;
@@ -228,6 +238,9 @@ private:
     bool _knob_choice_on(const KnobChoice) const;
 
     void _draw_leds();
+    bool _show_changing_value();
+    void _show_value(synthux::MValue&, const uint32_t color);
+    bool _is_changing(const synthux::MValue&) const;
     void _draw_board_leds(const infrasonic::Color& ring_color);
     float _heartbeat_brightness(const float phase, const float depth) const;
     void _draw_loading_leds(const float t);
@@ -252,6 +265,8 @@ private:
     KnobChoice _knob_choice = KnobChoice::none; // shown on the plate LEDs, see kKnobChoiceShowMs
     daisy::StopwatchTimer _knob_choice_timer;   // since the knob last moved
     float _verb_feedback = kReverbFeedbackStart;
+    int _changing_value_id = 0;              // the pump / reverb value last moved, see kValueShowMs
+    daisy::StopwatchTimer _value_show_timer; // since it last moved
     daisy::StopwatchTimer _val_init_timer;
 
     daisy::UiEventQueue _ui_queue;

@@ -58,7 +58,8 @@ on above 0.53 and off below 0.47, and in between stays as it was, so a knob rest
 doesn't flicker. While the knob moves, and for `kKnobChoiceShowMs` (0.5 s) after its last move,
 the plate LEDs show the state: the left three plates (6–4) lit for off, the right three (1–3) for
 on ([leds.md](leds.md#status-leds)). The knob's own job (body, input level) picks up again once
-the knob passes its value, as for the pump and reverb knobs; its start value is read 100 ms after
+the knob passes its value, as for the pump and reverb knobs (whose values show on the ring while
+they move, see [leds.md](leds.md#knob-values-on-the-ring)); its start value is read 100 ms after
 `init()`. Power-up states come from the settings (factory off, [../settings.md](../settings.md)).
 
 **Tune snapping.** The tune knob has no second job, no `MValue`: with Tap held, each knob move sets

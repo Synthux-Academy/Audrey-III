@@ -52,6 +52,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _input_level.set(0.f, false);
     _body.set(0.f, false);
     _knob_choice_timer.Init();
+    _value_show_timer.Init();
     _verb_decay.set((kReverbFeedbackStart - kReverbFeedbackMin) / (kReverbFeedbackMax - kReverbFeedbackMin));
     _let_go_peak_kof = 1.f / (kLetGoPeakSec * sr);
     _val_init_timer.Init();
@@ -144,6 +145,7 @@ void CoreUI::process_loop_rate()
         _input_level.set(_hw.GetAnalogControlValue(Hardware::CTRL_INPUT));
         _body.set(_hw.GetAnalogControlValue(Hardware::CTRL_BODY));
         _set_drone_mode(kDroneAtStart);
+        _changing_value_id = 0; // the knobs' first reads aren't moves
         
         _val_init = true;
     }
@@ -198,13 +200,15 @@ void CoreUI::_process_ui_queue()
             auto val = event.asPotMoved.newPosition;
             auto id = event.asPotMoved.id;
             if (id == Hardware::CTRL_PUMP) {
-                _pump_amnt.process(val, !_is_tap_pushed);
-                _pump_size.process(val, _is_tap_pushed);
+                _pump_amnt.process(val, !_is_tap_pushed, &_changing_value_id);
+                _pump_size.process(val, _is_tap_pushed, &_changing_value_id);
+                _value_show_timer.Restart();
             }
             else if (id == Hardware::CTRL_VERB_SEND) {
                 // Tap held: reverb decay. Each picks up once the knob passes its value.
-                _verb_send.process(val, !_is_tap_pushed);
-                _verb_decay.process(val, _is_tap_pushed);
+                _verb_send.process(val, !_is_tap_pushed, &_changing_value_id);
+                _verb_decay.process(val, _is_tap_pushed, &_changing_value_id);
+                _value_show_timer.Restart();
             }
             else if (id == Hardware::CTRL_INPUT || id == Hardware::CTRL_BODY) {
                 // Tap held: the knob's half switches input ducking / body tracking. Its own
@@ -278,6 +282,8 @@ void CoreUI::_process_switches()
     if (is_pushed && !_is_tap_pushed) {
         _core.tap();
     }
+    // The knobs switch jobs: a value shown from before goes
+    if (is_pushed != _is_tap_pushed) _changing_value_id = 0;
     if (!is_pushed) {
         _show_echo_division = false;
         _knob_choice = KnobChoice::none;

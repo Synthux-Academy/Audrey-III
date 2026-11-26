@@ -222,8 +222,10 @@ void CoreUI::_draw_leds()
         fire_sim.update(_t_step, level, harshness);
         _ring.clear();
         fire_sim.render(_ring, hpf, lpf);
+        const auto mean_color = fire_sim.mean_color(hpf, lpf);
+        _show_changing_value();
         _ring.apply(_hw);
-        _draw_board_leds(fire_sim.mean_color(hpf, lpf));
+        _draw_board_leds(mean_color);
         return;
     }
 
@@ -346,8 +348,48 @@ void CoreUI::_draw_leds()
         _ring.add_glow(c.position, c.brightness * level, c.size, core_color, edge_color);
     }
 
+    _show_changing_value();
     _ring.apply(_hw);
     _draw_board_leds(edge_color);
+}
+
+// The pump / reverb value being changed, over the ring, if any (see kValueShowMs)
+bool CoreUI::_show_changing_value()
+{
+    if (_changing_value_id == 0 || _value_show_timer.HasPassedMs(kValueShowMs)) return false;
+    if (_is_changing(_pump_amnt))       _show_value(_pump_amnt, kValueColor);
+    else if (_is_changing(_pump_size))  _show_value(_pump_size, kValueColor);
+    else if (_is_changing(_verb_send))  _show_value(_verb_send, kValueColor);
+    else if (_is_changing(_verb_decay)) _show_value(_verb_decay, kValueColor);
+    else return false;
+    return true;
+}
+
+bool CoreUI::_is_changing(const MValue& val) const
+{
+    return _changing_value_id == val.id();
+}
+
+// After Spotykach's CoreUI::_show_value: the value from the start of the ring, and while
+// the knob hasn't picked it up, the gap to the knob in red with a point at the knob
+void CoreUI::_show_value(MValue& val, const uint32_t color)
+{
+    const auto value = val.value();
+    _ring.clear();
+    _ring.set_brightness(kValueBrightness);
+    _ring.set_hex_color(color);
+    _ring.set_segment(0.f, std::clamp(value, 0.f, .999f));
+
+    if (val.is_tracking()) return;
+
+    const auto t = daisy::System::GetNow() * 0.001f / kValueBreatheSec;
+    const auto breathe = .7f + .15f * (std::sin(2.f * PI_F * t) + 1.f);
+    const auto knob = std::clamp(val.in_value(), 0.f, .999f);
+    _ring.set_brightness(breathe * kValueBrightness);
+    _ring.set_hex_color(kValueDeviationColor);
+    _ring.set_segment(std::min(value, knob), std::max(value, knob));
+    _ring.set_point_hex_color(kValueDeviationColor);
+    _ring.add_point(knob, .95f);
 }
 void CoreUI::_draw_loading_leds(const float t)
 {

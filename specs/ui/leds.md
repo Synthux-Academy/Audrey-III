@@ -40,7 +40,21 @@ can't stay stuck on the last frame.
 - **`false`:** the older cluster/glow effect, still in the file below the early return. It reads
   knob positions (feedback, filters, reverb, body) rather than the sound. Not maintained.
 
-Both end with `_draw_board_leds(ring_colour)`.
+Both end with `_draw_board_leds(ring_colour)`. Before the ring goes out, `_show_changing_value()`
+may draw a knob value over it (below).
+
+## Knob values on the ring
+
+While the pump or reverb knob moves, and `kValueShowMs` (1 s) after, the ring shows the value it
+sets instead of the fire, after Spotykach's `_show_value`: a segment from the start of the ring to
+the value, at `kValueBrightness` (0.6), in white (`kValueColor`): pump amount (pump), pump length
+(attack, Tap + pump), reverb send (reverb), reverb feedback (Tap + reverb).
+
+While the knob hasn't picked the value up yet (`MValue::is_tracking()` false), a red segment
+breathing (period `kValueBreatheSec`, 1.5 s) runs from the value to the knob, with a point at the
+knob. Which value shows is `_changing_value_id`, set by `MValue::process()` for the active one of
+the knob's two values; pressing or letting go of Tap clears it, as does the start-up read of the
+knobs. The plate LEDs keep the fire's colour meanwhile.
 
 ## Fire ring (`FireRingSim`)
 
