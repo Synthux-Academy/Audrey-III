@@ -111,7 +111,19 @@
     .settings-grid .sub { grid-column: 1 / -1; }
   }
 
-  /* Audrey's own: the scale cards */
+  /* Audrey's own: the mode tabs and the scale cards */
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; border-bottom: 1px solid var(--border); }
+  .modes-hint { color: var(--muted); font-size: 12px; margin: 8px 0 20px; }
+  .tab {
+    display: flex; align-items: center; gap: 8px; margin-bottom: -1px;
+    padding: 8px 14px; border-radius: 8px 8px 0 0; color: var(--muted);
+    border: 1px solid transparent; border-top: 3px solid transparent; border-bottom: none;
+  }
+  .tab.active { background: var(--bg); color: var(--text); font-weight: 600; border-color: var(--border); border-top-color: var(--mode); }
+  .tab .remove { padding: 0 2px; border: none; background: transparent; color: var(--muted); font-weight: normal; }
+  .tab.add { border: none; background: transparent; text-decoration: underline; }
+  .mode-part { margin-top: 20px; }
+  .mode-part:first-child { margin-top: 0; }
   .scales { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
   .scale {
     padding: 12px 14px; border-radius: 8px; background: var(--surface);
@@ -167,26 +179,43 @@
   <div class="placeholder" id="placeholder">Connect to Audrey to edit its scales and settings.<br>
     Audrey keeps playing while connected; only its USB MIDI pauses.</div>
 
-  <section class="panel first hidden" id="scales-section">
-    <div class="section-head">
-      <div>
-        <h2>Scales</h2>
-        <div class="hint">Audrey uses them as soon as they're saved, and keeps them when it's switched off.
-          Tap + plate 3 switches between them. Audrey starts with the Power-up one.</div>
+  <section class="panel first hidden" id="modes-section">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="hint modes-hint">Each mode has its own scales and playing settings, for a part of a performance or a track.
+      Tap + Mode switches between them, and the LED under Mode shows the mode's colour.
+      Audrey starts in the last mode used.</div>
+
+    <div class="mode-part">
+      <div class="section-head">
+        <div>
+          <h2>Scales</h2>
+          <div class="hint">Audrey uses them as soon as they're saved, and keeps them when it's switched off.
+            Tap + plate 3 switches between them. The mode starts with the Default one.</div>
+        </div>
+        <button class="link" id="restore-scales" title="Set this mode's factory scales; Save to Audrey stores them">Factory</button>
       </div>
-      <button class="link" id="restore-scales" title="Set the factory scales; Save to Audrey stores them">Factory</button>
+      <div class="scales" id="scales"></div>
     </div>
-    <div class="scales" id="scales"></div>
+
+    <div class="mode-part">
+      <div class="section-head">
+        <div>
+          <h2>Playing</h2>
+          <div class="hint">What the mode starts with. Tap + plate or knob changes them while playing, until the mode is switched.</div>
+        </div>
+      </div>
+      <div class="settings-grid" id="mode-grid"></div>
+    </div>
   </section>
 
-  <section class="panel hidden" id="settings-section">
+  <section class="panel hidden" id="midi-section">
     <div class="section-head">
       <div>
-        <h2>Settings</h2>
-        <div class="hint">Audrey uses them as soon as they're saved, and keeps them when it's switched off.</div>
+        <h2>MIDI</h2>
+        <div class="hint">For every mode.</div>
       </div>
     </div>
-    <div class="settings-grid" id="settings-grid"></div>
+    <div class="settings-grid" id="midi-grid"></div>
   </section>
 
   <div class="footer hidden" id="footer">
@@ -211,19 +240,22 @@ if (location.protocol === "file:") {
 </script>
 <script type="module">
 import {
-  DEVICE, connect, authorizePort, isSupported, NeedsAuthorizationError, GROUP, MAX_SCALES, SENSITIVITIES, SLOT_COLORS, NOTE_NAMES, INTERVAL_NAMES, TEMPLATES,
-  BLOB_SIZE, scaleNotes, scaleShape, findTemplate, noteName, sameSettings,
+  DEVICE, connect, authorizePort, isSupported, NeedsAuthorizationError, MAX_MODES, MODE_COLORS, MAX_SCALES,
+  SENSITIVITIES, SLOT_COLORS, NOTE_NAMES, INTERVAL_NAMES, TEMPLATES, BLOB_SIZE,
+  scaleNotes, scaleShape, findTemplate, noteName, sameSettings, cloneSettings, cloneMode,
 } from "./audrey-transfer/index.js";
 
 const $ = id => document.getElementById(id);
-const clone = settings => ({ ...settings, scales: settings.scales.map(s => [...s]) });
 
 const ui = {
   saved: null,    // the settings on Audrey
   values: null,   // the settings on the page
   factory: null,  // the firmware's factory settings
+  tab: 0,         // the mode shown
   busy: "",       // what's running, shown as the message
 };
+const mode = () => ui.values.modes[ui.tab];
+const factoryMode = () => ui.factory.modes[0];
 
 // Connection ////////////////////////////////////////////////////////////////
 /*
@@ -403,7 +435,8 @@ const manager = createManager({
     if (info.blobSize !== BLOB_SIZE) throw new Error(`This page doesn't know the settings of firmware ${info.firmware}. Update the page.`);
     ui.saved = await link.getSettings();
     ui.factory = await link.getFactory();
-    ui.values = clone(ui.saved);
+    ui.values = cloneSettings(ui.saved);
+    ui.tab = ui.saved.currentMode; // the mode Audrey plays
   },
   onDisconnected: () => { ui.saved = ui.values = ui.factory = null; ui.busy = ""; },
   onChange: render,
@@ -419,6 +452,8 @@ function edit(change) {
   change(ui.values);
   render();
 }
+// An edit of the mode shown
+const editMode = change => edit(s => change(s.modes[ui.tab]));
 
 // Scales ////////////////////////////////////////////////////////////////////
 
@@ -429,7 +464,7 @@ function option(value, text, selected, disabled = false) {
 }
 
 function renderScale(notes, index) {
-  const v = ui.values;
+  const v = mode();
   const on = editable();
   const shape = scaleShape(notes);
   const card = document.createElement("div");
@@ -439,19 +474,19 @@ function renderScale(notes, index) {
   // Slot, power-up, remove
   const head = document.createElement("div");
   head.className = "scale-head";
-  head.innerHTML = `<span class="title"><span class="swatch"></span></span><label class="check"><input type="radio" name="power-up"> Power-up</label><button class="remove" aria-label="Remove scale">✕</button>`;
+  head.innerHTML = `<span class="title"><span class="swatch"></span></span><label class="check"><input type="radio" name="default-scale"> Default</label><button class="remove" aria-label="Remove scale">✕</button>`;
   head.querySelector(".swatch").style.background = SLOT_COLORS[index];
   head.querySelector(".title").append(`Scale ${index + 1}`);
-  const powerUp = head.querySelector("input");
-  powerUp.checked = v.defaultScale === index;
-  powerUp.disabled = !on;
-  powerUp.onchange = () => edit(s => { s.defaultScale = index; });
+  const first = head.querySelector("input");
+  first.checked = v.defaultScale === index;
+  first.disabled = !on;
+  first.onchange = () => editMode(m => { m.defaultScale = index; });
   const remove = head.querySelector(".remove");
   remove.title = "Remove scale";
   remove.disabled = !on || v.scales.length <= 1;
-  remove.onclick = () => edit(s => {
-    s.scales.splice(index, 1);
-    if (s.defaultScale > index || s.defaultScale >= s.scales.length) s.defaultScale = Math.max(0, s.defaultScale - 1);
+  remove.onclick = () => editMode(m => {
+    m.scales.splice(index, 1);
+    if (m.defaultScale > index || m.defaultScale >= m.scales.length) m.defaultScale = Math.max(0, m.defaultScale - 1);
   });
   card.append(head);
 
@@ -466,9 +501,9 @@ function renderScale(notes, index) {
   if (!matched) template.append(option("", "Custom", true, true));
   TEMPLATES.forEach((t, i) => template.append(option(i, t.name, t === matched)));
   template.disabled = !on;
-  template.onchange = () => edit(s => {
+  template.onchange = () => editMode(m => {
     const root = shape ? shape.root : notes[0] % 12;
-    s.scales[index] = scaleNotes(root, TEMPLATES[Number(template.value)].steps);
+    m.scales[index] = scaleNotes(root, TEMPLATES[Number(template.value)].steps);
   });
   templateRow.append(template);
   card.append(templateRow);
@@ -500,7 +535,7 @@ function renderScale(notes, index) {
       root.setAttribute("aria-label", `Scale ${index + 1} root, plate 6`);
       NOTE_NAMES.forEach((name, pc) => root.append(option(pc, name, pc === shape.root)));
       root.disabled = !on;
-      root.onchange = () => edit(s => { s.scales[index] = scaleNotes(Number(root.value), shape.steps); });
+      root.onchange = () => editMode(m => { m.scales[index] = scaleNotes(Number(root.value), shape.steps); });
       step.append(root);
     } else if (i === 5) {
       const fixed = document.createElement("div");
@@ -517,9 +552,9 @@ function renderScale(notes, index) {
       }
       select.disabled = !on;
       // Steps stay rising: a step moved past another one swaps places with it
-      select.onchange = () => edit(s => {
+      select.onchange = () => editMode(m => {
         const next = [...others, Number(select.value)].sort((a, b) => a - b);
-        s.scales[index] = scaleNotes(shape.root, next);
+        m.scales[index] = scaleNotes(shape.root, next);
       });
       step.append(select);
     }
@@ -535,25 +570,82 @@ function renderScale(notes, index) {
 
 function renderScales() {
   const box = $("scales");
-  box.replaceChildren(...ui.values.scales.map(renderScale));
-  if (ui.values.scales.length < MAX_SCALES) {
+  box.replaceChildren(...mode().scales.map(renderScale));
+  if (mode().scales.length < MAX_SCALES) {
     const add = document.createElement("button");
     add.className = "add-scale";
     add.textContent = "+ Add scale";
     add.disabled = !editable();
-    add.onclick = () => edit(s => {
-      const n = s.scales.length;
-      s.scales.push(ui.factory.scales[n] ? [...ui.factory.scales[n]] : scaleNotes(0, TEMPLATES[0].steps));
+    add.onclick = () => editMode(m => {
+      const n = m.scales.length;
+      const factory = factoryMode().scales[n];
+      m.scales.push(factory ? [...factory] : scaleNotes(0, TEMPLATES[0].steps));
     });
     box.append(add);
   }
 }
 
+// Modes /////////////////////////////////////////////////////////////////////
+
+function renderTabs() {
+  const on = editable();
+  const tabs = ui.values.modes.map((_, index) => {
+    const tab = document.createElement("div");
+    tab.className = "tab" + (index === ui.tab ? " active" : "");
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", String(index === ui.tab));
+    tab.style.setProperty("--mode", MODE_COLORS[index]);
+    const pick = document.createElement("button");
+    pick.className = "link";
+    pick.style.cssText = "color: inherit; text-decoration: none; font: inherit; display: flex; gap: 8px; align-items: center;";
+    pick.innerHTML = `<span class="swatch"></span>`;
+    pick.querySelector(".swatch").style.background = MODE_COLORS[index];
+    pick.append(`Mode ${index + 1}`);
+    pick.onclick = () => { ui.tab = index; render(); };
+    tab.append(pick);
+    if (index === ui.tab && ui.values.modes.length > 1) {
+      const remove = document.createElement("button");
+      remove.className = "remove";
+      remove.textContent = "✕";
+      remove.title = `Remove mode ${index + 1}`;
+      remove.setAttribute("aria-label", remove.title);
+      remove.disabled = !on;
+      remove.onclick = () => removeMode(index);
+      tab.append(remove);
+    }
+    return tab;
+  });
+  if (ui.values.modes.length < MAX_MODES) {
+    const add = document.createElement("button");
+    add.className = "tab add";
+    add.textContent = "+ Add mode";
+    add.title = `A copy of mode ${ui.tab + 1}`;
+    add.disabled = !on;
+    add.onclick = () => edit(s => {
+      s.modes.push(cloneMode(s.modes[ui.tab]));
+      ui.tab = s.modes.length - 1;
+    });
+    tabs.push(add);
+  }
+  $("tabs").replaceChildren(...tabs);
+}
+
+// The modes after it move down one, and take the colours of their new places
+function removeMode(index) {
+  edit(s => {
+    s.modes.splice(index, 1);
+    if (s.currentMode > index) s.currentMode--;
+    s.currentMode = Math.min(s.currentMode, s.modes.length - 1);
+    ui.tab = Math.min(index, s.modes.length - 1);
+  });
+}
+
 // Settings //////////////////////////////////////////////////////////////////
 
-const SETTINGS = [
+// Rows of the Playing grid (the mode shown) and the MIDI grid (all modes)
+const MODE_SETTINGS = [
   {
-    label: "Pressure at power-up", group: GROUP.pressure, key: "sensitivity",
+    label: "Pressure", key: "sensitivity",
     sub: "How far pressing a plate raises the feedback, up to the knob. Tap + plate 5 changes it while playing.",
     build(control) {
       const group = document.createElement("div");
@@ -565,7 +657,7 @@ const SETTINGS = [
         const input = document.createElement("input");
         input.type = "radio";
         input.name = "sensitivity";
-        input.onchange = () => { if (input.checked) edit(s => { s.sensitivity = value; }); };
+        input.onchange = () => { if (input.checked) editMode(m => { m.sensitivity = value; }); };
         label.append(input, text);
         group.append(label);
         return input;
@@ -576,7 +668,20 @@ const SETTINGS = [
     },
   },
   {
-    label: "MIDI channel", group: GROUP.midiChannel, key: "midiChannel",
+    label: "Body tracking", key: "bodyTracking",
+    sub: "Each voice's body follows its note, so the scale stays clear with a short body. Tap + body knob switches it while playing: left half off, right half on.",
+    build(control) { return checkbox(control, editMode, this.key, "On"); },
+  },
+  {
+    label: "Input ducking", key: "inputDucking",
+    sub: "A loud audio input pushes the voices' feedback down, so it doesn't pile up in the loop. Tap + input knob switches it while playing: left half off, right half on.",
+    build(control) { return checkbox(control, editMode, this.key, "On"); },
+  },
+];
+
+const MIDI_SETTINGS = [
+  {
+    label: "MIDI channel", key: "midiChannel",
     sub: "Notes, CCs and channel pressure on other channels are ignored.",
     build(control) {
       const select = document.createElement("select");
@@ -590,74 +695,55 @@ const SETTINGS = [
     },
   },
   {
-    label: "MIDI clock", group: GROUP.clockSync, key: "clockSync",
+    label: "MIDI clock", key: "clockSync",
     sub: "Tempo, auto pump and echo divisions follow the clock, and go back to the tapped tempo when it stops.",
-    build(control) { return checkbox(control, this.key, "Follow a MIDI clock when one arrives"); },
-  },
-  {
-    label: "Body tracking at power-up", group: GROUP.bodyTracking, key: "bodyTracking", minProto: 1,
-    sub: "Each voice's body follows its note, so the scale stays clear with a short body. Tap + body knob switches it while playing: left half off, right half on.",
-    build(control) { return checkbox(control, this.key, "On"); },
-  },
-  {
-    label: "Input ducking at power-up", group: GROUP.inputDucking, key: "inputDucking", minProto: 1,
-    sub: "A loud audio input pushes the voices' feedback down, so it doesn't pile up in the loop. Tap + input knob switches it while playing: left half off, right half on.",
-    build(control) { return checkbox(control, this.key, "On"); },
+    build(control) { return checkbox(control, edit, this.key, "Follow a MIDI clock when one arrives"); },
   },
 ];
 
-function checkbox(control, key, text) {
+function checkbox(control, editor, key, text) {
   const label = document.createElement("label");
   label.className = "check";
   const input = document.createElement("input");
   input.type = "checkbox";
-  input.onchange = () => edit(s => { s[key] = input.checked; });
+  input.onchange = () => editor(o => { o[key] = input.checked; });
   label.append(input, text);
   control.set = v => { input.checked = !!v; };
   control.enable = on => { input.disabled = !on; };
   return label;
 }
 
-const controls = []; // { row, set(v), enable(on), restore }
+const controls = []; // { row, perMode, set(v), enable(on), restore }
 
 function buildSettings() {
-  const grid = $("settings-grid");
   const cell = (className, text) => {
     const el = document.createElement("div");
     el.className = className;
     if (text) el.textContent = text;
     return el;
   };
-  for (const row of SETTINGS) {
-    const control = { row };
-    const wrap = cell("");
-    wrap.append(row.build(control));
-    const restore = document.createElement("button");
-    restore.className = "link";
-    restore.textContent = "Factory";
-    restore.title = `Set the factory ${row.label.toLowerCase()}; Save to Audrey stores it`;
-    restore.onclick = () => resetGroup(row.group);
-    control.restore = restore;
-    control.cells = [cell("row-label", row.label), wrap, restore];
-    if (row.sub) control.cells.push(cell("sub", row.sub));
-    grid.append(...control.cells);
-    controls.push(control);
+  for (const [gridId, rows, perMode] of [["mode-grid", MODE_SETTINGS, true], ["midi-grid", MIDI_SETTINGS, false]]) {
+    for (const row of rows) {
+      const control = { row, perMode };
+      const wrap = cell("");
+      wrap.append(row.build(control));
+      const restore = document.createElement("button");
+      restore.className = "link";
+      restore.textContent = "Factory";
+      restore.title = `Set the factory ${row.label.toLowerCase()}${perMode ? " in this mode" : ""}; Save to Audrey stores it`;
+      // Factory links only change the page; Save to Audrey stores them (Revert takes them back)
+      restore.onclick = perMode
+        ? () => editMode(m => { m[row.key] = factoryMode()[row.key]; })
+        : () => edit(s => { s[row.key] = ui.factory[row.key]; });
+      control.restore = restore;
+      $(gridId).append(cell("row-label", row.label), wrap, restore);
+      if (row.sub) $(gridId).append(cell("sub", row.sub));
+      controls.push(control);
+    }
   }
 }
 
 // Saving ////////////////////////////////////////////////////////////////////
-
-// Takes the group's values from `from`, keeping the page's other values
-function mergeGroup(values, from, group) {
-  const out = clone(values);
-  if (group & GROUP.scales) { out.scales = from.scales.map(s => [...s]); out.defaultScale = from.defaultScale; }
-  if (group & GROUP.midiChannel) out.midiChannel = from.midiChannel;
-  if (group & GROUP.pressure) out.sensitivity = from.sensitivity;
-  if (group & GROUP.clockSync) out.clockSync = from.clockSync;
-  if (group & GROUP.bodyTracking) out.bodyTracking = from.bodyTracking;
-  if (group & GROUP.inputDucking) out.inputDucking = from.inputDucking;
-  return out;
-}
 
 async function store(phase, work, done) {
   if (!editable()) return;
@@ -681,13 +767,9 @@ async function store(phase, work, done) {
 function save() {
   return store("Saving…", link => link.setSettings(ui.values), settings => {
     ui.saved = settings;
-    ui.values = clone(settings);
+    ui.values = cloneSettings(settings);
+    ui.tab = Math.min(ui.tab, settings.modes.length - 1);
   });
-}
-
-// Factory links only change the page; Save to Audrey stores them (Revert takes them back)
-function resetGroup(group) {
-  edit(() => { ui.values = mergeGroup(ui.values, ui.factory, group); });
 }
 
 // Rendering /////////////////////////////////////////////////////////////////
@@ -696,20 +778,18 @@ function render() {
   const connected = !!manager.link && !!ui.values;
   $("info").classList.toggle("hidden", !connected);
   $("placeholder").classList.toggle("hidden", !!manager.link);
-  for (const id of ["scales-section", "settings-section", "footer"]) $(id).classList.toggle("hidden", !connected);
+  for (const id of ["modes-section", "midi-section", "footer"]) $(id).classList.toggle("hidden", !connected);
   if (!connected) return;
 
   const info = manager.info;
   $("fw").textContent = info.firmware || "unknown";
   $("proto").textContent = `${info.protoMajor}.${info.protoMinor}`;
 
+  renderTabs();
   renderScales();
   const on = editable();
   for (const control of controls) {
-    // A row the firmware doesn't have yet (protocol 1.0) stays hidden, its value false
-    const supported = !control.row.minProto || info.protoMinor >= control.row.minProto;
-    control.cells.forEach(c => c.classList.toggle("hidden", !supported));
-    control.set(ui.values[control.row.key]);
+    control.set((control.perMode ? mode() : ui.values)[control.row.key]);
     control.enable(on);
     control.restore.disabled = !on;
   }
@@ -722,9 +802,20 @@ function render() {
 }
 
 $("save").onclick = save;
-$("revert").onclick = () => { ui.values = clone(ui.saved); render(); };
-$("restore-scales").onclick = () => resetGroup(GROUP.scales);
-$("restore-all").onclick = () => resetGroup(GROUP.all);
+$("revert").onclick = () => {
+  ui.values = cloneSettings(ui.saved);
+  ui.tab = Math.min(ui.tab, ui.values.modes.length - 1);
+  render();
+};
+$("restore-scales").onclick = () => editMode(m => {
+  m.scales = factoryMode().scales.map(s => [...s]);
+  m.defaultScale = factoryMode().defaultScale;
+});
+// Factory settings are one mode: the others go
+$("restore-all").onclick = () => edit(() => {
+  ui.values = cloneSettings(ui.factory);
+  ui.tab = 0;
+});
 buildSettings();
 render();
 </script>

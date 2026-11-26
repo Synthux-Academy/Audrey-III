@@ -1,5 +1,5 @@
 /**
- * Audrey USB settings protocol, host side.
+ * Audrey USB settings protocol, host side (protocol 2: modes).
  *
  * Switches Audrey into transfer mode over USB MIDI (SysEx), reads and writes its
  * settings over Web Serial, and builds scales from pentatonic templates. Framework-free
@@ -34,14 +34,13 @@ export {
 // Protocol ///////////////////////////////////////////////////////////////////
 
 /** Protocol version this module speaks. */
-export const PROTO_MAJOR = 1;
-export const PROTO_MINOR = 1; // 1.1: bodyTracking and inputDucking
+export const PROTO_MAJOR = 2; // 2.0: modes
+export const PROTO_MINOR = 0;
 
 export const CMD = Object.freeze({
   get: 0x10,
   getFactory: 0x11,
   set: 0x12,
-  restore: 0x13,
 });
 
 export const STATUS = Object.freeze({
@@ -54,23 +53,17 @@ const STATUS_TEXT = [, , , , ,
   "Audrey uses the new settings, but couldn't store them: they may be gone after a power cycle.",
 ];
 
-/** RESTORE groups */
-export const GROUP = Object.freeze({
-  scales: 1 << 0, // scales and the power-up scale
-  midiChannel: 1 << 1,
-  pressure: 1 << 2,
-  clockSync: 1 << 3,
-  bodyTracking: 1 << 4, // protocol 1.1
-  inputDucking: 1 << 5, // protocol 1.1
-  all: 0x3F,
-});
-
 // Settings ///////////////////////////////////////////////////////////////////
 
-export const BLOB_SIZE = 32;
-const LAYOUT_VERSION = 1;
-const SCALES_AT = 8;
+export const BLOB_SIZE = 80;
+const LAYOUT_VERSION = 2;
+const HEADER_SIZE = 8;
+const MODE_SIZE = 24;
+const MODE_SCALES_AT = 6;
 
+export const MAX_MODES = 3;
+/** The LED colour under plate 6 (Tap held) for each mode: the page's tab colours */
+export const MODE_COLORS = Object.freeze(["#ff0000", "#00ff00", "#0000ff"]);
 export const MAX_SCALES = 3;
 /** One note per note plate, plate 6 (left) first */
 export const SCALE_NOTES = 6;
@@ -84,28 +77,29 @@ export const SLOT_COLORS = Object.freeze(["#ffc000", "#00ffff", "#ff5000"]);
 
 /**
  * Settings as the page edits them:
- *   scales: 1–3 arrays of 6 MIDI notes, plate 6 first
- *   defaultScale: index of the power-up scale
- *   midiChannel: 0 = all, 1–16
- *   sensitivity: power-up pressure sensitivity, 0–2
- *   clockSync: follow a MIDI clock
- *   bodyTracking: power-up body tracking (Tap + body knob)
- *   inputDucking: power-up input ducking (Tap + input knob)
- * Protocol 1.0 firmware has no bodyTracking / inputDucking: they read false, and must stay
- * false when written to it (its blob has 0 there).
+ *   modes: 1–3 modes, switched on Audrey with Tap + plate 6, each:
+ *     scales: 1–3 arrays of 6 MIDI notes, plate 6 first
+ *     defaultScale: index of the scale the mode starts with
+ *     sensitivity: pressure sensitivity, 0–2
+ *     bodyTracking: body tracking (Tap + body knob)
+ *     inputDucking: input ducking (Tap + input knob)
+ *   currentMode: the mode Audrey plays (and starts in). Audrey keeps its own on SET.
+ *   midiChannel: 0 = all, 1–16, for every mode
+ *   clockSync: follow a MIDI clock, for every mode
  */
 export function decodeSettings(blob) {
   if (blob.length < BLOB_SIZE) throw new Error(`Settings are ${blob.length} bytes, expected ${BLOB_SIZE}.`);
   if (blob[0] !== LAYOUT_VERSION) throw new Error(`Unknown settings layout ${blob[0]}. Update this page.`);
-  const count = blob[1];
-  const scales = [];
-  for (let s = 0; s < count && s < MAX_SCALES; s++) {
-    scales.push([...blob.subarray(SCALES_AT + s * SCALE_NOTES, SCALES_AT + (s + 1) * SCALE_NOTES)]);
+  const modes = [];
+  for (let m = 0; m < blob[1] && m < MAX_MODES; m++) {
+    const b = blob.subarray(HEADER_SIZE + m * MODE_SIZE, HEADER_SIZE + (m + 1) * MODE_SIZE);
+    const scales = [];
+    for (let s = 0; s < b[0] && s < MAX_SCALES; s++) {
+      scales.push([...b.subarray(MODE_SCALES_AT + s * SCALE_NOTES, MODE_SCALES_AT + (s + 1) * SCALE_NOTES)]);
+    }
+    modes.push({ scales, defaultScale: b[1], sensitivity: b[2], bodyTracking: b[3] === 1, inputDucking: b[4] === 1 });
   }
-  return {
-    scales, defaultScale: blob[2], midiChannel: blob[3], sensitivity: blob[4], clockSync: blob[5] === 1,
-    bodyTracking: blob[6] === 1, inputDucking: blob[7] === 1,
-  };
+  return { modes, currentMode: blob[2], midiChannel: blob[3], clockSync: blob[4] === 1 };
 }
 
 export function encodeSettings(settings) {
@@ -113,23 +107,38 @@ export function encodeSettings(settings) {
   if (problem) throw new Error(problem);
   const blob = new Uint8Array(BLOB_SIZE);
   blob[0] = LAYOUT_VERSION;
-  blob[1] = settings.scales.length;
-  blob[2] = settings.defaultScale;
+  blob[1] = settings.modes.length;
+  blob[2] = settings.currentMode;
   blob[3] = settings.midiChannel;
-  blob[4] = settings.sensitivity;
-  blob[5] = settings.clockSync ? 1 : 0;
-  blob[6] = settings.bodyTracking ? 1 : 0;
-  blob[7] = settings.inputDucking ? 1 : 0;
-  settings.scales.forEach((notes, s) => blob.set(notes, SCALES_AT + s * SCALE_NOTES));
+  blob[4] = settings.clockSync ? 1 : 0;
+  settings.modes.forEach((mode, m) => {
+    const at = HEADER_SIZE + m * MODE_SIZE;
+    blob[at] = mode.scales.length;
+    blob[at + 1] = mode.defaultScale;
+    blob[at + 2] = mode.sensitivity;
+    blob[at + 3] = mode.bodyTracking ? 1 : 0;
+    blob[at + 4] = mode.inputDucking ? 1 : 0;
+    mode.scales.forEach((notes, s) => blob.set(notes, at + MODE_SCALES_AT + s * SCALE_NOTES));
+  });
   return blob;
 }
 
 /** What's wrong with the settings, as the firmware checks them, or "" */
 export function checkSettings(settings) {
-  const { scales, defaultScale, midiChannel, sensitivity } = settings;
-  if (!Array.isArray(scales) || scales.length < 1 || scales.length > MAX_SCALES) return `Audrey takes 1 to ${MAX_SCALES} scales.`;
-  if (!Number.isInteger(defaultScale) || defaultScale < 0 || defaultScale >= scales.length) return "The power-up scale isn't one of the scales.";
+  const { modes, currentMode, midiChannel } = settings;
+  if (!Array.isArray(modes) || modes.length < 1 || modes.length > MAX_MODES) return `Audrey takes 1 to ${MAX_MODES} modes.`;
+  if (!Number.isInteger(currentMode) || currentMode < 0 || currentMode >= modes.length) return "The current mode isn't one of the modes.";
   if (!Number.isInteger(midiChannel) || midiChannel < 0 || midiChannel > 16) return "The MIDI channel is 1 to 16, or all.";
+  for (const mode of modes) {
+    const problem = checkMode(mode);
+    if (problem) return problem;
+  }
+  return "";
+}
+
+function checkMode({ scales, defaultScale, sensitivity }) {
+  if (!Array.isArray(scales) || scales.length < 1 || scales.length > MAX_SCALES) return `A mode takes 1 to ${MAX_SCALES} scales.`;
+  if (!Number.isInteger(defaultScale) || defaultScale < 0 || defaultScale >= scales.length) return "The first scale isn't one of the mode's scales.";
   if (!Number.isInteger(sensitivity) || sensitivity < 0 || sensitivity >= SENSITIVITIES.length) return "Unknown pressure sensitivity.";
   for (const notes of scales) {
     if (notes.length !== SCALE_NOTES) return `A scale has ${SCALE_NOTES} notes.`;
@@ -138,6 +147,15 @@ export function checkSettings(settings) {
     }
   }
   return "";
+}
+
+/** A deep copy */
+export function cloneSettings(settings) {
+  return { ...settings, modes: settings.modes.map(cloneMode) };
+}
+
+export function cloneMode(mode) {
+  return { ...mode, scales: mode.scales.map(s => [...s]) };
 }
 
 /** Same bytes on the device; false if either is invalid */
@@ -235,13 +253,8 @@ export class AudreyLink extends Link {
    * Applies and stores the settings. Resolves to { settings, stored }: the settings in
    * use, and false for stored if they couldn't be written to flash.
    */
-  setSettings(settings) {
+  async setSettings(settings) {
     return this._store(CMD.set, encodeSettings(settings));
-  }
-
-  /** Sets the GROUP bits to factory and stores; resolves like setSettings. */
-  restore(groups) {
-    return this._store(CMD.restore, new Uint8Array([groups]));
   }
 
   async _store(type, payload) {
@@ -272,7 +285,7 @@ export const DEVICE = defineDevice({
   protoMajor: PROTO_MAJOR,
   midiPortName: /audrey/i,
   connectHint: "Is it connected over USB, with a release (not DEBUG) firmware?",
-  maxPayload: 64,
+  maxPayload: 128,
   statusText: STATUS_TEXT,
   parseHello,
   storageKey: "audrey",

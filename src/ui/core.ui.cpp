@@ -86,28 +86,54 @@ bool CoreUI::_knob_choice_on(const KnobChoice choice) const
 
 void CoreUI::_load_settings(const Settings::Data& data)
 {
-    _scales = data.scales;
-    _scale_count = data.scale_count;
     _midi.set_channel(data.midi_channel);
     _clock_sync = data.clock_sync;
-    _scale = data.default_scale;
-    _pad_sensitivity = data.sensitivity;
-    _core.set_body_tracking(data.body_tracking);
-    _core.set_input_ducking(data.input_ducking);
+    _load_mode(data.mode());
+}
+
+// Everything a mode holds, as Audrey switches to it: changes made while playing in the
+// mode before are gone. Notes already sounding keep their pitch.
+void CoreUI::_load_mode(const Settings::Mode& mode)
+{
+    _scales = mode.scales;
+    _scale_count = mode.scale_count;
+    _scale = mode.default_scale;
+    _pad_sensitivity = mode.sensitivity;
+    _core.set_body_tracking(mode.body_tracking);
+    _core.set_input_ducking(mode.input_ducking);
+}
+
+// Tap + plate 6: the next mode, back to the first after the last
+void CoreUI::_next_mode()
+{
+    const auto& data = _settings.data();
+    if (data.mode_count < 2) return;
+    _settings.set_current_mode((data.current_mode + 1) % data.mode_count);
+    _load_mode(_settings.data().mode());
 }
 
 void CoreUI::apply_settings(const Settings::Data& now, const Settings::Data& before)
 {
+    _midi.set_channel(now.midi_channel);
+    _clock_sync = now.clock_sync;
+    if (now.current_mode != before.current_mode) {
+        // The mode playing was removed: the one that took its place
+        _load_mode(now.mode());
+        return;
+    }
+    // The same mode, edited: what's playing stays unless its stored value changed (or
+    // the scale slot went away)
+    const auto& was = before.mode();
+    const auto& is = now.mode();
     const auto scale = _scale;
     const auto sensitivity = _pad_sensitivity;
     const auto body_tracking = _core.is_body_tracking();
     const auto input_ducking = _core.is_input_ducking();
-    _load_settings(now);
-    // The current values stay unless their default changed (or the slot went away)
-    if (now.default_scale == before.default_scale && scale < _scale_count) _scale = scale;
-    if (now.sensitivity == before.sensitivity) _pad_sensitivity = sensitivity;
-    if (now.body_tracking == before.body_tracking) _core.set_body_tracking(body_tracking);
-    if (now.input_ducking == before.input_ducking) _core.set_input_ducking(input_ducking);
+    _load_mode(is);
+    if (is.default_scale == was.default_scale && scale < _scale_count) _scale = scale;
+    if (is.sensitivity == was.sensitivity) _pad_sensitivity = sensitivity;
+    if (is.body_tracking == was.body_tracking) _core.set_body_tracking(body_tracking);
+    if (is.input_ducking == was.input_ducking) _core.set_input_ducking(input_ducking);
 }
 
 void CoreUI::process_loop_rate() 
@@ -338,6 +364,9 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
                 break;
             case kTapPadSensitivity:
                 _pad_sensitivity = (_pad_sensitivity + 1) % kPressureSensitivity.size();
+                break;
+            case kTapPadMode:
+                _next_mode();
                 break;
             default: break;
         }

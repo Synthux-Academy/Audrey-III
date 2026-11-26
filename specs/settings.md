@@ -10,19 +10,30 @@ what Audrey builds on it.
 
 ## What's stored
 
-| Setting | Values | Factory | Restore |
-|---|---|---|---|
-| Scales | 1–3 scales of 6 MIDI notes each, 16..72 | the three built-in scales (below) | factory scales and default scale |
-| Default scale | index of a defined scale | 0 (C minor pentatonic) | with the scales |
-| MIDI channel | 0 = all, 1–16 | `kMIDIChannel` (all) | factory channel |
-| MIDI clock sync | off, on | `kUseMIDIClockWhenAvailable` (on) | factory clock sync |
-| Default pressure sensitivity | 0 low, 1 mid, 2 high (`kPressureSensitivity`) | 1 (mid) | factory sensitivity |
-| Body tracking at power-up (protocol 1.1) | off, on | off | factory body tracking |
-| Input ducking at power-up (protocol 1.1) | off, on | off | factory input ducking |
+**Modes.** 1 to 3 modes, each a preset of the musical settings, for different parts of a
+performance or different tracks. Tap + plate 6 switches to the next one; the factory settings
+have one mode. MIDI channel and clock sync are global: the rig around Audrey doesn't change
+between tracks.
 
-"Restore defaults" resets all of them. The factory MIDI values are the constants in
-[src/config.h](../src/config.h), which stay as the factory defaults; the code reads the settings
-instead of them.
+| Setting | In | Values | Factory |
+|---|---|---|---|
+| Modes | global | 1–3 | 1 |
+| Current mode | global | the mode playing; Audrey starts in it | 0 |
+| MIDI channel | global | 0 = all, 1–16 | `kMIDIChannel` (all) |
+| MIDI clock sync | global | off, on | `kUseMIDIClockWhenAvailable` (on) |
+| Scales | each mode | 1–3 scales of 6 MIDI notes each, 16..72 | the three built-in scales (below) |
+| Default scale | each mode | the scale the mode starts with | 0 (C minor pentatonic) |
+| Pressure sensitivity | each mode | 0 low, 1 mid, 2 high (`kPressureSensitivity`) | 1 (mid) |
+| Body tracking | each mode | off, on | off |
+| Input ducking | each mode | off, on | off |
+
+The factory MIDI values are the constants in [src/config.h](../src/config.h), which stay as the
+factory defaults; the code reads the settings instead of them. There's no restore command: the web
+page sets factory values from GET_FACTORY and saves them like any edit.
+
+Mode colours, on plate 6's LED while Tap is held and on the page's tabs (`kModeColors`): mode 1
+red `0xff0000`, mode 2 green `0x00ff00`, mode 3 blue `0x0000ff`. Like the scale slots, the colours
+belong to the places: removing mode 1 makes mode 2 the red one.
 
 Factory scales, `Settings::kFactoryScales` (plate 6 to plate 1, low to high):
 
@@ -33,7 +44,7 @@ Factory scales, `Settings::kFactoryScales` (plate 6 to plate 1, low to high):
 | 2 | C dominant pentatonic: major 3rd, minor 7th, the mixolydian colour | 24 26 28 31 34 36 | orange `0xff5000` |
 
 They have the shape the web page's editor writes (root C1–B1, four steps, the octave root), so
-"restore factory" gives scales it can edit. The firmware itself takes any 6 notes in range.
+factory scales are scales it can edit. The firmware itself takes any 6 notes in range.
 
 - A scale is 6 notes, one per note plate, from plate 6 (pad 5) to plate 1 (pad 0). Any order is
   allowed; the drone plays the plate-6 note (slot note 0), as now.
@@ -42,26 +53,34 @@ They have the shape the web page's editor writes (root C1–B1, four steps, the 
 - The colours belong to the slots, not to the scales: a user scale in slot 0 shows amber.
 - Scale names aren't stored on the device; the web page may keep its own.
 
-The defaults are the power-up state. Tap + plate 3 (next scale), Tap + plate 5 (next
-sensitivity), Tap + body knob (body tracking) and Tap + input knob (input ducking) still change
-the current values while playing, and those changes aren't saved.
+A mode's values are what Audrey loads when it switches to the mode (or starts in it). Tap + plate
+3 (next scale), Tap + plate 5 (next sensitivity), Tap + body knob (body tracking) and Tap + input
+knob (input ducking) change the current values while playing; those changes aren't saved, and
+switching modes drops them.
 
 ## How settings apply
 
 - **Power-up:** `AppImpl::init()` reads the settings before `CoreUI::init()`, which takes the
-  scales, the default scale, the default sensitivity, the MIDI channel and clock sync from them
-  (`CoreUI::_load_settings`).
+  MIDI channel and clock sync, and loads the current mode (`CoreUI::_load_settings`,
+  `_load_mode`): its scales, default scale, sensitivity, body tracking and input ducking.
+- **Tap + plate 6** (`CoreUI::_next_mode`): with more than one mode, the next one (back to the first
+  after the last) via `Settings::set_current_mode`, then `_load_mode`. Notes already sounding keep
+  their pitch; the drone keeps its note. The last mode switched to is stored 3 s after
+  the switch (`kModeSaveDelayMs`), so stepping through the modes writes one record; see [Storage](#mode-switches).
+  While Tap is held, plate 6's LED shows the current mode's colour.
 - **Scales in the UI:** `CoreUI` plays from a copy in RAM (`_scales`, `_scale_count`). Tap + plate 3
   cycles through `_scale_count` slots; with one scale it does nothing. Its LED shows the slot
   colour (`kScaleColors`).
 - **A save from the web page** applies at once (`CoreUI::apply_settings`, called by the service),
   in the main loop, where the plates are read too, so there's no race with a touch:
-  - New scale notes apply from the next touch; notes already sounding aren't changed, and a release
-    still ends the note its touch started (`_pad_notes`).
-  - If the default scale changed, or the current slot no longer exists, the current scale becomes
-    the default one.
-  - If the default sensitivity changed, the current sensitivity becomes it. The same for body
-    tracking and input ducking.
+  - The mode playing stays Audrey's: the page's `current mode` is ignored (Tap + plate 6 may have
+    switched since the page read it). Only if the page removed modes so the index no longer
+    exists does it move to the last mode left, and that mode is loaded.
+  - In the mode playing: new scale notes apply from the next touch; notes already sounding aren't
+    changed, and a release still ends the note its touch started (`_pad_notes`). If the default
+    scale changed, or the current slot no longer exists, the current scale becomes the default
+    one. If the sensitivity, body tracking or input ducking changed, the current one becomes it.
+  - Other modes take effect when Audrey switches to them.
   - The drone, if on, keeps its note until it's restarted.
 - **MIDI channel:** `CoreMIDI::_is_processable` drops channel messages (note on/off, CC, channel
   pressure) whose channel doesn't match; 0 (all) lets everything through. It applies to UART and
@@ -116,12 +135,12 @@ Flash is written in 32-byte flash words, each only once between erases, and a se
 about 1–2 s. So saves append records instead of rewriting in place:
 
 ```
-record, 64 bytes (two flash words), little-endian
+record, 96 bytes (three flash words), little-endian
  0  u32  magic 'AUST' (0x54535541)
  4  u32  sequence, +1 per save
- 8  32   settings blob (below)
-40  20   reserved, 0
-60  u32  CRC-32 of bytes 0..59
+ 8  80   settings blob (below)
+88  4    reserved, 0
+92  u32  CRC-32 of bytes 0..91
 ```
 
 - **Read** (start-up, `Settings::read`): scan both sectors; the valid record (magic and CRC good,
@@ -129,37 +148,53 @@ record, 64 bytes (two flash words), little-endian
   factory settings, and nothing is written until the first save. Anything in the other sector
   (old records, a torn erase) marks it for an erase, run in the background.
 - **Write:** append to the active sector after its last used slot. A slot that isn't blank,
-  readable or not, is never reused. 2048 records fit in a sector.
+  readable or not, is never reused. 1365 records fit in a sector (the last 32 bytes stay unused).
 - **Full sector:** write the record to the start of the other sector (erased beforehand), then
   erase the full one in the background. A power cut at any point leaves at least one valid record:
   the old one until the new one is complete, then the new one.
-- Each save (a SET or RESTORE request) is one record. It's read back and compared before the
-  reply. `Settings::process()` (main loop) runs the background erase.
+- Each save (a SET request, or a mode switch) is one record. It's read back and compared. A SET
+  is answered after that; `Settings::process()` (main loop) runs the background erase and stores
+  mode switches.
+- **Wear:** each sector is erased once per 2730 saves (1365 per sector, two sectors in turn). At
+  ST's 10,000 erase cycles per sector that's about 27 million saves.
+
+### Mode switches
+
+`Settings::set_current_mode()` changes the mode in RAM at once and marks it pending.
+`Settings::process()` writes it as a record (`save()` of the whole settings) once the mode hasn't
+changed for `kModeSaveDelayMs` (3 s), and only when no erase is running and the target sector
+needs none, so it never blocks the main loop. A failed write is tried again 3 s later. A SET
+from the page carries the pending mode, so it clears it. A power cut before the record is written
+brings the mode before back at the next start.
 
 ### Blob
 
-The same 32 bytes are stored and sent over USB:
+The same 80 bytes are stored and sent over USB (layout 2; a layout this firmware doesn't know
+reads as no record, so factory settings, at start-up):
 
 ```
- 0  u8   layout version, 1
- 1  u8   scale count, 1..3
- 2  u8   default scale, 0..count-1
+ 0  u8   layout version, 2
+ 1  u8   mode count, 1..3
+ 2  u8   current mode, 0..count-1
  3  u8   MIDI channel, 0 = all, 1..16
- 4  u8   default pressure sensitivity, 0..2
- 5  u8   MIDI clock sync, 0 off, 1 on
- 6  u8   body tracking at power-up, 0 off, 1 on (protocol 1.1)
- 7  u8   input ducking at power-up, 0 off, 1 on (protocol 1.1)
- 8  18   scales: 3 x 6 notes, slot 0 first, plate 6 first; slots >= count are 0
-26  6    reserved, 0
+ 4  u8   MIDI clock sync, 0 off, 1 on
+ 5  3    reserved, 0
+ 8  24   mode 0
+32  24   mode 1 (0 if count < 2)
+56  24   mode 2 (0 if count < 3)
+
+mode, 24 bytes:
+ 0  u8   scale count, 1..3
+ 1  u8   default scale, 0..count-1
+ 2  u8   pressure sensitivity, 0..2
+ 3  u8   body tracking, 0 off, 1 on
+ 4  u8   input ducking, 0 off, 1 on
+ 5  u8   reserved, 0
+ 6  18   scales: 3 x 6 notes, slot 0 first, plate 6 first; slots >= count are 0
 ```
 
-Protocol 1.1 added bytes 6 and 7, reserved and 0 in 1.0. 0 is "off", their factory value, so a
-record stored by 1.0 firmware reads the same under 1.1, and the blob's layout version stays 1. A
-host must check HELLO's minor version: 1.0 firmware rejects a blob with either byte set.
-
-A blob is valid when every field is in range and the reserved bytes are 0. An invalid blob
-received over USB is rejected with `invalid_settings` and nothing changes. A layout version this
-firmware doesn't know reads as no record (factory settings) at start-up.
+A blob is valid when every field is in range and the reserved and unused bytes are 0. An invalid
+blob received over USB is rejected with `invalid_settings` and nothing changes.
 
 ## USB transfer
 
@@ -192,17 +227,17 @@ out.
 
 ### Protocol
 
-Magic `AU`, internal port (`Link::Port::internal`). Requests are a few dozen bytes, so there's no
-chunking; the buffers are sized for a 64-byte payload.
+Protocol 2.0 (modes; 1.x had one set of settings and RESTORE, never released). Magic `AU`,
+internal port (`Link::Port::internal`). Requests are under 100 bytes, so there's no chunking; the
+buffers are sized for a 128-byte payload.
 
 | Command | Code | Request | Reply |
 |---|---|---|---|
-| HELLO | 0x01 | | status, protocol major (1), minor (1), reserved, blob size u16 (32), 2 reserved, firmware version `kVersion` (config.h): 16 bytes NUL-padded ASCII; 24 bytes |
+| HELLO | 0x01 | | status, protocol major (2), minor (0), reserved, blob size u16 (80), 2 reserved, firmware version `kVersion` (config.h): 16 bytes NUL-padded ASCII; 24 bytes |
 | PING, EXIT | 0x02, 0x7F | as in the shared protocol | |
 | GET | 0x10 | | status, 3 reserved, current blob |
 | GET_FACTORY | 0x11 | | status, 3 reserved, factory blob |
-| SET | 0x12 | blob | status, 3 reserved, the blob in use |
-| RESTORE | 0x13 | mask u8: bit 0 scales and default scale, bit 1 MIDI channel, bit 2 pressure, bit 3 MIDI clock sync, bit 4 body tracking, bit 5 input ducking (bits 4–5 from protocol 1.1); 0x3F all | status, 3 reserved, the blob in use |
+| SET | 0x12 | blob; its current mode is ignored | status, 3 reserved, the blob in use (with Audrey's current mode) |
 
 HELLO follows the shared convention (major and minor right after the status). The other replies
 put the blob at offset 4, as the shared protocol aligns data.
@@ -211,10 +246,8 @@ Device statuses, from the shared `kFirstDeviceStatus` (5):
 
 | Status | Code | Meaning |
 |---|---|---|
-| `invalid_settings` | 5 | a SET blob isn't 32 bytes or fails validation, or a RESTORE mask is 0 or has unknown bits; nothing changes |
+| `invalid_settings` | 5 | a SET blob isn't 80 bytes or fails validation; nothing changes |
 | `storage_error` | 6 | the record couldn't be written or didn't read back; the settings in use are the new ones (the reply carries them), but they may not survive a power cycle |
-
-A RESTORE with a payload other than one byte gets `BAD_ARG`.
 
 The web page gets the factory values from GET_FACTORY rather than its own copy, so a firmware with
 other factory scales needs no page update. It can tell "factory" from "user" by comparing blobs.
@@ -223,13 +256,13 @@ other factory scales needs no page update. It can tell "factory" from "user" by 
 
 | File | Does |
 |---|---|
-| [src/settings.h/.cpp](../src/settings.h) | `Settings::Data` (the blob), validation, factory values, the record log; no hardware, the flash comes in as `Settings::Flash` |
+| [src/settings.h/.cpp](../src/settings.h) | `Settings::Data` and `Settings::Mode` (the blob), validation, factory values, the record log, stored mode switches; no hardware, the flash comes in as `Settings::Flash` |
 | [src/hw/settings.flash.h/.cpp](../src/hw/settings.flash.h) | `SettingsFlash`: bank 2 by register, guarded reads, `BusFault_Handler` |
 | [src/transfer/protocol.h](../src/transfer/protocol.h) | Audrey's commands, statuses, `kMagic`, `kSysExSignature`, sizes |
 | [src/transfer/service.h/.cpp](../src/transfer/service.h) | `usb_transfer::Handler` for the commands above; calls back to apply; no hardware |
 | [src/transfer/usb.transfer.h/.cpp](../src/transfer/usb.transfer.h) | entering and leaving transfer mode |
 | `src/ui/core.midi.*` | SysEx enter request, channel filter, USB MIDI off in transfer mode |
-| `src/ui/core.ui.*` | `_scales`, `_scale_count`, `_clock_sync`, `_load_settings()`, `apply_settings()` |
+| `src/ui/core.ui.*` | `_scales`, `_scale_count`, `_clock_sync`, `_load_settings()`, `_load_mode()`, `_next_mode()`, `apply_settings()`, `kModeColors` |
 | `src/hw/hardware.*` | `StartUsbMidi()`, `StopUsbMidi()` |
 | `lib/usb-transfer` | submodule: frames, CRC, `Server`, `Link`, the JS client |
 
@@ -240,12 +273,16 @@ other factory scales needs no page update. It can tell "factory" from "user" by 
 - `settings.test.cpp`: the blob and the record log on `RamFlash` (`tests/ram_flash.h`), which
   throws on flash misuse (programming a word twice, touching the bank during an erase) and
   simulates power cuts mid-word (the word fails ECC), mid-erase, failed program, erase and
-  read-back, and sector switches.
+  read-back, and sector switches; mode switches stored once, after an erase, lost to a power cut,
+  carried by a save.
 - `transfer.test.mjs`: `tests/harness.cpp` (the service and settings on RAM flash, persisted to a
   file between runs as a power cycle) against `lib/usb-transfer/js` over a fake serial port:
-  HELLO, GET, GET_FACTORY, SET, RESTORE, rejections, storage errors, 2100 saves.
+  HELLO, GET, GET_FACTORY, SET with three modes, SET keeping Audrey's mode (the harness switches
+  modes with `SWITCH_MODE`), a stored mode switch, rejections, RESTORE gone, storage errors, 1400
+  saves. `audrey-transfer.test.mjs`: the page's package against the same harness.
 
 Not covered on the host: `SettingsFlash` and the bus fault path, `USBTransfer`, `CoreMIDI` and
-`CoreUI::apply_settings`. To check on the board: a save survives a power cycle; Tap + plate 3
-with 1 and 2 scales; the channel filter; transfer mode entered and left while playing.
+`CoreUI::apply_settings` and the mode switching in the UI. To check on the board: a save survives a
+power cycle; Tap + plate 6 with 1, 2 and 3 modes, and Audrey starting in the last one; Tap + plate
+3 with 1 and 2 scales; the channel filter; transfer mode entered and left while playing.
 

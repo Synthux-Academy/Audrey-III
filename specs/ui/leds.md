@@ -99,9 +99,10 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 | Plate 3, Tap held | scale slot | yellow 0, cyan 1, orange 2, whatever scale is in it (`kScaleColors`); factory C minor pentatonic, C kumoi, C dominant pentatonic |
 | Plate 4, Tap held | auto pump | blue off, magenta on (`kPumpingColors`) |
 | Plate 5, Tap held | pressure sensitivity | red low, yellow mid, green high (`kSensitivityColors`) |
+| Plate 6, Tap held | mode | red 1, green 2, blue 3 (`kModeColors`, also the web page's tab colours) |
 
 Status LEDs use `kStatusLedBrightness` (0.5). While Tap is held, plates 1–6 show status
-instead of their note glow (plates 1 and 6 dark).
+instead of their note glow (plate 1 dark).
 
 **Body tracking and input ducking.** While the body or input knob moves with Tap held, and for 0.5 s
 (`kKnobChoiceShowMs`) after its last move, the six plate LEDs show the state instead: the left

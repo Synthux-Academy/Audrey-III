@@ -47,8 +47,9 @@ public:
 
     CoreMIDI& midi() { return _midi; }
 
-    // A save from the web page (main loop): new scales and MIDI settings at once; the
-    // current scale or sensitivity follows its default if that changed
+    // A save from the web page (main loop): new scales and MIDI settings at once; in the
+    // mode playing, the current scale, sensitivity, body tracking and ducking follow their
+    // stored values if those changed
     void apply_settings(const Settings::Data& now, const Settings::Data& before);
 
 private:
@@ -64,12 +65,13 @@ private:
     static constexpr uint16_t kPadOctaveUp   = 7; // plate 8
     static constexpr int8_t kMaxOctaveShift  = 2;
 
-    // Tap (SW2) held + plate. Plates 1 and 6 have no Tap function: body tracking and input
-    // ducking are on Tap + the body and input knobs.
+    // Tap (SW2) held + plate. Plate 1 has no Tap function: body tracking and input ducking
+    // are on Tap + the body and input knobs.
     static constexpr uint16_t kTapPadDrone       = 1; // plate 2: drone mode on/off
     static constexpr uint16_t kTapPadScale       = 2; // plate 3: next scale
     static constexpr uint16_t kTapPadAutoPump    = 3; // plate 4: auto pump on/off
     static constexpr uint16_t kTapPadSensitivity = 4; // plate 5: next pressure sensitivity
+    static constexpr uint16_t kTapPadMode        = 5; // plate 6 (lowest note): next mode
 
     // Tap + body knob: body tracking, Tap + input knob: input ducking. The lower half of
     // the knob is off, the upper half on, with this much hysteresis around the middle.
@@ -146,6 +148,8 @@ private:
     static constexpr uint32_t kDroneLedColor = 0xffffff;
     // Scale slot 0, 1, 2 (whatever scale is in it): shown under plate 3 while Tap is held
     static constexpr std::array<uint32_t, Settings::kMaxScales> kScaleColors = { 0xffc000, 0x00ffff, 0xff5000 };
+    // Mode 1, 2, 3: shown under plate 6 while Tap is held, and on the web page's tabs
+    static constexpr std::array<uint32_t, Settings::kMaxModes> kModeColors = { 0xff0000, 0x00ff00, 0x0000ff };
     // Pressure sensitivity low, mid, high: shown under plate 5 while Tap is held
     static constexpr std::array<uint32_t, Settings::kNumSensitivities> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
     // Input ducking off, on: the plate LEDs while Tap + input knob moves
@@ -218,6 +222,8 @@ private:
     void _release_note(const uint8_t);
     bool _is_the_drone_note() const;
     void _load_settings(const Settings::Data&);
+    void _load_mode(const Settings::Mode&);
+    void _next_mode();
     void _knob_choice_moved(const KnobChoice, const float knob);
     bool _knob_choice_on(const KnobChoice) const;
 

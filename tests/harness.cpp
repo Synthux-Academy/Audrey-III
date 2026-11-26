@@ -4,6 +4,7 @@
 // usage: harness
 // FLASH_FILE  the flash is loaded from and saved to it, so a run is a power cycle
 // FAULT       program: every flash write fails
+// SWITCH_MODE switches to this mode after start-up, as Tap + plate 6 does
 // On exit it prints "applied <n>" to stderr: how often the settings were applied.
 #include <chrono>
 #include <string>
@@ -66,6 +67,7 @@ int main()
 
     settings.init(&flash, [] { return daisy::System::GetNow(); });
     settings.read();
+    if (const char* mode = getenv("SWITCH_MODE")) settings.set_current_mode(static_cast<uint8_t>(atoi(mode)));
     int applied = 0;
     service.init(settings, [&](const Settings::Data&, const Settings::Data&) { applied++; });
     service.begin();

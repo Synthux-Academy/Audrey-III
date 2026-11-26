@@ -36,10 +36,24 @@ They're copies, not shared code: a change to one page's look or connection flow 
 other until it's copied over. The scale cards and the settings grid's third column (the per-row
 "Factory" link) are Audrey's own.
 
+## Modes
+
+No heading: the tabs come first, with a hint right below them (Tap + Mode, the Mode plate being
+plate 6). One tab per mode (1–3), marked in the mode's LED colour (`MODE_COLORS`, the firmware's
+`kModeColors`: red, green, blue). The tab shows that mode's scales and its Playing settings
+(pressure, body tracking, input ducking); the MIDI section below is global.
+
+- The page opens on the mode Audrey plays (`currentMode` as read when connecting).
+- **+ Add mode** adds a copy of the mode shown, after the last one, and shows it.
+- **✕** on the shown tab removes that mode (not the last one); the ones after it move down and
+  take the colours of their new places, as on Audrey. Revert brings it back.
+- Saving never switches Audrey's mode: the firmware ignores the page's `currentMode` (see
+  [settings.md](settings.md#how-settings-apply)).
+
 ## Scales editor
 
-One card per scale (1–3), in slot order, edged with the slot's LED colour (`SLOT_COLORS`, the
-firmware's `kScaleColors`).
+One card per scale (1–3) of the mode shown, in slot order, edged with the slot's LED colour
+(`SLOT_COLORS`, the firmware's `kScaleColors`).
 
 - **Shape:** the root, four steps, the octave root: 6 notes for plates 6 to 1, left to right.
 - **Root:** plate 6's select, C to B. The editor writes roots C1–B1 (MIDI 24–35,
@@ -50,27 +64,26 @@ firmware's `kScaleColors`).
 - **Octave root:** plate 1, always root + 12, shown, not editable.
 - **Template:** the pentatonic templates (`TEMPLATES`, the four steps of each) fill the steps and
   keep the root. Steps that match no template show "Custom". The firmware's factory scales are
-  the first three templates on C: minor pentatonic (power-up), kumoi, dominant pentatonic.
+  the first three templates on C: minor pentatonic (default), kumoi, dominant pentatonic.
 - **A scale without this shape** (only possible if something other than this page wrote it):
   shown as its notes, with only the template picker, which replaces it.
-- **Power-up:** one radio per card (`defaultScale`). **✕** removes a card (not the last one);
-  the power-up mark stays on its scale, or moves to the one before. **+ Add scale** adds the
-  factory scale of that slot.
+- **Default:** one radio per card (`defaultScale`), the scale the mode starts with. **✕** removes
+  a card (not the last one); the Default mark stays on its scale, or moves to the one before.
+  **+ Add scale** adds the factory scale of that slot.
 
 ## Settings
 
-Pressure at power-up (Low / Mid / High), MIDI channel (All, 1–16), MIDI clock (follow / not),
-body tracking at power-up and input ducking at power-up (on / off). The last two need protocol 1.1
-(HELLO's minor version): with 1.0 firmware their rows are hidden and they stay off.
+Playing, per mode: pressure (Low / Mid / High), body tracking and input ducking (on / off).
+MIDI, global: channel (All, 1–16), clock (follow / not).
 
 ## Saving
 
 - Edits stay on the page until **Save to Audrey** (one SET); **Revert** drops them. Save and
   Revert are enabled only with unsaved changes ("Unsaved changes." next to them).
-- **Factory** on a settings row and next to the Scales heading sets that group to the factory
-  values (from GET_FACTORY) on the page only, keeping the other edits; **All factory settings**
-  sets every group. Like any edit, they reach Audrey only with Save, and Revert takes them back.
-  The page doesn't use RESTORE; it stays in the protocol for other hosts.
+- **Factory** on a Playing row and next to the Scales heading sets that value in the mode shown to
+  the factory mode's (from GET_FACTORY); on a MIDI row, the global value. **All factory settings**
+  sets everything to the factory settings, one mode. All on the page only: like any edit, they
+  reach Audrey only with Save, and Revert takes them back.
 - Audrey applies saved settings at once and keeps playing throughout. If it couldn't write its
   flash (`stored: false`), the page says the settings may be gone after a power cycle.
 - **Disconnect** (Audrey leaves transfer mode, USB MIDI comes back) with unsaved changes asks
@@ -80,6 +93,6 @@ body tracking at power-up and input ducking at power-up (on / off). The last two
 
 `tests/run.sh` runs `tests/audrey-transfer.test.mjs`: the scale helpers and templates, the blob,
 and the package against the firmware's service built for the host (`tests/harness.cpp`): factory
-scales equal the first three templates, an edited scale survives a power cycle, restore, a flash
-write failure. The page itself was checked in headless Chrome against an in-page fake Audrey (no
+is one mode with the first three templates, edited modes survive a power cycle, a save keeps
+Audrey's mode, a flash write failure. The page itself was checked in headless Chrome against an in-page fake Audrey (no
 test in the repository yet).

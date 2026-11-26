@@ -14,6 +14,9 @@ namespace audrey {
 User settings, edited from a web page over USB (src/transfer) and kept in internal
 flash as a log of records (specs/settings.md). Free of hardware: the flash comes in
 through Settings::Flash, so the host tests run it on RAM.
+
+1 to 3 modes, each a preset of the musical settings (scales, pressure, body tracking,
+input ducking), switched with Tap + plate 6; MIDI channel and clock sync are global.
 */
 class Settings {
 public:
@@ -23,6 +26,7 @@ public:
     static constexpr uint8_t kMaxNote      = 72;
     static constexpr uint8_t kNumSensitivities = 3; // low, mid, high
     static constexpr uint8_t kChannelAll   = 0; // the setting's "all"; 1..16 otherwise
+    static constexpr size_t  kMaxModes     = 3;
 
     using Scale = std::array<uint8_t, kScaleNotes>;
 
@@ -35,29 +39,33 @@ public:
         { 24, 26, 28, 31, 34, 36 }, // C dominant pentatonic: major 3rd, minor 7th (mixolydian colour)
     }};
 
-    // RESTORE mask bits
-    enum Group: uint8_t {
-        kGroupScales      = 1 << 0, // scales and default scale
-        kGroupMidiChannel = 1 << 1,
-        kGroupPressure    = 1 << 2,
-        kGroupClockSync   = 1 << 3,
-        kGroupBodyTracking = 1 << 4,
-        kGroupInputDucking = 1 << 5,
-        kGroupAll         = 0x3F
+    // One mode: what's loaded when Audrey switches to it (or starts in it)
+    struct Mode {
+        uint8_t scale_count   = kMaxScales;
+        uint8_t default_scale = 0;
+        uint8_t sensitivity   = 1;
+        bool    body_tracking = false; // state of Tap + body knob
+        bool    input_ducking = false; // state of Tap + input knob
+        std::array<Scale, kMaxScales> scales = kFactoryScales;
+
+        bool is_valid() const;
+        bool operator==(const Mode& other) const;
+        bool operator!=(const Mode& other) const { return !(*this == other); }
     };
 
     struct Data {
-        static constexpr size_t  kSize          = 32; // packed, as stored and sent
-        static constexpr uint8_t kLayoutVersion = 1;
+        static constexpr size_t  kModeSize      = 24;
+        static constexpr size_t  kHeaderSize    = 8;
+        static constexpr size_t  kSize          = kHeaderSize + kMaxModes * kModeSize; // packed, as stored and sent
+        static constexpr uint8_t kLayoutVersion = 2;
 
-        uint8_t scale_count   = kMaxScales;
-        uint8_t default_scale = 0;
-        uint8_t midi_channel  = kChannelAll; // 0 = all, 1..16
-        uint8_t sensitivity   = 1;
-        bool    clock_sync    = true;
-        bool    body_tracking = false; // power-up state of Tap + body knob
-        bool    input_ducking = false; // power-up state of Tap + input knob
-        std::array<Scale, kMaxScales> scales = kFactoryScales;
+        uint8_t mode_count   = 1;
+        uint8_t current_mode = 0; // the one playing; Audrey starts in it
+        uint8_t midi_channel = kChannelAll; // 0 = all, 1..16
+        bool    clock_sync   = true;
+        std::array<Mode, kMaxModes> modes {};
+
+        const Mode& mode() const { return modes[current_mode]; }
 
         static Data factory();
         bool is_valid() const;
@@ -92,10 +100,13 @@ public:
 
     enum class Result: uint8_t { ok, invalid, storage_error };
 
-    static constexpr size_t   kRecordSize     = 64;
+    static constexpr size_t   kRecordSize     = 96; // three flash words
     static constexpr size_t   kSlotsPerSector = Flash::kSectorSize / kRecordSize;
     static constexpr uint32_t kRecordMagic    = 0x54535541; // "AUST"
     static constexpr uint32_t kEraseWaitMs    = 6000;
+    // A mode switch is stored this long after the last one, so cycling through the modes
+    // writes one record
+    static constexpr uint32_t kModeSaveDelayMs = 3000;
 
     Settings() = default;
     ~Settings() = default;
@@ -112,10 +123,14 @@ public:
     new ones anyway; invalid changes nothing.
     */
     Result save(const Data&);
-    // Sets the groups in the mask to factory and saves; invalid for 0 or unknown bits
-    Result restore(uint8_t mask);
-    // Main loop: runs a pending sector erase in the background
+    /*
+    Switches the current mode (Tap + plate 6). It's in use at once and stored by
+    process() kModeSaveDelayMs later, never blocking: an erase in progress delays it.
+    */
+    void set_current_mode(uint8_t mode);
+    // Main loop: stores a mode switch, runs a pending sector erase in the background
     void process();
+    bool has_pending_save() const { return _pending_save; }
 
     // For tests and diagnostics
     uint8_t  active_sector() const { return _active; }
@@ -137,6 +152,8 @@ private:
     uint32_t _seq = 0;
     std::array<bool, Flash::kNumSectors> _dirty {}; // needs an erase before it's written
     int8_t   _erasing = -1; // sector being erased
+    bool     _pending_save = false; // a mode switch not stored yet
+    uint32_t _pending_since = 0;
 };
 
 };

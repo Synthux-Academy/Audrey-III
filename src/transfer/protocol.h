@@ -17,14 +17,15 @@ using usb_transfer::kHeaderSize;
 using usb_transfer::frame_size;
 using usb_transfer::kFirstDeviceStatus;
 
-static constexpr uint8_t kProtoMajor = 1;
-static constexpr uint8_t kProtoMinor = 1; // 1.1: body tracking and input ducking in the blob
+// 2.0: modes (layout 2 blob), no RESTORE
+static constexpr uint8_t kProtoMajor = 2;
+static constexpr uint8_t kProtoMinor = 0;
 
 static constexpr uint8_t kMagic[2] = { 'A', 'U' };
 static constexpr auto kSysExSignature = usb_transfer::sysex::signature('A', 'U');
 
-// Requests and replies are a few dozen bytes: no chunking
-static constexpr size_t kMaxPayload = 64;
+// Requests and replies are under 100 bytes: no chunking
+static constexpr size_t kMaxPayload = 128;
 static constexpr size_t kMaxFrame = frame_size(kMaxPayload);
 
 static constexpr size_t kVersionSize = 16; // HELLO: firmware version, NUL-padded ASCII
@@ -39,8 +40,7 @@ enum class Command: uint8_t {
     ping        = static_cast<uint8_t>(usb_transfer::Command::ping),
     get         = 0x10, // -> blob
     get_factory = 0x11, // -> factory blob
-    set         = 0x12, // blob -> blob as stored
-    restore     = 0x13, // mask u8 -> blob as stored
+    set         = 0x12, // blob -> blob as stored (the current mode stays Audrey's)
     exit        = static_cast<uint8_t>(usb_transfer::Command::exit),
 };
 
@@ -50,7 +50,7 @@ enum class Status: uint8_t {
     unknown_cmd = static_cast<uint8_t>(usb_transfer::Status::unknown_cmd),
     bad_arg     = static_cast<uint8_t>(usb_transfer::Status::bad_arg),
     bad_state   = static_cast<uint8_t>(usb_transfer::Status::bad_state),
-    invalid_settings = kFirstDeviceStatus, // a SET blob or RESTORE mask was rejected
+    invalid_settings = kFirstDeviceStatus, // a SET blob was rejected
     storage_error,                          // applied, but may not survive a power cycle
 };
 

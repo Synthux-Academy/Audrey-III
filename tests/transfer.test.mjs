@@ -1,21 +1,21 @@
 // The settings protocol (specs/settings.md) against build/harness, a host build of
 // src/transfer/service.cpp and src/settings.cpp, over a fake Web Serial port, with the
-// shared client from lib/usb-transfer. Run through run.sh.
+// shared client from lib/usb-transfer, at the byte level. Run through run.sh.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { startHarness, withFlash } from "./harness.mjs";
 import { defineDevice, Link, DeviceError, STATUS } from "../lib/usb-transfer/js/index.js";
 
-const CMD = { get: 0x10, getFactory: 0x11, set: 0x12, restore: 0x13 };
+const CMD = { get: 0x10, getFactory: 0x11, set: 0x12 };
 const INVALID_SETTINGS = 5;
 const STORAGE_ERROR = 6;
-const BLOB_SIZE = 32;
+const BLOB_SIZE = 80;
 
 const AUDREY = defineDevice({
   name: "Audrey III",
   magic: "AU",
-  protoMajor: 1,
-  maxPayload: 64,
+  protoMajor: 2,
+  maxPayload: 128,
   statusText: [, , , , , "Invalid settings.", "Saved, but may not survive a power cycle."],
   parseHello: p => ({
     protoMajor: p[1],
@@ -25,38 +25,45 @@ const AUDREY = defineDevice({
   }),
 });
 
+// The 80-byte blob: header (8), 3 modes of 24
 function decode(blob) {
-  const count = blob[1];
-  const scales = [];
-  for (let s = 0; s < count; s++) scales.push([...blob.subarray(8 + s * 6, 14 + s * 6)]);
-  return {
-    layout: blob[0], defaultScale: blob[2], midiChannel: blob[3], sensitivity: blob[4], clockSync: !!blob[5],
-    bodyTracking: !!blob[6], inputDucking: !!blob[7], scales,
-  };
+  const modes = [];
+  for (let m = 0; m < blob[1]; m++) {
+    const b = blob.subarray(8 + m * 24, 32 + m * 24);
+    const scales = [];
+    for (let s = 0; s < b[0]; s++) scales.push([...b.subarray(6 + s * 6, 12 + s * 6)]);
+    modes.push({ scales, defaultScale: b[1], sensitivity: b[2], bodyTracking: !!b[3], inputDucking: !!b[4] });
+  }
+  return { layout: blob[0], currentMode: blob[2], midiChannel: blob[3], clockSync: !!blob[4], modes };
 }
 
-function encode({ defaultScale = 0, midiChannel = 0, sensitivity = 1, clockSync = true, bodyTracking = false, inputDucking = false, scales }) {
+function encode({ currentMode = 0, midiChannel = 0, clockSync = true, modes }) {
   const blob = new Uint8Array(BLOB_SIZE);
-  blob[0] = 1;
-  blob[1] = scales.length;
-  blob[2] = defaultScale;
-  blob[3] = midiChannel;
-  blob[4] = sensitivity;
-  blob[5] = clockSync ? 1 : 0;
-  blob[6] = bodyTracking ? 1 : 0;
-  blob[7] = inputDucking ? 1 : 0;
-  scales.forEach((notes, s) => blob.set(notes, 8 + s * 6));
+  blob.set([2, modes.length, currentMode, midiChannel, clockSync ? 1 : 0]);
+  modes.forEach((m, i) => {
+    const at = 8 + i * 24;
+    blob.set([m.scales.length, m.defaultScale, m.sensitivity, m.bodyTracking ? 1 : 0, m.inputDucking ? 1 : 0], at);
+    m.scales.forEach((notes, s) => blob.set(notes, at + 6 + s * 6));
+  });
   return blob;
 }
 
 const blobOf = reply => reply.subarray(4, 4 + BLOB_SIZE);
 
-const FACTORY = {
-  layout: 1, defaultScale: 0, midiChannel: 0, sensitivity: 1, clockSync: true, bodyTracking: false, inputDucking: false,
+const FACTORY_MODE = {
   scales: [[24, 27, 29, 31, 34, 36], [24, 26, 27, 31, 33, 36], [24, 26, 28, 31, 34, 36]],
+  defaultScale: 0, sensitivity: 1, bodyTracking: false, inputDucking: false,
 };
+const FACTORY = { layout: 2, currentMode: 0, midiChannel: 0, clockSync: true, modes: [FACTORY_MODE] };
 
-const USER = { defaultScale: 1, midiChannel: 10, sensitivity: 2, clockSync: false, bodyTracking: true, inputDucking: true, scales: [[36, 39, 43, 46, 48, 51], [40, 44, 47, 52, 56, 59]] };
+const USER = {
+  midiChannel: 10, clockSync: false,
+  modes: [
+    { scales: [[36, 39, 43, 46, 48, 51], [40, 44, 47, 52, 56, 59]], defaultScale: 1, sensitivity: 2, bodyTracking: true, inputDucking: false },
+    { scales: [[30, 33, 35, 37, 40, 42]], defaultScale: 0, sensitivity: 0, bodyTracking: false, inputDucking: true },
+    { scales: [[25, 27, 30, 32, 34, 37]], defaultScale: 0, sensitivity: 1, bodyTracking: true, inputDucking: true },
+  ],
+};
 
 /* Starts the harness on a flash file (one run = one power cycle) and says HELLO. */
 async function startDevice(flashFile, env = {}) {
@@ -72,103 +79,104 @@ async function startDevice(flashFile, env = {}) {
   };
 }
 
-test("hello: protocol 1.0, blob size, firmware version", withFlash(async flash => {
+test("hello: protocol 2.0, blob size, firmware version", withFlash(async flash => {
   const device = await startDevice(flash);
-  assert.equal(device.info.protoMajor, 1);
-  assert.equal(device.info.protoMinor, 1);
+  assert.equal(device.info.protoMajor, 2);
+  assert.equal(device.info.protoMinor, 0);
   assert.equal(device.info.blobSize, BLOB_SIZE);
   assert.match(device.info.firmware, /^\d+\.\d+\.\d+/);
   await device.stop();
 }));
 
-test("a blank device has the factory settings", withFlash(async flash => {
+test("a blank device has the factory settings: one mode", withFlash(async flash => {
   const device = await startDevice(flash);
   assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), FACTORY);
   assert.deepEqual(decode(blobOf(await device.link.request(CMD.getFactory))), FACTORY);
   assert.equal(await device.stop(), 0);
 }));
 
-test("set: applied, stored, and still there after a power cycle", withFlash(async flash => {
+test("set: three modes applied, stored, and still there after a power cycle", withFlash(async flash => {
   let device = await startDevice(flash);
   const reply = await device.link.request(CMD.set, encode(USER));
-  assert.deepEqual(decode(blobOf(reply)), { layout: 1, ...USER });
+  assert.deepEqual(decode(blobOf(reply)), { layout: 2, currentMode: 0, ...USER });
   assert.equal(await device.stop(), 1);
 
   device = await startDevice(flash);
-  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), { layout: 1, ...USER });
-  // the factory values don't change
+  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), { layout: 2, currentMode: 0, ...USER });
   assert.deepEqual(decode(blobOf(await device.link.request(CMD.getFactory))), FACTORY);
+  await device.stop();
+}));
+
+test("set keeps the mode Audrey plays, unless that mode is gone", withFlash(async flash => {
+  let device = await startDevice(flash);
+  await device.link.request(CMD.set, encode(USER));
+  await device.stop();
+  // Next power-up, Audrey switches to mode 3 (Tap + plate 6)
+  device = await startDevice(flash, { SWITCH_MODE: "2" });
+  assert.equal(decode(blobOf(await device.link.request(CMD.get))).currentMode, 2);
+  // A page that read mode 1 earlier saves: Audrey keeps playing mode 3
+  let now = decode(blobOf(await device.link.request(CMD.set, encode({ ...USER, currentMode: 0, midiChannel: 5 }))));
+  assert.equal(now.currentMode, 2);
+  assert.equal(now.midiChannel, 5);
+  // The page removes modes 2 and 3: the last mode left plays
+  now = decode(blobOf(await device.link.request(CMD.set, encode({ ...USER, modes: USER.modes.slice(0, 1) }))));
+  assert.equal(now.currentMode, 0);
+  assert.equal(now.modes.length, 1);
+  await device.stop();
+  // and that's what's stored
+  device = await startDevice(flash);
+  assert.equal(decode(blobOf(await device.link.request(CMD.get))).modes.length, 1);
+  await device.stop();
+}));
+
+test("a mode switch is stored: Audrey starts in it", withFlash(async flash => {
+  let device = await startDevice(flash);
+  await device.link.request(CMD.set, encode(USER));
+  await device.stop();
+  device = await startDevice(flash, { SWITCH_MODE: "1" });
+  await new Promise(resolve => setTimeout(resolve, 3300)); // stored 3 s after the switch
+  await device.stop();
+  device = await startDevice(flash);
+  assert.equal(decode(blobOf(await device.link.request(CMD.get))).currentMode, 1);
   await device.stop();
 }));
 
 test("invalid settings are rejected and change nothing", withFlash(async flash => {
   const device = await startDevice(flash);
   const rejected = e => e instanceof DeviceError && e.status === INVALID_SETTINGS && /Invalid settings/.test(e.message);
+  const tweak = (at, value) => { const b = encode(USER); b[at] = value; return b; };
   const bad = [
-    encode({ ...USER, defaultScale: 2 }),                     // past the scale count
-    encode({ ...USER, midiChannel: 17 }),
-    encode({ ...USER, sensitivity: 3 }),
-    encode({ ...USER, scales: [[15, 39, 43, 46, 48, 51]] }),  // below the engine's range
-    encode({ ...USER, scales: [[36, 39, 43, 46, 48, 73]] }),  // above it
-    encode({ ...USER, scales: [] }),
-    encode({ ...USER, scales: [...USER.scales, ...USER.scales] }).subarray(0, BLOB_SIZE), // 4 scales
-    (() => { const b = encode(USER); b[0] = 2; return b; })(), // another layout
-    (() => { const b = encode(USER); b[31] = 1; return b; })(), // reserved
-    encode(USER).subarray(0, 31),                               // short
+    tweak(0, 1),                 // another layout
+    tweak(1, 0),                 // no mode
+    tweak(1, 4),                 // too many
+    tweak(2, 3),                 // current mode past the count
+    tweak(3, 17),                // MIDI channel
+    tweak(4, 2),                 // clock sync
+    tweak(5, 1),                 // reserved
+    tweak(8 + 1, 2),             // mode 1: default scale past its 2 scales
+    tweak(8 + 2, 3),             // sensitivity
+    tweak(32 + 3, 2),            // mode 2: body tracking
+    tweak(32 + 6, 15),           // a note below the engine's range
+    tweak(56 + 11, 73),          // mode 3: a note above it
+    tweak(56 + 5, 1),            // mode 3: reserved
+    encode({ ...USER, modes: USER.modes.slice(0, 2) }).map((b, i) => (i === 60 ? 1 : b)), // a byte in an unused mode
+    encode(USER).subarray(0, BLOB_SIZE - 1),                                               // short
   ];
   for (const blob of bad) await assert.rejects(device.link.request(CMD.set, blob), rejected);
   assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), FACTORY);
+  // RESTORE (0x13) is gone in protocol 2
+  await assert.rejects(device.link.request(0x13, new Uint8Array([1])), e => e.status === STATUS.unknownCmd);
   assert.equal(await device.stop(), 0);
-}));
-
-test("restore: per group and all, stored", withFlash(async flash => {
-  let device = await startDevice(flash);
-  const { link } = device;
-  await link.request(CMD.set, encode(USER));
-
-  let now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x02])))); // MIDI channel
-  assert.equal(now.midiChannel, FACTORY.midiChannel);
-  assert.deepEqual(now.scales, USER.scales);
-
-  now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x01])))); // scales
-  assert.deepEqual(now.scales, FACTORY.scales);
-  assert.equal(now.defaultScale, FACTORY.defaultScale);
-  assert.equal(now.sensitivity, USER.sensitivity);
-  assert.equal(now.clockSync, USER.clockSync);
-
-  now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x04])))); // pressure
-  assert.equal(now.sensitivity, FACTORY.sensitivity);
-  now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x08])))); // clock sync
-  assert.equal(now.clockSync, FACTORY.clockSync);
-  assert.equal(now.bodyTracking, true);
-  now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x10])))); // body tracking
-  assert.equal(now.bodyTracking, false);
-  assert.equal(now.inputDucking, true);
-  now = decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x20])))); // input ducking
-  assert.deepEqual(now, FACTORY);
-
-  await link.request(CMD.set, encode(USER));
-  assert.deepEqual(decode(blobOf(await link.request(CMD.restore, new Uint8Array([0x3F])))), FACTORY);
-
-  const status = s => e => e instanceof DeviceError && e.status === s;
-  await assert.rejects(link.request(CMD.restore, new Uint8Array([0x00])), status(INVALID_SETTINGS));
-  await assert.rejects(link.request(CMD.restore, new Uint8Array([0x40])), status(INVALID_SETTINGS));
-  await assert.rejects(link.request(CMD.restore, new Uint8Array(0)), status(STATUS.badArg));
-  assert.equal(await device.stop(), 9);
-
-  device = await startDevice(flash);
-  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), FACTORY);
-  await device.stop();
 }));
 
 test("a flash that fails to write: in use, reported, gone after a power cycle", withFlash(async flash => {
   let device = await startDevice(flash, { FAULT: "program" });
   await assert.rejects(device.link.request(CMD.set, encode(USER)), e => {
     assert.ok(e instanceof DeviceError && e.status === STORAGE_ERROR, String(e));
-    assert.deepEqual(decode(blobOf(e.reply)), { layout: 1, ...USER });
+    assert.deepEqual(decode(blobOf(e.reply)), { layout: 2, currentMode: 0, ...USER });
     return true;
   });
-  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), { layout: 1, ...USER });
+  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), { layout: 2, currentMode: 0, ...USER });
   assert.equal(await device.stop(), 1);
 
   device = await startDevice(flash);
@@ -177,13 +185,13 @@ test("a flash that fails to write: in use, reported, gone after a power cycle", 
 }));
 
 test("many saves across a sector switch", withFlash(async flash => {
-  // 2048 records fill a sector; a run of saves crosses into the other one
+  // 1365 records fill a sector; a run of saves crosses into the other one
   let device = await startDevice(flash);
-  for (let i = 0; i < 2100; i++) {
+  for (let i = 0; i < 1400; i++) {
     await device.link.request(CMD.set, encode({ ...USER, midiChannel: 1 + (i % 16) }));
   }
   await device.stop();
   device = await startDevice(flash);
-  assert.equal(decode(blobOf(await device.link.request(CMD.get))).midiChannel, 1 + (2099 % 16));
+  assert.equal(decode(blobOf(await device.link.request(CMD.get))).midiChannel, 1 + (1399 % 16));
   await device.stop();
 }));

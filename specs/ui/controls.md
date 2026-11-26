@@ -184,11 +184,12 @@ from half press.
 | 3 | `kTapPadScale` (2) | next scale slot, of the defined ones |
 | 4 | `kTapPadAutoPump` (3) | auto pump on/off (`Core::toggle_auto_pump`) |
 | 5 | `kTapPadSensitivity` (4) | next pressure sensitivity (low → mid → high) |
+| 6 (lowest note) | `kTapPadMode` (5) | next mode, back to the first after the last (`_next_mode`); nothing with one mode. Loads the mode's scales, scale, sensitivity, body tracking and ducking ([../settings.md](../settings.md)) |
 
 A plate touched while Tap is held is marked in `_pads_tap_touch` until it's lifted: it plays no
-note and adds no pressure, even if Tap is let go first. Plates 1 and 6, the octave plates and other
-plates do nothing with Tap held. The LEDs show drone, scale, auto pump and pressure sensitivity
-state while Tap is held ([leds.md](leds.md)).
+note and adds no pressure, even if Tap is let go first. Plate 1, the octave plates and other
+plates do nothing with Tap held. The LEDs show drone, scale, auto pump, pressure sensitivity and
+mode while Tap is held ([leds.md](leds.md)).
 
 ## Drone mode
 

@@ -151,6 +151,8 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
                      kScaleColors[_scale], kStatusLedBrightness);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadSensitivity],
                      kSensitivityColors[_pad_sensitivity], kStatusLedBrightness);
+        _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadMode],
+                     kModeColors[_settings.data().current_mode], kStatusLedBrightness);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadAutoPump],
                      kPumpingColors[_core.is_auto_pumping()], kStatusLedBrightness);
     }

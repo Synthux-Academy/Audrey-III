@@ -1,6 +1,7 @@
 #include "service.h"
 
 #include <cstring>
+#include <algorithm>
 #include "config.h"
 
 using namespace synthux::audrey;
@@ -53,18 +54,11 @@ bool Service::handle(Server& server, const Link::Frame& frame)
                 server.reply(frame, Status::invalid_settings);
                 return true;
             }
+            // The mode playing is Audrey's (Tap + plate 6 may have changed it since the
+            // page read it); only a removed mode moves it, to the last one left
             const auto before = _settings->data();
+            data.current_mode = std::min<uint8_t>(before.current_mode, data.mode_count - 1);
             _apply(frame, _settings->save(data), before);
-            return true;
-        }
-
-        case Command::restore: {
-            if (frame.size != 1) {
-                server.reply(frame, Status::bad_arg);
-                return true;
-            }
-            const auto before = _settings->data();
-            _apply(frame, _settings->restore(frame.payload[0]), before);
             return true;
         }
 

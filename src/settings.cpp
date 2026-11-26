@@ -11,13 +11,15 @@ using usb_transfer::put_u32;
 // Data //////////////////////////////////////////////////////////////
 
 /*
-Blob, 32 bytes:
- 0 layout version, 1 scale count, 2 default scale, 3 MIDI channel (0 all, 1..16),
- 4 sensitivity, 5 clock sync, 6 body tracking, 7 input ducking (protocol 1.1; reserved
- and 0 before, which is "off", their factory value), 8..25 scales (3 x 6), 26..31
- reserved. Slots past the scale count are 0.
+Blob, 80 bytes:
+ 0 layout version (2), 1 mode count (1..3), 2 current mode, 3 MIDI channel (0 all,
+ 1..16), 4 clock sync, 5..7 reserved,
+ 8, 32, 56: modes 0..2, 24 bytes each:
+   0 scale count, 1 default scale, 2 sensitivity, 3 body tracking, 4 input ducking,
+   5 reserved, 6..23 scales (3 x 6; slots past the scale count are 0).
+Modes past the mode count are all 0.
 */
-static constexpr size_t kScalesAt = 8;
+static constexpr size_t kModeScalesAt = 6;
 
 Settings::Data Settings::Data::factory()
 {
@@ -27,11 +29,10 @@ Settings::Data Settings::Data::factory()
     return d;
 }
 
-bool Settings::Data::is_valid() const
+bool Settings::Mode::is_valid() const
 {
     if (scale_count < 1 || scale_count > kMaxScales) return false;
     if (default_scale >= scale_count) return false;
-    if (midi_channel > 16) return false;
     if (sensitivity >= kNumSensitivities) return false;
     for (size_t s = 0; s < scale_count; s++) {
         for (auto note: scales[s]) {
@@ -41,44 +42,83 @@ bool Settings::Data::is_valid() const
     return true;
 }
 
+bool Settings::Data::is_valid() const
+{
+    if (mode_count < 1 || mode_count > kMaxModes) return false;
+    if (current_mode >= mode_count) return false;
+    if (midi_channel > 16) return false;
+    for (size_t m = 0; m < mode_count; m++) {
+        if (!modes[m].is_valid()) return false;
+    }
+    return true;
+}
+
+static void pack_mode(const Settings::Mode& mode, uint8_t* out)
+{
+    out[0] = mode.scale_count;
+    out[1] = mode.default_scale;
+    out[2] = mode.sensitivity;
+    out[3] = mode.body_tracking ? 1 : 0;
+    out[4] = mode.input_ducking ? 1 : 0;
+    for (size_t s = 0; s < mode.scale_count && s < Settings::kMaxScales; s++) {
+        std::memcpy(&out[kModeScalesAt + s * Settings::kScaleNotes], mode.scales[s].data(), Settings::kScaleNotes);
+    }
+}
+
+static bool unpack_mode(const uint8_t* in, Settings::Mode& out)
+{
+    if (in[3] > 1 || in[4] > 1 || in[5]) return false;
+    Settings::Mode mode;
+    mode.scale_count = in[0];
+    mode.default_scale = in[1];
+    mode.sensitivity = in[2];
+    mode.body_tracking = in[3] == 1;
+    mode.input_ducking = in[4] == 1;
+    if (mode.scale_count < 1 || mode.scale_count > Settings::kMaxScales) return false;
+    for (size_t s = 0; s < Settings::kMaxScales; s++) {
+        const auto* src = &in[kModeScalesAt + s * Settings::kScaleNotes];
+        if (s < mode.scale_count) {
+            std::memcpy(mode.scales[s].data(), src, Settings::kScaleNotes);
+        }
+        else {
+            for (size_t n = 0; n < Settings::kScaleNotes; n++) if (src[n]) return false;
+            mode.scales[s].fill(0);
+        }
+    }
+    if (!mode.is_valid()) return false;
+    out = mode;
+    return true;
+}
+
 void Settings::Data::pack(uint8_t* out) const
 {
     std::memset(out, 0, kSize);
     out[0] = kLayoutVersion;
-    out[1] = scale_count;
-    out[2] = default_scale;
+    out[1] = mode_count;
+    out[2] = current_mode;
     out[3] = midi_channel;
-    out[4] = sensitivity;
-    out[5] = clock_sync ? 1 : 0;
-    out[6] = body_tracking ? 1 : 0;
-    out[7] = input_ducking ? 1 : 0;
-    for (size_t s = 0; s < scale_count && s < kMaxScales; s++) {
-        std::memcpy(&out[kScalesAt + s * kScaleNotes], scales[s].data(), kScaleNotes);
+    out[4] = clock_sync ? 1 : 0;
+    for (size_t m = 0; m < mode_count && m < kMaxModes; m++) {
+        pack_mode(modes[m], &out[kHeaderSize + m * kModeSize]);
     }
 }
 
 bool Settings::Data::unpack(const uint8_t* in, Data& out)
 {
-    if (in[0] != kLayoutVersion || in[5] > 1 || in[6] > 1 || in[7] > 1) return false;
-    for (size_t i = kScalesAt + kMaxScales * kScaleNotes; i < kSize; i++) if (in[i]) return false;
-
+    if (in[0] != kLayoutVersion || in[4] > 1 || in[5] || in[6] || in[7]) return false;
     Data d;
-    d.scale_count = in[1];
-    d.default_scale = in[2];
+    d.mode_count = in[1];
+    d.current_mode = in[2];
     d.midi_channel = in[3];
-    d.sensitivity = in[4];
-    d.clock_sync = in[5] == 1;
-    d.body_tracking = in[6] == 1;
-    d.input_ducking = in[7] == 1;
-    if (d.scale_count < 1 || d.scale_count > kMaxScales) return false;
-    for (size_t s = 0; s < kMaxScales; s++) {
-        const auto* src = &in[kScalesAt + s * kScaleNotes];
-        if (s < d.scale_count) {
-            std::memcpy(d.scales[s].data(), src, kScaleNotes);
+    d.clock_sync = in[4] == 1;
+    if (d.mode_count < 1 || d.mode_count > kMaxModes) return false;
+    for (size_t m = 0; m < kMaxModes; m++) {
+        const auto* src = &in[kHeaderSize + m * kModeSize];
+        if (m < d.mode_count) {
+            if (!unpack_mode(src, d.modes[m])) return false;
         }
         else {
-            for (size_t n = 0; n < kScaleNotes; n++) if (src[n]) return false;
-            d.scales[s].fill(0);
+            for (size_t i = 0; i < kModeSize; i++) if (src[i]) return false;
         }
     }
     if (!d.is_valid()) return false;
@@ -86,7 +126,16 @@ bool Settings::Data::unpack(const uint8_t* in, Data& out)
     return true;
 }
 
-// Slots past the count don't count: they're 0 in a blob, factory notes in a default Data
+// Scale slots past the count don't count: they're 0 in a blob
+bool Settings::Mode::operator==(const Mode& other) const
+{
+    uint8_t a[Data::kModeSize] {}, b[Data::kModeSize] {};
+    pack_mode(*this, a);
+    pack_mode(other, b);
+    return std::memcmp(a, b, Data::kModeSize) == 0;
+}
+
+// Modes past the count don't count either
 bool Settings::Data::operator==(const Data& other) const
 {
     uint8_t a[kSize], b[kSize];
@@ -98,11 +147,13 @@ bool Settings::Data::operator==(const Data& other) const
 // Record log /////////////////////////////////////////////////////////
 
 /*
-Record, 64 bytes: magic u32, sequence u32, blob (32), reserved (20, 0), CRC-32 of
-bytes 0..59. Erased flash reads 0xFF.
+Record, 96 bytes: magic u32, sequence u32, blob (80), reserved (4, 0), CRC-32 of
+bytes 0..91. Erased flash reads 0xFF.
 */
 static constexpr size_t kRecordBlobAt = 8;
-static constexpr size_t kRecordCrcAt  = 60;
+static constexpr size_t kRecordCrcAt  = 92;
+static_assert(kRecordBlobAt + Settings::Data::kSize <= kRecordCrcAt);
+static_assert(Settings::kRecordSize % Settings::Flash::kWordSize == 0);
 
 static bool is_blank(const uint8_t* bytes, size_t size)
 {
@@ -168,6 +219,7 @@ Settings::Result Settings::save(const Data& data)
 {
     if (!data.is_valid()) return Result::invalid;
     _data = data;
+    _pending_save = false; // this record carries the current mode too
     if (!_flash) return Result::storage_error;
 
     _seq++;
@@ -199,22 +251,12 @@ Settings::Result Settings::save(const Data& data)
     return Result::ok;
 }
 
-Settings::Result Settings::restore(const uint8_t mask)
+void Settings::set_current_mode(const uint8_t mode)
 {
-    if (mask == 0 || (mask & ~kGroupAll)) return Result::invalid;
-    const auto factory = Data::factory();
-    auto d = _data;
-    if (mask & kGroupScales) {
-        d.scale_count = factory.scale_count;
-        d.default_scale = factory.default_scale;
-        d.scales = factory.scales;
-    }
-    if (mask & kGroupMidiChannel) d.midi_channel = factory.midi_channel;
-    if (mask & kGroupPressure) d.sensitivity = factory.sensitivity;
-    if (mask & kGroupClockSync) d.clock_sync = factory.clock_sync;
-    if (mask & kGroupBodyTracking) d.body_tracking = factory.body_tracking;
-    if (mask & kGroupInputDucking) d.input_ducking = factory.input_ducking;
-    return save(d);
+    if (mode >= _data.mode_count || mode == _data.current_mode) return;
+    _data.current_mode = mode;
+    _pending_save = true;
+    _pending_since = _now_ms ? _now_ms() : 0;
 }
 
 void Settings::process()
@@ -225,6 +267,19 @@ void Settings::process()
         if (_flash->erase_ok()) _dirty[_erasing] = false;
         _erasing = -1;
         return; // a failed erase is tried again on the next pass
+    }
+    // A mode switch, once the modes have stopped changing. With no erase running, save()
+    // only blocks for a sector switch's erase, which isn't running either: it was
+    // started (and finished) after the previous switch. A failed write is retried later.
+    if (_pending_save && _now_ms() - _pending_since >= kModeSaveDelayMs) {
+        const auto target = (_next_slot < kSlotsPerSector) ? _active : (_active + 1) % Flash::kNumSectors;
+        if (!_dirty[target]) {
+            if (save(_data) != Result::ok) {
+                _pending_save = true;
+                _pending_since = _now_ms();
+            }
+            return;
+        }
     }
     _start_pending_erase();
 }

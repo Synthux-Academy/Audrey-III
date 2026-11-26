@@ -127,11 +127,14 @@ through J4.
 | 2 (ELE1) | drone mode on/off |
 | 4 (ELE3) | auto pump on/off |
 | 5 (ELE4) | next pressure depth: low 0.3 → mid 0.6 → high 0.9; mid at power-up |
+| 3 (ELE2) | next scale of the mode |
+| 6 (ELE5) | next mode (1–3, set up on the web page, [specs/settings.md](specs/settings.md)); Audrey starts in the last one used |
 
 - A plate touched while Tap is held plays no note and adds no pressure until the finger lifts,
   even if Tap is let go first. The octave plates do nothing while Tap is held.
-- While Tap is held, plate 2's LED is white when drone is on and off when it's off, and plate 5's
-  LED shows the pressure depth: red low, yellow mid, green high.
+- While Tap is held, plate 2's LED is white when drone is on and off when it's off, plate 5's
+  LED shows the pressure depth (red low, yellow mid, green high), and plate 6's LED the mode
+  (red 1, green 2, blue 3).
 - Swap pump has no combo for now (`Core::swap_pump()` is still there).
 
 **Drone** is on at power-up and starts on the lowest note. In drone mode the last released note

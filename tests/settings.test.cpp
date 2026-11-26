@@ -24,19 +24,28 @@ static void test(const char* name, std::function<void()> body)
     std::printf("%s %s\n", failures == before ? "ok  " : "FAIL", name);
 }
 
+static Settings::Mode user_mode(uint8_t seed)
+{
+    Settings::Mode m;
+    m.scale_count = 1 + seed % 3;
+    m.default_scale = m.scale_count - 1;
+    m.sensitivity = seed % 3;
+    m.body_tracking = seed % 3 == 1;
+    m.input_ducking = seed % 5 != 0;
+    for (size_t s = 0; s < Settings::kMaxScales; s++)
+        for (size_t n = 0; n < Settings::kScaleNotes; n++)
+            m.scales[s][n] = 30 + (seed + s * 7 + n * 3) % 40;
+    return m;
+}
+
 static Data user_data(uint8_t seed)
 {
     Data d;
-    d.scale_count = 2;
-    d.default_scale = 1;
+    d.mode_count = 2 + seed % 2;
+    d.current_mode = seed % d.mode_count;
     d.midi_channel = 1 + seed % 16;
-    d.sensitivity = seed % 3;
     d.clock_sync = seed % 2;
-    d.body_tracking = seed % 3 == 1;
-    d.input_ducking = seed % 5 != 0;
-    for (size_t s = 0; s < 2; s++)
-        for (size_t n = 0; n < Settings::kScaleNotes; n++)
-            d.scales[s][n] = 30 + (seed + s * 7 + n * 3) % 40;
+    for (size_t m = 0; m < d.mode_count; m++) d.modes[m] = user_mode(seed + m * 11);
     return d;
 }
 
@@ -55,27 +64,33 @@ static void settle(Settings& settings)
 
 int main()
 {
-    test("factory values: the built-in scales, minor pentatonic at power-up, mid, config.h's MIDI defaults", [] {
+    test("factory values: one mode, the built-in scales, minor pentatonic at power-up, mid, config.h's MIDI defaults", [] {
         auto f = Data::factory();
-        CHECK(f.scale_count == 3);
-        CHECK(f.default_scale == 0);
-        CHECK(f.scales == Settings::kFactoryScales);
-        CHECK(f.sensitivity == 1);
+        CHECK(f.mode_count == 1 && f.current_mode == 0);
+        const auto& m = f.mode();
+        CHECK(m.scale_count == 3);
+        CHECK(m.default_scale == 0);
+        CHECK(m.scales == Settings::kFactoryScales);
+        CHECK(m.sensitivity == 1);
+        CHECK(!m.body_tracking && !m.input_ducking);
         CHECK(f.midi_channel == (kMIDIChannel == kMIDIChannelAll ? 0 : kMIDIChannel + 1));
         CHECK(f.clock_sync == kUseMIDIClockWhenAvailable);
-        CHECK(!f.body_tracking && !f.input_ducking);
         CHECK(f.is_valid());
     });
 
-    test("blob: round trip, layout, unused slots are 0", [] {
-        auto d = user_data(5);
+    test("blob: round trip, layout, unused modes and slots are 0", [] {
+        auto d = user_data(4); // 2 modes, the first with 2 scales
         uint8_t blob[Data::kSize];
         d.pack(blob);
-        CHECK(blob[0] == 1 && blob[1] == 2 && blob[2] == 1 && blob[3] == d.midi_channel);
-        CHECK(blob[4] == d.sensitivity && blob[5] == d.clock_sync);
-        CHECK(blob[6] == d.body_tracking && blob[7] == d.input_ducking);
-        CHECK(blob[8] == d.scales[0][0] && blob[14] == d.scales[1][0]);
-        for (size_t i = 20; i < Data::kSize; i++) CHECK(blob[i] == 0);
+        CHECK(Data::kSize == 80);
+        CHECK(blob[0] == 2 && blob[1] == 2 && blob[2] == d.current_mode && blob[3] == d.midi_channel && blob[4] == d.clock_sync);
+        const auto& m0 = d.modes[0];
+        CHECK(blob[8] == m0.scale_count && blob[9] == m0.default_scale && blob[10] == m0.sensitivity);
+        CHECK(blob[11] == m0.body_tracking && blob[12] == m0.input_ducking);
+        CHECK(blob[14] == m0.scales[0][0] && blob[20] == m0.scales[1][0]);
+        for (size_t i = 14 + 6 * m0.scale_count; i < 32; i++) CHECK(blob[i] == 0); // unused scale slots
+        CHECK(blob[32] == d.modes[1].scale_count);
+        for (size_t i = 56; i < Data::kSize; i++) CHECK(blob[i] == 0);            // the unused third mode
         Data back;
         CHECK(Data::unpack(blob, back));
         CHECK(back == d);
@@ -83,7 +98,13 @@ int main()
 
     test("blob: invalid ones are rejected", [] {
         uint8_t good[Data::kSize];
-        Data::factory().pack(good);
+        auto three = user_data(1); // 3 modes
+        three.modes[0].scale_count = 3;
+        three.pack(good);
+        {
+            Data d;
+            CHECK(Data::unpack(good, d));
+        }
         auto rejects = [&](size_t at, uint8_t value) {
             uint8_t b[Data::kSize];
             std::memcpy(b, good, sizeof b);
@@ -91,23 +112,27 @@ int main()
             Data d;
             return !Data::unpack(b, d);
         };
-        CHECK(rejects(0, 2));      // layout version
-        CHECK(rejects(1, 0));      // no scale
+        CHECK(rejects(0, 1));      // layout version
+        CHECK(rejects(1, 0));      // no mode
         CHECK(rejects(1, 4));      // too many
-        CHECK(rejects(2, 3));      // default past the count
+        CHECK(rejects(2, 3));      // current mode past the count
         CHECK(rejects(3, 17));     // channel
-        CHECK(rejects(4, 3));      // sensitivity
-        CHECK(rejects(5, 2));      // clock sync
-        CHECK(rejects(6, 2));      // body tracking
-        CHECK(rejects(7, 2));      // input ducking
-        CHECK(rejects(26, 1));     // reserved
-        CHECK(rejects(8, 15));     // below the engine's range
-        CHECK(rejects(25, 73));    // above it
-        CHECK(rejects(31, 1));     // reserved
+        CHECK(rejects(4, 2));      // clock sync
+        CHECK(rejects(5, 1));      // reserved
+        CHECK(rejects(8, 0));      // mode 0: no scale
+        CHECK(rejects(8, 4));      // too many
+        CHECK(rejects(9, 3));      // default scale past the count
+        CHECK(rejects(10, 3));     // sensitivity
+        CHECK(rejects(11, 2));     // body tracking
+        CHECK(rejects(12, 2));     // input ducking
+        CHECK(rejects(13, 1));     // reserved
+        CHECK(rejects(14, 15));    // below the engine's range
+        CHECK(rejects(31, 73));    // above it
+        CHECK(rejects(56 + 10, 3)); // mode 2's sensitivity
         uint8_t two[Data::kSize];
-        auto d = user_data(1);
+        auto d = user_data(4); // 2 modes
         d.pack(two);
-        two[20] = 40; // a note in the unused third slot
+        two[60] = 1; // a byte in the unused third mode
         Data out;
         CHECK(!Data::unpack(two, out));
     });
@@ -143,40 +168,89 @@ int main()
         boot(settings, flash);
         CHECK(settings.save(user_data(1)) == Result::ok);
         auto bad = user_data(2);
-        bad.default_scale = 2;
+        bad.modes[1].default_scale = 3;
         CHECK(settings.save(bad) == Result::invalid);
         CHECK(settings.data() == user_data(1));
         CHECK(settings.next_slot() == 1);
     });
 
-    test("restore: each group to factory, the others kept", [] {
+    test("a mode switch is in use at once and stored 3 s after the last one", [] {
         RamFlash flash;
         Settings settings;
         boot(settings, flash);
-        const auto user = user_data(3);
-        const auto f = Data::factory();
-        settings.save(user);
-        CHECK(settings.restore(Settings::kGroupMidiChannel) == Result::ok);
-        CHECK(settings.data().midi_channel == f.midi_channel);
-        CHECK(settings.data().scales[0] == user.scales[0] && settings.data().sensitivity == user.sensitivity);
-        CHECK(settings.restore(Settings::kGroupScales) == Result::ok);
-        CHECK(settings.data().scale_count == 3 && settings.data().scales == f.scales && settings.data().default_scale == 0);
-        CHECK(settings.data().sensitivity == user.sensitivity && settings.data().clock_sync == user.clock_sync);
-        CHECK(settings.data().body_tracking == user.body_tracking && settings.data().input_ducking == user.input_ducking);
-        CHECK(settings.restore(Settings::kGroupBodyTracking) == Result::ok);
-        CHECK(!settings.data().body_tracking && settings.data().input_ducking == user.input_ducking);
-        CHECK(settings.restore(Settings::kGroupInputDucking) == Result::ok);
-        CHECK(!settings.data().input_ducking);
-        CHECK(settings.restore(Settings::kGroupPressure | Settings::kGroupClockSync) == Result::ok);
-        CHECK(settings.data() == f);
-        settings.save(user);
-        CHECK(settings.restore(Settings::kGroupAll) == Result::ok);
-        CHECK(settings.data() == f);
-        CHECK(settings.restore(0) == Result::invalid);
-        CHECK(settings.restore(0x40) == Result::invalid);
+        auto d = user_data(1); // 3 modes
+        d.current_mode = 0;
+        settings.save(d);
+        const auto slots = settings.next_slot();
+        // Cycling through the modes quickly writes one record, for where it stopped
+        settings.set_current_mode(1);
+        CHECK(settings.data().current_mode == 1 && settings.has_pending_save());
+        settings.process();
+        settings.set_current_mode(2);
+        settings.process();
+        settings.set_current_mode(0);
+        settings.set_current_mode(1);
+        CHECK(settings.next_slot() == slots);
+        for (int i = 0; i < 299; i++) settings.process(); // 10 ms per clock read: just under 3 s
+        CHECK(settings.next_slot() == slots);
+        for (int i = 0; i < 100; i++) settings.process();
+        CHECK(settings.next_slot() == slots + 1 && !settings.has_pending_save());
         Settings again;
         boot(again, flash);
-        CHECK(again.data() == f);
+        CHECK(again.data().current_mode == 1);
+        // No such mode, or the one already playing: nothing to store
+        again.set_current_mode(3);
+        again.set_current_mode(1);
+        CHECK(!again.has_pending_save());
+    });
+
+    test("a mode switch lost to a power cut: the mode before comes back", [] {
+        RamFlash flash;
+        Settings settings;
+        boot(settings, flash);
+        auto d = user_data(1);
+        d.current_mode = 2;
+        settings.save(d);
+        settings.set_current_mode(0);
+        Settings again;
+        boot(again, flash);
+        CHECK(again.data().current_mode == 2);
+    });
+
+    test("a save from the page carries a pending mode switch", [] {
+        RamFlash flash;
+        Settings settings;
+        boot(settings, flash);
+        auto d = user_data(1);
+        d.current_mode = 0;
+        settings.save(d);
+        settings.set_current_mode(2);
+        auto edited = settings.data();
+        edited.midi_channel = 9;
+        CHECK(settings.save(edited) == Result::ok);
+        CHECK(!settings.has_pending_save());
+        Settings again;
+        boot(again, flash);
+        CHECK(again.data().current_mode == 2 && again.data().midi_channel == 9);
+    });
+
+    test("a mode switch never waits for an erase: it's stored after it", [] {
+        RamFlash flash;
+        flash.erase_polls = 300;
+        Settings settings;
+        boot(settings, flash);
+        auto d = user_data(1);
+        d.current_mode = 0;
+        for (size_t i = 0; i <= Settings::kSlotsPerSector; i++) settings.save(d); // sector 1, sector 0 erasing
+        CHECK(settings.active_sector() == 1);
+        settings.set_current_mode(1);
+        for (int i = 0; i < 200; i++) settings.process(); // erase still running
+        CHECK(settings.has_pending_save());
+        for (int i = 0; i < 500; i++) settings.process();
+        CHECK(!settings.has_pending_save());
+        Settings again;
+        boot(again, flash);
+        CHECK(again.data().current_mode == 1);
     });
 
     test("a full sector: the next record starts the other one, the full one is erased", [] {
@@ -348,15 +422,15 @@ int main()
         CHECK(flash.mem[0] == 0xFF);
     });
 
-    test("an old layout version reads as no record", [] {
+    test("another layout version reads as no record", [] {
         RamFlash flash;
         Settings settings;
         boot(settings, flash);
         settings.save(user_data(1));
         // Rewrite the record as layout 2, with a matching CRC
         auto* r = &flash.mem[0];
-        r[8] = 2;
-        usb_transfer::put_u32(&r[60], usb_transfer::crc32(r, 60));
+        r[8] = 3;
+        usb_transfer::put_u32(&r[92], usb_transfer::crc32(r, 92));
         Settings again;
         boot(again, flash);
         CHECK(again.data() == Data::factory());
