@@ -112,14 +112,14 @@ void Core::init(const float sample_rate, const float callback_rate) {
     _gate_fade_in_kof        = 1.f / (kGateFadeIn * sample_rate);
     _gate_fade_out_kof       = 1.f / (kGateFadeOut * sample_rate);
 
-    _clock.Init(2000, 48);
-
-    using namespace std::placeholders;
-    auto on_clock = std::bind(&Core::_on_clock_tick, this, _1);
-    _clock.SetPPQNIn(24);
-    _clock.SetTempo(_tempo.bpm());
-    _clock.SetOnTick(on_clock);
-    _clock.Run();
+    // 2 ms timer (TIM5, CoreUI::tick), 48 ppqn out, 24 ppqn MIDI clock in
+    _clock.set_tempo(_tempo.bpm());
+    _clock.init(2000, 48);
+    _clock.set_ppqn_in(24);
+    _clock.set_on_tick([](void* context, bool aligned) {
+        static_cast<Core*>(context)->_on_clock_tick(aligned);
+    }, this);
+    _restart_clock();
 };
 void Core::process(const float* const* in, float** out, size_t size)
 {
@@ -208,21 +208,32 @@ void Core::pump()
     _duck.trigger();
 }
 
-void Core::set_external_clock(const bool on) { 
-    if (on == _clock.ExternalClock()) return;
-    _clock.Stop();
-    _clock.SetExternalClock(on); 
-    if (!on) _clock.SetTempo(1);
-    _clock.Run();
+void Core::set_external_clock(const bool on)
+{
+    if (on == _clock.external_clock()) return;
+    _clock.set_external_clock(on);
+    _restart_clock();
 }
-void Core::tick(const bool external) 
-{ 
-    if (!_clock.ExternalClock()) _clock.SetTempo(_tempo.bpm());
-    _clock.Tick(external);
+void Core::_restart_clock()
+{
+    // run() starts with a downbeat: on the next tick (internal) or the next
+    // pulse (external). The divider counts it as its first tick, so the
+    // quarters line up with it.
+    _divider.reset();
+    _clock.run();
+}
+void Core::tick(const uint32_t pulses)
+{
+    // Only stored while an external clock is followed
+    _clock.set_tempo(_tempo.bpm());
+    // Every pulse that arrived since the last call, then the timer tick:
+    // SynClock measures the time between pulses by counting tick(false)
+    for (uint32_t i = 0; i < pulses; i++) _clock.tick(true);
+    _clock.tick(false);
 }
 void Core::_on_clock_tick(const bool external_tick)
 {
-    const float quarter_sec = 60.0f / _clock.Tempo();
+    const float quarter_sec = 60.0f / _clock.tempo();
     _max_pump_sec = quarter_sec;
 
     if (_divider.tick() && _auto_pump) {

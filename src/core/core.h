@@ -43,7 +43,9 @@ public:
   void tap() { _tempo.tap(); }
   // Clock tempo, set by tapping
   float tempo_bpm() const { return _tempo.bpm(); }
-  void tick(const bool external);
+  // Call every 2 ms with the number of MIDI clock pulses received since the
+  // last call, from one context only (the TIM5 interrupt)
+  void tick(const uint32_t pulses);
   void set_external_clock(const bool on);
 
   void set_decay_norm(const float);
@@ -130,6 +132,7 @@ private:
   NOCOPY(Core)
 
   void _on_clock_tick(const bool external_tick);
+  void _restart_clock();
 
   void _apply_feedback();
   void _apply_voice_feedback(const uint8_t index);

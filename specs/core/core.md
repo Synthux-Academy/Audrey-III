@@ -181,8 +181,15 @@ over 10 ms, then rises along a parabola over the rest of the pump time; the resu
 3 ms. Output is `1 - (1 - shape) * amount`. Amount maps the knob logarithmically to -50..0 dB.
 Retriggering during the rise starts the fall from the current level.
 
-**Clock.** `SynClock` (48 ppqn, internal) is advanced by `tick()`. `Divider(48, Every::_4th)`
-fires every quarter note; with auto pump on (the default) each quarter triggers the duck. Tempo
+**Clock.** `SynClock` (48 ppqn out, 24 ppqn MIDI clock in) is advanced by `tick(pulses)`, which
+`CoreUI::tick` calls from the 2 ms TIM5 interrupt with the number of MIDI clock pulses since the
+last call: each pulse is a `tick(true)`, then one `tick(false)` for the interval. The clock is only
+touched from that interrupt (`SynClock` isn't thread-safe). With clock sync on, the first pulse
+switches to the external clock and 150 ms without one switches back. Each switch restarts the
+clock and the divider: the first tick (internal) or pulse (external) is the downbeat, so the
+quarters line up with it. `Divider(48, Every::_4th)` fires every quarter note; with auto pump on
+(the default) each quarter triggers the duck, and the pump time is capped at a quarter of the
+clock's tempo (tracked from the pulses when external). Tempo
 comes from `Tempo` (default 120 BPM, 20..250): `tap()` averages the last up to four intervals and
 starts over after a gap longer than 3 s.
 

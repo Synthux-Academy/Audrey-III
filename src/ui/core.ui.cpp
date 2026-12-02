@@ -172,10 +172,6 @@ void CoreUI::process_loop_rate()
         _core.set_reverb_feedback(_verb_feedback);
     }
 
-    if (_external_clock_timer.HasPassedMs(150)) {
-        _core.set_external_clock(false);
-    }
-
     if(_led_timer.HasPassedMs(2))
     {
         _led_timer.Restart();
@@ -459,10 +455,15 @@ void CoreUI::tick()
         _core.pump();
     }
     was_high = is_high;
-    auto has_clock = _midi.process();
-    if (_clock_sync && has_clock) {
+    // The clock is only touched here, in the timer interrupt (SynClock isn't
+    // thread-safe)
+    auto pulses = _midi.process();
+    if (_clock_sync && pulses > 0) {
         _core.set_external_clock(true);
         _external_clock_timer.Restart();
     }
-    _core.tick(has_clock);
+    else if (_external_clock_timer.HasPassedMs(150)) {
+        _core.set_external_clock(false);
+    }
+    _core.tick(pulses); // ignored by the internal clock
 }

@@ -17,15 +17,15 @@ bool CoreMIDI::_is_processable(const daisy::MidiEvent& event) const
     return channel == 0 || event.channel == channel - 1; // libDaisy's channel is 0-based
 }
 
-bool CoreMIDI::process()
+uint32_t CoreMIDI::process()
 {
-    auto has_clock = false;
+    uint32_t pulses = 0;
     
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents()) {
         auto event = _hw.midi_uart.PopEvent();
         if (_is_processable(event)) {
-            has_clock = _process_event(event, false) || has_clock;
+            if (_process_event(event, false)) pulses++;
         }
     }
 
@@ -35,7 +35,7 @@ bool CoreMIDI::process()
         while(_hw.midi_usb.HasEvents()) {
             auto event = _hw.midi_usb.PopEvent();
             if (_is_processable(event)) {
-                has_clock = _process_event(event, true) || has_clock;
+                if (_process_event(event, true)) pulses++;
             }
         }
         if (_transfer_reply >= 0) {
@@ -54,7 +54,7 @@ bool CoreMIDI::process()
     if (_usb_enabled) _hw.midi_usb.TransmitEnqueuedMessages();
     #endif
 
-    return has_clock;
+    return pulses;
 }
 
 bool CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb)

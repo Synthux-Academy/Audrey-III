@@ -18,7 +18,7 @@ public:
     CoreMIDI(Hardware&, Core&);
     ~CoreMIDI() = default;
 
-    bool process(); // returns true if there's clock
+    uint32_t process(); // returns the number of MIDI clock pulses received
 
     // 0 = all, 1..16 (Settings::Data::midi_channel). Channel messages on other
     // channels are dropped; system messages always pass.
