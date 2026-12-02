@@ -58,6 +58,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _val_init_timer.Init();
 
     _external_clock_timer.Init();
+    _clock_blink_timer.Init();
 
     _load_settings(_settings.data());
 };

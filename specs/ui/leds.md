@@ -14,7 +14,7 @@ One WS2812 chain of 40 LEDs on D17 (`Hardware::leds`, a `Ws2812`):
 | Chain index | `Hardware::` | Where | Shows |
 |---|---|---|---|
 | 0, 1, 3, 4, 5, 6 | `LED_BOARD + kPadLed[pad]` | under plates 1–6 | plate LEDs |
-| 2 | `LED_BOARD + kHeartLed` | behind the logo | heartbeat |
+| 2 | `LED_BOARD + kHeartLed` | behind the logo | heartbeat; the clock while Tap is held |
 | 7 | `LED_BOARD + kOctaveLed` | between plates 7 and 8 | octave |
 | 8–39 | `LED_RING_A ..` | the 32-LED ring | fire ring |
 
@@ -141,6 +141,12 @@ A soft lub-dub in red (`kHeartColor`), `_heartbeat_brightness(phase, depth)`:
 - Brightness = `floor + (peak - floor) · shape · depth`, floor 0.3 (`kHeartFloor`, never off),
   peak 0.6 (`kHeartPeak`); both raised on a low brightness cap so it stays visible.
 - **Rate** 50 → 160 BPM and **depth** 15% → 100% with `Core::feedback_norm()`.
+
+**While Tap is held** it blinks the clock instead, as Spotykach's clock LED does: on each quarter
+(a change of `Core::quarters()`) it lights for 88 ms (`kClockBlinkMs`) at `kStatusLedBrightness`,
+in `kClockColors`: white on the internal clock, turquoise (Spotykach's MIDI clock colour) as soon
+as `Core::external_clock()` is true, and off in between. The quarter count is followed with Tap up too, so
+pressing Tap doesn't blink for an old quarter.
 
 **At power-up** (`play_startup_heartbeat()`, blocking, called from `AppImpl::init()` before the
 audio starts): two beats at 60 BPM at full depth, all other LEDs off. It then restarts the start-up

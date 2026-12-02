@@ -176,6 +176,10 @@ private:
 
     // Heartbeat on the LED behind the logo, faster with more feedback
     static constexpr uint16_t kHeartLed = 2;
+    // While Tap is held, the heart LED blinks the clock's quarters instead, for
+    // kClockBlinkMs, in the clock source's colour: internal, MIDI (Spotykach's)
+    static constexpr uint32_t kClockBlinkMs = 88;
+    static constexpr std::array<uint32_t, 2> kClockColors = { 0xffffff, 0x00ffef };
     static constexpr uint32_t kHeartColor = 0xff0000;
     static constexpr float kHeartBpmMin = 50.f;  // feedback 0
     static constexpr float kHeartBpmMax = 160.f; // feedback 1
@@ -291,6 +295,8 @@ private:
     float _let_go_peak_kof;
     int8_t _octave = 0;
     float _heart_phase = 0.f; // 0..1 within the current beat
+    uint32_t _clock_quarters = 0;          // Core::quarters() at the last blink
+    daisy::StopwatchTimer _clock_blink_timer; // since the last quarter
     uint8_t _pad_sensitivity = 1; // index in kPressureSensitivity, the settings' default at power-up
     std::array<Settings::Scale, Settings::kMaxScales> _scales = Settings::kFactoryScales;
     uint8_t _scale_count = Settings::kMaxScales;

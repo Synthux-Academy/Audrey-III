@@ -214,6 +214,7 @@ What the UI reads, all lock-free:
 | `feedback_norm()` | feedback in use, knob scaled by pressure |
 | `pump_gain()` | current duck gain |
 | `tempo_bpm()` | clock tempo; the UI's echo divisions follow it |
+| `quarters()`, `external_clock()` | quarter notes the clock has played (wraps, counted in the TIM5 interrupt), and whether a MIDI clock is followed |
 | `active_notes_count()`, `is_droning()` | dispatcher state |
 
 ## Memory

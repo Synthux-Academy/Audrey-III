@@ -236,7 +236,9 @@ void Core::_on_clock_tick(const bool external_tick)
     const float quarter_sec = 60.0f / _clock.tempo();
     _max_pump_sec = quarter_sec;
 
-    if (_divider.tick() && _auto_pump) {
+    if (!_divider.tick()) return;
+    _quarters = _quarters + 1;
+    if (_auto_pump) {
         _apply_pump_duration();
         pump();
     }

@@ -163,7 +163,22 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
     const auto depth    = kHeartIdleDepth + (1.f - kHeartIdleDepth) * feedback;
     _heart_phase += _t_step * bpm / 60.f;
     if (_heart_phase >= 1.f) _heart_phase -= 1.f;
-    _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(_heart_phase, depth));
+
+    // Followed with Tap up too, so pressing it doesn't blink at once for an old quarter
+    const auto quarters = _core.quarters();
+    if (quarters != _clock_quarters) {
+        _clock_quarters = quarters;
+        _clock_blink_timer.Restart();
+    }
+    if (_is_tap_pushed) {
+        // The clock's quarters, in its source's colour
+        const auto on = !_clock_blink_timer.HasPassedMs(kClockBlinkMs);
+        _hw.leds.Set(H::LED_BOARD + kHeartLed, kClockColors[_core.external_clock()],
+                     on ? kStatusLedBrightness : 0.f);
+    }
+    else {
+        _hw.leds.Set(H::LED_BOARD + kHeartLed, kHeartColor, _heartbeat_brightness(_heart_phase, depth));
+    }
 }
 
 // Lub-dub within one beat (phase 0..1): two soft swells over a glow that never goes off.

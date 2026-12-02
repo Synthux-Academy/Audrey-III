@@ -48,6 +48,9 @@ public:
   void tick(const uint32_t pulses);
   void set_external_clock(const bool on);
   bool external_clock() const { return _clock.external_clock(); }
+  // Quarter notes the clock has played (wraps), counted in the timer
+  // interrupt; the UI blinks on a change
+  uint32_t quarters() const { return _quarters; }
   // MIDI Start: restart the clock, so the master's next pulse (its first
   // beat) is the downbeat and the pump's quarters line up with its beats
   void handle_start() { _restart_clock(); }
@@ -261,6 +264,7 @@ private:
 
   bool _diverse_timbre;
   bool _auto_pump;
+  volatile uint32_t _quarters = 0;
 };
 };
 };
