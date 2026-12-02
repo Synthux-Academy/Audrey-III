@@ -89,7 +89,7 @@ switching modes drops them.
   libDaisy's 0-based `event.channel`. config.h's `kMIDIChannel` (0-based, `kMIDIChannelAll` = 0xff)
   is only the factory value. The channel is a byte (`CoreMIDI::set_channel`) read in `tick()` and
   written in the main loop.
-- **MIDI clock sync** (`CoreUI::_clock_sync`, read in `tick()`): when on, a MIDI timing clock
+- **MIDI clock sync** (`CoreUI::_use_midi_clock`, read in `tick()`): when on, a MIDI timing clock
   switches Core to the external clock (`Core::set_external_clock(true)`) and restarts the 150 ms
   timer; when the clock stops for 150 ms, the main loop switches back to the internal clock. When
   off, the clock messages are ignored. Turning it off while synced needs nothing more: the timer
@@ -262,7 +262,7 @@ other factory scales needs no page update. It can tell "factory" from "user" by 
 | [src/transfer/service.h/.cpp](../src/transfer/service.h) | `usb_transfer::Handler` for the commands above; calls back to apply; no hardware |
 | [src/transfer/usb.transfer.h/.cpp](../src/transfer/usb.transfer.h) | entering and leaving transfer mode |
 | `src/ui/core.midi.*` | SysEx enter request, channel filter, USB MIDI off in transfer mode |
-| `src/ui/core.ui.*` | `_scales`, `_scale_count`, `_clock_sync`, `_load_settings()`, `_load_mode()`, `_next_mode()`, `apply_settings()`, `kModeColors` |
+| `src/ui/core.ui.*` | `_scales`, `_scale_count`, `_use_midi_clock`, `_load_settings()`, `_load_mode()`, `_next_mode()`, `apply_settings()`, `kModeColors` |
 | `src/hw/hardware.*` | `StartUsbMidi()`, `StopUsbMidi()` |
 | `lib/usb-transfer` | submodule: frames, CRC, `Server`, `Link`, the JS client |
 

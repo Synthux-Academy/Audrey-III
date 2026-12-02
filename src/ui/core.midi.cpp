@@ -17,15 +17,15 @@ bool CoreMIDI::_is_processable(const daisy::MidiEvent& event) const
     return channel == 0 || event.channel == channel - 1; // libDaisy's channel is 0-based
 }
 
-uint32_t CoreMIDI::process()
+CoreMIDI::SysRealtime CoreMIDI::process()
 {
-    uint32_t pulses = 0;
+    SysRealtime realtime;
     
     _hw.midi_uart.Listen();
     while(_hw.midi_uart.HasEvents()) {
         auto event = _hw.midi_uart.PopEvent();
         if (_is_processable(event)) {
-            if (_process_event(event, false)) pulses++;
+            _process_event(event, false, realtime);
         }
     }
 
@@ -35,7 +35,7 @@ uint32_t CoreMIDI::process()
         while(_hw.midi_usb.HasEvents()) {
             auto event = _hw.midi_usb.PopEvent();
             if (_is_processable(event)) {
-                if (_process_event(event, true)) pulses++;
+                _process_event(event, true, realtime);
             }
         }
         if (_transfer_reply >= 0) {
@@ -54,10 +54,10 @@ uint32_t CoreMIDI::process()
     if (_usb_enabled) _hw.midi_usb.TransmitEnqueuedMessages();
     #endif
 
-    return pulses;
+    return realtime;
 }
 
-bool CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb)
+void CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb, SysRealtime& realtime)
 {
     switch(event.type)
     {
@@ -70,8 +70,16 @@ bool CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb)
             }
         } break;
         case MidiMessageType::SystemRealTime: {
-            return event.srt_type == SystemRealTimeType::TimingClock;
-        }
+            if (event.srt_type == SystemRealTimeType::TimingClock) {
+                realtime.pulses++;
+            }
+            else if (event.srt_type == SystemRealTimeType::Start) {
+                // The next pulse is the master's first beat. Pulses before
+                // the Start belong to the old run, which restarts anyway.
+                realtime.start  = true;
+                realtime.pulses = 0;
+            }
+        } break;
         case MidiMessageType::NoteOn: {
             auto e = event.AsNoteOn();
             if (_on_note_on) _on_note_on(e.note, e.velocity);
@@ -91,6 +99,4 @@ bool CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb)
 
         default: break;
     };
-
-    return false;
 }

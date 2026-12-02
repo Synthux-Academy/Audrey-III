@@ -187,7 +187,11 @@ last call: each pulse is a `tick(true)`, then one `tick(false)` for the interval
 touched from that interrupt (`SynClock` isn't thread-safe). With clock sync on, the first pulse
 switches to the external clock and 150 ms without one switches back. Each switch restarts the
 clock and the divider: the first tick (internal) or pulse (external) is the downbeat, so the
-quarters line up with it. `Divider(48, Every::_4th)` fires every quarter note; with auto pump on
+quarters line up with it. While the external clock is followed, a MIDI Start (FA) restarts them too (`handle_start()`), so
+the pulse after it, the master's first beat, is the downbeat and the pump lands on the master's
+beats. A Start before the first pulse needs nothing: the switch to external restarts the clock.
+Pulses before a Start in the same 2 ms are dropped. Stop and Continue are ignored: the pump follows
+the pulses. `Divider(48, Every::_4th)` fires every quarter note; with auto pump on
 (the default) each quarter triggers the duck, and the pump time is capped at a quarter of the
 clock's tempo (tracked from the pulses when external). Tempo
 comes from `Tempo` (default 120 BPM, 20..250): `tap()` averages the last up to four intervals and

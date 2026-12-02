@@ -47,6 +47,10 @@ public:
   // last call, from one context only (the TIM5 interrupt)
   void tick(const uint32_t pulses);
   void set_external_clock(const bool on);
+  bool external_clock() const { return _clock.external_clock(); }
+  // MIDI Start: restart the clock, so the master's next pulse (its first
+  // beat) is the downbeat and the pump's quarters line up with its beats
+  void handle_start() { _restart_clock(); }
 
   void set_decay_norm(const float);
 

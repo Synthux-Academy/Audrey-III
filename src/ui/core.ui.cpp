@@ -88,7 +88,7 @@ bool CoreUI::_knob_choice_on(const KnobChoice choice) const
 void CoreUI::_load_settings(const Settings::Data& data)
 {
     _midi.set_channel(data.midi_channel);
-    _clock_sync = data.clock_sync;
+    _use_midi_clock = data.clock_sync;
     _load_mode(data.mode());
 }
 
@@ -116,7 +116,7 @@ void CoreUI::_next_mode()
 void CoreUI::apply_settings(const Settings::Data& now, const Settings::Data& before)
 {
     _midi.set_channel(now.midi_channel);
-    _clock_sync = now.clock_sync;
+    _use_midi_clock = now.clock_sync;
     if (now.current_mode != before.current_mode) {
         // The mode playing was removed: the one that took its place
         _load_mode(now.mode());
@@ -457,13 +457,18 @@ void CoreUI::tick()
     was_high = is_high;
     // The clock is only touched here, in the timer interrupt (SynClock isn't
     // thread-safe)
-    auto pulses = _midi.process();
-    if (_clock_sync && pulses > 0) {
+    auto realtime = _midi.process();
+    // Only while following the master. Before its first pulse there's no
+    // need: switching to its clock restarts the clock anyway.
+    if (realtime.start && _core.external_clock()) {
+        _core.handle_start();
+    }
+    if (_use_midi_clock && realtime.pulses > 0) {
         _core.set_external_clock(true);
         _external_clock_timer.Restart();
     }
     else if (_external_clock_timer.HasPassedMs(150)) {
         _core.set_external_clock(false);
     }
-    _core.tick(pulses); // ignored by the internal clock
+    _core.tick(realtime.pulses); // ignored by the internal clock
 }

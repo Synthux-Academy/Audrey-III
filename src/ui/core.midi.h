@@ -18,7 +18,12 @@ public:
     CoreMIDI(Hardware&, Core&);
     ~CoreMIDI() = default;
 
-    uint32_t process(); // returns the number of MIDI clock pulses received
+    // MIDI system real-time messages received in one process() call
+    struct SysRealtime {
+        bool     start  = false; // a Start (FA) arrived
+        uint32_t pulses = 0;     // Timing Clocks (F8), only those after the last Start if there was one
+    };
+    SysRealtime process();
 
     // 0 = all, 1..16 (Settings::Data::midi_channel). Channel messages on other
     // channels are dropped; system messages always pass.
@@ -53,7 +58,7 @@ public:
 
 private:
     bool _is_processable(const daisy::MidiEvent&) const;
-    bool _process_event(daisy::MidiEvent&, const bool is_usb);
+    void _process_event(daisy::MidiEvent&, const bool is_usb, SysRealtime& realtime);
 
     std::function<void(const uint8_t note, const uint8_t velocity)> _on_note_on;
     std::function<void(const uint8_t note)> _on_note_off;

@@ -295,7 +295,7 @@ private:
     std::array<Settings::Scale, Settings::kMaxScales> _scales = Settings::kFactoryScales;
     uint8_t _scale_count = Settings::kMaxScales;
     uint8_t _scale = 0; // index in _scales, the settings' default at power-up
-    volatile bool _clock_sync = kUseMIDIClockWhenAvailable; // follow a MIDI clock when one arrives
+    volatile bool _use_midi_clock = kUseMIDIClockWhenAvailable; // follow a MIDI clock when one arrives
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released
