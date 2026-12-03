@@ -32,16 +32,16 @@ factory defaults; the code reads the settings instead of them. There's no restor
 page sets factory values from GET_FACTORY and saves them like any edit.
 
 Mode colours, on plate 6's LED while Tap is held and on the page's tabs (`kModeColors`): mode 1
-red `0xff0000`, mode 2 green `0x00ff00`, mode 3 blue `0x0000ff`. Like the scale slots, the colours
-belong to the places: removing mode 1 makes mode 2 the red one.
+white `0xffffff`, mode 2 red `0xff0000`, mode 3 yellow `0xffc000`. Like the scale slots, the colours
+belong to the places: removing mode 1 makes mode 2 the white one.
 
 Factory scales, `Settings::kFactoryScales` (plate 6 to plate 1, low to high):
 
 | Slot | Scale | Notes | LED colour under plate 3 |
 |---|---|---|---|
-| 0 | C minor pentatonic | 24 27 29 31 34 36 | amber `0xffc000` |
-| 1 | C kumoi: minor 3rd, major 6th, the dorian colour | 24 26 27 31 33 36 | cyan `0x00ffff` |
-| 2 | C dominant pentatonic: major 3rd, minor 7th, the mixolydian colour | 24 26 28 31 34 36 | orange `0xff5000` |
+| 0 | C minor pentatonic | 24 27 29 31 34 36 | white `0xffffff` |
+| 1 | C kumoi: minor 3rd, major 6th, the dorian colour | 24 26 27 31 33 36 | red `0xff0000` |
+| 2 | C dominant pentatonic: major 3rd, minor 7th, the mixolydian colour | 24 26 28 31 34 36 | yellow `0xffc000` |
 
 They have the shape the web page's editor writes (root C1–B1, four steps, the octave root), so
 factory scales are scales it can edit. The firmware itself takes any 6 notes in range.
@@ -50,7 +50,7 @@ factory scales are scales it can edit. The firmware itself takes any 6 notes in 
   allowed; the drone plays the plate-6 note (slot note 0), as now.
 - Notes are 16..72, the engine's range, so octave 0 plays exactly what's entered; the octave
   plates fold out-of-range notes back as they do now.
-- The colours belong to the slots, not to the scales: a user scale in slot 0 shows amber.
+- The colours belong to the slots, not to the scales: a user scale in slot 0 shows white.
 - Scale names aren't stored on the device; the web page may keep its own.
 
 A mode's values are what Audrey loads when it switches to the mode (or starts in it). Tap + plate

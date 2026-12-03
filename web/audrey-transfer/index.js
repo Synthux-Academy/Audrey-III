@@ -63,7 +63,7 @@ const MODE_SCALES_AT = 6;
 
 export const MAX_MODES = 3;
 /** The LED colour under plate 6 (Tap held) for each mode: the page's tab colours */
-export const MODE_COLORS = Object.freeze(["#ff0000", "#00ff00", "#0000ff"]);
+export const MODE_COLORS = Object.freeze(["#ffffff", "#ff0000", "#ffc000"]);
 export const MAX_SCALES = 3;
 /** One note per note plate, plate 6 (left) first */
 export const SCALE_NOTES = 6;
@@ -73,7 +73,7 @@ export const MAX_NOTE = 72;
 /** 0 low, 1 mid, 2 high */
 export const SENSITIVITIES = Object.freeze(["Low", "Mid", "High"]);
 /** The LED colour under plate 3 (Tap held) for each scale slot */
-export const SLOT_COLORS = Object.freeze(["#ffc000", "#00ffff", "#ff5000"]);
+export const SLOT_COLORS = Object.freeze(["#ffffff", "#ff0000", "#ffc000"]);
 
 /**
  * Settings as the page edits them:

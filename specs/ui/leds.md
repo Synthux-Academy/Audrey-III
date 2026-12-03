@@ -109,19 +109,21 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 | LED | Shows | Colours |
 |---|---|---|
 | Octave (index 7) | `_octave` | -2 red, -1 orange, 0 white, +1 yellow, +2 green (`kOctaveColors`) |
-| Plate 1, Tap held | body tracking | blue off, green on (`kBodyTrackColors`) |
-| Plate 2, Tap held | drone mode | white when on, off when off (`kDroneLedColor`) |
-| Plate 3, Tap held | scale slot | yellow 0, cyan 1, orange 2, whatever scale is in it (`kScaleColors`); factory C minor pentatonic, C kumoi, C dominant pentatonic |
-| Plate 4, Tap held | auto pump | blue off, magenta on (`kPumpingColors`) |
-| Plate 5, Tap held | pressure sensitivity | red low, yellow mid, green high (`kSensitivityColors`) |
-| Plate 6, Tap held | mode | red 1, green 2, blue 3 (`kModeColors`, also the web page's tab colours) |
+| Plate 1, Tap held | body tracking | white on, red off (`kBodyTrackColors`) |
+| Plate 2, Tap held | drone mode | white off, red on (`kDroneColors`) |
+| Plate 3, Tap held | scale slot | white 0, red 1, yellow 2, whatever scale is in it (`kScaleColors`, also the web page's slot colours); factory C minor pentatonic, C kumoi, C dominant pentatonic |
+| Plate 4, Tap held | auto pump | white off, red on (`kPumpingColors`) |
+| Plate 5, Tap held | pressure sensitivity | white mid, red high, yellow low (`kSensitivityColors`) |
+| Plate 6, Tap held | mode | white 1, red 2, yellow 3 (`kModeColors`, also the web page's tab colours) |
 
-Status LEDs use `kStatusLedBrightness` (0.5). While Tap is held, plates 1–6 show status
+The plate options follow one scheme: the factory default white (`kOptionDefault`), the second
+option red (`kOptionSecond`), a third yellow `0xffc000` (`kOptionThird`). Status LEDs use
+`kStatusLedBrightness` (0.5). While Tap is held, plates 1–6 show status
 instead of their note glow.
 
 **Input ducking.** While the input knob moves with Tap held, and for 0.5 s
 (`kKnobChoiceShowMs`) after its last move, the six plate LEDs show the state instead: the left
-three (plates 6–4) lit for off, the right three (plates 1–3) for on, blue off, magenta on
+three (plates 6–4) lit for off, the right three (plates 1–3) for on, white off, red on
 (`kDuckingColors`). A move of the echo
 speed knob takes over from it; letting go of Tap ends it
 ([controls.md](controls.md#tap-shifted-knobs)).

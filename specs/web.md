@@ -40,7 +40,7 @@ other until it's copied over. The scale cards and the settings grid's third colu
 
 No heading: the tabs come first, with a hint right below them (Tap + Mode, the Mode plate being
 plate 6). One tab per mode (1–3), marked in the mode's LED colour (`MODE_COLORS`, the firmware's
-`kModeColors`: red, green, blue). The tab shows that mode's scales and its Playing settings
+`kModeColors`: white, red, yellow). The tab shows that mode's scales and its Playing settings
 (pressure, body tracking, input ducking); the MIDI section below is global.
 
 - The page opens on the mode Audrey plays (`currentMode` as read when connecting).

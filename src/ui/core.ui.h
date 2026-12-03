@@ -144,20 +144,24 @@ private:
     static constexpr std::array<uint32_t, 2 * kMaxOctaveShift + 1> kOctaveColors = {
         0xff0000, 0xff5000, 0xffffff, 0xffc000, 0x00ff00
     };
-    // Drone on: shown under plate 2 while Tap is held (off when drone is off)
-    static constexpr uint32_t kDroneLedColor = 0xffffff;
+    // Tap-held plate options: the factory default white, the second red, the third yellow
+    static constexpr uint32_t kOptionDefault = 0xffffff;
+    static constexpr uint32_t kOptionSecond  = 0xff0000;
+    static constexpr uint32_t kOptionThird   = 0xffc000;
+    // Drone off, on: shown under plate 2 while Tap is held
+    static constexpr std::array<uint32_t, 2> kDroneColors = { kOptionDefault, kOptionSecond };
     // Scale slot 0, 1, 2 (whatever scale is in it): shown under plate 3 while Tap is held
-    static constexpr std::array<uint32_t, Settings::kMaxScales> kScaleColors = { 0xffc000, 0x00ffff, 0xff5000 };
+    static constexpr std::array<uint32_t, Settings::kMaxScales> kScaleColors = { kOptionDefault, kOptionSecond, kOptionThird };
     // Mode 1, 2, 3: shown under plate 6 while Tap is held, and on the web page's tabs
-    static constexpr std::array<uint32_t, Settings::kMaxModes> kModeColors = { 0xff0000, 0x00ff00, 0x0000ff };
+    static constexpr std::array<uint32_t, Settings::kMaxModes> kModeColors = { kOptionDefault, kOptionSecond, kOptionThird };
     // Pressure sensitivity low, mid, high: shown under plate 5 while Tap is held
-    static constexpr std::array<uint32_t, Settings::kNumSensitivities> kSensitivityColors = { 0xff0000, 0xffc000, 0x00ff00 };
+    static constexpr std::array<uint32_t, Settings::kNumSensitivities> kSensitivityColors = { kOptionThird, kOptionDefault, kOptionSecond };
     // Input ducking off, on: the plate LEDs while Tap + input knob moves
-    static constexpr std::array<uint32_t, 2> kDuckingColors = { 0x0000ff, 0xff00ff };
+    static constexpr std::array<uint32_t, 2> kDuckingColors = { kOptionDefault, kOptionSecond };
     // Auto pump off, on: shown under plate 4 while Tap is held
-    static constexpr std::array<uint32_t, 2> kPumpingColors = { 0x0000ff, 0xff00ff };
+    static constexpr std::array<uint32_t, 2> kPumpingColors = { kOptionDefault, kOptionSecond };
     // Body tracking off, on: shown under plate 1 while Tap is held
-    static constexpr std::array<uint32_t, 2> kBodyTrackColors = { 0x0000ff, 0x00ff00 };
+    static constexpr std::array<uint32_t, 2> kBodyTrackColors = { kOptionSecond, kOptionDefault };
     // Echo division, shown on the plate LEDs (1/16 leftmost) while Tap is held, once
     // the speed knob has moved; red when the time is held at the echo's range
     static constexpr uint32_t kEchoDivisionColor       = 0xffffff;
