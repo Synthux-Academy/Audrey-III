@@ -44,7 +44,7 @@ public:
         uint8_t scale_count   = kMaxScales;
         uint8_t default_scale = 0;
         uint8_t sensitivity   = 1;
-        bool    body_tracking = false; // state of Tap + body knob
+        bool    body_tracking = true;  // state of Tap + plate 1
         bool    input_ducking = false; // state of Tap + input knob
         std::array<Scale, kMaxScales> scales = kFactoryScales;
 

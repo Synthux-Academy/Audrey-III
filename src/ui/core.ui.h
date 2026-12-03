@@ -65,21 +65,21 @@ private:
     static constexpr uint16_t kPadOctaveUp   = 7; // plate 8
     static constexpr int8_t kMaxOctaveShift  = 2;
 
-    // Tap (SW2) held + plate. Plate 1 has no Tap function: body tracking and input ducking
-    // are on Tap + the body and input knobs.
+    // Tap (SW2) held + plate. Input ducking is on Tap + the input knob.
+    static constexpr uint16_t kTapPadBodyTracking = 0; // plate 1 (highest note): body tracking on/off
     static constexpr uint16_t kTapPadDrone       = 1; // plate 2: drone mode on/off
     static constexpr uint16_t kTapPadScale       = 2; // plate 3: next scale
     static constexpr uint16_t kTapPadAutoPump    = 3; // plate 4: auto pump on/off
     static constexpr uint16_t kTapPadSensitivity = 4; // plate 5: next pressure sensitivity
     static constexpr uint16_t kTapPadMode        = 5; // plate 6 (lowest note): next mode
 
-    // Tap + body knob: body tracking, Tap + input knob: input ducking. The lower half of
+    // Tap + input knob: input ducking. The lower half of
     // the knob is off, the upper half on, with this much hysteresis around the middle.
     // While the knob moves (and kKnobChoiceShowMs after), the plate LEDs show the choice:
     // the left three (plates 6-4) for off, the right three (plates 1-3) for on.
     static constexpr float    kKnobChoiceHysteresis = 0.03f;
     static constexpr uint32_t kKnobChoiceShowMs     = 500;
-    enum class KnobChoice: uint8_t { none, body_tracking, input_ducking };
+    enum class KnobChoice: uint8_t { none, input_ducking };
 
     static constexpr bool kDroneAtStart = false;
 
@@ -156,7 +156,7 @@ private:
     static constexpr std::array<uint32_t, 2> kDuckingColors = { 0x0000ff, 0xff00ff };
     // Auto pump off, on: shown under plate 4 while Tap is held
     static constexpr std::array<uint32_t, 2> kPumpingColors = { 0x0000ff, 0xff00ff };
-    // Body tracking off, on: the plate LEDs while Tap + body knob moves
+    // Body tracking off, on: shown under plate 1 while Tap is held
     static constexpr std::array<uint32_t, 2> kBodyTrackColors = { 0x0000ff, 0x00ff00 };
     // Echo division, shown on the plate LEDs (1/16 leftmost) while Tap is held, once
     // the speed knob has moved; red when the time is held at the echo's range
@@ -265,7 +265,7 @@ private:
     synthux::MValue _verb_send;
     synthux::MValue _verb_decay; // knob position over the reverb feedback range
     synthux::MValue _input_level; // the input knob's own job, picked up again after Tap
-    synthux::MValue _body;        // the body knob's own job, picked up again after Tap
+    synthux::MValue _body;        // the body knob, its start value read after init
     KnobChoice _knob_choice = KnobChoice::none; // shown on the plate LEDs, see kKnobChoiceShowMs
     daisy::StopwatchTimer _knob_choice_timer;   // since the knob last moved
     float _verb_feedback = kReverbFeedbackStart;

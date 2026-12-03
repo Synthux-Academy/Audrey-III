@@ -24,7 +24,7 @@ between tracks.
 | Scales | each mode | 1–3 scales of 6 MIDI notes each, 16..72 | the three built-in scales (below) |
 | Default scale | each mode | the scale the mode starts with | 0 (C minor pentatonic) |
 | Pressure sensitivity | each mode | 0 low, 1 mid, 2 high (`kPressureSensitivity`) | 1 (mid) |
-| Body tracking | each mode | off, on | off |
+| Body tracking | each mode | off, on | on |
 | Input ducking | each mode | off, on | off |
 
 The factory MIDI values are the constants in [src/config.h](../src/config.h), which stay as the
@@ -54,7 +54,7 @@ factory scales are scales it can edit. The firmware itself takes any 6 notes in 
 - Scale names aren't stored on the device; the web page may keep its own.
 
 A mode's values are what Audrey loads when it switches to the mode (or starts in it). Tap + plate
-3 (next scale), Tap + plate 5 (next sensitivity), Tap + body knob (body tracking) and Tap + input
+3 (next scale), Tap + plate 5 (next sensitivity), Tap + plate 1 (body tracking) and Tap + input
 knob (input ducking) change the current values while playing; those changes aren't saved, and
 switching modes drops them.
 

@@ -52,7 +52,7 @@ const blobOf = reply => reply.subarray(4, 4 + BLOB_SIZE);
 
 const FACTORY_MODE = {
   scales: [[24, 27, 29, 31, 34, 36], [24, 26, 27, 31, 33, 36], [24, 26, 28, 31, 34, 36]],
-  defaultScale: 0, sensitivity: 1, bodyTracking: false, inputDucking: false,
+  defaultScale: 0, sensitivity: 1, bodyTracking: true, inputDucking: false,
 };
 const FACTORY = { layout: 2, currentMode: 0, midiChannel: 0, clockSync: true, modes: [FACTORY_MODE] };
 

@@ -97,7 +97,7 @@ All `_norm` inputs are 0..1.
 | `set_decay_sec(s)` | release time, see [Envelope](#envelope) | `OnePoleSmoother`, 20 ms |
 | `set_stereo_bias(b)` | which channel reads the shorter tap | — |
 | `set_input_ducking(b)` | input ducking on/off (off at start) | the loop gain's 5 ms one-pole |
-| `set_body_tracking(b)` | body tracking on/off (off at start), see [Body tracking](#body-tracking) | 0.92 s one-pole between free and tracked delay |
+| `set_body_tracking(b)` | body tracking on/off (on at start), see [Body tracking](#body-tracking) | 0.92 s one-pole between free and tracked delay |
 | `set_gate_open(b)` | note on/off | envelope |
 | `release_quickly()` | gate off with a fixed 0.3 s release until the next gate on | envelope |
 | `set_glide_sec(s)` | how long pitch, feedback and body changes take from now on | see [Glide](#glide) |

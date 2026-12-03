@@ -164,8 +164,8 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 | `set_body_norm(n)` | `norm²`, then per voice as above |
 | `set_hpf_norm`, `set_lpf_norm` | passed to all voices |
 | `set_reverb_send_norm`, `set_reverb_feedback` | passed to all voices (reverb is inside each voice's loop) |
-| `set_input_ducking(on)`, `is_input_ducking()` | input ducking of the feedback gain, all voices alike, off at start ([engine.md](engine.md#input-ducking)) |
-| `set_body_tracking(on)`, `is_body_tracking()` | body follows each voice's note period, all voices alike, off at start ([engine.md](engine.md#body-tracking)) |
+| `set_input_ducking(on)`, `is_input_ducking()` | input ducking of the feedback gain, all voices alike, on at start ([engine.md](engine.md#input-ducking)) |
+| `set_body_tracking(on)`, `is_body_tracking()` | body follows each voice's note period, all voices alike, on at start ([engine.md](engine.md#body-tracking)) |
 | `set_echo_send_norm(n)` | send `n²` |
 | `set_echo_fb_norm(n)` | echo feedback `n * kMaxEchoFeedback` (0.95, so old repeats fade instead of piling up at the clip); not smoothed in the echo |
 | `set_echo_speed_norm(n)` | delay time `0.05 .. 1 s` (`kMinEchoDelaySec` .. `kMaxEchoDelaySec`) over `n²`; the echo glides with a 0.5 s lag (`kEchoSpeedLagSec`) |

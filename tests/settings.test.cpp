@@ -64,7 +64,7 @@ static void settle(Settings& settings)
 
 int main()
 {
-    test("factory values: one mode, the built-in scales, minor pentatonic at power-up, mid, config.h's MIDI defaults", [] {
+    test("factory values: one mode, the built-in scales, minor pentatonic at power-up, mid, body tracking on, config.h's MIDI defaults", [] {
         auto f = Data::factory();
         CHECK(f.mode_count == 1 && f.current_mode == 0);
         const auto& m = f.mode();
@@ -72,7 +72,7 @@ int main()
         CHECK(m.default_scale == 0);
         CHECK(m.scales == Settings::kFactoryScales);
         CHECK(m.sensitivity == 1);
-        CHECK(!m.body_tracking && !m.input_ducking);
+        CHECK(m.body_tracking && !m.input_ducking);
         CHECK(f.midi_channel == (kMIDIChannel == kMIDIChannelAll ? 0 : kMIDIChannel + 1));
         CHECK(f.clock_sync == kUseMIDIClockWhenAvailable);
         CHECK(f.is_valid());

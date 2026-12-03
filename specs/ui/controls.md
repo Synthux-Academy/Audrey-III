@@ -25,7 +25,7 @@ audio callback rate, 375 Hz) whose handler calls the Core setter every callback.
 | Knob (`Hardware::`) | Core setter | Smoothing time constant |
 |---|---|---|
 | `CTRL_FREQ` (tune) | `set_tune_norm`; snaps with Tap held (below) | 0.2 s, none while snapping |
-| `CTRL_BODY` | `set_body_norm`; body tracking with Tap held (below) | 1 s |
+| `CTRL_BODY` | `set_body_norm`, with Tap held too | 1 s |
 | `CTRL_FDBACK` | `set_feedback_norm` | 0.05 s |
 | `CTRL_HIGH_PASS`, `CTRL_LOW_PASS` | `set_hpf_norm`, `set_lpf_norm` | 0.05 s |
 | `CTRL_DLY_SEND`, `CTRL_DLY_REPS` | `set_echo_send_norm`, `set_echo_fb_norm` | 0.05 s |
@@ -40,7 +40,7 @@ The engine and Core apply their own mappings and smoothing on top; see the core 
 
 ### Tap-shifted knobs
 
-Two knobs do a second job while Tap is held. Each job is an `MValue` with **pick-up**: after
+Three knobs do a second job while Tap is held. Each job is an `MValue` with **pick-up**: after
 switching, a value only follows the knob once the knob comes within 0.02 of it, so switching
 doesn't jump the other parameter.
 
@@ -48,19 +48,18 @@ doesn't jump the other parameter.
 |---|---|---|
 | `CTRL_PUMP` | pump amount → `Core::set_pump_amnt_norm` | pump length → `Core::set_pump_duration_norm` |
 | `CTRL_VERB_SEND` | reverb send → the `CTRL_VERB_SEND` `SmoothValue` → `Core::set_reverb_send_norm` | reverb decay: feedback `0.85 + 0.06 * value` (`kReverbFeedbackMin`..`kReverbFeedbackMax`) → `Core::set_reverb_feedback` |
-| `CTRL_BODY` | body (`_body`) → the `CTRL_BODY` `SmoothValue` → `Core::set_body_norm` | body tracking: off / on by the knob's half (below) |
 | `CTRL_INPUT` | input level (`_input_level`) → the `CTRL_INPUT` `SmoothValue` → `Core::set_input_level_norm` | input ducking: off / on by the knob's half (below) |
 
-**Off / on by the knob's half** (`_knob_choice_moved`). Body tracking and input ducking are
-switches, so with Tap held a move of their knob picks off in the lower half and on in the upper
+**Off / on by the knob's half** (`_knob_choice_moved`). Input ducking is a switch, so with Tap
+held a move of the input knob picks off in the lower half and on in the upper
 half, at once, without pick-up. Around the middle there's `kKnobChoiceHysteresis` (0.03): it goes
 on above 0.53 and off below 0.47, and in between stays as it was, so a knob resting at the middle
 doesn't flicker. While the knob moves, and for `kKnobChoiceShowMs` (0.5 s) after its last move,
 the plate LEDs show the state: the left three plates (6–4) lit for off, the right three (1–3) for
-on ([leds.md](leds.md#status-leds)). The knob's own job (body, input level) picks up again once
+on ([leds.md](leds.md#status-leds)). The input level picks up again once
 the knob passes its value, as for the pump and reverb knobs (whose values show on the ring while
-they move, see [leds.md](leds.md#knob-values-on-the-ring)); its start value is read 100 ms after
-`init()`. Power-up states come from the settings (factory off, [../settings.md](../settings.md)).
+they move, see [leds.md](leds.md#knob-values-on-the-ring)); its start value (and the body knob's, which has no Tap job) is read
+100 ms after `init()`. Power-up states come from the settings (input ducking factory off, [../settings.md](../settings.md)).
 
 **Tune snapping.** The tune knob has no second job, no `MValue`: with Tap held, each knob move sets
 the tune to the nearest white note (`_snap_tune_norm`, `kTuneWhiteNotes`): -12 -10 -8 -7 -5 -3 -1
@@ -175,12 +174,12 @@ from half press.
 ## Tap button (SW2)
 
 - **Press**: `Core::tap()` (tap tempo, on the press edge).
-- **Held**: shifts the pump and reverb knobs, switches body tracking and input ducking with the
-  body and input knobs, sets the echo speed in clock divisions, snaps the tune knob to white notes
+- **Held**: shifts the pump and reverb knobs, switches input ducking with the input knob, sets the echo speed in clock divisions, snaps the tune knob to white notes
   (above), and turns plates into functions:
 
 | Tap + plate | Pad | Action |
 |---|---|---|
+| 1 (highest note) | `kTapPadBodyTracking` (0) | body tracking on/off (`Core::set_body_tracking`) |
 | 2 | `kTapPadDrone` (1) | drone mode on/off |
 | 3 | `kTapPadScale` (2) | next scale slot, of the defined ones |
 | 4 | `kTapPadAutoPump` (3) | auto pump on/off (`Core::toggle_auto_pump`) |
@@ -188,8 +187,8 @@ from half press.
 | 6 (lowest note) | `kTapPadMode` (5) | next mode, back to the first after the last (`_next_mode`); nothing with one mode. Loads the mode's scales, scale, sensitivity, body tracking and ducking ([../settings.md](../settings.md)) |
 
 A plate touched while Tap is held is marked in `_pads_tap_touch` until it's lifted: it plays no
-note and adds no pressure, even if Tap is let go first. Plate 1, the octave plates and other
-plates do nothing with Tap held. The LEDs show drone, scale, auto pump, pressure sensitivity and
+note and adds no pressure, even if Tap is let go first. The octave plates do nothing
+with Tap held. The LEDs show body tracking, drone, scale, auto pump, pressure sensitivity and
 mode while Tap is held ([leds.md](leds.md)).
 
 ## Drone mode

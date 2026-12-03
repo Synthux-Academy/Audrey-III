@@ -19,6 +19,7 @@ void Engine::init(const float sample_rate, const float callback_rate, const Buff
   smooth_body_periods_.init(callback_rate, kBodySmoothSec);
   smooth_body_periods_.reset(kBodyPeriods[body_periods_index_]);
   smooth_body_tracking_.init(callback_rate, kBodySmoothSec);
+  smooth_body_tracking_.reset(body_tracking_ ? 1.f : 0.f); // no glide in at power-up
   smooth_decay_.init(callback_rate, kParamSmoothSec);
   smooth_decay_.reset(decay_);
   in_follower_.init(sample_rate, kInFollowAttackSec, kInFollowDecaySec);

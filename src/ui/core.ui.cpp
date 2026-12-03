@@ -67,23 +67,20 @@ void CoreUI::init(const float audio_cb_rate) {
 static_assert(Settings::kMinNote == infrasonic::FeedbackSynth::Engine::kMinPitch);
 static_assert(Settings::kMaxNote == infrasonic::FeedbackSynth::Engine::kMaxPitch);
 
-// Tap + input / body knob: lower half off, upper half on; near the middle the state
+// Tap + input knob: lower half off, upper half on; near the middle the state
 // stays as it is, so a knob resting there doesn't flicker between the two
 void CoreUI::_knob_choice_moved(const KnobChoice choice, const float knob)
 {
     const auto was_on = _knob_choice_on(choice);
     const auto on = was_on ? knob > 0.5f - kKnobChoiceHysteresis : knob >= 0.5f + kKnobChoiceHysteresis;
-    if (on != was_on) {
-        if (choice == KnobChoice::input_ducking) _core.set_input_ducking(on);
-        else _core.set_body_tracking(on);
-    }
+    if (on != was_on) _core.set_input_ducking(on);
     _knob_choice = choice;
     _knob_choice_timer.Restart();
 }
 
-bool CoreUI::_knob_choice_on(const KnobChoice choice) const
+bool CoreUI::_knob_choice_on(const KnobChoice) const
 {
-    return choice == KnobChoice::input_ducking ? _core.is_input_ducking() : _core.is_body_tracking();
+    return _core.is_input_ducking();
 }
 
 void CoreUI::_load_settings(const Settings::Data& data)
@@ -207,14 +204,15 @@ void CoreUI::_process_ui_queue()
                 _verb_decay.process(val, _is_tap_pushed, &_changing_value_id);
                 _value_show_timer.Restart();
             }
-            else if (id == Hardware::CTRL_INPUT || id == Hardware::CTRL_BODY) {
-                // Tap held: the knob's half switches input ducking / body tracking. Its own
-                // job picks up again once the knob passes its value.
-                const auto is_input = id == Hardware::CTRL_INPUT;
-                (is_input ? _input_level : _body).process(val, !_is_tap_pushed);
-                if (_is_tap_pushed) {
-                    _knob_choice_moved(is_input ? KnobChoice::input_ducking : KnobChoice::body_tracking, val);
-                }
+            else if (id == Hardware::CTRL_INPUT) {
+                // Tap held: the knob's half switches input ducking. Its own job picks up
+                // again once the knob passes its value.
+                _input_level.process(val, !_is_tap_pushed);
+                if (_is_tap_pushed) _knob_choice_moved(KnobChoice::input_ducking, val);
+            }
+            else if (id == Hardware::CTRL_BODY) {
+                // No Tap job: the body follows the knob with Tap held too
+                _body.process(val, true);
             }
             else if (id == Hardware::CTRL_FREQ && _is_tap_pushed) {
                 // Tap held: the tune steps to the nearest white note, at once rather
@@ -356,6 +354,9 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
         // even if Tap is let go first
         _pads_tap_touch |= 1 << pad;
         switch (pad) {
+            case kTapPadBodyTracking:
+                _core.set_body_tracking(!_core.is_body_tracking());
+                break;
             case kTapPadDrone:
                 _set_drone_mode(!_core.is_droning());
                 break;

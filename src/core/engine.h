@@ -152,7 +152,7 @@ class Engine {
         float fb_delay_samp_target_ = 64.f;
         float fb_norm_;
         bool  input_ducking_ = false;
-        bool  body_tracking_ = false;
+        bool  body_tracking_ = true;
         size_t body_periods_index_ = 2; // in kBodyPeriods
 
         float pitch_            = 40.f; // note number, tune not included

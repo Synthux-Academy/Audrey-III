@@ -124,10 +124,10 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
         _hw.leds.Set(H::LED_BOARD + kPadLed[pad], pad_color, level);
     }
     if (_is_tap_pushed && _knob_choice != KnobChoice::none && !_knob_choice_timer.HasPassedMs(kKnobChoiceShowMs)) {
-        // Tap + input / body knob: the left three plates (6-4) for off, the right three
-        // (1-3) for on, in the setting's colour
+        // Tap + input knob: the left three plates (6-4) for off, the right three (1-3)
+        // for on, in the setting's colour
         const auto on = _knob_choice_on(_knob_choice);
-        const auto color = _knob_choice == KnobChoice::input_ducking ? kDuckingColors[on] : kBodyTrackColors[on];
+        const auto color = kDuckingColors[on];
         for (uint16_t pad = 0; pad < kNumNotePads; pad++) {
             const auto lit = on ? pad < kNumNotePads / 2 : pad >= kNumNotePads / 2;
             _hw.leds.Set(H::LED_BOARD + kPadLed[pad], color, lit ? kStatusLedBrightness : 0.f);
@@ -145,6 +145,8 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
         }
     }
     else if (_is_tap_pushed) {
+        _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadBodyTracking],
+                     kBodyTrackColors[_core.is_body_tracking()], kStatusLedBrightness);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadDrone], kDroneLedColor,
                      _core.is_droning() ? kStatusLedBrightness : 0.f);
         _hw.leds.Set(H::LED_BOARD + kPadLed[kTapPadScale],
