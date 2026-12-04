@@ -48,7 +48,7 @@ test("templates: unique, pentatonic, inside the octave", () => {
 });
 
 test("settings blob: round trip and the firmware's checks", () => {
-  const mode = { scales: [scaleNotes(9, TEMPLATES[3].steps)], defaultScale: 0, sensitivity: 2, bodyTracking: true, inputDucking: false };
+  const mode = { scales: [scaleNotes(9, TEMPLATES[3].steps)], defaultScale: 0, sensitivity: 2, bodyTracking: true, inputDucking: false, pumpSize: 1 };
   const settings = {
     modes: [mode, { ...cloneMode(mode), scales: [scaleNotes(2, TEMPLATES[0].steps), scaleNotes(4, TEMPLATES[1].steps)], defaultScale: 1 }],
     currentMode: 1, midiChannel: 16, clockSync: false,
@@ -68,6 +68,7 @@ test("settings blob: round trip and the firmware's checks", () => {
   assert.match(checkSettings(withMode(m => { m.scales = []; })), /1 to 3 scales/);
   assert.match(checkSettings(withMode(m => { m.scales = [[15, 20, 22, 24, 26, 27]]; })), /E0 to C5/);
   assert.throws(() => encodeSettings(withMode(m => { m.sensitivity = 3; })), /sensitivity/);
+  assert.throws(() => encodeSettings(withMode(m => { m.pumpSize = 3; })), /pump size/);
   assert.equal(MODE_COLORS.length, MAX_MODES);
 });
 
@@ -90,6 +91,7 @@ test("edited modes are stored and read back after a power cycle", withFlash(asyn
   second.sensitivity = 0;
   second.bodyTracking = true;
   second.inputDucking = true;
+  second.pumpSize = 2;
   settings.modes.push(second, cloneMode(second));
   settings.midiChannel = 3;
   settings.clockSync = false;

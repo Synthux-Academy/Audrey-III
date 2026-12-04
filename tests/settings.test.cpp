@@ -32,6 +32,7 @@ static Settings::Mode user_mode(uint8_t seed)
     m.sensitivity = seed % 3;
     m.body_tracking = seed % 3 == 1;
     m.input_ducking = seed % 5 != 0;
+    m.pump_size = seed % 3;
     for (size_t s = 0; s < Settings::kMaxScales; s++)
         for (size_t n = 0; n < Settings::kScaleNotes; n++)
             m.scales[s][n] = 30 + (seed + s * 7 + n * 3) % 40;
@@ -64,7 +65,7 @@ static void settle(Settings& settings)
 
 int main()
 {
-    test("factory values: one mode, the built-in scales, minor pentatonic at power-up, mid, body tracking on, config.h's MIDI defaults", [] {
+    test("factory values: one mode, the built-in scales, minor pentatonic at power-up, mid, body tracking on, 1-bar pump, config.h's MIDI defaults", [] {
         auto f = Data::factory();
         CHECK(f.mode_count == 1 && f.current_mode == 0);
         const auto& m = f.mode();
@@ -73,6 +74,7 @@ int main()
         CHECK(m.scales == Settings::kFactoryScales);
         CHECK(m.sensitivity == 1);
         CHECK(m.body_tracking && !m.input_ducking);
+        CHECK(m.pump_size == 0); // 1 bar
         CHECK(f.midi_channel == (kMIDIChannel == kMIDIChannelAll ? 0 : kMIDIChannel + 1));
         CHECK(f.clock_sync == kUseMIDIClockWhenAvailable);
         CHECK(f.is_valid());
@@ -125,7 +127,7 @@ int main()
         CHECK(rejects(10, 3));     // sensitivity
         CHECK(rejects(11, 2));     // body tracking
         CHECK(rejects(12, 2));     // input ducking
-        CHECK(rejects(13, 1));     // reserved
+        CHECK(rejects(13, 3));     // pump size
         CHECK(rejects(14, 15));    // below the engine's range
         CHECK(rejects(31, 73));    // above it
         CHECK(rejects(56 + 10, 3)); // mode 2's sensitivity

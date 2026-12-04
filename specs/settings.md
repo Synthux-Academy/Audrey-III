@@ -26,6 +26,7 @@ between tracks.
 | Pressure sensitivity | each mode | 0 low, 1 mid, 2 high (`kPressureSensitivity`) | 1 (mid) |
 | Body tracking | each mode | off, on | on |
 | Input ducking | each mode | off, on | off |
+| Pump size | each mode | how often auto pump ducks: 0 every bar, 1 every 1/2, 2 every 1/4 (`kPumpQuarters` 4, 2, 1 quarters; only set from the page) | 0 (1 bar) |
 
 The factory MIDI values are the constants in [src/config.h](../src/config.h), which stay as the
 factory defaults; the code reads the settings instead of them. There's no restore command: the web
@@ -62,7 +63,7 @@ switching modes drops them.
 
 - **Power-up:** `AppImpl::init()` reads the settings before `CoreUI::init()`, which takes the
   MIDI channel and clock sync, and loads the current mode (`CoreUI::_load_settings`,
-  `_load_mode`): its scales, default scale, sensitivity, body tracking and input ducking.
+  `_load_mode`): its scales, default scale, sensitivity, body tracking, input ducking and pump size.
 - **Tap + plate 6** (`CoreUI::_next_mode`): with more than one mode, the next one (back to the first
   after the last) via `Settings::set_current_mode`, then `_load_mode`. Notes already sounding keep
   their pitch; the drone keeps its note. The last mode switched to is stored 3 s after
@@ -189,7 +190,7 @@ mode, 24 bytes:
  2  u8   pressure sensitivity, 0..2
  3  u8   body tracking, 0 off, 1 on
  4  u8   input ducking, 0 off, 1 on
- 5  u8   reserved, 0
+ 5  u8   pump size, 0 1 bar, 1 1/2, 2 1/4 (reserved before 2.1, so older records read as 1 bar)
  6  18   scales: 3 x 6 notes, slot 0 first, plate 6 first; slots >= count are 0
 ```
 
@@ -227,13 +228,15 @@ out.
 
 ### Protocol
 
-Protocol 2.0 (modes; 1.x had one set of settings and RESTORE, never released). Magic `AU`,
+Protocol 2.1 (2.0: modes; 2.1: the mode's pump size in its reserved byte; 1.x had one set of
+settings and RESTORE, never released). A 2.0 firmware rejects a blob with a pump size other
+than 1 bar (`invalid_settings`). Magic `AU`,
 internal port (`Link::Port::internal`). Requests are under 100 bytes, so there's no chunking; the
 buffers are sized for a 128-byte payload.
 
 | Command | Code | Request | Reply |
 |---|---|---|---|
-| HELLO | 0x01 | | status, protocol major (2), minor (0), reserved, blob size u16 (80), 2 reserved, firmware version `kVersion` (config.h): 16 bytes NUL-padded ASCII; 24 bytes |
+| HELLO | 0x01 | | status, protocol major (2), minor (1), reserved, blob size u16 (80), 2 reserved, firmware version `kVersion` (config.h): 16 bytes NUL-padded ASCII; 24 bytes |
 | PING, EXIT | 0x02, 0x7F | as in the shared protocol | |
 | GET | 0x10 | | status, 3 reserved, current blob |
 | GET_FACTORY | 0x11 | | status, 3 reserved, factory blob |

@@ -35,7 +35,7 @@ export {
 
 /** Protocol version this module speaks. */
 export const PROTO_MAJOR = 2; // 2.0: modes
-export const PROTO_MINOR = 0;
+export const PROTO_MINOR = 1; // 2.1: the mode's pump size
 
 export const CMD = Object.freeze({
   get: 0x10,
@@ -72,6 +72,8 @@ export const MIN_NOTE = 16;
 export const MAX_NOTE = 72;
 /** 0 low, 1 mid, 2 high */
 export const SENSITIVITIES = Object.freeze(["Low", "Mid", "High"]);
+/** Auto pump every 1 bar (0, the factory one), 1/2 (1), 1/4 (2) */
+export const PUMP_SIZES = Object.freeze(["1 bar", "1/2", "1/4"]);
 /** The LED colour under plate 3 (Tap held) for each scale slot */
 export const SLOT_COLORS = Object.freeze(["#ffffff", "#ff0000", "#ffc000"]);
 
@@ -81,8 +83,9 @@ export const SLOT_COLORS = Object.freeze(["#ffffff", "#ff0000", "#ffc000"]);
  *     scales: 1–3 arrays of 6 MIDI notes, plate 6 first
  *     defaultScale: index of the scale the mode starts with
  *     sensitivity: pressure sensitivity, 0–2
- *     bodyTracking: body tracking (Tap + body knob)
+ *     bodyTracking: body tracking (Tap + plate 1)
  *     inputDucking: input ducking (Tap + input knob)
+ *     pumpSize: how often auto pump ducks, an index of PUMP_SIZES
  *   currentMode: the mode Audrey plays (and starts in). Audrey keeps its own on SET.
  *   midiChannel: 0 = all, 1–16, for every mode
  *   clockSync: follow a MIDI clock, for every mode
@@ -97,7 +100,7 @@ export function decodeSettings(blob) {
     for (let s = 0; s < b[0] && s < MAX_SCALES; s++) {
       scales.push([...b.subarray(MODE_SCALES_AT + s * SCALE_NOTES, MODE_SCALES_AT + (s + 1) * SCALE_NOTES)]);
     }
-    modes.push({ scales, defaultScale: b[1], sensitivity: b[2], bodyTracking: b[3] === 1, inputDucking: b[4] === 1 });
+    modes.push({ scales, defaultScale: b[1], sensitivity: b[2], bodyTracking: b[3] === 1, inputDucking: b[4] === 1, pumpSize: b[5] });
   }
   return { modes, currentMode: blob[2], midiChannel: blob[3], clockSync: blob[4] === 1 };
 }
@@ -118,6 +121,7 @@ export function encodeSettings(settings) {
     blob[at + 2] = mode.sensitivity;
     blob[at + 3] = mode.bodyTracking ? 1 : 0;
     blob[at + 4] = mode.inputDucking ? 1 : 0;
+    blob[at + 5] = mode.pumpSize;
     mode.scales.forEach((notes, s) => blob.set(notes, at + MODE_SCALES_AT + s * SCALE_NOTES));
   });
   return blob;
@@ -136,10 +140,11 @@ export function checkSettings(settings) {
   return "";
 }
 
-function checkMode({ scales, defaultScale, sensitivity }) {
+function checkMode({ scales, defaultScale, sensitivity, pumpSize }) {
   if (!Array.isArray(scales) || scales.length < 1 || scales.length > MAX_SCALES) return `A mode takes 1 to ${MAX_SCALES} scales.`;
   if (!Number.isInteger(defaultScale) || defaultScale < 0 || defaultScale >= scales.length) return "The first scale isn't one of the mode's scales.";
   if (!Number.isInteger(sensitivity) || sensitivity < 0 || sensitivity >= SENSITIVITIES.length) return "Unknown pressure sensitivity.";
+  if (!Number.isInteger(pumpSize) || pumpSize < 0 || pumpSize >= PUMP_SIZES.length) return "Unknown pump size.";
   for (const notes of scales) {
     if (notes.length !== SCALE_NOTES) return `A scale has ${SCALE_NOTES} notes.`;
     if (notes.some(n => !Number.isInteger(n) || n < MIN_NOTE || n > MAX_NOTE)) {

@@ -41,7 +41,7 @@ other until it's copied over. The scale cards and the settings grid's third colu
 No heading: the tabs come first, with a hint right below them (Tap + Mode, the Mode plate being
 plate 6). One tab per mode (1–3), marked in the mode's LED colour (`MODE_COLORS`, the firmware's
 `kModeColors`: white, red, yellow). The tab shows that mode's scales and its Playing settings
-(pressure, body tracking, input ducking); the MIDI section below is global.
+(pressure, pump, body tracking, input ducking); the MIDI section below is global.
 
 - The page opens on the mode Audrey plays (`currentMode` as read when connecting).
 - **+ Add mode** adds a copy of the mode shown, after the last one, and shows it.
@@ -73,7 +73,8 @@ One card per scale (1–3) of the mode shown, in slot order, edged with the slot
 
 ## Settings
 
-Playing, per mode: pressure (Low / Mid / High), body tracking and input ducking (on / off).
+Playing, per mode: pressure (Low / Mid / High), pump (1 bar / 1/2 / 1/4), body tracking and
+input ducking (on / off).
 MIDI, global: channel (All, 1–16), clock (follow / not).
 
 ## Saving

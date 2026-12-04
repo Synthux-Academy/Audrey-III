@@ -83,6 +83,9 @@ private:
 
     static constexpr bool kDroneAtStart = false;
 
+    // A mode's pump size (1 bar, 1/2, 1/4) in quarter notes, for Core::set_pump_quarters
+    static constexpr std::array<uint8_t, Settings::kNumPumpSizes> kPumpQuarters = { 4, 2, 1 };
+
     // Tap + echo speed knob picks the echo time as a division of the clock, in bars
     // (4 quarter notes), knob zones low to high. It follows the tempo until the knob
     // moves without Tap. Times outside the echo's range are held at its ends.
@@ -159,7 +162,7 @@ private:
     // Input ducking off, on: the plate LEDs while Tap + input knob moves
     static constexpr std::array<uint32_t, 2> kDuckingColors = { kOptionDefault, kOptionSecond };
     // Auto pump off, on: shown under plate 4 while Tap is held
-    static constexpr std::array<uint32_t, 2> kPumpingColors = { kOptionDefault, kOptionSecond };
+    static constexpr std::array<uint32_t, 2> kPumpingColors = { kOptionSecond, kOptionDefault };
     // Body tracking off, on: shown under plate 1 while Tap is held
     static constexpr std::array<uint32_t, 2> kBodyTrackColors = { kOptionSecond, kOptionDefault };
     // Echo division, shown on the plate LEDs (1/16 leftmost) while Tap is held, once

@@ -97,6 +97,9 @@ public:
   void set_pump_amnt_norm(const float);
   void set_pump_duration_norm(const float);
   bool is_auto_pumping() const { return _auto_pump; }
+  // Auto pump every this many quarter notes (1, 2 or 4), counted from the downbeat;
+  // the pump time is capped at that
+  void set_pump_quarters(const uint8_t quarters);
   void toggle_auto_pump();
   float pump_gain() const;
   float envelope() const;
@@ -265,6 +268,9 @@ private:
   bool _diverse_timbre;
   bool _auto_pump;
   volatile uint32_t _quarters = 0;
+  uint8_t  _pump_quarters = 4;
+  float    _quarter_sec = .5f; // the clock's last quarter, from the timer interrupt
+  uint32_t _pump_count = 0; // quarters since the downbeat, in the timer interrupt
 };
 };
 };

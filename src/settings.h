@@ -16,7 +16,7 @@ flash as a log of records (specs/settings.md). Free of hardware: the flash comes
 through Settings::Flash, so the host tests run it on RAM.
 
 1 to 3 modes, each a preset of the musical settings (scales, pressure, body tracking,
-input ducking), switched with Tap + plate 6; MIDI channel and clock sync are global.
+input ducking, pump size), switched with Tap + plate 6; MIDI channel and clock sync are global.
 */
 class Settings {
 public:
@@ -25,6 +25,7 @@ public:
     static constexpr uint8_t kMinNote      = 16; // the engine's range (static_assert in core.ui.cpp)
     static constexpr uint8_t kMaxNote      = 72;
     static constexpr uint8_t kNumSensitivities = 3; // low, mid, high
+    static constexpr uint8_t kNumPumpSizes = 3; // 1 bar, 1/2, 1/4
     static constexpr uint8_t kChannelAll   = 0; // the setting's "all"; 1..16 otherwise
     static constexpr size_t  kMaxModes     = 3;
 
@@ -46,6 +47,7 @@ public:
         uint8_t sensitivity   = 1;
         bool    body_tracking = true;  // state of Tap + plate 1
         bool    input_ducking = false; // state of Tap + input knob
+        uint8_t pump_size     = 0;     // auto pump every 1 bar, 1/2, 1/4 (kNumPumpSizes)
         std::array<Scale, kMaxScales> scales = kFactoryScales;
 
         bool is_valid() const;

@@ -45,7 +45,7 @@ Core::Core():
 _divider            { Divider(48, Every::_4th) },
 _in_level           { 1.f},
 _out_level_norm     { .5f },
-_max_pump_sec       { .5f },
+_max_pump_sec       { 2.f },
 _pump_duration_norm { .5f },
 _output_level       { 0.f },
 _output_brightness  { 0.f },
@@ -220,6 +220,7 @@ void Core::_restart_clock()
     // pulse (external). The divider counts it as its first tick, so the
     // quarters line up with it.
     _divider.reset();
+    _pump_count = 0;
     _clock.run();
 }
 void Core::tick(const uint32_t pulses)
@@ -234,11 +235,15 @@ void Core::tick(const uint32_t pulses)
 void Core::_on_clock_tick(const bool external_tick)
 {
     const float quarter_sec = 60.0f / _clock.tempo();
-    _max_pump_sec = quarter_sec;
+    _quarter_sec = quarter_sec;
+    const auto pump_quarters = _pump_quarters;
+    _max_pump_sec = quarter_sec * pump_quarters;
 
     if (!_divider.tick()) return;
     _quarters = _quarters + 1;
-    if (_auto_pump) {
+    const auto on_pump = _pump_count % pump_quarters == 0;
+    _pump_count = _pump_count + 1;
+    if (_auto_pump && on_pump) {
         _apply_pump_duration();
         pump();
     }
@@ -390,6 +395,12 @@ void Core::_apply_pump_duration()
     auto sec = infrasonic::map(_pump_duration_norm, .02f, .98f, .1f, 5.f);
     if (_auto_pump && sec > _max_pump_sec) sec = _max_pump_sec;
     _duck.set_time_sec(sec);
+}
+void Core::set_pump_quarters(const uint8_t quarters)
+{
+    _pump_quarters = quarters < 1 ? 1 : quarters;
+    _max_pump_sec = _quarter_sec * _pump_quarters; // the clock is the interrupt's
+    _apply_pump_duration();
 }
 void Core::toggle_auto_pump()
 {

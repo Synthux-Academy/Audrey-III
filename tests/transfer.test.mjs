@@ -32,7 +32,7 @@ function decode(blob) {
     const b = blob.subarray(8 + m * 24, 32 + m * 24);
     const scales = [];
     for (let s = 0; s < b[0]; s++) scales.push([...b.subarray(6 + s * 6, 12 + s * 6)]);
-    modes.push({ scales, defaultScale: b[1], sensitivity: b[2], bodyTracking: !!b[3], inputDucking: !!b[4] });
+    modes.push({ scales, defaultScale: b[1], sensitivity: b[2], bodyTracking: !!b[3], inputDucking: !!b[4], pumpSize: b[5] });
   }
   return { layout: blob[0], currentMode: blob[2], midiChannel: blob[3], clockSync: !!blob[4], modes };
 }
@@ -42,7 +42,7 @@ function encode({ currentMode = 0, midiChannel = 0, clockSync = true, modes }) {
   blob.set([2, modes.length, currentMode, midiChannel, clockSync ? 1 : 0]);
   modes.forEach((m, i) => {
     const at = 8 + i * 24;
-    blob.set([m.scales.length, m.defaultScale, m.sensitivity, m.bodyTracking ? 1 : 0, m.inputDucking ? 1 : 0], at);
+    blob.set([m.scales.length, m.defaultScale, m.sensitivity, m.bodyTracking ? 1 : 0, m.inputDucking ? 1 : 0, m.pumpSize], at);
     m.scales.forEach((notes, s) => blob.set(notes, at + 6 + s * 6));
   });
   return blob;
@@ -52,16 +52,16 @@ const blobOf = reply => reply.subarray(4, 4 + BLOB_SIZE);
 
 const FACTORY_MODE = {
   scales: [[24, 27, 29, 31, 34, 36], [24, 26, 27, 31, 33, 36], [24, 26, 28, 31, 34, 36]],
-  defaultScale: 0, sensitivity: 1, bodyTracking: true, inputDucking: false,
+  defaultScale: 0, sensitivity: 1, bodyTracking: true, inputDucking: false, pumpSize: 0,
 };
 const FACTORY = { layout: 2, currentMode: 0, midiChannel: 0, clockSync: true, modes: [FACTORY_MODE] };
 
 const USER = {
   midiChannel: 10, clockSync: false,
   modes: [
-    { scales: [[36, 39, 43, 46, 48, 51], [40, 44, 47, 52, 56, 59]], defaultScale: 1, sensitivity: 2, bodyTracking: true, inputDucking: false },
-    { scales: [[30, 33, 35, 37, 40, 42]], defaultScale: 0, sensitivity: 0, bodyTracking: false, inputDucking: true },
-    { scales: [[25, 27, 30, 32, 34, 37]], defaultScale: 0, sensitivity: 1, bodyTracking: true, inputDucking: true },
+    { scales: [[36, 39, 43, 46, 48, 51], [40, 44, 47, 52, 56, 59]], defaultScale: 1, sensitivity: 2, bodyTracking: true, inputDucking: false, pumpSize: 1 },
+    { scales: [[30, 33, 35, 37, 40, 42]], defaultScale: 0, sensitivity: 0, bodyTracking: false, inputDucking: true, pumpSize: 2 },
+    { scales: [[25, 27, 30, 32, 34, 37]], defaultScale: 0, sensitivity: 1, bodyTracking: true, inputDucking: true, pumpSize: 0 },
   ],
 };
 
@@ -79,10 +79,10 @@ async function startDevice(flashFile, env = {}) {
   };
 }
 
-test("hello: protocol 2.0, blob size, firmware version", withFlash(async flash => {
+test("hello: protocol 2.1, blob size, firmware version", withFlash(async flash => {
   const device = await startDevice(flash);
   assert.equal(device.info.protoMajor, 2);
-  assert.equal(device.info.protoMinor, 0);
+  assert.equal(device.info.protoMinor, 1);
   assert.equal(device.info.blobSize, BLOB_SIZE);
   assert.match(device.info.firmware, /^\d+\.\d+\.\d+/);
   await device.stop();
@@ -158,7 +158,7 @@ test("invalid settings are rejected and change nothing", withFlash(async flash =
     tweak(32 + 3, 2),            // mode 2: body tracking
     tweak(32 + 6, 15),           // a note below the engine's range
     tweak(56 + 11, 73),          // mode 3: a note above it
-    tweak(56 + 5, 1),            // mode 3: reserved
+    tweak(56 + 5, 3),            // mode 3: pump size
     encode({ ...USER, modes: USER.modes.slice(0, 2) }).map((b, i) => (i === 60 ? 1 : b)), // a byte in an unused mode
     encode(USER).subarray(0, BLOB_SIZE - 1),                                               // short
   ];

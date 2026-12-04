@@ -16,7 +16,7 @@ Blob, 80 bytes:
  1..16), 4 clock sync, 5..7 reserved,
  8, 32, 56: modes 0..2, 24 bytes each:
    0 scale count, 1 default scale, 2 sensitivity, 3 body tracking, 4 input ducking,
-   5 reserved, 6..23 scales (3 x 6; slots past the scale count are 0).
+   5 pump size (0 1 bar, 1 1/2, 2 1/4; was reserved, so older records read as 1 bar), 6..23 scales (3 x 6; slots past the scale count are 0).
 Modes past the mode count are all 0.
 */
 static constexpr size_t kModeScalesAt = 6;
@@ -34,6 +34,7 @@ bool Settings::Mode::is_valid() const
     if (scale_count < 1 || scale_count > kMaxScales) return false;
     if (default_scale >= scale_count) return false;
     if (sensitivity >= kNumSensitivities) return false;
+    if (pump_size >= kNumPumpSizes) return false;
     for (size_t s = 0; s < scale_count; s++) {
         for (auto note: scales[s]) {
             if (note < kMinNote || note > kMaxNote) return false;
@@ -60,6 +61,7 @@ static void pack_mode(const Settings::Mode& mode, uint8_t* out)
     out[2] = mode.sensitivity;
     out[3] = mode.body_tracking ? 1 : 0;
     out[4] = mode.input_ducking ? 1 : 0;
+    out[5] = mode.pump_size;
     for (size_t s = 0; s < mode.scale_count && s < Settings::kMaxScales; s++) {
         std::memcpy(&out[kModeScalesAt + s * Settings::kScaleNotes], mode.scales[s].data(), Settings::kScaleNotes);
     }
@@ -67,13 +69,14 @@ static void pack_mode(const Settings::Mode& mode, uint8_t* out)
 
 static bool unpack_mode(const uint8_t* in, Settings::Mode& out)
 {
-    if (in[3] > 1 || in[4] > 1 || in[5]) return false;
+    if (in[3] > 1 || in[4] > 1) return false;
     Settings::Mode mode;
     mode.scale_count = in[0];
     mode.default_scale = in[1];
     mode.sensitivity = in[2];
     mode.body_tracking = in[3] == 1;
     mode.input_ducking = in[4] == 1;
+    mode.pump_size = in[5];
     if (mode.scale_count < 1 || mode.scale_count > Settings::kMaxScales) return false;
     for (size_t s = 0; s < Settings::kMaxScales; s++) {
         const auto* src = &in[kModeScalesAt + s * Settings::kScaleNotes];

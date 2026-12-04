@@ -241,7 +241,7 @@ if (location.protocol === "file:") {
 <script type="module">
 import {
   DEVICE, connect, authorizePort, isSupported, NeedsAuthorizationError, MAX_MODES, MODE_COLORS, MAX_SCALES,
-  SENSITIVITIES, SLOT_COLORS, NOTE_NAMES, INTERVAL_NAMES, TEMPLATES, BLOB_SIZE,
+  SENSITIVITIES, PUMP_SIZES, SLOT_COLORS, NOTE_NAMES, INTERVAL_NAMES, TEMPLATES, BLOB_SIZE,
   scaleNotes, scaleShape, findTemplate, noteName, sameSettings, cloneSettings, cloneMode,
 } from "./audrey-transfer/index.js";
 
@@ -642,34 +642,42 @@ function removeMode(index) {
 
 // Settings //////////////////////////////////////////////////////////////////
 
+// Radio buttons for a mode value that's an index of options
+function segmented(control, label, key, options) {
+  const group = document.createElement("div");
+  group.className = "segmented";
+  group.setAttribute("role", "radiogroup");
+  group.setAttribute("aria-label", label);
+  const inputs = options.map((text, value) => {
+    const item = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = key;
+    input.onchange = () => { if (input.checked) editMode(m => { m[key] = value; }); };
+    item.append(input, text);
+    group.append(item);
+    return input;
+  });
+  control.set = v => inputs.forEach((input, i) => { input.checked = i === v; });
+  control.enable = on => inputs.forEach(input => { input.disabled = !on; });
+  return group;
+}
+
 // Rows of the Playing grid (the mode shown) and the MIDI grid (all modes)
 const MODE_SETTINGS = [
   {
     label: "Pressure", key: "sensitivity",
     sub: "How far pressing a plate raises the feedback, up to the knob. Tap + plate 5 changes it while playing.",
-    build(control) {
-      const group = document.createElement("div");
-      group.className = "segmented";
-      group.setAttribute("role", "radiogroup");
-      group.setAttribute("aria-label", this.label);
-      const inputs = SENSITIVITIES.map((text, value) => {
-        const label = document.createElement("label");
-        const input = document.createElement("input");
-        input.type = "radio";
-        input.name = "sensitivity";
-        input.onchange = () => { if (input.checked) editMode(m => { m.sensitivity = value; }); };
-        label.append(input, text);
-        group.append(label);
-        return input;
-      });
-      control.set = v => inputs.forEach((input, i) => { input.checked = i === v; });
-      control.enable = on => inputs.forEach(input => { input.disabled = !on; });
-      return group;
-    },
+    build(control) { return segmented(control, this.label, this.key, SENSITIVITIES); },
+  },
+  {
+    label: "Pump", key: "pumpSize",
+    sub: "How often auto pump ducks the mix, on the clock's beats. The pump time knob (Tap + pump) is capped at it.",
+    build(control) { return segmented(control, this.label, this.key, PUMP_SIZES); },
   },
   {
     label: "Body tracking", key: "bodyTracking",
-    sub: "Each voice's body follows its note, so the scale stays clear with a short body. Tap + body knob switches it while playing: left half off, right half on.",
+    sub: "Each voice's body follows its note, so the scale stays clear with a short body. Tap + plate 1 switches it while playing.",
     build(control) { return checkbox(control, editMode, this.key, "On"); },
   },
   {

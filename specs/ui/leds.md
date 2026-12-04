@@ -112,7 +112,7 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 | Plate 1, Tap held | body tracking | white on, red off (`kBodyTrackColors`) |
 | Plate 2, Tap held | drone mode | white off, red on (`kDroneColors`) |
 | Plate 3, Tap held | scale slot | white 0, red 1, yellow 2, whatever scale is in it (`kScaleColors`, also the web page's slot colours); factory C minor pentatonic, C kumoi, C dominant pentatonic |
-| Plate 4, Tap held | auto pump | white off, red on (`kPumpingColors`) |
+| Plate 4, Tap held | auto pump | white on (pumps on the clock, the power-up default), red off (only gate in and MIDI CC 3 pump, as they always do) (`kPumpingColors`) |
 | Plate 5, Tap held | pressure sensitivity | white mid, red high, yellow low (`kSensitivityColors`) |
 | Plate 6, Tap held | mode | white 1, red 2, yellow 3 (`kModeColors`, also the web page's tab colours) |
 

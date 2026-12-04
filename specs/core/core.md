@@ -171,7 +171,7 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 | `set_echo_speed_norm(n)` | delay time `0.05 .. 1 s` (`kMinEchoDelaySec` .. `kMaxEchoDelaySec`) over `n²`; the echo glides with a 0.5 s lag (`kEchoSpeedLagSec`) |
 | `set_echo_speed_jumps(on)` | on: a new speed crossfades to its time over 30 ms (`kEchoJumpFadeSec`) instead of gliding; the UI turns it on for clock divisions |
 | `set_input_level_norm`, `set_output_level_norm` | see the signal path |
-| `set_pump_amnt_norm`, `set_pump_duration_norm`, `toggle_auto_pump()` | see below |
+| `set_pump_amnt_norm`, `set_pump_duration_norm`, `set_pump_quarters`, `toggle_auto_pump()` | see below |
 | `set_pitch_key(key)` | sets every voice's pitch directly; not used by the UI |
 
 ## Pump and clock
@@ -192,13 +192,15 @@ the pulse after it, the master's first beat, is the downbeat and the pump lands 
 beats. A Start before the first pulse needs nothing: the switch to external restarts the clock.
 Pulses before a Start in the same 2 ms are dropped. Stop and Continue are ignored: the pump follows
 the pulses. `Divider(48, Every::_4th)` fires every quarter note; with auto pump on
-(the default) each quarter triggers the duck, and the pump time is capped at a quarter of the
-clock's tempo (tracked from the pulses when external). Tempo
+(the default) every `set_pump_quarters()` quarters (4, 2 or 1: the mode's pump size, 1 bar by
+default) triggers the duck, counted from the downbeat (`_pump_count`, reset with the divider), and
+the pump time is capped at that many quarters of the clock's tempo (tracked from the pulses when
+external). Tempo
 comes from `Tempo` (default 120 BPM, 20..250): `tap()` averages the last up to four intervals and
 starts over after a gap longer than 3 s.
 
-**Pump time** = `map(duration_norm, 0.02..0.98 → 0.1..5 s)`, capped at one quarter note while auto
-pump is on. `pump()` triggers the duck by hand; the UI calls it on a rising gate input and on MIDI.
+**Pump time** = `map(duration_norm, 0.02..0.98 → 0.1..5 s)`, capped at the pump interval (1, 2 or 4
+quarters) while auto pump is on. `pump()` triggers the duck by hand; the UI calls it on a rising gate input and on MIDI.
 `pump_gain()` returns the current duck gain.
 
 ## Taps

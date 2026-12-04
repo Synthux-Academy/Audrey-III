@@ -100,6 +100,7 @@ void CoreUI::_load_mode(const Settings::Mode& mode)
     _pad_sensitivity = mode.sensitivity;
     _core.set_body_tracking(mode.body_tracking);
     _core.set_input_ducking(mode.input_ducking);
+    _core.set_pump_quarters(kPumpQuarters[mode.pump_size]);
 }
 
 // Tap + plate 6: the next mode, back to the first after the last
