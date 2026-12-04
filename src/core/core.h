@@ -40,7 +40,9 @@ public:
   // All notes off with a quick release, whatever the decay (drone off)
   void reset();
 
-  void tap() { _tempo.tap(); }
+  // Tap tempo; on the internal clock the tap is also the downbeat: the clock
+  // restarts in the next tick(), so the quarters (and auto pump) land on the taps
+  void tap() { _tempo.tap(); _restart_on_tick = true; }
   // Clock tempo, set by tapping
   float tempo_bpm() const { return _tempo.bpm(); }
   // Call every 2 ms with the number of MIDI clock pulses received since the
@@ -268,6 +270,7 @@ private:
   bool _diverse_timbre;
   bool _auto_pump;
   volatile uint32_t _quarters = 0;
+  volatile bool _restart_on_tick = false; // set by tap(), taken in tick()
   uint8_t  _pump_quarters = 4;
   float    _quarter_sec = .5f; // the clock's last quarter, from the timer interrupt
   uint32_t _pump_count = 0; // quarters since the downbeat, in the timer interrupt

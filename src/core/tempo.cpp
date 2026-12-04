@@ -17,7 +17,7 @@ void Tempo::tap()
     auto time = System::GetNow();
     if (_prev_time != 0) {
         auto diff = time - _prev_time;
-        if ((diff > 60000.f / kMin)) {
+        if (diff > kMaxTapIntervalMs) {
             _avg = 0;
             _pointer = 0;
             _full = false;

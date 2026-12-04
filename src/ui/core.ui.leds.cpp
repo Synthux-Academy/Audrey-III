@@ -172,7 +172,7 @@ void CoreUI::_draw_board_leds(const Color& ring_color)
         _clock_quarters = quarters;
         _clock_blink_timer.Restart();
     }
-    if (_is_tap_pushed) {
+    if (_is_tap_pushed || _is_tapping()) {
         // The clock's quarters, in its source's colour
         const auto on = !_clock_blink_timer.HasPassedMs(kClockBlinkMs);
         _hw.leds.Set(H::LED_BOARD + kHeartLed, kClockColors[_core.external_clock()],

@@ -197,7 +197,10 @@ default) triggers the duck, counted from the downbeat (`_pump_count`, reset with
 the pump time is capped at that many quarters of the clock's tempo (tracked from the pulses when
 external). Tempo
 comes from `Tempo` (default 120 BPM, 20..250): `tap()` averages the last up to four intervals and
-starts over after a gap longer than 3 s.
+starts over after a gap longer than 3 s (`Tempo::kMaxTapIntervalMs`). On the internal clock each
+`tap()` is also a downbeat: it sets `_restart_on_tick`, and the next `tick()` (the clock is the
+interrupt's) restarts the clock and the divider, so the quarters and auto pump land on the taps.
+While a MIDI clock is followed, taps don't restart it.
 
 **Pump time** = `map(duration_norm, 0.02..0.98 → 0.1..5 s)`, capped at the pump interval (1, 2 or 4
 quarters) while auto pump is on. `pump()` triggers the duck by hand; the UI calls it on a rising gate input and on MIDI.

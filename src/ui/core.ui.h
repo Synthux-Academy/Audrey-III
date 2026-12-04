@@ -186,6 +186,12 @@ private:
     // While Tap is held, the heart LED blinks the clock's quarters instead, for
     // kClockBlinkMs, in the clock source's colour: internal, MIDI (Spotykach's)
     static constexpr uint32_t kClockBlinkMs = 88;
+    // Tap held this long shifts the knobs and plates and shows the clock blink; a
+    // shorter press is a tap. From the kTapsToBlink-th tap in a row (each press shorter
+    // than kShiftHoldMs, less than Tempo::kMaxTapIntervalMs after the one before) the
+    // blink shows too, until no tap comes for kMaxTapIntervalMs.
+    static constexpr uint32_t kShiftHoldMs = 500;
+    static constexpr uint8_t  kTapsToBlink = 3;
     static constexpr std::array<uint32_t, 2> kClockColors = { 0xffffff, 0x00ffef };
     static constexpr uint32_t kHeartColor = 0xff0000;
     static constexpr float kHeartBpmMin = 50.f;  // feedback 0
@@ -223,6 +229,7 @@ private:
 
     void _process_ui_queue();
     void _process_switches();
+    bool _is_tapping() const;
 
     void _on_midi_note_on(const uint8_t note, const uint8_t velocity);
     void _on_midi_note_off(const uint8_t note);
@@ -295,7 +302,10 @@ private:
 
     bool _leds_loaded;
 
-    bool _is_tap_pushed;
+    bool _is_tap_pushed = false; // shift: Tap held for kShiftHoldMs
+    bool _is_tap_down = false;   // the button itself
+    uint32_t _tap_down_ms = 0;   // when it was last pressed
+    uint8_t _tap_count = 0;      // short presses in a row, see _is_tapping()
     bool _val_init;
     std::array<float, kNumNotePads> _pads_pressure_peak {}; // peak of the scale, pushed as the note's feedback scale
     std::array<float, kNumNotePads> _pads_pressure_in {}; // note-plate pressure above the touch

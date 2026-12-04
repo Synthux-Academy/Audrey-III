@@ -227,6 +227,11 @@ void Core::tick(const uint32_t pulses)
 {
     // Only stored while an external clock is followed
     _clock.set_tempo(_tempo.bpm());
+    if (_restart_on_tick) {
+        _restart_on_tick = false;
+        // A followed MIDI clock keeps the master's beats
+        if (!_clock.external_clock()) _restart_clock();
+    }
     // Every pulse that arrived since the last call, then the timer tick:
     // SynClock measures the time between pulses by counting tick(false)
     for (uint32_t i = 0; i < pulses; i++) _clock.tick(true);

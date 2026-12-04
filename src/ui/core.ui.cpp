@@ -274,17 +274,32 @@ void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
 void CoreUI::_process_switches()
 {
     // Tap button ............................
-    auto is_pushed = _hw.GetSwPushState();
-    if (is_pushed && !_is_tap_pushed) {
+    const auto now = System::GetNow();
+    const auto is_down = _hw.GetSwPushState();
+    if (is_down && !_is_tap_down) {
+        // Every press taps the tempo, at once
         _core.tap();
+        const auto in_row = _tap_count > 0 && now - _tap_down_ms < Tempo::kMaxTapIntervalMs;
+        _tap_count = in_row ? std::min<uint8_t>(_tap_count + 1, kTapsToBlink) : 1;
+        _tap_down_ms = now;
     }
+    _is_tap_down = is_down;
+    // Shift only once Tap is held; a hold ends the row of taps
+    const auto is_shift = is_down && now - _tap_down_ms >= kShiftHoldMs;
+    if (is_shift) _tap_count = 0;
     // The knobs switch jobs: a value shown from before goes
-    if (is_pushed != _is_tap_pushed) _changing_value_id = 0;
-    if (!is_pushed) {
+    if (is_shift != _is_tap_pushed) _changing_value_id = 0;
+    if (!is_shift) {
         _show_echo_division = false;
         _knob_choice = KnobChoice::none;
     }
-    _is_tap_pushed = is_pushed;
+    _is_tap_pushed = is_shift;
+}
+
+// The kTapsToBlink-th tap in a row, until the taps stop
+bool CoreUI::_is_tapping() const
+{
+    return _tap_count >= kTapsToBlink && System::GetNow() - _tap_down_ms < Tempo::kMaxTapIntervalMs;
 }
 
 // Echo time of the selected division at the current tempo, before capping

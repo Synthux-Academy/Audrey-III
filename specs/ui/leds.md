@@ -14,7 +14,7 @@ One WS2812 chain of 40 LEDs on D17 (`Hardware::leds`, a `Ws2812`):
 | Chain index | `Hardware::` | Where | Shows |
 |---|---|---|---|
 | 0, 1, 3, 4, 5, 6 | `LED_BOARD + kPadLed[pad]` | under plates 1–6 | plate LEDs |
-| 2 | `LED_BOARD + kHeartLed` | behind the logo | heartbeat; the clock while Tap is held |
+| 2 | `LED_BOARD + kHeartLed` | behind the logo | heartbeat; the clock while Tap is held (shift) or tapped |
 | 7 | `LED_BOARD + kOctaveLed` | between plates 7 and 8 | octave |
 | 8–39 | `LED_RING_A ..` | the 32-LED ring | fire ring |
 
@@ -118,7 +118,7 @@ In drone mode the drone's plate stays lit as long as the drone sounds.
 
 The plate options follow one scheme: the factory default white (`kOptionDefault`), the second
 option red (`kOptionSecond`), a third yellow `0xffc000` (`kOptionThird`). Status LEDs use
-`kStatusLedBrightness` (0.5). While Tap is held, plates 1–6 show status
+`kStatusLedBrightness` (0.5). While Tap is held (shift, after 0.5 s), plates 1–6 show status
 instead of their note glow.
 
 **Input ducking.** While the input knob moves with Tap held, and for 0.5 s
@@ -145,7 +145,8 @@ A soft lub-dub in red (`kHeartColor`), `_heartbeat_brightness(phase, depth)`:
   peak 0.6 (`kHeartPeak`); both raised on a low brightness cap so it stays visible.
 - **Rate** 50 → 160 BPM and **depth** 15% → 100% with `Core::feedback_norm()`.
 
-**While Tap is held** it blinks the clock instead, as Spotykach's clock LED does: on each quarter
+**While Tap is held** (shift, after 0.5 s) **or tapped** (from the 3rd tap in a row until the taps
+stop, see [controls.md](controls.md#tap-button-sw2)) it blinks the clock instead, as Spotykach's clock LED does: on each quarter
 (a change of `Core::quarters()`) it lights for 88 ms (`kClockBlinkMs`) at `kStatusLedBrightness`,
 in `kClockColors`: white on the internal clock, turquoise (Spotykach's MIDI clock colour) as soon
 as `Core::external_clock()` is true, and off in between. The quarter count is followed with Tap up too, so

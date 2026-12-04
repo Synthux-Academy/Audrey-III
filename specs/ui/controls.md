@@ -173,8 +173,17 @@ from half press.
 
 ## Tap button (SW2)
 
-- **Press**: `Core::tap()` (tap tempo, on the press edge).
-- **Held**: shifts the pump and reverb knobs, switches input ducking with the input knob, sets the echo speed in clock divisions, snaps the tune knob to white notes
+- **Press**: `Core::tap()` (tap tempo, on the press edge), every press, short or held. On the
+  internal clock it also restarts the clock, so the press is a downbeat: the blink and auto pump
+  follow the taps ([../core/core.md](../core/core.md#pump-and-clock)).
+- **Taps in a row**: from the 3rd (`kTapsToBlink`), the heart LED blinks the clock, as with Tap
+  held ([leds.md](leds.md#heartbeat-behind-the-logo)), until no tap comes for 3 s. A press counts
+  in the row when it's shorter than `kShiftHoldMs` and comes less than
+  `Tempo::kMaxTapIntervalMs` (3 s, one beat at the lowest tempo, 20 BPM) after the one before; a
+  hold starts the count over. `_is_tapping()`.
+- **Held** for `kShiftHoldMs` (0.5 s) it's **shift** (`_is_tap_pushed`); before that, knobs and
+  plates do their usual jobs, so a plate touched within 0.5 s of pressing Tap plays its note.
+  Shift shifts the pump and reverb knobs, switches input ducking with the input knob, sets the echo speed in clock divisions, snaps the tune knob to white notes
   (above), and turns plates into functions:
 
 | Tap + plate | Pad | Action |
