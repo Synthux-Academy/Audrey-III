@@ -252,6 +252,8 @@ both the buffer and the top of the speed knob.
 - **`_swap_pump` isn't initialised in the constructor.** It's false only because `Core` lives in a
   static `AppImpl`. Initialise it if `Core` is ever constructed elsewhere.
 - **The dispatcher's `_is_stashing` isn't initialised either**; the UI sets drone mode at start-up.
-- `set_pitch_key()` and `all_notes_off()` on Core are unused. In drone mode `all_notes_off()`
-  leaves the last released voice with its gate open (still sounding) but no longer stashed, so the
-  next note won't pick it first. Use `reset()` to silence.
+- `set_pitch_key()` on Core is unused.
+- `all_notes_off()` (MIDI CC 123) releases every held note with the decay. In drone mode the stash
+  stays, as when the notes are let go one by one: the last voice released, or the one already
+  stashed, keeps droning and the next note takes it. `reset()` silences everything; it's only
+  called by `set_droning(false)`, which drops the stash first.

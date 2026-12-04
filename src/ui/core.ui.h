@@ -5,6 +5,7 @@
 #include <cstring>
 #include <bitset>
 #include <array>
+#include <atomic>
 
 #include "infrasonic.utils.h"
 #include "color.h"
@@ -227,13 +228,22 @@ private:
 
     static constexpr uint8_t kMaxFireClusters = 8;
 
+    // MIDI CCs arrive in the timer interrupt and are applied in the main loop, where
+    // the knobs, plates and settings are handled; the pump trigger and channel
+    // pressure act at once. A CC that finds the queue full is dropped.
+    struct MidiCC { uint8_t number; uint8_t value; };
+    static constexpr uint8_t kMidiCCQueueSize = 64; // a power of 2
+
     void _process_ui_queue();
     void _process_switches();
     bool _is_tapping() const;
 
     void _on_midi_note_on(const uint8_t note, const uint8_t velocity);
     void _on_midi_note_off(const uint8_t note);
-    void _on_midi_cc(const uint8_t control_number, const float value);
+    void _on_midi_cc(const uint8_t control_number, const uint8_t value);
+    void _process_midi_ccs();
+    void _apply_midi_cc(const uint8_t control_number, const uint8_t value);
+    void _stop_notes(const bool quickly);
 
     void _on_pad_touch(const uint16_t);
     void _on_pad_release(const uint16_t);
@@ -252,6 +262,8 @@ private:
     void _load_settings(const Settings::Data&);
     void _load_mode(const Settings::Mode&);
     void _next_mode();
+    void _set_mode(const uint8_t mode);
+    void _set_pump_interval(const uint8_t interval);
     void _knob_choice_moved(const KnobChoice, const float knob);
     bool _knob_choice_on(const KnobChoice) const;
 
@@ -275,7 +287,7 @@ private:
     Settings&   _settings;
 
     synthux::MValue _pump_amnt;
-    synthux::MValue _pump_size;
+    synthux::MValue _pump_length;
     synthux::MValue _verb_send;
     synthux::MValue _verb_decay; // knob position over the reverb feedback range
     synthux::MValue _input_level; // the input knob's own job, picked up again after Tap
@@ -318,6 +330,7 @@ private:
     std::array<Settings::Scale, Settings::kMaxScales> _scales = Settings::kFactoryScales;
     uint8_t _scale_count = Settings::kMaxScales;
     uint8_t _scale = 0; // index in _scales, the settings' default at power-up
+    uint8_t _pump_interval = 0; // index in kPumpQuarters, the mode's pump size unless changed by MIDI
     volatile bool _use_midi_clock = kUseMIDIClockWhenAvailable; // follow a MIDI clock when one arrives
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
@@ -326,6 +339,13 @@ private:
     int8_t _echo_division = kNoEchoDivision; // index in kEchoDivisions, or the knob sets the time
     float _echo_division_bpm = 0.f; // tempo the echo time was last set for
     bool _show_echo_division = false; // speed knob moved with Tap held, until Tap is let go
+    // Single producer (tick), single consumer (main loop). Both run on the one core,
+    // so the indices are plain volatile bytes and std::atomic_signal_fence (a compiler
+    // barrier, no instruction) keeps each slot's access on the right side of the
+    // index that hands it over.
+    std::array<MidiCC, kMidiCCQueueSize> _midi_ccs {};
+    volatile uint8_t _midi_cc_write = 0;
+    volatile uint8_t _midi_cc_read = 0;
 };
 
 };

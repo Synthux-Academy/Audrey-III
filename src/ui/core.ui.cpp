@@ -47,7 +47,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _hw.SetOnPadRelease(std::bind(&CoreUI::_on_pad_release, this, _1));
 
     _pump_amnt.set(0.f);
-    _pump_size.set(.5f);
+    _pump_length.set(.5f);
     _verb_send.set(0.f, false);
     _input_level.set(0.f, false);
     _body.set(0.f, false);
@@ -100,7 +100,13 @@ void CoreUI::_load_mode(const Settings::Mode& mode)
     _pad_sensitivity = mode.sensitivity;
     _core.set_body_tracking(mode.body_tracking);
     _core.set_input_ducking(mode.input_ducking);
-    _core.set_pump_quarters(kPumpQuarters[mode.pump_size]);
+    _set_pump_interval(mode.pump_size);
+}
+
+void CoreUI::_set_pump_interval(const uint8_t interval)
+{
+    _pump_interval = interval;
+    _core.set_pump_quarters(kPumpQuarters[interval]);
 }
 
 // Tap + plate 6: the next mode, back to the first after the last
@@ -108,7 +114,15 @@ void CoreUI::_next_mode()
 {
     const auto& data = _settings.data();
     if (data.mode_count < 2) return;
-    _settings.set_current_mode((data.current_mode + 1) % data.mode_count);
+    _set_mode((data.current_mode + 1) % data.mode_count);
+}
+
+// Switches to the mode and loads it (stored a few seconds later, see Settings)
+void CoreUI::_set_mode(const uint8_t mode)
+{
+    const auto& data = _settings.data();
+    if (mode >= data.mode_count || mode == data.current_mode) return;
+    _settings.set_current_mode(mode);
     _load_mode(_settings.data().mode());
 }
 
@@ -129,11 +143,13 @@ void CoreUI::apply_settings(const Settings::Data& now, const Settings::Data& bef
     const auto sensitivity = _pad_sensitivity;
     const auto body_tracking = _core.is_body_tracking();
     const auto input_ducking = _core.is_input_ducking();
+    const auto pump_interval = _pump_interval;
     _load_mode(is);
     if (is.default_scale == was.default_scale && scale < _scale_count) _scale = scale;
     if (is.sensitivity == was.sensitivity) _pad_sensitivity = sensitivity;
     if (is.body_tracking == was.body_tracking) _core.set_body_tracking(body_tracking);
     if (is.input_ducking == was.input_ducking) _core.set_input_ducking(input_ducking);
+    if (is.pump_size == was.pump_size) _set_pump_interval(pump_interval);
 }
 
 void CoreUI::process_loop_rate() 
@@ -155,6 +171,7 @@ void CoreUI::process_loop_rate()
     _pot_monitor.Process();
     _process_ui_queue();
     _process_switches();
+    _process_midi_ccs();
 
     // A division follows the tempo
     if (_echo_division != kNoEchoDivision && _core.tempo_bpm() != _echo_division_bpm) {
@@ -162,7 +179,7 @@ void CoreUI::process_loop_rate()
     } 
 
     if (_pump_amnt.apply()) _core.set_pump_amnt_norm(_pump_amnt.value());
-    if (_pump_size.apply()) _core.set_pump_duration_norm(_pump_size.value());
+    if (_pump_length.apply()) _core.set_pump_duration_norm(_pump_length.value());
     if (_verb_send.apply()) _values[Hardware::CTRL_VERB_SEND].set(_verb_send.value());
     if (_input_level.apply()) _values[Hardware::CTRL_INPUT].set(_input_level.value());
     if (_body.apply()) _values[Hardware::CTRL_BODY].set(_body.value());
@@ -196,7 +213,7 @@ void CoreUI::_process_ui_queue()
             auto id = event.asPotMoved.id;
             if (id == Hardware::CTRL_PUMP) {
                 _pump_amnt.process(val, !_is_tap_pushed, &_changing_value_id);
-                _pump_size.process(val, _is_tap_pushed, &_changing_value_id);
+                _pump_length.process(val, _is_tap_pushed, &_changing_value_id);
                 _value_show_timer.Restart();
             }
             else if (id == Hardware::CTRL_VERB_SEND) {
@@ -257,17 +274,134 @@ void CoreUI::_on_midi_note_off(const uint8_t note)
     _release_note(note);
 }
 
-void CoreUI::_on_midi_cc(const uint8_t control_number, const float value)
+// Timer interrupt. The pump and channel pressure act at once; the rest is queued
+// for the main loop.
+void CoreUI::_on_midi_cc(const uint8_t control_number, const uint8_t value)
 {
     switch (control_number) {
         case CoreMIDI::FakeAftertouch: {
-            _core.set_aftertouch(value * value);
+            const auto pressure = value / 127.f;
+            _core.set_aftertouch(pressure * pressure);
         } break;
         case CoreMIDI::Pump: {
             _core.pump();
         } break;
+        default: {
+            const uint8_t write = _midi_cc_write;
+            const auto next = static_cast<uint8_t>((write + 1) % kMidiCCQueueSize);
+            if (next == _midi_cc_read) break; // full
+            // The main loop is done reading the slot before it moved the read index
+            std::atomic_signal_fence(std::memory_order_acquire);
+            _midi_ccs[write] = { control_number, value };
+            // The slot is written before the main loop can see it
+            std::atomic_signal_fence(std::memory_order_release);
+            _midi_cc_write = next;
+        } break;
+    }
+}
+
+void CoreUI::_process_midi_ccs()
+{
+    uint8_t read = _midi_cc_read;
+    while (read != _midi_cc_write) {
+        // The interrupt wrote the slot before it moved the write index
+        std::atomic_signal_fence(std::memory_order_acquire);
+        const auto cc = _midi_ccs[read];
+        read = static_cast<uint8_t>((read + 1) % kMidiCCQueueSize);
+        // The slot is read before the interrupt can reuse it
+        std::atomic_signal_fence(std::memory_order_release);
+        _midi_cc_read = read;
+        _apply_midi_cc(cc.number, cc.value);
+    }
+}
+
+namespace {
+    // 0..127 -> 0..1
+    float cc_norm(const uint8_t value) { return value / 127.f; }
+    // 0..63 off, 64..127 on
+    bool cc_on(const uint8_t value) { return value >= 64; }
+    // 0..127 in count equal zones (for 3: 0-42, 43-85, 86-127)
+    uint8_t cc_zone(const uint8_t value, const size_t count)
+    {
+        return static_cast<uint8_t>(std::min<size_t>(value * count / 128, count - 1));
+    }
+}
+
+// Main loop. Knob CCs go where the knob's moves go (its SmoothValue, or its MValue,
+// which the knob then picks up from); switches set the state rather than toggle it.
+// Nothing is saved.
+void CoreUI::_apply_midi_cc(const uint8_t control_number, const uint8_t value)
+{
+    using H = Hardware;
+    const auto norm = cc_norm(value);
+    switch (control_number) {
+        case CoreMIDI::OutputLevel:  _values[H::CTRL_OUTPUT].set(norm); break;
+        case CoreMIDI::EchoRepeats:  _values[H::CTRL_DLY_REPS].set(norm); break;
+        case CoreMIDI::EchoSend:     _values[H::CTRL_DLY_SEND].set(norm); break;
+        case CoreMIDI::Tune:         _values[H::CTRL_FREQ].set(norm); break;
+        case CoreMIDI::Feedback:     _values[H::CTRL_FDBACK].set(norm); break;
+        case CoreMIDI::Decay:        _values[H::CTRL_FADER].set(norm); break;
+        case CoreMIDI::LowPass:      _values[H::CTRL_LOW_PASS].set(norm); break;
+        case CoreMIDI::HighPass:     _values[H::CTRL_HIGH_PASS].set(norm); break;
+        case CoreMIDI::Body:         _body.set(norm); break;
+        case CoreMIDI::InputLevel:   _input_level.set(norm); break;
+        case CoreMIDI::PumpAmount:   _pump_amnt.set(norm); break;
+        case CoreMIDI::PumpLength:   _pump_length.set(norm); break;
+        case CoreMIDI::ReverbSend:   _verb_send.set(norm); break;
+        case CoreMIDI::ReverbDecay:  _verb_decay.set(norm); break;
+        case CoreMIDI::EchoSpeed: {
+            // As the knob without Tap: ends a division, glides
+            _core.set_echo_speed_jumps(false);
+            _echo_division = kNoEchoDivision;
+            _values[H::CTRL_DLY_SPEED].set(norm);
+        } break;
+        case CoreMIDI::EchoDivision: {
+            // As Tap + the speed knob: crossfades to the division, follows the tempo
+            _echo_division = static_cast<int8_t>(cc_zone(value, kEchoDivisions.size()));
+            _core.set_echo_speed_jumps(true);
+            _apply_echo_division();
+        } break;
+        case CoreMIDI::TuneSemitones: {
+            // Chromatic, 64 = 0; a step at once, as the snapped tune knob
+            constexpr auto range = infrasonic::FeedbackSynth::Engine::kTuneRangeSemi;
+            const auto semi = std::clamp(std::round((value - 64) * range / 63.f), -range, range);
+            const auto tune = (semi + range) / (2.f * range);
+            _values[H::CTRL_FREQ].reset(tune);
+            _values[H::CTRL_FREQ].set(tune);
+        } break;
+        case CoreMIDI::InputDucking: _core.set_input_ducking(cc_on(value)); break;
+        case CoreMIDI::BodyTracking: _core.set_body_tracking(cc_on(value)); break;
+        case CoreMIDI::Drone: {
+            if (cc_on(value) != _core.is_droning()) _set_drone_mode(cc_on(value));
+        } break;
+        case CoreMIDI::AutoPump: {
+            if (cc_on(value) != _core.is_auto_pumping()) _core.toggle_auto_pump();
+        } break;
+        case CoreMIDI::PumpInterval: _set_pump_interval(cc_zone(value, kPumpQuarters.size())); break;
+        case CoreMIDI::Mode: {
+            // A mode that isn't defined: the last one
+            const auto count = _settings.data().mode_count;
+            _set_mode(std::min<uint8_t>(cc_zone(value, Settings::kMaxModes), count - 1));
+        } break;
+        case CoreMIDI::AllSoundOff:  _stop_notes(true); break;
+        case CoreMIDI::AllNotesOff:  _stop_notes(false); break;
         default: break;
     }
+}
+
+// All Sound Off (quickly): drone off and every voice released over the engine's quick
+// release. All Notes Off: the held notes released with the decay; in drone mode the
+// drone keeps sounding. Plates still touched release nothing when lifted.
+void CoreUI::_stop_notes(const bool quickly)
+{
+    if (quickly) {
+        _set_drone_mode(false); // releases every voice quickly (Core::reset)
+    }
+    else {
+        _core.all_notes_off();
+    }
+    _pads_holding = 0;
+    _hw.SetGateOut(false);
 }
 
 // Button ....................................

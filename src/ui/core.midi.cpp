@@ -90,11 +90,11 @@ void CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb, SysRea
         } break;
         case MidiMessageType::ControlChange: {
             auto e = event.AsControlChange();
-            if (_on_cc) _on_cc(e.control_number, std::clamp(e.value / 127.f, 0.f, 1.f));
+            if (_on_cc) _on_cc(e.control_number, std::min<uint8_t>(e.value, 127));
         } break;
         case MidiMessageType::ChannelPressure: {
             auto e = event.AsChannelPressure();
-            if (_on_cc) _on_cc(CC::FakeAftertouch, std::clamp(e.pressure / 127.f, 0.f, 1.f));
+            if (_on_cc) _on_cc(CC::FakeAftertouch, std::min<uint8_t>(e.pressure, 127));
         } break;
 
         default: break;

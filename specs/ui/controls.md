@@ -231,9 +231,64 @@ dropped; real-time and system common messages always pass (`_is_processable`).
 | Note on | `_trigger_note(note)`: Core note-on (clamped to 16..72, not folded, no octave), gate out high. Velocity is ignored. |
 | Note off | `_release_note(note)` |
 | Channel pressure | `Core::set_aftertouch(value²)`, all voices: feedback = base + value² × (1 − base), base = knob × pad pressure scale. 0 (no change) until the first message, so the 0 a keyboard sends as a key eases off leaves the notes at the knob |
-| CC 3 | `Core::pump()` on every message, whatever the value |
+| Control change | see [Control changes](#control-changes) |
 | Timing clock | with clock sync on (settings, factory on): Core follows it (`set_external_clock(true)`), back to the internal clock 150 ms after the last one ([../settings.md](../settings.md#how-settings-apply)). Off: ignored |
 | SysEx, USB only | the enter request of USB transfer mode ([../settings.md](../settings.md#usb-transfer)) |
+
+### Control changes
+
+`CoreMIDI` passes CCs to `CoreUI::_on_midi_cc` with the raw value (0..127), in `tick()`. CC 3
+(pump) and channel pressure act there at once; every other CC goes into a single-producer,
+single-consumer queue (`_midi_ccs`, 64 entries, a CC finding it full is dropped) that
+`_process_midi_ccs()` empties in the main loop, where the knobs, plates and settings are handled.
+The numbers are `CoreMIDI::CC`.
+
+Kinds of value:
+
+- **Knob**: 0..127 → 0..1, into the same place a knob move goes. Plain knobs: their `SmoothValue`,
+  so the CC glides like the knob; whichever moved last wins. Knobs with an `MValue` (body, input
+  level, pump amount and length, reverb send and decay): `MValue::set()`, so the knob then picks
+  up from the CC's value instead of jumping.
+- **Switch**: 0..63 off, 64..127 on. It sets the state, so a repeated message changes nothing
+  (the Tap + plate combos toggle).
+- **Choice**: N equal zones, `min(value × N / 128, N − 1)`: for 3, 0–42, 43–85, 86–127.
+- **Trigger**: any value.
+
+Nothing is saved; like the Tap combos, a mode switch or a save from the web page brings back the
+mode's values (a page save only for values it changed, as in [../settings.md](../settings.md#how-settings-apply)).
+
+| CC | Function | Kind | Does |
+|---|---|---|---|
+| 3 | Pump | trigger | `Core::pump()`, in `tick()` |
+| 7 | Output level | knob | `CTRL_OUTPUT` |
+| 12 | Echo repeats | knob | `CTRL_DLY_REPS` |
+| 13 | Echo speed | knob | as the knob without Tap: ends a division, jumps off, glides |
+| 14 | Echo division | choice of 6 | as Tap + speed knob: 1/16, 1/8, 1/8·, 1/4, 1/4·, 1/2, crossfades, follows the tempo; no plate LEDs |
+| 20 | Tune | knob | `CTRL_FREQ`, ±12 semitones |
+| 21 | Tune in semitones | | `round((value − 64) × 12 / 63)`, clamped to ±12, so 64 is 0 and each semitone about 5 values; chromatic (the Tap snap is white notes only); a step at once, as the snapped knob |
+| 22 | Input level | knob | `_input_level` |
+| 23 | Input ducking | switch | `Core::set_input_ducking` |
+| 24 | Pump amount | knob | `_pump_amnt` |
+| 25 | Pump length | knob | `_pump_length` (Tap + pump knob) |
+| 26 | Pump interval | choice of 3 | 1 bar, 1/2, 1/4: the mode's pump size, live (`_set_pump_interval`) |
+| 70 | Body | knob | `_body` |
+| 71 | Feedback | knob | `CTRL_FDBACK`, the top that pressure and aftertouch scale under |
+| 72 | Decay | knob | `CTRL_FADER` |
+| 74 | Low pass | knob | `CTRL_LOW_PASS` |
+| 81 | High pass | knob | `CTRL_HIGH_PASS` |
+| 85 | Body tracking | switch | `Core::set_body_tracking` |
+| 86 | Drone | switch | `_set_drone_mode` when it differs |
+| 87 | Auto pump | switch | `Core::toggle_auto_pump` when it differs |
+| 88 | Mode | choice of 3 | `_set_mode`, as Tap + plate 6; a mode that isn't defined picks the last one |
+| 90 | Reverb decay | knob | `_verb_decay` (Tap + reverb knob), feedback 0.85..0.91 |
+| 91 | Reverb send | knob | `_verb_send` |
+| 92 | Echo send | knob | `CTRL_DLY_SEND` |
+| 120 | All Sound Off | trigger | drone off (`Core::reset()`: every voice over the 0.3 s quick release), gate out low. The echo tail fades on its own |
+| 123 | All Notes Off | trigger | `Core::all_notes_off()`: held notes release with the decay; in drone mode the drone keeps sounding ([../core/core.md](../core/core.md#gotchas)). Gate out low |
+
+120 and 123 also clear `_pads_holding`: a plate still touched gets no more pressure and releases
+nothing when lifted. Sensitivity, scale slot, octave and tap tempo have no CC; the MIDI channel and
+clock sync stay on the web page.
 
 ## Gotchas
 
@@ -241,4 +296,6 @@ dropped; real-time and system common messages always pass (`_is_processable`).
   plates sets it low.
 - **`_is_tap_pushed` and `_val_init` aren't initialised** in the constructor; they're false only
   because `CoreUI` lives in a static `AppImpl`.
-- The MIDI handlers are marked "placeholder" in the code: MIDI notes bypass the scale and octave.
+- The MIDI note handlers are marked "placeholder" in the code: MIDI notes bypass the scale and octave.
+- MIDI notes act in `tick()` while the plates, CC 120 and CC 123 act in the main loop; both call
+  `Core::note_on/off` with no locking, as the threads table says.

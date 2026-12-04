@@ -49,6 +49,7 @@ public:
 
   void set_mono(const bool mono) {
     all_off();
+    _stashed_vox_idx = kNone;
     _vox_count = mono ? 1 : max_vox_count;
   }
 
@@ -74,11 +75,13 @@ public:
     return _notes[vox];
   }
 
+  // Releases every held note. While stashing, the stash stays: the last voice
+  // released (or the one already stashed) keeps droning, as when the notes are
+  // let go one by one. set_stashing(false) drops it.
   void all_off() {
       for (auto i = 0; i < _vox_count; i++) {
           if (_active[i]) _release_note(_notes[i]);
       }
-      _stashed_vox_idx = kNone;
   }
 
   void set_on_note_on(std::function<void(uint8_t, uint8_t, bool)> on_note_on) {

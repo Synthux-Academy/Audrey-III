@@ -10,9 +10,36 @@ namespace audrey {
 
 class CoreMIDI {
 public:
+    // Control changes, see specs/ui/controls.md#midi. Channel pressure comes
+    // through the CC callback as FakeAftertouch.
     enum CC: uint8_t {
-        FakeAftertouch  = 0xff,
-        Pump            = 3
+        Pump            = 3,   // trigger, any value
+        OutputLevel     = 7,
+        EchoRepeats     = 12,
+        EchoSpeed       = 13,  // free time; ends a division
+        EchoDivision    = 14,  // kEchoDivisions zones
+        Tune            = 20,
+        TuneSemitones   = 21,  // -12..+12, 64 = 0
+        InputLevel      = 22,
+        InputDucking    = 23,  // off / on
+        PumpAmount      = 24,
+        PumpLength      = 25,
+        PumpInterval    = 26,  // 1 bar, 1/2, 1/4
+        Body            = 70,
+        Feedback        = 71,
+        Decay           = 72,
+        LowPass         = 74,
+        HighPass        = 81,
+        BodyTracking    = 85,  // off / on
+        Drone           = 86,  // off / on
+        AutoPump        = 87,  // off / on
+        Mode            = 88,  // mode 1, 2, 3
+        ReverbDecay     = 90,
+        ReverbSend      = 91,
+        EchoSend        = 92,
+        AllSoundOff     = 120,
+        AllNotesOff     = 123,
+        FakeAftertouch  = 0xff
     };
 
     CoreMIDI(Hardware&, Core&);
@@ -51,7 +78,8 @@ public:
     {
         _on_note_off = on_note_off;
     }
-    void set_on_cc(std::function<void(const uint8_t control_number, const float value)> on_cc)
+    // Called in process() (the timer interrupt) with the raw value, 0..127
+    void set_on_cc(std::function<void(const uint8_t control_number, const uint8_t value)> on_cc)
     {
         _on_cc = on_cc;
     }
@@ -62,7 +90,7 @@ private:
 
     std::function<void(const uint8_t note, const uint8_t velocity)> _on_note_on;
     std::function<void(const uint8_t note)> _on_note_off;
-    std::function<void(const uint8_t control_number, const float value)> _on_cc;
+    std::function<void(const uint8_t control_number, const uint8_t value)> _on_cc;
 
     Hardware& _hw;
     Core&     _core;

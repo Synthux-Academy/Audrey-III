@@ -375,7 +375,7 @@ bool CoreUI::_show_changing_value()
 {
     if (_changing_value_id == 0 || _value_show_timer.HasPassedMs(kValueShowMs)) return false;
     if (_is_changing(_pump_amnt))       _show_value(_pump_amnt, kValueColor);
-    else if (_is_changing(_pump_size))  _show_value(_pump_size, kValueColor);
+    else if (_is_changing(_pump_length))  _show_value(_pump_length, kValueColor);
     else if (_is_changing(_verb_send))  _show_value(_verb_send, kValueColor);
     else if (_is_changing(_verb_decay)) _show_value(_verb_decay, kValueColor);
     else return false;
