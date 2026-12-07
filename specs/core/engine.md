@@ -69,8 +69,9 @@ Step by step, as in `Engine::process()`:
    so the reverb tail is fed back too. It's a local fork of DaisySP's (`src/core/reverbsc.*`): 6
    lines with linear interpolation instead of 8 with cubic, junction scaling 2/6 so the network
    stays lossless (RT60 about 2.3 s at feedback 0.85, 7 s at 0.95, LP 12 kHz). No gain after the
-   crossfade: the wet signal already runs hotter than the dry (resonance peaks about 12 dB over its
-   RMS), so the old `1 + verb_mix_ * 0.5` make-up gain was dropped. The wet is soft-clipped before
+   crossfade inside the loop: the wet signal already runs hotter than the dry (resonance peaks
+   about 12 dB over its RMS), so the old `1 + verb_mix_ * 0.5` make-up gain was dropped (the
+   output trim, step 10, makes up for the level instead, outside the loop). The wet is soft-clipped before
    the crossfade, `kVerbClip * SoftClip(wet / kVerbClip)` with `kVerbClip` 2: on the host, a held
    note at send 0.82 / feedback 0.91 peaked +14.5 dB without it and +6 dB with it, RMS 2.5 dB lower,
    tail length unchanged.
@@ -78,7 +79,11 @@ Step by step, as in `Engine::process()`:
    ducking on, the input ducks the loop gain, see [Input ducking](#input-ducking)) through a per-sample one-pole
    (`smooth_loop_gain_`, 5 ms). That smooths the block-rate steps of `fb_gain_` and jumps in the
    ducking depth.
-10. **Output** is the same `samp` (after reverb), before the feedback gain.
+10. **Output** is the same `samp` (after reverb), before the feedback gain, times `out_gain_`: a
+    trim of `kOutTrimDb` (−3 dB) at no reverb, eased linearly in dB to 0 dB at the top of the send
+    (`kMaxVerbMix`, 0.82): `kOutTrimDb * (1 - verb_mix_ / kMaxVerbMix)`. It evens out the level the
+    crossfade loses as the reverb goes up, without feeding more back into the loop. Set in
+    `set_reverb_send_norm()`.
 
 ## Parameters
 
@@ -92,7 +97,7 @@ All `_norm` inputs are 0..1.
 | `set_body_norm(n)` | feedback delay `1 ms .. 100 ms`, exponential; the 4864-sample line holds all of it. With body tracking on, the knob's zone picks a share of the note's period instead (see [Body tracking](#body-tracking)) | one-pole in samples, per block (80 ms; the UI already glides the knob over 1 s) |
 | `set_lpf_norm(n)` | LPF cutoff `100 Hz .. 18 kHz`, log | none (smoothed upstream by the UI) |
 | `set_hpf_norm(n)` | HPF cutoff `10 Hz .. 4 kHz`, log | none (smoothed upstream) |
-| `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 | none |
+| `set_reverb_send_norm(n)` | wet/dry `verb_mix_`, capped at 0.82 (`kMaxVerbMix`); the output trim `out_gain_` | none |
 | `set_reverb_feedback(f)` | `ReverbSc` feedback, raw (UI uses 0.85..0.91; at 1 the tail never decays and a held note runs away) | none |
 | `set_decay_sec(s)` | release time, see [Envelope](#envelope) | `OnePoleSmoother`, 20 ms |
 | `set_stereo_bias(b)` | which channel reads the shorter tap | — |

@@ -114,6 +114,12 @@ class Engine {
         // Measured on the host: 2 cuts a held note's reverb peaks from +14.5 to +6 dB with
         // the RMS 2.5 dB down and the tail unchanged; 1 took 4-5 dB off the RMS.
         static constexpr float kVerbClip       = 2.f;
+        // The reverb send's top: the wet/dry crossfade inside the loop never goes fully wet
+        static constexpr float kMaxVerbMix     = .82f;
+        // The output (not the loop) is trimmed by this at no reverb, less as the reverb
+        // goes up, to 0 dB at kMaxVerbMix: the crossfade drops the level as the reverb
+        // goes up, and the trim evens that out without feeding more back into the loop
+        static constexpr float kOutTrimDb      = -3.f;
         static constexpr float kAttackSec      = .01f;
         static constexpr float kQuickReleaseSec = .3f;
         // RMS follower on post_distortion_ (time constant): how far the loop has built
@@ -146,6 +152,7 @@ class Engine {
         float fb_gain_tg_   = 0.f;
         float in_stage_tg_  = 0.f; // input / resonator crossfade, from fb_gain_
         float verb_mix_     = 0.f;
+        float out_gain_     = 1.f; // kOutTrimDb eased by the reverb send, output only
 
         float callback_rate_;
         float fb_delay_samp_        = 1000.f;

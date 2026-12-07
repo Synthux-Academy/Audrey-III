@@ -63,6 +63,8 @@ void Engine::init(const float sample_rate, const float callback_rate, const Buff
   fb_hpf_.Init(sample_rate);
   fb_hpf_.SetQ(0.9f);
   fb_hpf_.SetCutoff(kHPLowest);
+
+  set_reverb_send_norm(verb_mix_);
 }
 
 void Engine::set_gate_open(const bool on)
@@ -153,7 +155,8 @@ void Engine::_apply_hpf()
 }
 void Engine::set_reverb_send_norm(const float norm)
 {
-  verb_mix_ = fclamp(norm, 0.f, .82f);
+  verb_mix_ = fclamp(norm, 0.f, kMaxVerbMix);
+  out_gain_ = dbfs2lin(kOutTrimDb * (1.f - verb_mix_ / kMaxVerbMix));
 }
 void Engine::set_reverb_feedback(const float feedback)
 {
@@ -252,7 +255,7 @@ void Engine::process(const float inL, const float inR, float &outL, float &outR)
   fb_delayline_[0].Write(sampL * fb_gain);
   fb_delayline_[1].Write(sampR * fb_gain);
 
-  // ---> Output
-  outL = sampL;
-  outR = sampR;
+  // ---> Output, trimmed after the loop's write so the trim doesn't reach the loop
+  outL = sampL * out_gain_;
+  outR = sampR * out_gain_;
 }
