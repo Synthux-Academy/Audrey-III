@@ -23,17 +23,17 @@ per-sample path below. `_output_brightness` is computed once per block, after th
 ## Signal path
 
 ```
-in L/R --> noise gate --> x input level --+--> voice 0 --+
-                                          +--> voice 1 --+--> sum (unity) --+--> output_level() tap
-                                          +--> voice 2 --+                   |
-                                                                             v
-                                                                           x 1/3
-                                                                             |
-                                           echo (send = knob^2, wet/dry 50/50)
-                                                                             |
-                                                                 SoftClip(x 1.33)
-                                                                             |
-                                                  pump (duck) x output level --> out L/R
+in L/R --> mono to R --> noise gate --> x input level --+--> voice 0 --+
+                                                        +--> voice 1 --+--> sum (unity) --+--> output_level() tap
+                                                        +--> voice 2 --+                   |
+                                                                                           v
+                                                                                         x 1/3
+                                                                                           |
+                                                         echo (send = knob^2, wet/dry 50/50)
+                                                                                           |
+                                                                               SoftClip(x 1.33)
+                                                                                           |
+                                                                pump (duck) x output level --> out L/R
 ```
 
 Per sample, in `Core::process()`:
@@ -42,6 +42,12 @@ Per sample, in `Core::process()`:
    at -54 dBFS (`kGateOpenLevel` 0.002), closes after a 100 ms hold below -60 dBFS
    (`kGateCloseLevel` 0.001). The gain fades in over 2 ms and out over 80 ms. It exists so the
    codec's hiss (about -81 dBFS) doesn't feed the voices when nothing is plugged in.
+   **Mono input.** Peak followers on L and R alone (same 1 ms / 50 ms). Once L is at or above
+   the open level while R stays below the close level for 250 ms (`kMonoHoldTime`), the input
+   counts as mono and R takes L's signal; as soon as R reaches the open level it's stereo again.
+   With nothing on either side the state is kept, so pauses don't flip it. R crossfades between
+   its own signal and L over 20 ms (`kMonoFade`). Only L to R: a cable in R alone stays on R. A
+   stereo source that leaves R silent for 250 ms (hard-panned) also goes mono until R plays.
 2. **Input level.** `fmap(norm, 0, 4, EXP)`, so the knob goes from silence to +12 dB.
 3. **Voices.** Each engine gets the same stereo input. Outputs are summed at unity for the taps,
    then scaled by `kVoiceGain` (1/3) for the bus, so three voices don't overrun it. A per-voice

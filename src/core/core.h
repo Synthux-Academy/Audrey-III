@@ -215,6 +215,14 @@ private:
   static constexpr float kGateFadeIn        = 0.002f;
   static constexpr float kGateFadeOut       = 0.08f;
 
+  // Mono input: a cable in L only leaves R at the codec's noise floor, so L is
+  // copied to R. Mono once L is above the gate's open level while R stays below
+  // its close level for kMonoHoldTime; stereo again as soon as R reaches the
+  // open level. With no signal on either side the state stays as it was. The
+  // switch crossfades R between its own signal and L over kMonoFade.
+  static constexpr float kMonoHoldTime = 0.25f;
+  static constexpr float kMonoFade     = 0.02f;
+
   std::array<infrasonic::FeedbackSynth::Engine, kVoiceCount> _engines;
 
   // Stereo tape echo on the summed mix (end of the chain). Was previously a
@@ -247,6 +255,14 @@ private:
   float _gate_detect_release_kof;
   float _gate_fade_in_kof;
   float _gate_fade_out_kof;
+
+  float _mono_detect_l = 0.f;
+  float _mono_detect_r = 0.f;
+  float _mono_mix      = 0.f; // 0: R is R, 1: R is L
+  bool  _mono          = false;
+  uint32_t _mono_hold  = 0;
+  uint32_t _mono_hold_samples;
+  float _mono_fade_kof;
   float _out_level_norm;
   float _pump_mult;
   float _max_pump_sec;

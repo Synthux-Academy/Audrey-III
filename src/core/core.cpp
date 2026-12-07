@@ -111,6 +111,8 @@ void Core::init(const float sample_rate, const float callback_rate) {
     _gate_detect_release_kof = 1.f / (kGateDetectRelease * sample_rate);
     _gate_fade_in_kof        = 1.f / (kGateFadeIn * sample_rate);
     _gate_fade_out_kof       = 1.f / (kGateFadeOut * sample_rate);
+    _mono_hold_samples       = static_cast<uint32_t>(kMonoHoldTime * sample_rate);
+    _mono_fade_kof           = 1.f / (kMonoFade * sample_rate);
 
     // 2 ms timer (TIM5, CoreUI::tick), 48 ppqn out, 24 ppqn MIDI clock in
     _clock.set_tempo(_tempo.bpm());
@@ -140,8 +142,25 @@ void Core::process(const float* const* in, float** out, size_t size)
         }
         follow(_gate_gain, _gate_open ? 1.f : 0.f, _gate_fade_in_kof, _gate_fade_out_kof);
 
+        // Mono input: L only, R silent, copy L to R (see kMonoHoldTime)
+        follow(_mono_detect_l, std::fabs(in[0][i]), _gate_detect_attack_kof, _gate_detect_release_kof);
+        follow(_mono_detect_r, std::fabs(in[1][i]), _gate_detect_attack_kof, _gate_detect_release_kof);
+        if (_mono_detect_r >= kGateOpenLevel) {
+            _mono = false;
+            _mono_hold = 0;
+        } 
+        else if (!_mono && _mono_detect_l >= kGateOpenLevel && _mono_detect_r < kGateCloseLevel) {
+            if (++_mono_hold >= _mono_hold_samples) _mono = true;
+        } 
+        else {
+            _mono_hold = 0;
+        }
+        const auto mono_target = _mono ? 1.f : 0.f;
+        _mono_mix += _mono_fade_kof * (mono_target - _mono_mix);
+        const auto in_r = in[1][i] + _mono_mix * (in[0][i] - in[1][i]);
+
         inL = in[0][i] * _in_level * _gate_gain;
-        inR = in[1][i] * _in_level * _gate_gain;
+        inR = in_r * _in_level * _gate_gain;
 
         float mix_l = 0.f;
         float mix_r = 0.f;
