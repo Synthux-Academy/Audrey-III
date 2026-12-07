@@ -59,6 +59,7 @@ _auto_pump          { true }
 void Core::init(const float sample_rate, const float callback_rate) {
     _voice_fb_scale.fill(1.f);
     _voice_fb_scale_note.fill(0xff);
+    _drone_fade_step = 1.f / (kDroneFadeSec * callback_rate);
     static_assert(kVoices == kVoiceCount, "one set of delay buffers per voice");
     for (size_t i = 0; i < kVoiceCount; i++) {
         const Engine::Buffers buffers { { voice_feedback[i][0], voice_feedback[i][1] }, voice_reverb[i] };
@@ -79,14 +80,20 @@ void Core::init(const float sample_rate, const float callback_rate) {
     // Route the voice-stealing Driver onto the engines. Each voice index owns
     // one engine: a note-on sets that engine's pitch and gates it on, a
     // note-off gates it off. A voice still sounding glides to its new note.
-    _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool /*steal*/) {
+    _dispatcher.set_on_note_on([this](uint8_t vox, uint8_t note, bool steal) {
         auto& engine = _voice(vox);
         // A voice still sounding (stolen, the drone, or released and fading)
         // glides to the new note
         engine.set_glide_sec(engine.is_sounding() ? kGlideSec : 0.f);
         engine.set_pitch_key(static_cast<float>(note));
-        // Another note's pressure doesn't carry over to this one
-        if (_voice_fb_scale_note[vox] != note) {
+        // Stolen from under a held plate: an ordinary note from now on
+        if (steal && vox == _drone_vox) _drone_vox = kNoVoice;
+        if (vox == _drone_vox) {
+            // The drone voice takes the note at the knob (or keeps fading there)
+            _voice_fb_scale_note[vox] = note;
+        }
+        else if (_voice_fb_scale_note[vox] != note) {
+            // Another note's pressure doesn't carry over to this one
             _voice_fb_scale_note[vox] = note;
             _voice_fb_scale[vox] = 1.f;
             _apply_voice_feedback(vox);
@@ -94,7 +101,13 @@ void Core::init(const float sample_rate, const float callback_rate) {
         engine.set_gate_open(true);
     });
     _dispatcher.set_on_note_off([this](uint8_t vox) {
+        if (vox == _drone_vox) _drone_vox = kNoVoice;
         _voice(vox).set_gate_open(false);
+    });
+    // The last note let go keeps droning: from now on it fades to the knob
+    // (process()) and plate pressure no longer reaches it
+    _dispatcher.set_on_stash([this](uint8_t vox) {
+        _drone_vox = vox;
     });
 
     _duck.init(sample_rate);
@@ -127,6 +140,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 {
     float inL, inR;
 
+    _fade_drone_to_knob();
     for (auto& e : _engines) e.apply_params();
 
     for (size_t i = 0; i < size; i++) {
@@ -218,6 +232,7 @@ void Core::process(const float* const* in, float** out, size_t size)
 
 void Core::reset()
 {
+    _drone_vox = kNoVoice;
     _dispatcher.all_off();
     for (auto& e : _engines) e.release_quickly();
 }
@@ -323,11 +338,23 @@ void Core::set_aftertouch(const float aftertouch)
 void Core::set_note_feedback_scale(const uint8_t note, const float scale)
 {
     for (uint8_t i = 0; i < kVoiceCount; i++) {
+        // The drone voice stays at the knob
+        if (i == _drone_vox) continue;
         if (_dispatcher.note(i) != note || _voice_fb_scale[i] == scale) continue;
         _voice_fb_scale_note[i] = note;
         _voice_fb_scale[i] = scale;
         _apply_voice_feedback(i);
     }
+}
+// Once per callback: the drone voice's scale moves to 1 (the knob) over kDroneFadeSec
+void Core::_fade_drone_to_knob()
+{
+    const auto vox = _drone_vox;
+    if (vox >= kVoiceCount || _voice_fb_scale[vox] == 1.f) return;
+    const auto scale = _voice_fb_scale[vox];
+    _voice_fb_scale[vox] = scale < 1.f ? std::min(scale + _drone_fade_step, 1.f)
+                                       : std::max(scale - _drone_fade_step, 1.f);
+    _apply_voice_feedback(vox);
 }
 float Core::_voice_feedback_norm(const uint8_t index) const
 {

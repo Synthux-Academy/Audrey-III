@@ -103,8 +103,12 @@ off, except in drone mode when it was the last note (below).
    silenced on a note change; it glides pitch, feedback and body (see
    [engine.md#glide](engine.md#glide)).
 2. `set_pitch_key(note)`.
-3. If the voice's previous note was different, its per-voice scale is reset to 1 (the knob).
+3. If the voice's previous note was different, its per-voice scale is reset to 1 (the knob),
+   except for the drone voice (below), which keeps its scale (1, or still fading there).
 4. Gate on.
+
+A stolen voice that was the drone voice stops being it. A note-off on the drone voice (its plate
+let go while other notes are held) also ends it: the voice releases as usual.
 
 ## Drone mode
 
@@ -114,7 +118,17 @@ off, except in drone mode when it was the last note (below).
 - When the last held note is released in drone mode, its voice is **stashed** instead of released:
   no gate off, it keeps sounding.
 - The next note-on takes the stashed voice first. Its gate is open, so it glides to the new note.
-- `reset()` releases all notes and closes every gate with the engine's fixed 0.3 s quick release.
+- **The drone voice and feedback**: the stash fires the dispatcher's `on_stash` callback, and Core
+  remembers the voice as `_drone_vox`. From then on its pressure scale moves linearly to 1 (the
+  knob) over `kDroneFadeSec` (3 s), one step per audio callback (`_fade_drone_to_knob()`), whether
+  the knob moves or not. `set_note_feedback_scale()` skips it, so plate pressure doesn't reach it,
+  and it stays the drone voice while it plays the next notes (it takes the stash), at the knob.
+  Notes held on top of it get other voices and respond to pressure as usual; the last of them let
+  go becomes the drone voice and fades from its pressure to the knob. Without this, the drone kept
+  the scale of the last plate let go, often near 0 after a light touch or a slow lift, and as
+  feedback is knob × scale the drone died out and the knob couldn't bring it back.
+- `reset()` releases all notes, clears the drone voice and closes every gate with the engine's
+  fixed 0.3 s quick release.
 - The UI starts the drone at power-up by playing and releasing the lowest scale note (see
   [../ui/controls.md](../ui/controls.md)).
 

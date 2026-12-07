@@ -158,9 +158,13 @@ feedback knob as its top.
    - **Peak hold**: what's sent is `_pads_pressure_peak`, which follows the scale up at once and
      back down with a 0.2 s time constant (`kLetGoPeakSec`). The press drops over a few scans as
      the finger lifts, before the release fires; the hold smooths that drop so the feedback isn't
-     cut and the decay fader still shapes the tail. On release nothing is sent, so the note (the
-     drone too) keeps what it had. An earlier version sent the peak on release, and the feedback
-     jumped up as the finger lifted.
+     cut and the decay fader still shapes the tail. On release nothing is sent, so the note keeps
+     what it had. An earlier version sent the peak on release, and the feedback jumped up as the
+     finger lifted.
+   - **Drone mode**: Core ignores pressure for the drone voice. The last note let go fades from
+     its scale to the knob over 3 s, and the next plate played takes that voice at the knob;
+     only notes held on top of it respond to pressure (see
+     [../core/core.md#drone-mode](../core/core.md#drone-mode)).
    - Only changes are sent, as `Core::set_note_feedback_scale(_pad_notes[pad], value)`.
 
 ### Pressure sensitivity

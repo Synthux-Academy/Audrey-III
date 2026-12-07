@@ -69,8 +69,10 @@ public:
   // start, so the keyboard's last 0 leaves the notes at the knob
   void set_aftertouch(const float);
   // Scales the feedback of the voice(s) that last played this note only (pad
-  // pressure): feedback = knob * scale. A voice goes back to 1 (the knob) when it takes another note; a let-go
-  // note (the drone too) keeps the scale it had.
+  // pressure): feedback = knob * scale. A voice goes back to 1 (the knob) when it takes
+  // another note; a let-go note keeps the scale it had. The drone voice is left out: it
+  // fades to the knob once it's the last note let go, and stays there while it plays
+  // the next notes.
   void set_note_feedback_scale(const uint8_t note, const float);
   void set_diverse_timbre(const bool);
   // The input level ducks each voice's feedback gain
@@ -147,6 +149,7 @@ private:
   void _restart_clock();
 
   void _apply_feedback();
+  void _fade_drone_to_knob();
   void _apply_voice_feedback(const uint8_t index);
   float _voice_feedback_norm(const uint8_t index) const;
   void _apply_body();
@@ -202,6 +205,9 @@ private:
   // A voice still on when it gets a new note (stolen, or the drone) glides there:
   // pitch, feedback and body take this long
   static constexpr float kGlideSec = 1.f;
+  // The last note let go in drone mode fades from its pad pressure to the knob in this time
+  static constexpr float kDroneFadeSec = 3.f;
+  static constexpr uint8_t kNoVoice = 0xff;
 
   // Input noise gate, on the input before the gain: with nothing plugged in,
   // turning up the input feed would otherwise send the codec's hiss into the
@@ -243,6 +249,10 @@ private:
   // Per-voice scale (pad pressure) and the note it was set for
   std::array<float, kVoiceCount> _voice_fb_scale;
   std::array<uint8_t, kVoiceCount> _voice_fb_scale_note;
+  // The voice carrying the drone (stashed, or playing the plate that took the stash),
+  // kNoVoice if none. Written in the main loop, read in the audio callback
+  volatile uint8_t _drone_vox = kNoVoice;
+  float _drone_fade_step; // scale change per callback
   float _body_norm;
   float _in_level;
 

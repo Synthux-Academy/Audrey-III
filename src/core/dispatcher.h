@@ -92,6 +92,11 @@ public:
     _on_note_off = on_note_off;
   }
 
+  // Called instead of the note-off when the last note's voice is stashed (keeps droning)
+  void set_on_stash(std::function<void(uint8_t)> on_stash) {
+    _on_stash = on_stash;
+  }
+
 private:
   NOCOPY(Dispatcher)
 
@@ -173,6 +178,7 @@ private:
         _note_on_count --;
         if (_is_stashing && _note_on_count == 0) {
           _stashed_vox_idx = i;
+          if (_on_stash) _on_stash(i);
         }
         else {
           _on_note_off(i);
@@ -186,6 +192,7 @@ private:
 
   std::function<void(uint8_t vox, uint8_t num, bool steal)> _on_note_on;
   std::function<void(uint8_t vox)> _on_note_off;
+  std::function<void(uint8_t vox)> _on_stash;
 
   std::array<bool, max_vox_count> _active;
   std::array<uint8_t, max_vox_count> _notes;
