@@ -377,7 +377,11 @@ void CoreUI::_apply_midi_cc(const uint8_t control_number, const uint8_t value)
         case CoreMIDI::AutoPump: {
             if (cc_on(value) != _core.is_auto_pumping()) _core.toggle_auto_pump();
         } break;
-        case CoreMIDI::PumpInterval: _set_pump_interval(cc_zone(value, kPumpQuarters.size())); break;
+        case CoreMIDI::PumpInterval: {
+            // Low to high 1/4, 1/2, 1 bar: the reverse of the settings' order
+            const auto count = kPumpQuarters.size();
+            _set_pump_interval(static_cast<uint8_t>(count - 1 - cc_zone(value, count)));
+        } break;
         case CoreMIDI::Mode: {
             // A mode that isn't defined: the last one
             const auto count = _settings.data().mode_count;

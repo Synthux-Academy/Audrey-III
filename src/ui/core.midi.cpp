@@ -13,6 +13,7 @@ _core { core }
 bool CoreMIDI::_is_processable(const daisy::MidiEvent& event) const
 {
     if (event.type == MidiMessageType::SystemRealTime || event.type == MidiMessageType::SystemCommon) return true;
+    // The _channel itself is volatile, so this minimizes fresh reads
     const auto channel = _channel;
     return channel == 0 || event.channel == channel - 1; // libDaisy's channel is 0-based
 }
@@ -91,6 +92,14 @@ void CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb, SysRea
         case MidiMessageType::ControlChange: {
             auto e = event.AsControlChange();
             if (_on_cc) _on_cc(e.control_number, std::min<uint8_t>(e.value, 127));
+        } break;
+        case MidiMessageType::ChannelMode: {
+            // CC 120-127 (All Sound Off, All Notes Off, ...) go to the CC callback
+            // like any CC. The controller number comes from data[0], not cm_type:
+            // libDaisy keeps ChannelMode as the running status, so a CC sent with
+            // running status after one arrives as ChannelMode too, with a stale
+            // cm_type but its own number in data[0].
+            if (_on_cc) _on_cc(event.data[0], std::min<uint8_t>(event.data[1], 127));
         } break;
         case MidiMessageType::ChannelPressure: {
             auto e = event.AsChannelPressure();

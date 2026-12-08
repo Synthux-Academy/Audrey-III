@@ -241,7 +241,11 @@ dropped; real-time and system common messages always pass (`_is_processable`).
 
 ### Control changes
 
-`CoreMIDI` passes CCs to `CoreUI::_on_midi_cc` with the raw value (0..127), in `tick()`. CC 3
+`CoreMIDI` passes CCs to `CoreUI::_on_midi_cc` with the raw value (0..127), in `tick()`.
+libDaisy parses CC 120–127 as `ChannelMode` events; `CoreMIDI` passes those on as CCs too, by the
+number in `data[0]`. Not by `cm_type`: libDaisy keeps `ChannelMode` as the running status, so a
+CC sent with running status after CC 120 or 123 arrives as `ChannelMode` with a stale `cm_type`
+(and a CC 120–127 sent with running status after another CC arrives as `ControlChange`). CC 3
 (pump) and channel pressure act there at once; every other CC goes into a single-producer,
 single-consumer queue (`_midi_ccs`, 64 entries, a CC finding it full is dropped) that
 `_process_midi_ccs()` empties in the main loop, where the knobs, plates and settings are handled.
@@ -274,7 +278,7 @@ mode's values (a page save only for values it changed, as in [../settings.md](..
 | 23 | Input ducking | switch | `Core::set_input_ducking` |
 | 24 | Pump amount | knob | `_pump_amnt` |
 | 25 | Pump length | knob | `_pump_length` (Tap + pump knob) |
-| 26 | Pump interval | choice of 3 | 1 bar, 1/2, 1/4: the mode's pump size, live (`_set_pump_interval`) |
+| 26 | Pump interval | choice of 3 | 1/4, 1/2, 1 bar, low to high (the reverse of the settings' pump size index): the mode's pump size, live (`_set_pump_interval`) |
 | 70 | Body | knob | `_body` |
 | 71 | Feedback | knob | `CTRL_FDBACK`, the top that pressure and aftertouch scale under |
 | 72 | Decay | knob | `CTRL_FADER` |

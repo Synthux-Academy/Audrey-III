@@ -24,7 +24,7 @@ public:
         InputDucking    = 23,  // off / on
         PumpAmount      = 24,
         PumpLength      = 25,
-        PumpInterval    = 26,  // 1 bar, 1/2, 1/4
+        PumpInterval    = 26,  // 1/4, 1/2, 1 bar
         Body            = 70,
         Feedback        = 71,
         Decay           = 72,

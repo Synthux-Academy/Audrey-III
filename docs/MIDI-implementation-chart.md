@@ -1,6 +1,6 @@
 # Audrey III — MIDI Implementation Chart
 
-Model: Audrey III · Date: 7 Dec 2026 · Version: 1.0
+Model: Audrey III · Date: 8 Dec 2026 · Version: 1.1
 
 | Function | | Transmitted | Recognized | Remarks |
 |---|---|:-:|:-:|---|
@@ -27,7 +27,7 @@ Model: Audrey III · Date: 7 Dec 2026 · Version: 1.0
 | | 23 | X | O | Input ducking off / on |
 | | 24 | X | O | Pump amount |
 | | 25 | X | O | Pump length |
-| | 26 | X | O | Pump interval: 1 bar, 1/2, 1/4 |
+| | 26 | X | O | Pump interval: 1/4, 1/2, 1 bar |
 | | 70 | X | O | Body |
 | | 71 | X | O | Feedback |
 | | 72 | X | O | Decay |
@@ -69,7 +69,8 @@ Model: Audrey III · Date: 7 Dec 2026 · Version: 1.0
      last move wins, CC or knob. A knob with a second job on Tap (pump, reverb, input) or the
      body knob takes over again only once it's turned past the CC's value.
    - Off / on (23, 85, 86, 87): 0–63 off, 64–127 on.
-   - Choices: 0–127 split into equal zones. CC 26 and CC 88: 0–42, 43–85, 86–127. CC 14:
+   - Choices: 0–127 split into equal zones. CC 26: 0–42 1/4, 43–85 1/2, 86–127 1 bar.
+     CC 88: 0–42, 43–85, 86–127. CC 14:
      0–21 1/16, 22–42 1/8, 43–63 dotted 1/8, 64–85 1/4, 86–106 dotted 1/4, 107–127 1/2,
      following the tempo. CC 88 picks the last mode when the one asked for isn't set up.
    - CC 21: each semitone is about 5 values wide; 64 is no transposition.
