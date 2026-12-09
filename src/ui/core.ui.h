@@ -230,6 +230,7 @@ private:
     void _on_midi_note_on(const uint8_t note, const uint8_t velocity);
     void _on_midi_note_off(const uint8_t note);
     void _on_midi_cc(const uint8_t control_number, const uint8_t value);
+    void _on_midi_poly_aftertouch(const uint8_t note, const uint8_t pressure);
     void _process_midi_ccs();
     void _apply_midi_cc(const uint8_t control_number, const uint8_t value);
     void _stop_notes(const bool quickly);

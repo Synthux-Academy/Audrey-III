@@ -154,11 +154,13 @@ three voices share one feedback; the spread starts above it.
 
 ```
 base_i = clamp(knob * scale of voice i, 0, 1)
-fb_i   = base_i + aftertouch * (1 - base_i)    then minus the diverse-timbre shift
+at_i   = max(channel aftertouch, poly aftertouch of voice i)
+fb_i   = base_i + at_i * (1 - base_i)    then minus the diverse-timbre shift
 ```
 
 Without aftertouch the knob is the most feedback a voice gets; the voice's scale (1 at start) takes it
-down from there. Aftertouch (0 at start) lifts every voice from there towards 1.
+down from there. Aftertouch (0 at start) lifts the voice from there towards 1: channel aftertouch
+every voice, poly aftertouch only the voice playing its note, and each voice takes the larger.
 Each voice's release curve is set from its own `fb_i` (after the shift), not the knob. Set from the
 knob, a note released at a low pressed feedback got the knob's steep curve without the loop gain
 to ring through it. Measured on the host (voice feedback 0.3, decay 6 s, pitch 40, 3 s hold), it
@@ -169,6 +171,9 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 - `set_aftertouch(a)`: MIDI channel pressure, all voices, added on top as above; 0 is no change.
   It was a global multiplier before: the keyboard's last pressure, 0 once a key eased off, stayed
   and silenced every note (MIDI, plates, drone) until the next message.
+- `set_note_aftertouch(note, a)`: MIDI poly aftertouch, the voice(s) whose last note is `note`,
+  the drone voice too (as channel aftertouch). Only changes are applied. A voice's poly
+  aftertouch goes back to 0 when it takes another note; a released note keeps it.
 - `set_note_feedback_scale(note, s)`: pad pressure, applied to the voice(s) whose last note is
   `note`. Only changes are applied.
 - A voice's scale goes back to 1 (the knob) when it takes another note. A released note, the

@@ -59,6 +59,8 @@ _auto_pump          { true }
 void Core::init(const float sample_rate, const float callback_rate) {
     _voice_fb_scale.fill(1.f);
     _voice_fb_scale_note.fill(0xff);
+    _voice_aftertouch.fill(0.f);
+    _voice_aftertouch_note.fill(0xff);
     _drone_fade_step = 1.f / (kDroneFadeSec * callback_rate);
     static_assert(kVoices == kVoiceCount, "one set of delay buffers per voice");
     for (size_t i = 0; i < kVoiceCount; i++) {
@@ -97,6 +99,14 @@ void Core::init(const float sample_rate, const float callback_rate) {
             _voice_fb_scale_note[vox] = note;
             _voice_fb_scale[vox] = 1.f;
             _apply_voice_feedback(vox);
+        }
+        if (_voice_aftertouch_note[vox] != note) {
+            // Nor another key's poly aftertouch
+            _voice_aftertouch_note[vox] = note;
+            if (_voice_aftertouch[vox] != 0.f) {
+                _voice_aftertouch[vox] = 0.f;
+                _apply_voice_feedback(vox);
+            }
         }
         engine.set_gate_open(true);
     });
@@ -335,6 +345,16 @@ void Core::set_aftertouch(const float aftertouch)
     _aftertouch = aftertouch;
     _apply_feedback();
 }
+void Core::set_note_aftertouch(const uint8_t note, const float aftertouch)
+{
+    for (uint8_t i = 0; i < kVoiceCount; i++) {
+        // The drone voice too, as with channel aftertouch
+        if (_dispatcher.note(i) != note || _voice_aftertouch[i] == aftertouch) continue;
+        _voice_aftertouch_note[i] = note;
+        _voice_aftertouch[i] = aftertouch;
+        _apply_voice_feedback(i);
+    }
+}
 void Core::set_note_feedback_scale(const uint8_t note, const float scale)
 {
     for (uint8_t i = 0; i < kVoiceCount; i++) {
@@ -359,7 +379,8 @@ void Core::_fade_drone_to_knob()
 float Core::_voice_feedback_norm(const uint8_t index) const
 {
     const auto base = std::clamp(_fb_norm * _voice_fb_scale[index], 0.f, 1.f);
-    return base + _aftertouch * (1.f - base);
+    const auto aftertouch = std::max(_aftertouch, _voice_aftertouch[index]);
+    return base + aftertouch * (1.f - base);
 }
 float Core::feedback_norm() const
 {

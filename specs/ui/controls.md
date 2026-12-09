@@ -234,6 +234,7 @@ dropped; real-time and system common messages always pass (`_is_processable`).
 |---|---|
 | Note on | `_trigger_note(note)`: Core note-on (clamped to 16..72, not folded, no octave), gate out high. Velocity is ignored. |
 | Note off | `_release_note(note)` |
+| Poly aftertouch | `Core::set_note_aftertouch(note, value²)`: as channel pressure, for the voice playing the note only (note clamped to 16..72 as note-ons are, so it matches); the voice takes the larger of the two. 0 until the first message for the note, and back to 0 when the voice takes another note |
 | Channel pressure | `Core::set_aftertouch(value²)`, all voices: feedback = base + value² × (1 − base), base = knob × pad pressure scale. 0 (no change) until the first message, so the 0 a keyboard sends as a key eases off leaves the notes at the knob |
 | Control change | see [Control changes](#control-changes) |
 | Timing clock | with clock sync on (settings, factory on): Core follows it (`set_external_clock(true)`), back to the internal clock 150 ms after the last one ([../settings.md](../settings.md#how-settings-apply)). Off: ignored |

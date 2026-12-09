@@ -41,6 +41,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _midi.set_on_note_on(std::bind(&CoreUI::_on_midi_note_on, this, _1, _2));
     _midi.set_on_note_off(std::bind(&CoreUI::_on_midi_note_off, this, _1));
     _midi.set_on_cc(std::bind(&CoreUI::_on_midi_cc, this, _1, _2));
+    _midi.set_on_poly_aftertouch(std::bind(&CoreUI::_on_midi_poly_aftertouch, this, _1, _2));
 
     _pad_notes.fill(kNoPadNote);
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
@@ -298,6 +299,15 @@ void CoreUI::_on_midi_cc(const uint8_t control_number, const uint8_t value)
             _midi_cc_write = next;
         } break;
     }
+}
+
+// Timer interrupt. As channel pressure, for the voice playing the note; the note is
+// clamped as note-ons are, so it matches the voice's note.
+void CoreUI::_on_midi_poly_aftertouch(const uint8_t note, const uint8_t pressure)
+{
+    using E = infrasonic::FeedbackSynth::Engine;
+    const auto p = pressure / 127.f;
+    _core.set_note_aftertouch(std::clamp(note, E::kMinPitch, E::kMaxPitch), p * p);
 }
 
 void CoreUI::_process_midi_ccs()

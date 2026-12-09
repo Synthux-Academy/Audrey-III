@@ -78,6 +78,11 @@ public:
     {
         _on_note_off = on_note_off;
     }
+    // Poly aftertouch, in process() (the timer interrupt), pressure 0..127
+    void set_on_poly_aftertouch(std::function<void(const uint8_t note, const uint8_t pressure)> on_poly_aftertouch)
+    {
+        _on_poly_aftertouch = on_poly_aftertouch;
+    }
     // Called in process() (the timer interrupt) with the raw value, 0..127
     void set_on_cc(std::function<void(const uint8_t control_number, const uint8_t value)> on_cc)
     {
@@ -91,6 +96,7 @@ private:
     std::function<void(const uint8_t note, const uint8_t velocity)> _on_note_on;
     std::function<void(const uint8_t note)> _on_note_off;
     std::function<void(const uint8_t control_number, const uint8_t value)> _on_cc;
+    std::function<void(const uint8_t note, const uint8_t pressure)> _on_poly_aftertouch;
 
     Hardware& _hw;
     Core&     _core;

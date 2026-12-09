@@ -1,6 +1,6 @@
 # Audrey III — MIDI Implementation Chart
 
-Model: Audrey III · Date: 8 Dec 2026 · Version: 1.1
+Model: Audrey III · Date: 9 Dec 2026 · Version: 1.2
 
 | Function | | Transmitted | Recognized | Remarks |
 |---|---|:-:|:-:|---|
@@ -13,7 +13,7 @@ Model: Audrey III · Date: 8 Dec 2026 · Version: 1.1
 | | True voice | ************ | 16–72 | Notes outside are held at 16 or 72 |
 | **Velocity** | Note ON | X | X | 9nH v=0 is Note OFF |
 | | Note OFF | X | X | |
-| **After Touch** | Key's | X | X | |
+| **After Touch** | Key's | X | O | Feedback of that note's voice |
 | | Ch's | X | O | Feedback of all voices |
 | **Pitch Bend** | | X | X | |
 | **Control Change** | 3 | X | O | Pump (any value) |
@@ -62,8 +62,11 @@ Model: Audrey III · Date: 8 Dec 2026 · Version: 1.1
    and MIDI in keeps working.
 2. **Notes.** Audrey has 3 voices. MIDI notes play their own pitch: the scale and the octave
    plates apply only to the plates. Velocity doesn't change the sound.
-3. **Channel pressure** raises the feedback of every voice from where the knob and plate
-   pressure leave it, up to full. It has no effect until the first message arrives.
+3. **Aftertouch** raises the feedback from where the knob and plate pressure leave it, up
+   to full: channel pressure for every voice, poly aftertouch for the note's own voice
+   only. A voice follows whichever of the two is higher. Neither has any effect until its
+   first message arrives, and a voice's poly aftertouch starts from nothing on each new
+   note.
 4. **Control change values.**
    - Knobs (7, 12, 13, 20, 22, 24, 25, 70, 71, 72, 74, 81, 90, 91, 92): 0–127 is the knob's full travel. The
      last move wins, CC or knob. A knob with a second job on Tap (pump, reverb, input) or the
