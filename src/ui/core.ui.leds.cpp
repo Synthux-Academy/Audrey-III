@@ -373,7 +373,14 @@ void CoreUI::_draw_leds()
 // The pump / reverb value being changed, over the ring, if any (see kValueShowMs)
 bool CoreUI::_show_changing_value()
 {
-    if (_changing_value_id == 0 || _value_show_timer.HasPassedMs(kValueShowMs)) return false;
+    if (_changing_value_id == 0) return false;
+    // Let go of the value once its time is up: the timer's tick counter wraps (every
+    // ~18 s at 240 MHz), after which HasPassedMs reads false again for a second and
+    // the value would flash back over the fire
+    if (_value_show_timer.HasPassedMs(kValueShowMs)) {
+        _changing_value_id = 0;
+        return false;
+    }
     if (_is_changing(_pump_amnt))       _show_value(_pump_amnt, kValueColor);
     else if (_is_changing(_pump_length))  _show_value(_pump_length, kValueColor);
     else if (_is_changing(_verb_send))  _show_value(_verb_send, kValueColor);
