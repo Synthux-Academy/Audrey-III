@@ -156,7 +156,7 @@ void Engine::_apply_hpf()
 void Engine::set_reverb_send_norm(const float norm)
 {
   verb_mix_ = fclamp(norm, 0.f, kMaxVerbMix);
-  out_gain_ = dbfs2lin(kOutTrimDb * (1.f - verb_mix_ / kMaxVerbMix));
+  out_gain_ = dbfs2lin(kMaxOutTrimDb * (1.f - verb_mix_ / kMaxVerbMix) + kMinOutTrimDb);
 }
 void Engine::set_reverb_feedback(const float feedback)
 {

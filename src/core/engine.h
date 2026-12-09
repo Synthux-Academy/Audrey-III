@@ -119,7 +119,8 @@ class Engine {
         // The output (not the loop) is trimmed by this at no reverb, less as the reverb
         // goes up, to 0 dB at kMaxVerbMix: the crossfade drops the level as the reverb
         // goes up, and the trim evens that out without feeding more back into the loop
-        static constexpr float kOutTrimDb      = -3.f;
+        static constexpr float kMinOutTrimDb      = -.5f;
+        static constexpr float kMaxOutTrimDb      = -2.5f;
         static constexpr float kAttackSec      = .01f;
         static constexpr float kQuickReleaseSec = .3f;
         // RMS follower on post_distortion_ (time constant): how far the loop has built
