@@ -61,11 +61,6 @@ constexpr float kFlickerDepthMax = 0.30f;
 constexpr float kBaseWidth     = .1f;
 constexpr float kMaxSmearWidth = 7.0f;
 
-float CoreUI::_seconds_to_t(float seconds)
-{
-    return seconds * (_t_frame / _t_step);
-}
-
 // Hardware preview of fire-ring.html (see NOTES.md), kept as an isolated,
 // toggleable alternate path so it never touches the cluster/glow effect
 // below. Driven by what's actually being heard rather than knob positions:
@@ -414,22 +409,4 @@ void CoreUI::_show_value(MValue& val, const uint32_t color)
     _ring.set_segment(std::min(value, knob), std::max(value, knob));
     _ring.set_point_hex_color(kValueDeviationColor);
     _ring.add_point(knob, .95f);
-}
-void CoreUI::_draw_loading_leds(const float t)
-{
-    _leds_loaded = true;
-}
-void CoreUI::_draw_value_to_ring(MValue& param, uint16_t ctrl)
-{
-
-}
-void CoreUI::_draw_mvalue(MValue& m_value, int color, float additional_val)
-{
-    _ring.set_point_hex_color(color);
-    _ring.add_point(m_value.value() + additional_val, 1.0f);
-
-    if (!m_value.is_tracking()) {
-        _ring.set_point_hex_color(0xff0000);
-        _ring.add_point(m_value.in_value() + additional_val, 1.0f);
-    }
 }

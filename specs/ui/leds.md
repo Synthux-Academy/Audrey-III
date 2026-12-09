@@ -163,5 +163,3 @@ timer so the knob values are taken once the audio has run (see
   `FireRingSim` constant has a counterpart there. Treat the C++ as the source of truth.
 - `FireRingSim` is a function-local `static` in `_draw_leds()`.
 - Frame time is assumed to be 2 ms. If the main loop stalls, animations slow down rather than skip.
-- `_draw_loading_leds`, `_draw_value_to_ring`, `_draw_mvalue`, `_seconds_to_t`, `kSpeedSteps` and
-  the `kLFOColor`-style constants are leftovers from Audrey III; nothing calls them.

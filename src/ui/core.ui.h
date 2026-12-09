@@ -146,7 +146,11 @@ private:
     static constexpr float kPadLedFloorDb = -40.f;
     // Octave -2 .. +2: red, orange, white, yellow, green
     static constexpr std::array<uint32_t, 2 * kMaxOctaveShift + 1> kOctaveColors = {
-        0xff0000, 0xff5000, 0xffffff, 0xffc000, 0x00ff00
+        0xDC5ADC, 
+        0xB191DC, 
+        0xffffff, 
+        0xffc000, 
+        0xff0000
     };
     // Tap-held plate options: the factory default white, the second red, the third yellow
     static constexpr uint32_t kOptionDefault = 0xffffff;
@@ -211,21 +215,6 @@ private:
     static constexpr float kStartupBeats = 2.f;
     static constexpr float kStartupBpm   = 60.f;
 
-    static constexpr std::array<float, 7> kSpeedSteps = { 
-        .125f,          // -24
-        .25f,           // -12
-        .33371f,        // -7
-        .5f,            // 0
-        .5830516667f,   // 7 
-        .666666667f,    // 12
-        1.f             // 24
-    };
-
-    static constexpr int kLFOColor      = 0x0000ff;
-    static constexpr int kEnvBColor     = 0xff0f99;
-    static constexpr int kEnvAColor     = 0x00ff00;
-    static constexpr int kFollowerColor = 0x00e1ff;
-
     static constexpr uint8_t kMaxFireClusters = 8;
 
     // MIDI CCs arrive in the timer interrupt and are applied in the main loop, where
@@ -273,13 +262,9 @@ private:
     bool _is_changing(const synthux::MValue&) const;
     void _draw_board_leds(const infrasonic::Color& ring_color);
     float _heartbeat_brightness(const float phase, const float depth) const;
-    void _draw_loading_leds(const float t);
     void _draw_pitch_ring( const uint32_t color, float t);
     void _set_led(const uint16_t ring, const uint16_t idx, const int color, const float brightness);
     void _draw_ring_param(int ring, uint16_t i, int mode_color_a, float intensity, float mix);
-    float _seconds_to_t(float seconds);
-    void _draw_value_to_ring(MValue& param, uint16_t ctrl);
-    void _draw_mvalue(MValue& m_value, int color, float additional_val = 0.0f);
 
     Hardware&   _hw;
     Core&       _core;
