@@ -17,9 +17,10 @@ using usb_transfer::kHeaderSize;
 using usb_transfer::frame_size;
 using usb_transfer::kFirstDeviceStatus;
 
-// 2.0: modes (layout 2 blob), no RESTORE. 2.1: the mode's pump size (its reserved byte)
+// 2.0: modes (layout 2 blob), no RESTORE. 2.1: the mode's pump size (its reserved byte).
+// 2.2: the pitch bend range (layout 3 blob; a layout 2 SET still takes, with the default range)
 static constexpr uint8_t kProtoMajor = 2;
-static constexpr uint8_t kProtoMinor = 1;
+static constexpr uint8_t kProtoMinor = 2;
 
 static constexpr uint8_t kMagic[2] = { 'A', 'U' };
 static constexpr auto kSysExSignature = usb_transfer::sysex::signature('A', 'U');

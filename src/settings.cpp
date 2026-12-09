@@ -12,12 +12,14 @@ using usb_transfer::put_u32;
 
 /*
 Blob, 80 bytes:
- 0 layout version (2), 1 mode count (1..3), 2 current mode, 3 MIDI channel (0 all,
- 1..16), 4 clock sync, 5..7 reserved,
+ 0 layout version (3), 1 mode count (1..3), 2 current mode, 3 MIDI channel (0 all,
+ 1..16), 4 clock sync, 5 pitch bend range (0..12 semitones), 6..7 reserved,
  8, 32, 56: modes 0..2, 24 bytes each:
    0 scale count, 1 default scale, 2 sensitivity, 3 body tracking, 4 input ducking,
    5 pump size (0 1 bar, 1 1/2, 2 1/4; was reserved, so older records read as 1 bar), 6..23 scales (3 x 6; slots past the scale count are 0).
 Modes past the mode count are all 0.
+Layout 2 is the same with byte 5 reserved: it reads with the default bend range, so
+records stored before 3 keep their settings.
 */
 static constexpr size_t kModeScalesAt = 6;
 
@@ -48,6 +50,7 @@ bool Settings::Data::is_valid() const
     if (mode_count < 1 || mode_count > kMaxModes) return false;
     if (current_mode >= mode_count) return false;
     if (midi_channel > 16) return false;
+    if (bend_range > kMaxBendRange) return false;
     for (size_t m = 0; m < mode_count; m++) {
         if (!modes[m].is_valid()) return false;
     }
@@ -101,6 +104,7 @@ void Settings::Data::pack(uint8_t* out) const
     out[2] = current_mode;
     out[3] = midi_channel;
     out[4] = clock_sync ? 1 : 0;
+    out[5] = bend_range;
     for (size_t m = 0; m < mode_count && m < kMaxModes; m++) {
         pack_mode(modes[m], &out[kHeaderSize + m * kModeSize]);
     }
@@ -108,12 +112,15 @@ void Settings::Data::pack(uint8_t* out) const
 
 bool Settings::Data::unpack(const uint8_t* in, Data& out)
 {
-    if (in[0] != kLayoutVersion || in[4] > 1 || in[5] || in[6] || in[7]) return false;
+    const auto is_old = in[0] == kOldLayoutVersion;
+    if (in[0] != kLayoutVersion && !is_old) return false;
+    if (in[4] > 1 || (is_old && in[5]) || in[6] || in[7]) return false;
     Data d;
     d.mode_count = in[1];
     d.current_mode = in[2];
     d.midi_channel = in[3];
     d.clock_sync = in[4] == 1;
+    d.bend_range = is_old ? kDefaultBendRange : in[5];
     if (d.mode_count < 1 || d.mode_count > kMaxModes) return false;
     for (size_t m = 0; m < kMaxModes; m++) {
         const auto* src = &in[kHeaderSize + m * kModeSize];

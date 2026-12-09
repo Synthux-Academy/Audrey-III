@@ -105,6 +105,9 @@ void CoreMIDI::_process_event(daisy::MidiEvent& event, const bool is_usb, SysRea
             auto e = event.AsPolyphonicKeyPressure();
             if (_on_poly_aftertouch) _on_poly_aftertouch(e.note, std::min<uint8_t>(e.pressure, 127));
         } break;
+        case MidiMessageType::PitchBend: {
+            if (_on_pitch_bend) _on_pitch_bend(event.AsPitchBend().value);
+        } break;
         case MidiMessageType::ChannelPressure: {
             auto e = event.AsChannelPressure();
             if (_on_cc) _on_cc(CC::FakeAftertouch, std::min<uint8_t>(e.pressure, 127));

@@ -241,7 +241,7 @@ if (location.protocol === "file:") {
 <script type="module">
 import {
   DEVICE, connect, authorizePort, isSupported, NeedsAuthorizationError, MAX_MODES, MODE_COLORS, MAX_SCALES,
-  SENSITIVITIES, PUMP_SIZES, SLOT_COLORS, NOTE_NAMES, INTERVAL_NAMES, TEMPLATES, BLOB_SIZE,
+  SENSITIVITIES, PUMP_SIZES, MAX_BEND_RANGE, SLOT_COLORS, NOTE_NAMES, INTERVAL_NAMES, TEMPLATES, BLOB_SIZE,
   scaleNotes, scaleShape, findTemplate, noteName, sameSettings, cloneSettings, cloneMode,
 } from "./audrey-transfer/index.js";
 
@@ -690,13 +690,29 @@ const MODE_SETTINGS = [
 const MIDI_SETTINGS = [
   {
     label: "MIDI channel", key: "midiChannel",
-    sub: "Notes, CCs and channel pressure on other channels are ignored.",
+    sub: "Notes, CCs, aftertouch and pitch bend on other channels are ignored.",
     build(control) {
       const select = document.createElement("select");
       select.setAttribute("aria-label", this.label);
       select.append(new Option("All", "0"));
       for (let ch = 1; ch <= 16; ch++) select.append(new Option(String(ch), String(ch)));
       select.onchange = () => edit(s => { s.midiChannel = Number(select.value); });
+      control.set = v => { select.value = String(v); };
+      control.enable = on => { select.disabled = !on; };
+      return select;
+    },
+  },
+  {
+    label: "Pitch bend", key: "bendRange",
+    sub: "How far the pitch wheel bends every note, up and down.",
+    build(control) {
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", this.label);
+      select.append(new Option("Off", "0"));
+      for (let semi = 1; semi <= MAX_BEND_RANGE; semi++) {
+        select.append(new Option(`±${semi} semitone${semi > 1 ? "s" : ""}`, String(semi)));
+      }
+      select.onchange = () => edit(s => { s.bendRange = Number(select.value); });
       control.set = v => { select.value = String(v); };
       control.enable = on => { select.disabled = !on; };
       return select;

@@ -190,6 +190,7 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 |---|---|
 | `set_decay_norm(n)` | release time `0.01 .. 6 s` (linear), all voices |
 | `set_tune_norm(n)` | ±12 semitones, all voices |
+| `set_pitch_bend_semi(s)` | MIDI pitch bend in semitones, all voices, on top of the tune (the UI applies the range) |
 | `set_body_norm(n)` | `norm²`, then per voice as above |
 | `set_hpf_norm`, `set_lpf_norm` | passed to all voices |
 | `set_reverb_send_norm`, `set_reverb_feedback` | passed to all voices (reverb is inside each voice's loop) |

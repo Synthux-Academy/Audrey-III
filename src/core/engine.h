@@ -57,6 +57,8 @@ class Engine {
 
         void set_pitch_key(const float);
         void set_tune_norm(const float);
+        // Pitch bend in semitones, added to the tune (and smoothed with it)
+        void set_bend_semi(const float semi) { bend_ = semi; }
         void set_feedback_norm(const float);
         void set_body_norm(const float norm);
         void set_stereo_bias(const bool bias);
@@ -165,6 +167,7 @@ class Engine {
 
         float pitch_            = 40.f; // note number, tune not included
         float tune_             = 0.f;  // semitones
+        float bend_             = 0.f;  // semitones, pitch bend
 
         bool  stereo_bias_      = false;
 

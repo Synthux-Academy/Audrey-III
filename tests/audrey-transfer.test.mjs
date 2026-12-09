@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { startHarness, withFlash } from "./harness.mjs";
 import {
-  AudreyLink, TEMPLATES, ROOT_BASE, BLOB_SIZE, STATUS, MODE_COLORS, MAX_MODES,
+  AudreyLink, TEMPLATES, ROOT_BASE, BLOB_SIZE, STATUS, MODE_COLORS, MAX_MODES, DEFAULT_BEND_RANGE,
   scaleNotes, scaleShape, findTemplate, noteName, checkSettings, encodeSettings, decodeSettings, sameSettings,
   cloneSettings, cloneMode, DeviceError,
 } from "../web/audrey-transfer/index.js";
@@ -51,7 +51,7 @@ test("settings blob: round trip and the firmware's checks", () => {
   const mode = { scales: [scaleNotes(9, TEMPLATES[3].steps)], defaultScale: 0, sensitivity: 2, bodyTracking: true, inputDucking: false, pumpSize: 1 };
   const settings = {
     modes: [mode, { ...cloneMode(mode), scales: [scaleNotes(2, TEMPLATES[0].steps), scaleNotes(4, TEMPLATES[1].steps)], defaultScale: 1 }],
-    currentMode: 1, midiChannel: 16, clockSync: false,
+    currentMode: 1, midiChannel: 16, clockSync: false, bendRange: 12,
   };
   const blob = encodeSettings(settings);
   assert.equal(blob.length, BLOB_SIZE);
@@ -64,6 +64,13 @@ test("settings blob: round trip and the firmware's checks", () => {
   assert.match(checkSettings({ ...settings, currentMode: 2 }), /current mode/);
   assert.match(checkSettings({ ...settings, modes: [] }), /1 to 3 modes/);
   assert.match(checkSettings({ ...settings, midiChannel: 17 }), /MIDI channel/);
+  assert.match(checkSettings({ ...settings, bendRange: 13 }), /pitch bend range/);
+  assert.equal(checkSettings({ ...settings, bendRange: 0 }), "");
+  // Layout 2 (2.1 firmware) has no bend range: it reads with the default
+  const old = encodeSettings(settings);
+  old[0] = 2;
+  old[5] = 0;
+  assert.deepEqual(decodeSettings(old), { ...settings, bendRange: DEFAULT_BEND_RANGE });
   assert.match(checkSettings(withMode(m => { m.defaultScale = 1; })), /first scale/);
   assert.match(checkSettings(withMode(m => { m.scales = []; })), /1 to 3 scales/);
   assert.match(checkSettings(withMode(m => { m.scales = [[15, 20, 22, 24, 26, 27]]; })), /E0 to C5/);
@@ -78,6 +85,7 @@ test("factory: one mode, its scales the first three templates on C", withFlash(a
   assert.equal(factory.modes.length, 1);
   assert.deepEqual(factory.modes[0].scales, TEMPLATES.slice(0, 3).map(t => scaleNotes(0, t.steps)));
   assert.equal(factory.modes[0].defaultScale, 0);
+  assert.equal(factory.bendRange, DEFAULT_BEND_RANGE);
   assert.deepEqual(await device.link.getSettings(), factory);
   await device.stop();
 }));
@@ -95,6 +103,7 @@ test("edited modes are stored and read back after a power cycle", withFlash(asyn
   settings.modes.push(second, cloneMode(second));
   settings.midiChannel = 3;
   settings.clockSync = false;
+  settings.bendRange = 7;
   const result = await device.link.setSettings(settings);
   assert.ok(result.stored);
   assert.deepEqual(result.settings, settings);

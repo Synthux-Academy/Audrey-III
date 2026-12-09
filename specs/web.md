@@ -75,7 +75,7 @@ One card per scale (1–3) of the mode shown, in slot order, edged with the slot
 
 Playing, per mode: pressure (Low / Mid / High), pump (1 bar / 1/2 / 1/4), body tracking and
 input ducking (on / off).
-MIDI, global: channel (All, 1–16), clock (follow / not).
+MIDI, global: channel (All, 1–16), pitch bend range (Off, ±1–±12 semitones), clock (follow / not).
 
 ## Saving
 

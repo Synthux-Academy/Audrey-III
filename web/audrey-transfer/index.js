@@ -35,7 +35,7 @@ export {
 
 /** Protocol version this module speaks. */
 export const PROTO_MAJOR = 2; // 2.0: modes
-export const PROTO_MINOR = 1; // 2.1: the mode's pump size
+export const PROTO_MINOR = 2; // 2.1: the mode's pump size. 2.2: the pitch bend range (layout 3)
 
 export const CMD = Object.freeze({
   get: 0x10,
@@ -56,7 +56,9 @@ const STATUS_TEXT = [, , , , ,
 // Settings ///////////////////////////////////////////////////////////////////
 
 export const BLOB_SIZE = 80;
-const LAYOUT_VERSION = 2;
+const LAYOUT_VERSION = 3;
+/** Layout 2 (2.1 firmware) has no bend range: it reads with the default */
+const OLD_LAYOUT_VERSION = 2;
 const HEADER_SIZE = 8;
 const MODE_SIZE = 24;
 const MODE_SCALES_AT = 6;
@@ -74,6 +76,9 @@ export const MAX_NOTE = 72;
 export const SENSITIVITIES = Object.freeze(["Low", "Mid", "High"]);
 /** Auto pump every 1 bar (0, the factory one), 1/2 (1), 1/4 (2) */
 export const PUMP_SIZES = Object.freeze(["1 bar", "1/2", "1/4"]);
+/** Pitch bend range, semitones either way; 0 ignores the wheel */
+export const DEFAULT_BEND_RANGE = 2;
+export const MAX_BEND_RANGE = 12;
 /** The LED colour under plate 3 (Tap held) for each scale slot */
 export const SLOT_COLORS = Object.freeze(["#ffffff", "#ff0000", "#ffc000"]);
 
@@ -89,10 +94,11 @@ export const SLOT_COLORS = Object.freeze(["#ffffff", "#ff0000", "#ffc000"]);
  *   currentMode: the mode Audrey plays (and starts in). Audrey keeps its own on SET.
  *   midiChannel: 0 = all, 1–16, for every mode
  *   clockSync: follow a MIDI clock, for every mode
+ *   bendRange: pitch bend range in semitones either way, 0–MAX_BEND_RANGE, for every mode
  */
 export function decodeSettings(blob) {
   if (blob.length < BLOB_SIZE) throw new Error(`Settings are ${blob.length} bytes, expected ${BLOB_SIZE}.`);
-  if (blob[0] !== LAYOUT_VERSION) throw new Error(`Unknown settings layout ${blob[0]}. Update this page.`);
+  if (blob[0] !== LAYOUT_VERSION && blob[0] !== OLD_LAYOUT_VERSION) throw new Error(`Unknown settings layout ${blob[0]}. Update this page.`);
   const modes = [];
   for (let m = 0; m < blob[1] && m < MAX_MODES; m++) {
     const b = blob.subarray(HEADER_SIZE + m * MODE_SIZE, HEADER_SIZE + (m + 1) * MODE_SIZE);
@@ -102,7 +108,8 @@ export function decodeSettings(blob) {
     }
     modes.push({ scales, defaultScale: b[1], sensitivity: b[2], bodyTracking: b[3] === 1, inputDucking: b[4] === 1, pumpSize: b[5] });
   }
-  return { modes, currentMode: blob[2], midiChannel: blob[3], clockSync: blob[4] === 1 };
+  const bendRange = blob[0] === OLD_LAYOUT_VERSION ? DEFAULT_BEND_RANGE : blob[5];
+  return { modes, currentMode: blob[2], midiChannel: blob[3], clockSync: blob[4] === 1, bendRange };
 }
 
 export function encodeSettings(settings) {
@@ -114,6 +121,7 @@ export function encodeSettings(settings) {
   blob[2] = settings.currentMode;
   blob[3] = settings.midiChannel;
   blob[4] = settings.clockSync ? 1 : 0;
+  blob[5] = settings.bendRange;
   settings.modes.forEach((mode, m) => {
     const at = HEADER_SIZE + m * MODE_SIZE;
     blob[at] = mode.scales.length;
@@ -129,10 +137,11 @@ export function encodeSettings(settings) {
 
 /** What's wrong with the settings, as the firmware checks them, or "" */
 export function checkSettings(settings) {
-  const { modes, currentMode, midiChannel } = settings;
+  const { modes, currentMode, midiChannel, bendRange } = settings;
   if (!Array.isArray(modes) || modes.length < 1 || modes.length > MAX_MODES) return `Audrey takes 1 to ${MAX_MODES} modes.`;
   if (!Number.isInteger(currentMode) || currentMode < 0 || currentMode >= modes.length) return "The current mode isn't one of the modes.";
   if (!Number.isInteger(midiChannel) || midiChannel < 0 || midiChannel > 16) return "The MIDI channel is 1 to 16, or all.";
+  if (!Number.isInteger(bendRange) || bendRange < 0 || bendRange > MAX_BEND_RANGE) return `The pitch bend range is 0 to ${MAX_BEND_RANGE} semitones.`;
   for (const mode of modes) {
     const problem = checkMode(mode);
     if (problem) return problem;

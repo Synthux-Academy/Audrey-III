@@ -46,6 +46,7 @@ static Data user_data(uint8_t seed)
     d.current_mode = seed % d.mode_count;
     d.midi_channel = 1 + seed % 16;
     d.clock_sync = seed % 2;
+    d.bend_range = seed % (Settings::kMaxBendRange + 1);
     for (size_t m = 0; m < d.mode_count; m++) d.modes[m] = user_mode(seed + m * 11);
     return d;
 }
@@ -65,7 +66,7 @@ static void settle(Settings& settings)
 
 int main()
 {
-    test("factory values: one mode, the built-in scales, minor pentatonic at power-up, mid, body tracking on, 1-bar pump, config.h's MIDI defaults", [] {
+    test("factory values: one mode, the built-in scales, minor pentatonic at power-up, mid, body tracking on, 1-bar pump, config.h's MIDI defaults, bend 2", [] {
         auto f = Data::factory();
         CHECK(f.mode_count == 1 && f.current_mode == 0);
         const auto& m = f.mode();
@@ -77,6 +78,7 @@ int main()
         CHECK(m.pump_size == 0); // 1 bar
         CHECK(f.midi_channel == (kMIDIChannel == kMIDIChannelAll ? 0 : kMIDIChannel + 1));
         CHECK(f.clock_sync == kUseMIDIClockWhenAvailable);
+        CHECK(f.bend_range == 2);
         CHECK(f.is_valid());
     });
 
@@ -85,7 +87,8 @@ int main()
         uint8_t blob[Data::kSize];
         d.pack(blob);
         CHECK(Data::kSize == 80);
-        CHECK(blob[0] == 2 && blob[1] == 2 && blob[2] == d.current_mode && blob[3] == d.midi_channel && blob[4] == d.clock_sync);
+        CHECK(blob[0] == 3 && blob[1] == 2 && blob[2] == d.current_mode && blob[3] == d.midi_channel && blob[4] == d.clock_sync);
+        CHECK(blob[5] == d.bend_range && blob[6] == 0 && blob[7] == 0);
         const auto& m0 = d.modes[0];
         CHECK(blob[8] == m0.scale_count && blob[9] == m0.default_scale && blob[10] == m0.sensitivity);
         CHECK(blob[11] == m0.body_tracking && blob[12] == m0.input_ducking);
@@ -120,7 +123,9 @@ int main()
         CHECK(rejects(2, 3));      // current mode past the count
         CHECK(rejects(3, 17));     // channel
         CHECK(rejects(4, 2));      // clock sync
-        CHECK(rejects(5, 1));      // reserved
+        CHECK(rejects(5, 13));     // bend range past 12
+        CHECK(rejects(6, 1));      // reserved
+        CHECK(rejects(7, 1));      // reserved
         CHECK(rejects(8, 0));      // mode 0: no scale
         CHECK(rejects(8, 4));      // too many
         CHECK(rejects(9, 3));      // default scale past the count
@@ -424,14 +429,48 @@ int main()
         CHECK(flash.mem[0] == 0xFF);
     });
 
+    test("blob: layout 2 (before the bend range) reads, with the default range", [] {
+        auto d = user_data(5);
+        d.bend_range = 9;
+        uint8_t blob[Data::kSize];
+        d.pack(blob);
+        blob[0] = 2;
+        blob[5] = 0; // reserved in layout 2
+        Data back;
+        CHECK(Data::unpack(blob, back));
+        CHECK(back.bend_range == Settings::kDefaultBendRange);
+        back.bend_range = d.bend_range;
+        CHECK(back == d);
+        blob[5] = 1; // must stay 0 in layout 2
+        CHECK(!Data::unpack(blob, back));
+    });
+
+    test("a layout 2 record keeps its settings after an update", [] {
+        RamFlash flash;
+        Settings settings;
+        boot(settings, flash);
+        auto d = user_data(1);
+        d.bend_range = 9;
+        settings.save(d);
+        // Rewrite the record as layout 2, as stored by firmware before the bend range
+        auto* r = &flash.mem[0];
+        r[8] = 2;
+        r[8 + 5] = 0;
+        usb_transfer::put_u32(&r[92], usb_transfer::crc32(r, 92));
+        Settings again;
+        boot(again, flash);
+        d.bend_range = Settings::kDefaultBendRange;
+        CHECK(again.data() == d);
+    });
+
     test("another layout version reads as no record", [] {
         RamFlash flash;
         Settings settings;
         boot(settings, flash);
         settings.save(user_data(1));
-        // Rewrite the record as layout 2, with a matching CRC
+        // Rewrite the record as a layout this firmware doesn't know, with a matching CRC
         auto* r = &flash.mem[0];
-        r[8] = 3;
+        r[8] = 4;
         usb_transfer::put_u32(&r[92], usb_transfer::crc32(r, 92));
         Settings again;
         boot(again, flash);

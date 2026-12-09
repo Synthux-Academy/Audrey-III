@@ -1,6 +1,6 @@
 # Audrey III — MIDI Implementation Chart
 
-Model: Audrey III · Date: 9 Dec 2026 · Version: 1.3
+Model: Audrey III · Date: 9 Dec 2026 · Version: 1.4
 
 | Function | | Transmitted | Recognized | Remarks |
 |---|---|:-:|:-:|---|
@@ -15,7 +15,7 @@ Model: Audrey III · Date: 9 Dec 2026 · Version: 1.3
 | | Note OFF | X | X | |
 | **After Touch** | Key's | X | O | Feedback of that note's voice |
 | | Ch's | X | O | Feedback of all voices |
-| **Pitch Bend** | | X | X | |
+| **Pitch Bend** | | X | O | ±2 semitones (factory), 0–12 in Audrey Manager |
 | **Control Change** | 3 | X | O | Pump (any value) |
 | | 7 | X | O | Output level |
 | | 12 | X | O | Echo repeats |
@@ -84,9 +84,12 @@ Model: Audrey III · Date: 9 Dec 2026 · Version: 1.3
 6. **CC 120, All Sound Off:** turns the drone off and fades every voice out within 0.3 s.
    The echo tail fades out on its own.
 7. **CC 123, All Notes Off:** held notes fade out with the decay; the drone keeps playing.
-8. **Nothing is saved.** At power-up, and when the mode changes, Audrey goes back to the
+8. **Pitch bend** moves every note, on top of the tune knob. The range is set in Audrey
+   Manager, for all modes: off, or 1 to 12 semitones up and down (factory 2). The wheel's
+   ends reach exactly the range.
+9. **Nothing is saved.** At power-up, and when the mode changes, Audrey goes back to the
    mode's stored settings (drone, body tracking, input ducking, pump interval and so on).
-9. **Clock.** With clock sync on, Audrey follows MIDI clock for its tempo (pump, synced
+10. **Clock.** With clock sync on, Audrey follows MIDI clock for its tempo (pump, synced
    echo) and goes back to its own clock 150 ms after the last one. Start lines up the beat
    with the master. Clock sync and the MIDI channel are set in Audrey Manager.
 

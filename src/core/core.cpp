@@ -308,6 +308,10 @@ void Core::set_pitch_key(const float key)
 {
     for (auto& engine : _engines) engine.set_pitch_key(key);
 }
+void Core::set_pitch_bend_semi(const float semi)
+{
+    for (auto& engine : _engines) engine.set_bend_semi(semi);
+}
 void Core::set_tune_norm(const float norm)
 {
     for (auto& engine : _engines) engine.set_tune_norm(norm);

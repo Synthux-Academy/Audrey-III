@@ -16,7 +16,8 @@ flash as a log of records (specs/settings.md). Free of hardware: the flash comes
 through Settings::Flash, so the host tests run it on RAM.
 
 1 to 3 modes, each a preset of the musical settings (scales, pressure, body tracking,
-input ducking, pump size), switched with Tap + plate 6; MIDI channel and clock sync are global.
+input ducking, pump size), switched with Tap + plate 6; MIDI channel, clock sync and the
+pitch bend range are global.
 */
 class Settings {
 public:
@@ -27,6 +28,8 @@ public:
     static constexpr uint8_t kNumSensitivities = 3; // low, mid, high
     static constexpr uint8_t kNumPumpSizes = 3; // 1 bar, 1/2, 1/4
     static constexpr uint8_t kChannelAll   = 0; // the setting's "all"; 1..16 otherwise
+    static constexpr uint8_t kDefaultBendRange = 2;  // semitones either way
+    static constexpr uint8_t kMaxBendRange     = 12; // 0 ignores the wheel
     static constexpr size_t  kMaxModes     = 3;
 
     using Scale = std::array<uint8_t, kScaleNotes>;
@@ -59,12 +62,15 @@ public:
         static constexpr size_t  kModeSize      = 24;
         static constexpr size_t  kHeaderSize    = 8;
         static constexpr size_t  kSize          = kHeaderSize + kMaxModes * kModeSize; // packed, as stored and sent
-        static constexpr uint8_t kLayoutVersion = 2;
+        static constexpr uint8_t kLayoutVersion = 3;
+        // Layout 2 (no bend range) still reads, with the default range
+        static constexpr uint8_t kOldLayoutVersion = 2;
 
         uint8_t mode_count   = 1;
         uint8_t current_mode = 0; // the one playing; Audrey starts in it
         uint8_t midi_channel = kChannelAll; // 0 = all, 1..16
         bool    clock_sync   = true;
+        uint8_t bend_range   = kDefaultBendRange; // pitch bend, semitones either way, 0..kMaxBendRange
         std::array<Mode, kMaxModes> modes {};
 
         const Mode& mode() const { return modes[current_mode]; }

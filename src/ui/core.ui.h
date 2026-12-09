@@ -231,6 +231,8 @@ private:
     void _on_midi_note_off(const uint8_t note);
     void _on_midi_cc(const uint8_t control_number, const uint8_t value);
     void _on_midi_poly_aftertouch(const uint8_t note, const uint8_t pressure);
+    void _on_midi_pitch_bend(const int16_t value);
+    void _apply_pitch_bend();
     void _process_midi_ccs();
     void _apply_midi_cc(const uint8_t control_number, const uint8_t value);
     void _stop_notes(const bool quickly);
@@ -319,6 +321,10 @@ private:
     uint8_t _scale = 0; // index in _scales, the settings' default at power-up
     uint8_t _pump_interval = 0; // index in kPumpQuarters, the mode's pump size unless changed by MIDI
     volatile bool _use_midi_clock = kUseMIDIClockWhenAvailable; // follow a MIDI clock when one arrives
+    // Pitch bend: the wheel's last value (-8192..8191) and the range from the settings,
+    // semitones either way; both read in tick(), the range written in the main loop
+    volatile int16_t _pitch_bend = 0;
+    volatile uint8_t _bend_range = Settings::kDefaultBendRange;
     // Note each note plate last played, kept after release so its LED follows the decay
     std::array<uint8_t, kNumNotePads> _pad_notes;
     uint16_t _pads_holding = 0; // note plates whose touch played a note, until released

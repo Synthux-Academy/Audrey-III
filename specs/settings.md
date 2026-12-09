@@ -12,8 +12,8 @@ what Audrey builds on it.
 
 **Modes.** 1 to 3 modes, each a preset of the musical settings, for different parts of a
 performance or different tracks. Tap + plate 6 switches to the next one; the factory settings
-have one mode. MIDI channel and clock sync are global: the rig around Audrey doesn't change
-between tracks.
+have one mode. MIDI channel, clock sync and the pitch bend range are global: the rig around
+Audrey doesn't change between tracks.
 
 | Setting | In | Values | Factory |
 |---|---|---|---|
@@ -21,6 +21,7 @@ between tracks.
 | Current mode | global | the mode playing; Audrey starts in it | 0 |
 | MIDI channel | global | 0 = all, 1–16 | `kMIDIChannel` (all) |
 | MIDI clock sync | global | off, on | `kUseMIDIClockWhenAvailable` (on) |
+| Pitch bend range | global | 0–12 semitones either way (`kMaxBendRange`); 0 ignores the wheel | 2 (`kDefaultBendRange`) |
 | Scales | each mode | 1–3 scales of 6 MIDI notes each, 16..72 | the three built-in scales (below) |
 | Default scale | each mode | the scale the mode starts with | 0 (C minor pentatonic) |
 | Pressure sensitivity | each mode | 0 low, 1 mid, 2 high (`kPressureSensitivity`) | 1 (mid) |
@@ -63,7 +64,7 @@ aren't saved, and switching modes drops them. MIDI CC 88 switches modes like Tap
 ## How settings apply
 
 - **Power-up:** `AppImpl::init()` reads the settings before `CoreUI::init()`, which takes the
-  MIDI channel and clock sync, and loads the current mode (`CoreUI::_load_settings`,
+  MIDI channel, clock sync and pitch bend range, and loads the current mode (`CoreUI::_load_settings`,
   `_load_mode`): its scales, default scale, sensitivity, body tracking, input ducking and pump size.
 - **Tap + plate 6** (`CoreUI::_next_mode`): with more than one mode, the next one (back to the first
   after the last) via `Settings::set_current_mode`, then `_load_mode`. Notes already sounding keep
@@ -96,6 +97,9 @@ aren't saved, and switching modes drops them. MIDI CC 88 switches modes like Tap
   timer; when the clock stops for 150 ms, the main loop switches back to the internal clock. When
   off, the clock messages are ignored. Turning it off while synced needs nothing more: the timer
   runs out and the internal clock takes over within 150 ms.
+- **Pitch bend range** (`CoreUI::_bend_range`, read in `tick()`): the wheel's travel maps to ± this
+  many semitones ([ui/controls.md](ui/controls.md#midi)). A save that changes it re-applies the
+  wheel's last value at once, so a wheel held off centre moves to the new range.
 
 ## Storage
 
@@ -171,16 +175,19 @@ brings the mode before back at the next start.
 
 ### Blob
 
-The same 80 bytes are stored and sent over USB (layout 2; a layout this firmware doesn't know
-reads as no record, so factory settings, at start-up):
+The same 80 bytes are stored and sent over USB (layout 3). Layout 2, the same with byte 5
+reserved, still reads, with the default bend range, so records stored by older firmware keep their
+settings and an older page's SET still takes. Any other layout reads as no record, so factory
+settings, at start-up:
 
 ```
- 0  u8   layout version, 2
+ 0  u8   layout version, 3 (2 still reads, see above)
  1  u8   mode count, 1..3
  2  u8   current mode, 0..count-1
  3  u8   MIDI channel, 0 = all, 1..16
  4  u8   MIDI clock sync, 0 off, 1 on
- 5  3    reserved, 0
+ 5  u8   pitch bend range, 0..12 semitones (reserved in layout 2: must be 0, reads as 2)
+ 6  2    reserved, 0
  8  24   mode 0
 32  24   mode 1 (0 if count < 2)
 56  24   mode 2 (0 if count < 3)
@@ -229,15 +236,16 @@ out.
 
 ### Protocol
 
-Protocol 2.1 (2.0: modes; 2.1: the mode's pump size in its reserved byte; 1.x had one set of
-settings and RESTORE, never released). A 2.0 firmware rejects a blob with a pump size other
-than 1 bar (`invalid_settings`). Magic `AU`,
+Protocol 2.2 (2.0: modes; 2.1: the mode's pump size in its reserved byte; 2.2: the pitch bend
+range, layout 3; 1.x had one set of settings and RESTORE, never released). A 2.0 firmware rejects
+a blob with a pump size other than 1 bar, and a 2.1 firmware any layout 3 blob
+(`invalid_settings`); a 2.2 firmware takes a layout 2 blob, with the default bend range. Magic `AU`,
 internal port (`Link::Port::internal`). Requests are under 100 bytes, so there's no chunking; the
 buffers are sized for a 128-byte payload.
 
 | Command | Code | Request | Reply |
 |---|---|---|---|
-| HELLO | 0x01 | | status, protocol major (2), minor (1), reserved, blob size u16 (80), 2 reserved, firmware version `kVersion` (config.h): 16 bytes NUL-padded ASCII; 24 bytes |
+| HELLO | 0x01 | | status, protocol major (2), minor (2), reserved, blob size u16 (80), 2 reserved, firmware version `kVersion` (config.h): 16 bytes NUL-padded ASCII; 24 bytes |
 | PING, EXIT | 0x02, 0x7F | as in the shared protocol | |
 | GET | 0x10 | | status, 3 reserved, current blob |
 | GET_FACTORY | 0x11 | | status, 3 reserved, factory blob |

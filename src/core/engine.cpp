@@ -164,8 +164,9 @@ void Engine::set_reverb_feedback(const float feedback)
 }
 void Engine::apply_params()
 {
-  // The note glides (ease-in, glide time); the tune knob follows quickly on its own path
-  auto note = smooth_note_.process(pitch_) + smooth_tune_.process(tune_);
+  // The note glides (ease-in, glide time); the tune knob and the pitch bend follow
+  // quickly on their own path
+  auto note = smooth_note_.process(pitch_) + smooth_tune_.process(tune_ + bend_);
   auto freq = mtof(std::clamp(note, static_cast<float>(kMinPitch), static_cast<float>(kMaxPitch)));
   strings_[0].SetFreq(freq);
   strings_[1].SetFreq(freq);

@@ -34,12 +34,12 @@ function decode(blob) {
     for (let s = 0; s < b[0]; s++) scales.push([...b.subarray(6 + s * 6, 12 + s * 6)]);
     modes.push({ scales, defaultScale: b[1], sensitivity: b[2], bodyTracking: !!b[3], inputDucking: !!b[4], pumpSize: b[5] });
   }
-  return { layout: blob[0], currentMode: blob[2], midiChannel: blob[3], clockSync: !!blob[4], modes };
+  return { layout: blob[0], currentMode: blob[2], midiChannel: blob[3], clockSync: !!blob[4], bendRange: blob[5], modes };
 }
 
-function encode({ currentMode = 0, midiChannel = 0, clockSync = true, modes }) {
+function encode({ currentMode = 0, midiChannel = 0, clockSync = true, bendRange = 2, modes }, layout = 3) {
   const blob = new Uint8Array(BLOB_SIZE);
-  blob.set([2, modes.length, currentMode, midiChannel, clockSync ? 1 : 0]);
+  blob.set([layout, modes.length, currentMode, midiChannel, clockSync ? 1 : 0, layout === 3 ? bendRange : 0]);
   modes.forEach((m, i) => {
     const at = 8 + i * 24;
     blob.set([m.scales.length, m.defaultScale, m.sensitivity, m.bodyTracking ? 1 : 0, m.inputDucking ? 1 : 0, m.pumpSize], at);
@@ -54,10 +54,10 @@ const FACTORY_MODE = {
   scales: [[24, 27, 29, 31, 34, 36], [24, 26, 27, 31, 33, 36], [24, 26, 28, 31, 34, 36]],
   defaultScale: 0, sensitivity: 1, bodyTracking: true, inputDucking: false, pumpSize: 0,
 };
-const FACTORY = { layout: 2, currentMode: 0, midiChannel: 0, clockSync: true, modes: [FACTORY_MODE] };
+const FACTORY = { layout: 3, currentMode: 0, midiChannel: 0, clockSync: true, bendRange: 2, modes: [FACTORY_MODE] };
 
 const USER = {
-  midiChannel: 10, clockSync: false,
+  midiChannel: 10, clockSync: false, bendRange: 7,
   modes: [
     { scales: [[36, 39, 43, 46, 48, 51], [40, 44, 47, 52, 56, 59]], defaultScale: 1, sensitivity: 2, bodyTracking: true, inputDucking: false, pumpSize: 1 },
     { scales: [[30, 33, 35, 37, 40, 42]], defaultScale: 0, sensitivity: 0, bodyTracking: false, inputDucking: true, pumpSize: 2 },
@@ -79,10 +79,10 @@ async function startDevice(flashFile, env = {}) {
   };
 }
 
-test("hello: protocol 2.1, blob size, firmware version", withFlash(async flash => {
+test("hello: protocol 2.2, blob size, firmware version", withFlash(async flash => {
   const device = await startDevice(flash);
   assert.equal(device.info.protoMajor, 2);
-  assert.equal(device.info.protoMinor, 1);
+  assert.equal(device.info.protoMinor, 2);
   assert.equal(device.info.blobSize, BLOB_SIZE);
   assert.match(device.info.firmware, /^\d+\.\d+\.\d+/);
   await device.stop();
@@ -98,11 +98,11 @@ test("a blank device has the factory settings: one mode", withFlash(async flash 
 test("set: three modes applied, stored, and still there after a power cycle", withFlash(async flash => {
   let device = await startDevice(flash);
   const reply = await device.link.request(CMD.set, encode(USER));
-  assert.deepEqual(decode(blobOf(reply)), { layout: 2, currentMode: 0, ...USER });
+  assert.deepEqual(decode(blobOf(reply)), { layout: 3, currentMode: 0, ...USER });
   assert.equal(await device.stop(), 1);
 
   device = await startDevice(flash);
-  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), { layout: 2, currentMode: 0, ...USER });
+  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), { layout: 3, currentMode: 0, ...USER });
   assert.deepEqual(decode(blobOf(await device.link.request(CMD.getFactory))), FACTORY);
   await device.stop();
 }));
@@ -141,6 +141,13 @@ test("a mode switch is stored: Audrey starts in it", withFlash(async flash => {
   await device.stop();
 }));
 
+test("set: a layout 2 blob (an older page) takes, with the default bend range", withFlash(async flash => {
+  const device = await startDevice(flash);
+  const reply = await device.link.request(CMD.set, encode(USER, 2));
+  assert.deepEqual(decode(blobOf(reply)), { layout: 3, currentMode: 0, ...USER, bendRange: 2 });
+  await device.stop();
+}));
+
 test("invalid settings are rejected and change nothing", withFlash(async flash => {
   const device = await startDevice(flash);
   const rejected = e => e instanceof DeviceError && e.status === INVALID_SETTINGS && /Invalid settings/.test(e.message);
@@ -152,7 +159,9 @@ test("invalid settings are rejected and change nothing", withFlash(async flash =
     tweak(2, 3),                 // current mode past the count
     tweak(3, 17),                // MIDI channel
     tweak(4, 2),                 // clock sync
-    tweak(5, 1),                 // reserved
+    tweak(5, 13),                // bend range past 12
+    tweak(6, 1),                 // reserved
+    encode(USER, 2).map((b, i) => (i === 5 ? 1 : b)), // layout 2 with its reserved byte set
     tweak(8 + 1, 2),             // mode 1: default scale past its 2 scales
     tweak(8 + 2, 3),             // sensitivity
     tweak(32 + 3, 2),            // mode 2: body tracking
@@ -173,10 +182,10 @@ test("a flash that fails to write: in use, reported, gone after a power cycle", 
   let device = await startDevice(flash, { FAULT: "program" });
   await assert.rejects(device.link.request(CMD.set, encode(USER)), e => {
     assert.ok(e instanceof DeviceError && e.status === STORAGE_ERROR, String(e));
-    assert.deepEqual(decode(blobOf(e.reply)), { layout: 2, currentMode: 0, ...USER });
+    assert.deepEqual(decode(blobOf(e.reply)), { layout: 3, currentMode: 0, ...USER });
     return true;
   });
-  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), { layout: 2, currentMode: 0, ...USER });
+  assert.deepEqual(decode(blobOf(await device.link.request(CMD.get))), { layout: 3, currentMode: 0, ...USER });
   assert.equal(await device.stop(), 1);
 
   device = await startDevice(flash);

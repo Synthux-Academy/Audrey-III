@@ -61,6 +61,8 @@ public:
 
   void set_pitch_key(const float);
   void set_tune_norm(const float);
+  // MIDI pitch bend in semitones, all voices, on top of the tune
+  void set_pitch_bend_semi(const float);
   
   void set_body_norm(const float);
   void set_feedback_norm(const float);

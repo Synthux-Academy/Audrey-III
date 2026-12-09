@@ -42,6 +42,7 @@ void CoreUI::init(const float audio_cb_rate) {
     _midi.set_on_note_off(std::bind(&CoreUI::_on_midi_note_off, this, _1));
     _midi.set_on_cc(std::bind(&CoreUI::_on_midi_cc, this, _1, _2));
     _midi.set_on_poly_aftertouch(std::bind(&CoreUI::_on_midi_poly_aftertouch, this, _1, _2));
+    _midi.set_on_pitch_bend(std::bind(&CoreUI::_on_midi_pitch_bend, this, _1));
 
     _pad_notes.fill(kNoPadNote);
     _hw.SetOnPadTouch(std::bind(&CoreUI::_on_pad_touch, this, _1));
@@ -88,6 +89,7 @@ void CoreUI::_load_settings(const Settings::Data& data)
 {
     _midi.set_channel(data.midi_channel);
     _use_midi_clock = data.clock_sync;
+    _bend_range = data.bend_range;
     _load_mode(data.mode());
 }
 
@@ -138,6 +140,11 @@ void CoreUI::apply_settings(const Settings::Data& now, const Settings::Data& bef
 {
     _midi.set_channel(now.midi_channel);
     _use_midi_clock = now.clock_sync;
+    if (now.bend_range != _bend_range) {
+        // A wheel held off centre moves to the new range at once
+        _bend_range = now.bend_range;
+        _apply_pitch_bend();
+    }
     if (now.current_mode != before.current_mode) {
         // The mode playing was removed: the one that took its place
         _load_mode(now.mode());
@@ -315,6 +322,22 @@ void CoreUI::_on_midi_poly_aftertouch(const uint8_t note, const uint8_t pressure
     using E = infrasonic::FeedbackSynth::Engine;
     const auto p = pressure / 127.f;
     _core.set_note_aftertouch(std::clamp(note, E::kMinPitch, E::kMaxPitch), p * p);
+}
+
+// Timer interrupt
+void CoreUI::_on_midi_pitch_bend(const int16_t value)
+{
+    _pitch_bend = value;
+    _apply_pitch_bend();
+}
+
+// The wheel's value over the range: full up and full down are exactly the range
+// (the wheel's top is 8191, its bottom -8192)
+void CoreUI::_apply_pitch_bend()
+{
+    const int16_t value = _pitch_bend;
+    const auto amount = value >= 0 ? value / 8191.f : value / 8192.f;
+    _core.set_pitch_bend_semi(amount * _bend_range);
 }
 
 void CoreUI::_process_midi_ccs()

@@ -83,6 +83,11 @@ public:
     {
         _on_poly_aftertouch = on_poly_aftertouch;
     }
+    // Pitch bend, in process() (the timer interrupt), -8192..8191
+    void set_on_pitch_bend(std::function<void(const int16_t value)> on_pitch_bend)
+    {
+        _on_pitch_bend = on_pitch_bend;
+    }
     // Called in process() (the timer interrupt) with the raw value, 0..127
     void set_on_cc(std::function<void(const uint8_t control_number, const uint8_t value)> on_cc)
     {
@@ -97,6 +102,7 @@ private:
     std::function<void(const uint8_t note)> _on_note_off;
     std::function<void(const uint8_t control_number, const uint8_t value)> _on_cc;
     std::function<void(const uint8_t note, const uint8_t pressure)> _on_poly_aftertouch;
+    std::function<void(const int16_t value)> _on_pitch_bend;
 
     Hardware& _hw;
     Core&     _core;
