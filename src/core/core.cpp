@@ -345,6 +345,12 @@ void Core::set_aftertouch(const float aftertouch)
     _aftertouch = aftertouch;
     _apply_feedback();
 }
+void Core::set_aftertouch_sensitivity(const float sensitivity)
+{
+    if (sensitivity == _aftertouch_sensitivity) return;
+    _aftertouch_sensitivity = sensitivity;
+    _apply_feedback();
+}
 void Core::set_note_aftertouch(const uint8_t note, const float aftertouch)
 {
     for (uint8_t i = 0; i < kVoiceCount; i++) {
@@ -380,7 +386,8 @@ float Core::_voice_feedback_norm(const uint8_t index) const
 {
     const auto base = std::clamp(_fb_norm * _voice_fb_scale[index], 0.f, 1.f);
     const auto aftertouch = std::max(_aftertouch, _voice_aftertouch[index]);
-    return base + aftertouch * (1.f - base);
+    const auto lift = std::min(aftertouch * _aftertouch_sensitivity, 1.f);
+    return base + lift * (1.f - base);
 }
 float Core::feedback_norm() const
 {

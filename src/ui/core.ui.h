@@ -254,6 +254,7 @@ private:
     void _next_mode();
     void _set_mode(const uint8_t mode);
     void _set_pump_interval(const uint8_t interval);
+    void _set_pad_sensitivity(const uint8_t level);
     void _knob_choice_moved(const KnobChoice, const float knob);
     bool _knob_choice_on(const KnobChoice) const;
 

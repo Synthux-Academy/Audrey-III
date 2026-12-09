@@ -65,13 +65,17 @@ public:
   void set_body_norm(const float);
   void set_feedback_norm(const float);
   // MIDI aftertouch, 0..1: lifts every voice's feedback from where the knob and pad
-  // pressure put it towards 1, feedback = base + aftertouch * (1 - base). 0 (no lift) at
-  // start, so the keyboard's last 0 leaves the notes at the knob
+  // pressure put it towards 1, feedback = base + lift * (1 - base), with
+  // lift = min(aftertouch * sensitivity, 1). 0 (no lift) at start, so the keyboard's
+  // last 0 leaves the notes at the knob
   void set_aftertouch(const float);
   // MIDI poly aftertouch, 0..1: the same lift for the voice(s) playing this note only.
   // A voice uses the larger of this and the channel's aftertouch. It goes back to 0
   // when the voice takes another note.
   void set_note_aftertouch(const uint8_t note, const float);
+  // The pressure sensitivity (the plates' level), applied to both aftertouches; it
+  // applies at once, to notes already lifted too. 1 at start.
+  void set_aftertouch_sensitivity(const float);
   // Scales the feedback of the voice(s) that last played this note only (pad
   // pressure): feedback = knob * scale. A voice goes back to 1 (the knob) when it takes
   // another note; a let-go note keeps the scale it had. The drone voice is left out: it
@@ -250,6 +254,7 @@ private:
 
   float _fb_norm;
   float _aftertouch = 0.f;
+  float _aftertouch_sensitivity = 1.f;
   // Per-voice poly aftertouch and the note it was set for
   std::array<float, kVoiceCount> _voice_aftertouch {};
   std::array<uint8_t, kVoiceCount> _voice_aftertouch_note {};

@@ -1,6 +1,6 @@
 # Audrey III — MIDI Implementation Chart
 
-Model: Audrey III · Date: 9 Dec 2026 · Version: 1.2
+Model: Audrey III · Date: 9 Dec 2026 · Version: 1.3
 
 | Function | | Transmitted | Recognized | Remarks |
 |---|---|:-:|:-:|---|
@@ -66,7 +66,9 @@ Model: Audrey III · Date: 9 Dec 2026 · Version: 1.2
    to full: channel pressure for every voice, poly aftertouch for the note's own voice
    only. A voice follows whichever of the two is higher. Neither has any effect until its
    first message arrives, and a voice's poly aftertouch starts from nothing on each new
-   note.
+   note. The pressure sensitivity (Tap + Note 2 Pad) applies to both, as to the plates:
+   on low a full press lifts the feedback 60% of the way, on mid all the way, on high
+   all the way from about 70% pressure.
 4. **Control change values.**
    - Knobs (7, 12, 13, 20, 22, 24, 25, 70, 71, 72, 74, 81, 90, 91, 92): 0–127 is the knob's full travel. The
      last move wins, CC or knob. A knob with a second job on Tap (pump, reverb, input) or the

@@ -61,5 +61,10 @@ The new level applies at once, also to notes you're already holding.
   particular piece or player. Switching modes (Tap + Note 1 Pad) brings back that mode's level.
 - Changes you make with Tap + Note 2 Pad last until you switch modes or turn Audrey off; they aren't
   saved.
-- There's no MIDI control for sensitivity. MIDI notes don't use pressure; instead, channel
-  aftertouch from a keyboard raises the feedback of all the notes sounding.
+- There's no MIDI control for sensitivity. MIDI notes don't use the pads' pressure; instead,
+  aftertouch from a keyboard raises the feedback: channel aftertouch for all the notes
+  sounding, poly aftertouch for each note on its own. Aftertouch can take a note above the
+  Feedback knob, up to full feedback.
+- The sensitivity applies to aftertouch too. On **low**, a full press on the keyboard lifts
+  the feedback 60% of the way to full; on **mid**, all the way; on **high**, all the way from
+  about 70% of a full press. As with the pads, a new level applies at once.

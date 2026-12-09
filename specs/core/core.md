@@ -154,7 +154,7 @@ three voices share one feedback; the spread starts above it.
 
 ```
 base_i = clamp(knob * scale of voice i, 0, 1)
-at_i   = max(channel aftertouch, poly aftertouch of voice i)
+at_i   = min(max(channel aftertouch, poly aftertouch of voice i) * sensitivity, 1)
 fb_i   = base_i + at_i * (1 - base_i)    then minus the diverse-timbre shift
 ```
 
@@ -171,6 +171,10 @@ fell 40 dB in 0.6 s with the knob's curve; with its own feedback and the convex 
 - `set_aftertouch(a)`: MIDI channel pressure, all voices, added on top as above; 0 is no change.
   It was a global multiplier before: the keyboard's last pressure, 0 once a key eased off, stayed
   and silenced every note (MIDI, plates, drone) until the next message.
+- `set_aftertouch_sensitivity(s)`: the plates' pressure sensitivity (0.6, 1, 2), set by the UI with
+  the level; 1 at start. The aftertouch values are stored as received and the sensitivity is
+  applied when the feedback is worked out, so a new level applies at once, to notes already
+  lifted too.
 - `set_note_aftertouch(note, a)`: MIDI poly aftertouch, the voice(s) whose last note is `note`,
   the drone voice too (as channel aftertouch). Only changes are applied. A voice's poly
   aftertouch goes back to 0 when it takes another note; a released note keeps it.

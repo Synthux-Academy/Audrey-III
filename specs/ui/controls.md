@@ -173,7 +173,11 @@ The plates' sensitivity is fixed; the level sets how much pressure moves the fee
 `kPressureSensitivity = { 0.6, 1, 2 }` (low, mid, high), index `_pad_sensitivity`, at power-up
 the settings' default (factory mid), cycled with Tap + plate 5. A full press gives 0.6 / 1 / 2 times the knob, capped at the
 knob: on low a full press reaches 60% of the knob, on mid exactly the knob, on high the knob
-from half press.
+from half press. `_set_pad_sensitivity()` also passes the level to
+`Core::set_aftertouch_sensitivity`, so MIDI aftertouch (channel and poly) is scaled the same way:
+its lift is `min(value² × sensitivity, 1)`, so on low a full press lifts the feedback 60% of the way
+to full, and on high all the way from about 71% pressure. It applies at once, to notes already
+lifted too.
 
 ## Tap button (SW2)
 
@@ -234,8 +238,8 @@ dropped; real-time and system common messages always pass (`_is_processable`).
 |---|---|
 | Note on | `_trigger_note(note)`: Core note-on (clamped to 16..72, not folded, no octave), gate out high. Velocity is ignored. |
 | Note off | `_release_note(note)` |
-| Poly aftertouch | `Core::set_note_aftertouch(note, value²)`: as channel pressure, for the voice playing the note only (note clamped to 16..72 as note-ons are, so it matches); the voice takes the larger of the two. 0 until the first message for the note, and back to 0 when the voice takes another note |
-| Channel pressure | `Core::set_aftertouch(value²)`, all voices: feedback = base + value² × (1 − base), base = knob × pad pressure scale. 0 (no change) until the first message, so the 0 a keyboard sends as a key eases off leaves the notes at the knob |
+| Poly aftertouch | `Core::set_note_aftertouch(note, value²)`, scaled by the pressure sensitivity in Core: as channel pressure, for the voice playing the note only (note clamped to 16..72 as note-ons are, so it matches); the voice takes the larger of the two. 0 until the first message for the note, and back to 0 when the voice takes another note |
+| Channel pressure | `Core::set_aftertouch(value²)`, all voices: feedback = base + min(value² × sensitivity, 1) × (1 − base) ([pressure sensitivity](#pressure-sensitivity)), base = knob × pad pressure scale. 0 (no change) until the first message, so the 0 a keyboard sends as a key eases off leaves the notes at the knob |
 | Control change | see [Control changes](#control-changes) |
 | Timing clock | with clock sync on (settings, factory on): Core follows it (`set_external_clock(true)`), back to the internal clock 150 ms after the last one ([../settings.md](../settings.md#how-settings-apply)). Off: ignored |
 | SysEx, USB only | the enter request of USB transfer mode ([../settings.md](../settings.md#usb-transfer)) |

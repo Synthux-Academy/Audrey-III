@@ -98,10 +98,17 @@ void CoreUI::_load_mode(const Settings::Mode& mode)
     _scales = mode.scales;
     _scale_count = mode.scale_count;
     _scale = mode.default_scale;
-    _pad_sensitivity = mode.sensitivity;
+    _set_pad_sensitivity(mode.sensitivity);
     _core.set_body_tracking(mode.body_tracking);
     _core.set_input_ducking(mode.input_ducking);
     _set_pump_interval(mode.pump_size);
+}
+
+// The plates' pressure sensitivity, and the same for MIDI aftertouch (channel and poly)
+void CoreUI::_set_pad_sensitivity(const uint8_t level)
+{
+    _pad_sensitivity = level;
+    _core.set_aftertouch_sensitivity(kPressureSensitivity[level]);
 }
 
 void CoreUI::_set_pump_interval(const uint8_t interval)
@@ -147,7 +154,7 @@ void CoreUI::apply_settings(const Settings::Data& now, const Settings::Data& bef
     const auto pump_interval = _pump_interval;
     _load_mode(is);
     if (is.default_scale == was.default_scale && scale < _scale_count) _scale = scale;
-    if (is.sensitivity == was.sensitivity) _pad_sensitivity = sensitivity;
+    if (is.sensitivity == was.sensitivity) _set_pad_sensitivity(sensitivity);
     if (is.body_tracking == was.body_tracking) _core.set_body_tracking(body_tracking);
     if (is.input_ducking == was.input_ducking) _core.set_input_ducking(input_ducking);
     if (is.pump_size == was.pump_size) _set_pump_interval(pump_interval);
@@ -531,7 +538,7 @@ void CoreUI::_on_pad_touch(const uint16_t pad)
                 _core.toggle_auto_pump();
                 break;
             case kTapPadSensitivity:
-                _pad_sensitivity = (_pad_sensitivity + 1) % kPressureSensitivity.size();
+                _set_pad_sensitivity((_pad_sensitivity + 1) % kPressureSensitivity.size());
                 break;
             case kTapPadMode:
                 _next_mode();
