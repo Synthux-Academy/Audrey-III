@@ -214,7 +214,7 @@ private:
 
   // A voice still on when it gets a new note (stolen, or the drone) glides there:
   // pitch, feedback and body take this long
-  static constexpr float kGlideSec = 1.f;
+  static constexpr float kGlideSec = .15f;
   // The last note let go in drone mode fades from its pad pressure to the knob in this time
   static constexpr float kDroneFadeSec = 3.f;
   static constexpr uint8_t kNoVoice = 0xff;
