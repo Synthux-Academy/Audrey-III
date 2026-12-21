@@ -17,7 +17,7 @@ Each option set builds in its own folder (since 16 Nov 2026; before that everyth
 `build/`, so switching options could link stale objects). Never ship a `SLEEP_TEST=1` build.
 
 The program goes to internal flash at 0x08020000 through the Audrey bootloader, which holds
-0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader-integrated.bin`). DFU hosts
+0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader.bin`). DFU hosts
 see that region at 0x90040000, where a Daisy keeps its app, so https://flash.daisy.audio/ works too.
 User settings live in flash bank 2 (0x08100000, [specs/settings.md](../../../specs/settings.md)):
 flashing the app or the bootloader leaves them alone, a full chip erase resets them to factory.
@@ -88,10 +88,10 @@ Added 16 Nov 2026 on branch `auto-sleep`. Spec and release tests:
   switch-on, the chip is calibrated again first: a light touch at switch-on otherwise rose only
   20-25 when let go. Only within 10 s of start, never from playing (a release comes back to the
   reference). Tap at power-on is update mode only: Vlad's bootloader from `dev`
-  (`bootloader-integrated.bin`, ecb1c311...), no custom bootloader needed. Manual: "To switch
+  (`bootloader.bin`, ecb1c311...), no custom bootloader needed. Manual: "To switch
   auto-sleep off, hold the right-most plate while you switch Audrey on, and let go after the two
   beats. The logo beats blue. Do it again to switch it back on (red)."
-- **Setting storage:** internal flash bank 2, sector 0 (`0x08100000`, 128 KB), by register
+- **Setting storage:** internal flash bank 2, sector 2 (`0x08140000`, 128 KB), by register
   (`rest_setting.cpp`), never from the audio callback. 32-byte records (magic, version byte, value
   and its complement, CRC-32) appended in order; the sector is erased only when all 4096 are used
   (that start-up then takes 1-2 s longer). The last record decides; blank or unreadable means on.
@@ -110,7 +110,7 @@ Added 16 Nov 2026 on branch `auto-sleep`. Spec and release tests:
   from ITCM.
 - Delay lines: plain `.bss` in AXI SRAM, plus the reverbs in D2 SRAM through
   `src/hw/mem_sections.h` (layout in `specs/core/core.md`, Memory).
-- No QSPI flash, so `Settings` stores nothing. The auto-sleep setting has its own store in bank 2.
+- No QSPI flash: `Settings` (sectors 0 and 1) and the auto-sleep setting (sector 2) live in flash bank 2.
 - Auto-sleep (above).
 
 ## Known issues (pilot board 1, 26-27 Oct 2026)

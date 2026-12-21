@@ -44,7 +44,8 @@ on stage. Background: Notion "Audrey technical file", chapter 7.
   ADC noise).
 - No Tap press and no side-button press.
 - No MIDI message on DIN or USB, **including MIDI clock and active sensing**, so a clocked rig
-  never sleeps.
+  never sleeps. USB SysEx doesn't count: the interactive manual says hello every 2 s, and an open
+  tab mustn't keep Audrey awake.
 - No sync-in pulse.
 - No audio at the input above the noise gate's open level (−54 dBFS, `kGateOpenLevel`): the
   gate opening is the wake and reset event.
@@ -112,7 +113,7 @@ contain it. Print the state changes in the debug build (`rest: enter (reason)`,
 This repo, branch `auto-sleep` (from `dev` 1bfaa5b). Board layer: `src/hw/integrated/` (AMP_EN,
 LED_EN, XSMT, `IntegratedSeed`). UI and LED behaviour follow `specs/ui/leds.md` (heartbeat) and
 `specs/ui/controls.md` (events). When it's done, add a "Rest mode" section to both. The bootloader
-is Vlad's, unchanged (DaisyBootloader `audrey-iii` fbceadf; the binary is `bootloader-integrated.bin`
+is Vlad's, unchanged (DaisyBootloader `audrey-iii` fbceadf; the binary is `bootloader.bin`
 from `dev`, ecb1c311). DaisyBootloader branch `auto-sleep` (the 16 Nov timed Tap hold) is no longer
 used, as of 18 Nov 2026.
 
@@ -184,7 +185,7 @@ used, as of 18 Nov 2026.
 ## 8. Implementation notes
 
 - **Where the setting lives.** No QSPI on this board ("Settings stores nothing"). Use internal flash
-  bank 2 (0x08100000-0x081FFFFF, unused): app and bootloader are in bank 1, so bank-2 erase and
+  bank 2, sector 2 (0x08140000; the user settings have sectors 0 and 1, [settings.md](settings.md)): app and bootloader are in bank 1, so bank-2 erase and
   program don't stall code fetches. One 128 KB sector, 32-byte flash-word records with a version
   byte, appended in order, erased only when full. `libdaisy.a` is built for STM32H750, whose HAL
   flash calls reject these addresses, so drive the bank-2 registers directly (KEYR2, CR2, SR2,
@@ -222,7 +223,7 @@ and the **release build** for 1.1, 1.10 and 1.11. Before each test, check that a
 or heard.
 
 Added for falling asleep (16 Nov) and the plate flip (18 Nov, which replaced the 16 Nov Tap split).
-Vlad's bootloader (`bootloader-integrated.bin` from `dev`).
+Vlad's bootloader (`bootloader.bin` from `dev`).
 
 | # | Test | Good result |
 |---|---|---|
@@ -292,11 +293,12 @@ code outside `src/hw/integrated/` is plain. Behaviour: [ui/controls.md](ui/contr
 - **Held** plates, Tap and SW1 count for as long as they are held, not just when pressed.
 - **Rest heartbeat** floor 0.25, peak 0.8 (was 0.05 and 0.3 until the board test), both above the
   LED's visible floor (about 0.13). Frames every 10 ms in rest.
-- **Setting:** bank 2 sector 0 (`0x08100000`), 32-byte records (magic, version 1, value and its
+- **Setting:** bank 2 sector 2 (`0x08140000`; sector 0 until the rebase onto `dev` of
+  21 Dec 2026, when the user settings took sectors 0 and 1), 32-byte records (magic, version 1, value and its
   complement, CRC-32), last record wins, blank or unreadable = on. A read that fails its ECC check is
   caught (FAULTMASK + BFHFNMIGN) and counts as unreadable. Written only at a flip, in the first 10 s:
   during the start-up beats, or from the main loop with the audio running (bank 2 doesn't stall the
-  code in bank 1).
+  code in bank 1). A flip first waits for a settings sector erase still running in the background.
 - **Plate flip** (`rest::PlateCheck` in `rest_logic.h`, host-tested; `AppImpl::servicePlateCheck`):
   every 10 ms for 10 s from start it reads all 8 plates' filtered data (`Hardware::ReadPadLevels`,
   0-1023). The first reading, once the chip has settled (200 ms), is the reference. A flip is plate 1

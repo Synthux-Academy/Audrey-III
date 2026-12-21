@@ -105,7 +105,8 @@ aren't saved, and switching modes drops them. MIDI CC 88 switches modes like Tap
 
 ### Where
 
-Internal flash bank 2, which nothing else uses:
+Internal flash bank 2, where the only other user is the auto-sleep setting (sector 2, 0x08140000,
+[auto-sleep.md](auto-sleep.md)):
 
 - The app is linked into bank 1 from 0x08020000 to 0x08100000 (`src/hw/core/core.lds`); the Audrey
   bootloader (`DaisyBootloader/audrey`, `boot_layout.h`) only erases bank 1 sectors 1–7.

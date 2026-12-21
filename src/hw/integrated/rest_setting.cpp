@@ -15,12 +15,13 @@ namespace synthux {
 namespace rest {
 namespace {
 
-// Bank 2, sector 0. Not reached by the bootloader's DFU region (bank 1 only),
+// Bank 2, sector 2: sectors 0 and 1 hold the user settings (hw/settings.flash.h),
+// which erase and rewrite them. Not reached by the bootloader's DFU region (bank 1 only),
 // nor by ST's ROM DFU or OpenOCD unless asked to erase it, so the setting
 // survives firmware updates.
-constexpr uint32_t kSectorBase  = 0x08100000u;
+constexpr uint32_t kSectorBase  = 0x08140000u;
 constexpr uint32_t kSectorSize  = 0x20000u;
-constexpr uint32_t kSectorIndex = 0; // SNB within bank 2
+constexpr uint32_t kSectorIndex = 2; // SNB within bank 2
 constexpr size_t   kRecords     = kSectorSize / kRecordBytes;
 
 void Unlock()

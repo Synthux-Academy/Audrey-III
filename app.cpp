@@ -319,6 +319,9 @@ bool AppImpl::servicePlateCheck()
 
 void AppImpl::flipAutoSleep()
 {
+    // The user settings share bank 2 and may be erasing a sector in the background:
+    // let that finish first (at most a few seconds, rare; the audio keeps running)
+    while (_settings_flash.is_erasing()) {}
     _auto_sleep      = !_auto_sleep;
     const bool saved = rest::SaveAutoSleep(_auto_sleep);
     _ui.set_startup_heart_color(_auto_sleep ? CoreUI::kAutoSleepOnColor : CoreUI::kAutoSleepOffColor);
