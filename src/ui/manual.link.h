@@ -25,7 +25,7 @@ public:
     static constexpr uint8_t kIdKnobs         = 0;  // 13, in Hardware::AnalogControlId order
     static constexpr uint8_t kIdPlateTouched  = 16; // 8, plate 1-8: 0 or 1
     static constexpr uint8_t kIdPlatePressure = 24; // 8, plate 1-8
-    static constexpr uint8_t kIdTap           = 32; // 0 or 1
+    static constexpr uint8_t kIdTap           = 32; // 0 or 1: the button down, not the ⇧ layer
     static constexpr uint8_t kIdBackButton    = 33; // 0 or 1
     static constexpr uint8_t kIdScale         = 40; // scale slot 0..2 (whatever scale the settings put there)
     static constexpr uint8_t kIdOctave        = 41; // 0..4 for -2..+2

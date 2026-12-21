@@ -467,7 +467,9 @@ void CoreUI::_fill_link_values(ManualLink::Values& v)
         v[L::kIdPlateTouched + pad]  = _hw.IsPadTouched(pad) ? 1 : 0;
         v[L::kIdPlatePressure + pad] = to_14(_hw.GetPadPressure(pad));
     }
-    v[L::kIdTap]         = _is_tap_pushed ? 1 : 0;
+    // The button itself, as down: every press taps the tempo, and the manual shows the ⇧ layer
+    // once it has been held kShiftHoldMs, as _process_switches does
+    v[L::kIdTap]         = _is_tap_down ? 1 : 0;
     v[L::kIdBackButton]  = _hw.GetBootButtonHeldTime() > 0 ? 1 : 0;
     v[L::kIdScale]       = _scale;
     v[L::kIdOctave]      = static_cast<uint16_t>(_octave + kMaxOctaveShift);

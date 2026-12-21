@@ -335,7 +335,7 @@ Outgoing SysEx needs the libDaisy fix that keeps F7 in the last USB packet (the 
 | 0-12 | knobs and fader, `Hardware::AnalogControlId` order: Feed, Feedback, Body, High pass, Abyss, Tune, Pump, Low pass, Volume, Speed, Send, Repeats, Decay | position 0..16383 (raw, not the Tap pick-up value) |
 | 16-23 | plate 1-8 touched | 0 or 1 |
 | 24-31 | plate 1-8 pressure | 0..16383 (`Hardware::GetPadPressure`) |
-| 32 | Tap held | 0 or 1 |
+| 32 | Tap down (the button itself; the manual shows ⇧ after `kShiftHoldMs`) | 0 or 1 |
 | 33 | back button held | 0 or 1 |
 | 40 | scale slot | 0..2 (`_scale`: whichever scale the settings put in that slot) |
 | 41 | octave | 0..4 for -2..+2 |
