@@ -327,8 +327,8 @@ while PLL3 (SAI) and HSI48 (USB) stay. Anything deeper (Stop mode) wakes slower:
 
 **Conflicts found between the spec, docs and code.**
 - The Makefile comment promised one build folder per option set, but everything built into `build/`,
-  so switching DEBUG (or SLEEP_TEST) could link stale objects. Fixed: `build-integrated-nodebug/`,
-  `build-integrated/`, `-meter`, `-knobdiag`, `-sleeptest`.
+  so switching DEBUG (or SLEEP_TEST) could link stale objects. Fixed: `build/` for the release,
+  `build-debug/` for `DEBUG=1`, with `-meter`, `-knobdiag`, `-sleeptest` added.
 - 3.2 asks for the power-off order (amp off first); section 7 prefers the amp on. Code follows 7.
 - In `DEBUG=1` builds USB MIDI is off, so the USB MIDI wake (1.2, 1.9) can only be tested in release
   or `SLEEP_TEST=1` builds without the log.

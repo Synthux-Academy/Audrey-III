@@ -7,14 +7,14 @@ PCM5102A DAC, no SDRAM, no QSPI flash. It's the only target: the Daisy build was
 ## Build and flash
 
 ```sh
-make                # release: no log, USB MIDI on -> build-integrated-nodebug/
-make DEBUG=1        # log on USB, no USB MIDI      -> build-integrated/
-make SLEEP_TEST=1   # test build: rest after 20 s  -> build-integrated-nodebug-sleeptest/
+make                # release: no log, USB MIDI on -> build/
+make DEBUG=1        # log on USB, no USB MIDI      -> build-debug/
+make SLEEP_TEST=1   # test build: rest after 20 s  -> build-sleeptest/
 make -C tests       # host tests of the auto-sleep logic (no board needed)
 ```
 
-Each option set builds in its own folder (since 16 Nov 2026; before that everything shared
-`build/`, so switching options could link stale objects). Never ship a `SLEEP_TEST=1` build.
+Each option set builds in its own folder, so switching options never links stale objects
+(options and folders: the top of the `Makefile`). Never ship a `SLEEP_TEST=1` build.
 
 The program goes to internal flash at 0x08020000 through the Audrey bootloader, which holds
 0x08000000 (source: DaisyBootloader `audrey/`, built binary: `bootloader.bin`). DFU hosts

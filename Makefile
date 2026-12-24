@@ -1,69 +1,53 @@
-# Config Options
-# Enabling debug going to disable USB MIDI
-# DEBUG=1
+# Audrey III on the Audrey integrated board (STM32H743VIT6, PCM1808 + PCM5102A),
+# from internal flash after the Audrey bootloader. Board class and pins in
+# src/hw/integrated/.
+#
+# Options:
+#   DEBUG=1       log on USB instead of USB MIDI
+#   METER=1       CPU load in the log (needs DEBUG=1)
+#   KNOB_DIAG=1   knob values, CPU load and loop rates in the log every 500 ms (needs DEBUG=1)
+#   SLEEP_TEST=1  auto-sleep after 20 s idle instead of 20 min, for the release tests in
+#                 specs/auto-sleep.md; never ship it
+#
+# Each option set builds in its own folder, so no build links objects compiled with
+# other options: build/ for the release, build-debug/ for DEBUG=1, with -meter,
+# -knobdiag and -sleeptest added for the others.
 
-# Target: the Audrey integrated board (STM32H743VIT6 on the main board,
-# PCM1808 + PCM5102A). The program runs from internal flash after the Audrey
-# bootloader; board class and pins in src/hw/integrated/.
-
-# CPU load in the log ("Processing Load %"), needs DEBUG=1: make METER=1
-METER ?= 0
-
-# libDaisy's Makefile treats any non-empty DEBUG as a debug build, this one only
-# DEBUG=1: anything else would mix the two, so only 1 or empty is accepted
+# libDaisy's Makefile treats any non-empty DEBUG as a debug build: only 1 or empty
 ifneq ($(filter-out 1,$(DEBUG)),)
 $(error DEBUG must be 1 (log on USB) or empty (the default: USB MIDI, no log))
+endif
+ifneq ($(filter-out 0 1,$(SLEEP_TEST)),)
+$(error SLEEP_TEST must be 0 (the default: 20 min) or 1 (test build: 20 s))
 endif
 
 ifeq ($(DEBUG), 1)
 C_DEFS += -DINFS_LOG=1
 endif
-
 ifeq ($(METER), 1)
 C_DEFS += -DMETER
 endif
-
-# Integrated board diagnostic: knob values, CPU load and loop rates in the log
-# every 500 ms (needs DEBUG=1): make DEBUG=1 METER=1 KNOB_DIAG=1
-KNOB_DIAG ?= 0
 ifeq ($(KNOB_DIAG), 1)
 C_DEFS += -DKNOB_DIAG
-endif
-
-# Auto-sleep test build: rest after 20 s idle instead of 20 min. For the release
-# tests in specs/auto-sleep.md; never ship it: make SLEEP_TEST=1 (add DEBUG=1 for
-# the "rest:" and "plate check" log lines)
-SLEEP_TEST ?= 0
-ifneq ($(filter-out 0 1,$(SLEEP_TEST)),)
-$(error SLEEP_TEST must be 0 (the default: 20 min) or 1 (test build: 20 s))
 endif
 ifeq ($(SLEEP_TEST), 1)
 C_DEFS += -DSLEEP_TEST=1
 endif
 
-USE_DAISYSP_LGPL = 1
+override BUILD_DIR = build$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(METER)),-meter)$(if $(filter 1,$(KNOB_DIAG)),-knobdiag)$(if $(filter 1,$(SLEEP_TEST)),-sleeptest)
 
-# Project Name
 TARGET = Audrey-III
-
 CPP_STANDARD = -std=c++17
+USE_DAISYSP_LGPL = 1
 
 LIBDAISY_DIR = lib/libDaisy
 DAISYSP_DIR = lib/DaisySP
-CMSIS_DSP_SRC_DIR = ${LIBDAISY_DIR}/Drivers/CMSIS-DSP/Source
+USB_TRANSFER_DIR = lib/usb-transfer/cpp
 
-# Program in internal flash at 0x08020000, flashed through the Audrey bootloader
-# (make program-dfu). bootloader.bin is built from
-# DaisyBootloader/audrey and goes to 0x08000000 through ST's ROM DFU (hold SW1 at
-# power-on, make program-boot). Each option set builds in its own folder, so
-# switching METER, DEBUG or SLEEP_TEST never reuses objects compiled with other
-# settings: build-integrated-nodebug/ (the default), build-integrated/ (DEBUG=1),
-# build-integrated-meter/ (DEBUG=1 METER=1), with -knobdiag for KNOB_DIAG=1 and
-# -sleeptest for SLEEP_TEST=1, so a test build's objects never end up in a release.
-override BUILD_DIR = build-integrated$(if $(filter 1,$(DEBUG)),,-nodebug)$(if $(filter 1,$(METER)),-meter)$(if $(filter 1,$(KNOB_DIAG)),-knobdiag)$(if $(filter 1,$(SLEEP_TEST)),-sleeptest)
-APP_TYPE = BOOT_NONE
+# The app goes to 0x08020000 (make program-dfu), which DFU hosts see at 0x90040000
+# through the bootloader. bootloader.bin, built from DaisyBootloader/audrey, goes to
+# 0x08000000 through ST's ROM DFU (hold SW1 at power-on, make program-boot).
 LDSCRIPT = src/hw/core/core.lds
-# Where DFU hosts see the program: the bootloader maps it to 0x08020000
 FLASH_ADDRESS = 0x90040000
 BOOT_BIN = bootloader.bin
 
@@ -74,15 +58,10 @@ ifneq ($(shell arm-none-eabi-ld --help 2>/dev/null | grep -c no-warn-rwx-segment
 LDFLAGS += -Wl,--no-warn-rwx-segments
 endif
 
-USB_TRANSFER_DIR = lib/usb-transfer/cpp
-
 # link.cpp reads the USB CDC class state (patched class, as libDaisy builds it)
 C_INCLUDES = -Isrc/ -Ilib/ -I$(USB_TRANSFER_DIR) \
 	-I$(LIBDAISY_DIR)/Middlewares/Patched/ST/STM32_USB_Device_Library/Class/CDC/Inc
 C_USR_FLAGS = -ffast-math -funroll-loops
-# The log runs on the MCU's own USB port (PA11/PA12)
-C_DEFS += -DINFS_LOG_TARGET=daisy::LOGGER_INTERNAL
-C_DEFS += -DMINI_AUDREY_BUILD
 
 CPP_SOURCES = \
 	main.cpp \
