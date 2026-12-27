@@ -1,7 +1,7 @@
 #pragma once 
 
 namespace synthux::audrey {
-    static constexpr const char* kVersion = "1.0.1";
+    static constexpr const char* kVersion = "1.0.2";
 
     static constexpr auto kUseMIDIClockWhenAvailable = true;
     static constexpr auto kMIDIChannelAll = 0xff;
