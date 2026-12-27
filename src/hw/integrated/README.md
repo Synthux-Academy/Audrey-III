@@ -144,6 +144,13 @@ Added 16 Nov 2026 on branch `auto-sleep`. Spec and release tests:
   more, then 30 ms of black (`Hardware::Init`). **Not yet looked at on a unit** (release test 1.20
   in `specs/auto-sleep.md`). If the flash stays, it is
   the LEDs' own power-up, and the next board revision should look at the LED data line.
+- **Changed (27 Dec): MIDI OUT (J1) is left undriven.** PB6 reaches the jack through R1 (10R) only,
+  and an idle UART TX pin is high, so headphones or a mono plug in MIDI OUT loaded it with about 50
+  to 95 mA, against its 20 mA maximum (calculated from the schematic, not measured). Audrey sends
+  nothing there, so `Hardware::Init` gives the UART no TX pin and PB6 stays in its reset state
+  (analog, high impedance). MIDI out on this board needs an open-drain pin (`GPIO_MODE_AF_OD`),
+  which only sinks while bits are sent. Voltage fed into the jack from outside, such as a modular
+  signal above about 7 V, is still not allowed. **Not yet checked on a unit.**
 
 ## Diagnostics
 

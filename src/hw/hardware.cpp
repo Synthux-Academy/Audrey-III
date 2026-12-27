@@ -42,7 +42,6 @@ static constexpr Pin kClockInputPin = pins::kClkIn;   // polled, no interrupt
 static constexpr Pin kClockOutputPin = pins::kClkOut;
 
 static constexpr Pin kMidiUartRxPin = pins::kMidiRx;
-static constexpr Pin kMidiUartTxPin = pins::kMidiTx;
 
 static constexpr size_t kNumAdcChannels = 10; // 7 POTs + 1 Mux + 2 USB CC
 static constexpr size_t kAdcCc1         = 8;
@@ -183,7 +182,10 @@ void Hardware::Init(float sr, size_t blocksize)
     MidiUartHandler::Config midi_cfg;
     midi_cfg.transport_config.periph = UartHandler::Config::Peripheral::USART_1;
     midi_cfg.transport_config.rx     = kMidiUartRxPin;
-    midi_cfg.transport_config.tx     = kMidiUartTxPin;
+    // MIDI OUT stays undriven. Audrey sends nothing there, and an idle TX pin is high, so headphones
+    // or a mono plug in that jack would pull far more than the 20 mA PB6 may give. Keep this line:
+    // the config's own default for tx is PB6 as well.
+    midi_cfg.transport_config.tx     = Pin();
     midi_uart.Init(midi_cfg);
     midi_uart.StartReceive();
     

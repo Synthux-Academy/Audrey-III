@@ -238,6 +238,8 @@ Drone behaviour itself (stashing, glide) is in [../core/core.md](../core/core.md
 
 `CoreMIDI::process()` runs in `tick()`. It reads UART MIDI always, and USB MIDI only in non-`DEBUG`
 builds (a `DEBUG` build uses USB for the log) and outside USB transfer mode.
+Nothing is sent on the MIDI OUT jack, and its pin is left undriven (why: the known issues in
+[the integrated board's README](../../src/hw/integrated/README.md)).
 
 **Channel**: from the settings, 0 (all, factory) or 1–16. Channel messages on another channel are
 dropped; real-time and system common messages always pass (`_is_processable`).
