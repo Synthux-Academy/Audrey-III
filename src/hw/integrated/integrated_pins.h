@@ -76,6 +76,8 @@ constexpr Pin kClkIn  = Pin(PORTD, 12); // net /CLK_IN: from the J7 comparator t
 constexpr Pin kClkOut = Pin(PORTD, 13); // net /CLK_OUT: to U6 -> J6, high = pulse
 
 // --- MIDI: USART1
+// kMidiTx reaches the jack through 10R only: never drive it push-pull. Hardware::Init leaves it
+// undriven; to add MIDI out, make it open-drain (GPIO_MODE_AF_OD).
 constexpr Pin kMidiTx = Pin(PORTB, 6); // net /MIDI_TX: USART1_TX -> R1 10R -> J1
 constexpr Pin kMidiRx = Pin(PORTB, 7); // net /MIDI_RX: USART1_RX <- U2 H11L1 (R6 270R pull-up)
 
